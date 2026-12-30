@@ -83,6 +83,23 @@ describe('Algorithm Recall Quiz', () => {
     expect(screen.getByText(/Question 1 of 5/i)).toBeTruthy();
   });
 
+  it('retries only missed questions, then restores the full quiz', () => {
+    render(<BlindspotQuiz />);
+    for (const [index, question] of BLINDSPOT_QUESTIONS.entries()) {
+      const choice = question.options.findIndex((option) => option.correct !== (index === 0));
+      fireEvent.click(screen.getAllByRole('button')[choice]!);
+      fireEvent.click(screen.getByRole('button', { name: /next question|view results/i }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Retry missed (1)' }));
+    expect(screen.getByText('Question 1 of 1')).toBeTruthy();
+    expect(screen.getByText(BLINDSPOT_QUESTIONS[0]!.question)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'View results' }));
+    expect(screen.getByText('You got 1 of 1 right')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retake full quiz' }));
+    expect(screen.getByText('Question 1 of 5')).toBeTruthy();
+  });
+
   it('keeps keyboard focus on the quiz as it answers, advances and finishes', () => {
     render(<BlindspotQuiz />);
     for (let i = 0; i < BLINDSPOT_QUESTIONS.length; i++) {

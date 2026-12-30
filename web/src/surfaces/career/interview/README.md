@@ -536,3 +536,11 @@ Comments, and Toolkit & Saved into one entry point), and the horizontal bottom-c
 `.idea-collab__bar` micro-pill. `/interviews` and `/interviews/scheduling` open directly into the
 same modal dialog instead of rendering separate intro pages. Standalone `/interview?poker=` and
 `/interview?tool=` routes retain their independent `ToolkitRoomScope` sockets.
+
+In Scheduling, combine search terms across invitees, roles, companies and event titles. Select
+**Linked boards** to see bookings with an interview. Status counts and CSV export follow the active filters,
+including every matching loaded page.
+
+The stage timer shows the remaining schedule and next stage. Arrow keys move focus through stages,
+and Enter selects a stage. In the stage editor, Enter adds a named stage with a whole-minute duration
+from 1 to 180. Each schedule supports up to 12 stages.

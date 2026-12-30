@@ -24,6 +24,74 @@ on the Learning Command Center with the interactive warm-up lab tucked in a
 disclosure drawer below; everyone else opens on the interactive binary search
 lab with a save strip.
 
+The dashboard's **Ready now** filter shows unfinished, unlocked steps with an action.
+The time estimate totals their known durations. A plus sign means some durations are missing.
+
+## Courses and certifications
+
+Course topics can be filtered by format and sorted by remaining study time. Start the first
+matching topic from the search results. In a syllabus, choose required work or due reviews
+and expand long chapters together.
+
+Certifications search matches track titles, descriptions and requirements. Sort by progress
+or ladder order. The standalone page keeps the selected status in `?trackStatus=` so links
+open with that filter. Embedded views keep the selection local.
+
+## Checkpoints
+
+Use the question selector to jump to any question. **Flag and continue** keeps the current answer
+and marks the question for review. **Clear answer** removes the selection and returns focus to the
+question. Answer every question before submitting.
+
+## Study lists
+
+Use **List** on a problem to search your study lists by name or description. **In list** shows
+only the lists containing the current problem. The picker waits for each change to finish before
+accepting another.
+
+In Practice, search custom lists by name or description, sort by progress and show unfinished
+lists only. These filters apply to the shelf and leave each list's problem order intact.
+
+## Interview setup and code insights
+
+Use the arrow keys to choose daily practice minutes. The date field shows the countdown and flags
+invalid dates before saving. If a reminder fails to save, retry or continue without reminders.
+
+In **Analyze code**, expand the function or method list to see the full outline. Refresh after
+editing the code and use **Copy analysis** to copy the report without the source.
+
+## Solution review
+
+After a passing run, compare the estimated time complexity with the published target and
+copy the review notes. Re-read the current editor buffer to review edits, or choose
+**Review accepted code** to return to the source that passed the suite.
+
+## Mobile Swipe
+
+The library filters courses by completion and difficulty. Select an individual row to
+practice while filters are active. Search shows the number of swipe-ready items in each
+topic. Use **Swipe ready** to restrict results to accessible deck items and **Show more results**
+to see the next 20. A topic with no playable items opens its first problem page.
+
+## Course map and lesson shortcuts
+
+Search course steps by title or topic and filter by completion or review status. **Jump to next
+step** clears the filters and reveals the next available step. In a lesson, use **Jump to section**
+to navigate the outline, **Code lab** to cycle through examples and **Top** to return to the start.
+
+## Shared interview questions
+
+Practice links at `/learn/questions` show written progress and let you jump to the first unanswered
+prompt. Use **Unanswered only** to hide completed answers while keeping the draft in this tab.
+Take-home links count written or recorded answers, show the character limit and let you return to
+missed questions before submission. Only the final Submit action sends answers to the interviewer.
+
+## Code to Pattern
+
+Press Ctrl+Enter or Cmd+Enter in the editor to focus the analysis. **Compare with next snippet**
+keeps the pattern, complexity estimates and room from the current result visible when you change
+the code. **Copy analysis** copies the explanation and recommendation without the source snippet.
+
 ## Tech Encyclopedia
 
 `tech/` is the encyclopedia at `/learn/tech` and `/learn/tech/:skillId`: study guides, interview
@@ -31,12 +99,20 @@ practice and reference data for each topic.
 
 - **Home** lists due reviews, the study guides, then every topic by category. The mode bar opens
   Interview prep, the question bank, comparisons, stacks, roadmaps and the ADR generator.
+  The topic grid respects index filters and can narrow the results to topics with due reviews,
+  guides or questions that have never been practiced.
 - **A topic** has four tabs. `Learn` shows the guide concept by concept, with its recall questions
   beside the text, or the reference guide when no study guide exists. `Interview` lists every
   question, `Practice` holds the quiz, flashcards, snippets and incidents, and `Reference` holds the
   rest of the entry. `?concept=<id>` opens a guide at one concept.
 - **Interview prep** (`?mode=prep`) builds a session for a role, a resume or chosen topics, or runs
   the questions that are due. `?run=` holds the running session, so a reload keeps it.
+  Pause a session, use **Answer later** to move a draft to the end, or practice missed questions
+  from the results. In the question bank, combine search terms and move through results with the
+  arrow keys, Home and End. **Clear filters** restores the full list.
+- **Flashcards** support type filters, numeric grading shortcuts and a review of missed cards.
+  **Comparisons** let you filter dimensions, copy the visible rows and swap the two technologies.
+  **Stacks** track each checklist independently. Show remaining checks or reset the current stack.
 
 Every graded question is scheduled with FSRS, like problem reviews. `prep/useTopicReviews.ts` grades
 on the device first. For accounts that save, it then sends the grade to
@@ -63,6 +139,8 @@ résumé explanations and skill interview preparation, so question order matters
 the first question supplies the preparation flow's concept prompt and guidance.
 
 ## Memory room vs Memory rooms
+
+The Memory Worlds picker searches names and descriptions across 2D and 3D worlds. Palace progress filters apply to the 2D list. Resume opens the last visited palace when it matches the current filters.
 
 `memory-room/` here is one problem's room: the plate, its preview and dialog shell (`MemoryRoomDialogShell`), and the
 catalog of rooms the viewer may open (`problemMemoryRooms`). `memory-rooms/` holds the house's index and walk order. The

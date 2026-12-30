@@ -22,7 +22,8 @@ import { searchSkills } from './techSearch';
 import { TechSkillTree, type TechKindFilter } from './TechSkillTree';
 import { useTechReaderNavigation } from './useTechReaderNavigation';
 import { normalizeHubMode, type EncyclopediaHubMode } from './TechHubModeBar';
-import { EncyclopediaHubHome, groupByCategory } from './EncyclopediaHubHome';
+import { EncyclopediaHubHome } from './EncyclopediaHubHome';
+import { groupByCategory } from './techPrepModel';
 import { TechReaderToolbar } from './TechReaderToolbar';
 import { TechSkillDetail, useTechCopy } from './TechSkillDetail';
 import { TechStudyPackDrawer } from './TechStudyPackDrawer';
@@ -488,6 +489,7 @@ export function TechEncyclopediaPage() {
                   />
                 ) : (
                   <EncyclopediaHubHome
+                    browseSkills={filtered}
                     skills={skills}
                     categories={categories}
                     questionCount={totalQuestions}

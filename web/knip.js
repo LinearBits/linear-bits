@@ -45,6 +45,8 @@ export default {
     ...SIBLING_SUITES.map((suite) => `${suite.stubDir}/**/*.{ts,tsx}`),
     // Generated host seams imported by sibling suites (e.g. memory-language) whose dynamic shards knip must traverse.
     'src/content/_generated/depthRoomLanguageSteps.ts',
+    // Jobs imports this hook from its skill popover; follow its account-scoped query.
+    'src/shell/resume-insight/useSkillVocabulary.ts',
     '../.husky/pre-commit',
   ],
   project: ['src/**/*.{ts,tsx}', 'scripts/**/*.{mjs,mts}', 'server/**/*.{ts,mts}'],

@@ -51,6 +51,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('GalleryPanel paging', () => {
+  it('jumps to a page and returns to the selected animation', () => {
+    browse.visible = catalog();
+    browse.selectedId = 'a5';
+    render(<GalleryPanel />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Gallery page' }), {
+      target: { value: '2' },
+    });
+    expect(screen.getByText(/121–130 of/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show selection' }));
+    expect(screen.getByText('a5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'ID' })).toBeTruthy();
+  });
   it('stays on the page the author chose when the catalog reloads', () => {
     browse.visible = catalog();
     browse.selectedId = 'a5';

@@ -19,7 +19,9 @@ export async function withScrollBrowser(engine, run) {
   }
   if (engine !== 'webkit') throw new Error('SCROLL_SMOKE_BROWSER must be chromium or webkit');
   const configured = process.env.SCROLL_SMOKE_PLAYWRIGHT_PATH;
-  const { webkit } = await import(configured ? pathToFileURL(configured).href : 'playwright');
+  const { webkit } = configured
+    ? await import(pathToFileURL(configured).href)
+    : await import('@playwright/test');
   const instance = await webkit.launch({ headless: true });
   let context = await instance.newContext();
   let page = await context.newPage();

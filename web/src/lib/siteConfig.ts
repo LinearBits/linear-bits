@@ -1,4 +1,4 @@
-import { normalizeJobsSiteConfig } from '@jobs/lib/siteConfig';
+import { normalizeJobsSiteConfig } from '@linearbits/jobs-contracts/lib/siteConfig';
 import type {
   SiteAnnouncement,
   SiteAnnouncementTone,
@@ -99,7 +99,7 @@ export {
   JOBS_BOARD_SORTS,
   normalizeJobsSiteConfig,
   type ResolvedJobsSiteConfig,
-} from '@jobs/lib/siteConfig';
+} from '@linearbits/jobs-contracts/lib/siteConfig';
 export { ROLE_CATEGORIES as JOBS_ROLE_CATEGORY_IDS } from './jobsPlatform/roleVocabulary';
 
 /** Defaults when the site config API is unavailable. */

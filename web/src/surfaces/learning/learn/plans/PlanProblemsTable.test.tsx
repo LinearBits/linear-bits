@@ -436,6 +436,24 @@ describe('PlanProblemsTable filters and practice scope', () => {
     });
   });
 
+  it('starts on the first incomplete match and keeps the full filtered scope', () => {
+    planCompleted.current = new Set(['alien-dictionary']);
+    render(<PlanProblemsTable />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Practice these 2' }));
+    expect(openProblem).toHaveBeenCalledWith('word-ladder');
+    expect(readGalleryPagerSession()?.itemIds).toEqual(['alien-dictionary', 'word-ladder']);
+  });
+
+  it('clears a position search with Escape', () => {
+    render(<PlanProblemsTable />);
+    const search = screen.getByRole('searchbox', { name: 'Search this plan' });
+    fireEvent.change(search, { target: { value: '#2' } });
+    expect(rowTitles()).toEqual(['Open Course schedule']);
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(rowTitles()).toHaveLength(4);
+  });
+
   it('records the scope before a locked row raises its wall', () => {
     verdicts.set('alien-dictionary', { locked: true, reason: 'sign-in' });
     render(<PlanProblemsTable />);

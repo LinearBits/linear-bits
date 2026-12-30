@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/extkit"
 )
 
 type memoryStore struct {
@@ -56,6 +57,12 @@ func (m *memoryStore) Put(ctx context.Context, p, e, k string, v json.RawMessage
 	keys, _ := m.Keys(ctx, p, e)
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if expected := limits.expectedVersion; expected != "" {
+		stored, exists := m.rows[rowKey(p, e, k)]
+		if (!exists && expected != "*") || (exists && expected != extkit.AccountKVVersion(stored)) {
+			return ErrVersionChanged
+		}
+	}
 	if _, exists := m.rows[rowKey(p, e, k)]; !exists && len(keys) >= limits.MaxKeysPerExtension {
 		return ErrKeyLimit
 	}
@@ -131,6 +138,41 @@ func TestRoundTripIsScopedToAccountAndExtension(t *testing.T) {
 	}
 	if rec := serve(ada, http.MethodGet, "/api/extension-storage/study-buddy", ""); strings.TrimSpace(rec.Body.String()) != `{"keys":[]}` {
 		t.Fatalf("keys after delete = %s", rec.Body.String())
+	}
+}
+
+func TestConditionalWrites(t *testing.T) {
+	h := NewHandler(newMemoryStore(), member("ada"))
+	const path = "/api/extension-storage/erp-price-tags/project.a"
+	mux := http.NewServeMux()
+	h.Register(mux)
+	put := func(header, version, value string) int {
+		r := httptest.NewRequest(http.MethodPut, path, strings.NewReader(value))
+		r.Header.Set(header, version)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, r)
+		return rec.Code
+	}
+	if got := serve(h, http.MethodGet, path+"?optional=true", "").Header().Get("ETag"); got != `"absent"` {
+		t.Fatalf("missing version = %q", got)
+	}
+	if got := put("If-None-Match", "*", `{"value":1}`); got != http.StatusNoContent {
+		t.Fatal(got)
+	}
+	tag := serve(h, http.MethodGet, path, "").Header().Get("ETag")
+	if tag == "" {
+		t.Fatal("missing ETag")
+	}
+	if got := put("If-Match", tag, `{"value":2}`); got != http.StatusNoContent {
+		t.Fatal(got)
+	}
+	for _, got := range []int{put("If-Match", tag, `{"value":3}`), put("If-None-Match", "*", `{"value":4}`)} {
+		if got != http.StatusPreconditionFailed {
+			t.Fatal(got)
+		}
+	}
+	if got := serve(h, http.MethodGet, path, "").Header().Get("ETag"); got == tag {
+		t.Fatal("the version did not change")
 	}
 }
 

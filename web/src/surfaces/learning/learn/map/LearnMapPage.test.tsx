@@ -205,10 +205,10 @@ afterEach(() => {
 });
 
 describe('LearnMapPage routing', () => {
-  it('pops back to the atlas from a course entry restored by Forward or a remount', () => {
+  it('pops back to the atlas from a course entry restored by Forward or a remount', async () => {
     window.history.replaceState(null, '', '/learn/map');
     const page = render(<LearnMapPage />);
-    fireEvent.click(screen.getByTestId('reopen-course'));
+    fireEvent.click(await screen.findByTestId('reopen-course'));
     expect(location.pathname).toBe('/learn/map/graphs');
     const courseEntry = history.state;
     act(() => {
@@ -345,18 +345,20 @@ describe('LearnMapPage routing', () => {
 });
 
 describe('LearnMapPage courses and topics', () => {
-  it('opens a multi-topic track as a course page listing its topics', () => {
+  it('opens a multi-topic track as a course page listing its topics', async () => {
     catalogCourses.withGreedy = true;
     window.history.replaceState(null, '', '/learn/map/algorithms');
     render(<LearnMapPage />);
-    expect(screen.getByTestId('map-scope').textContent).toBe('topics:algorithms:graphs,greedy');
+    await waitFor(() =>
+      expect(screen.getByTestId('map-scope').textContent).toBe('topics:algorithms:graphs,greedy'),
+    );
   });
 
-  it('returns from a topic to the course page it was opened from', () => {
+  it('returns from a topic to the course page it was opened from', async () => {
     catalogCourses.withGreedy = true;
     window.history.replaceState(null, '', '/learn/map/algorithms');
     render(<LearnMapPage />);
-    fireEvent.click(screen.getByTestId('open-topic'));
+    fireEvent.click(await screen.findByTestId('open-topic'));
     expect(location.pathname).toBe('/learn/map/graphs');
     expect(screen.getByTestId('map-scope').textContent).toBe('syllabus:graphs');
     const go = vi.spyOn(history, 'go').mockImplementation(() => {});
@@ -368,13 +370,15 @@ describe('LearnMapPage courses and topics', () => {
     }
   });
 
-  it('sends a deep-linked topic back to its course page', () => {
+  it('sends a deep-linked topic back to its course page', async () => {
     catalogCourses.withGreedy = true;
     window.history.replaceState(null, '', '/learn/map/graphs');
     render(<LearnMapPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Algorithms' }));
     expect(location.pathname).toBe('/learn/map/algorithms');
-    expect(screen.getByTestId('map-scope').textContent).toBe('topics:algorithms:graphs,greedy');
+    await waitFor(() =>
+      expect(screen.getByTestId('map-scope').textContent).toBe('topics:algorithms:graphs,greedy'),
+    );
   });
 
   it('keeps a one-topic course on its syllabus with the way back to all courses', () => {
@@ -412,11 +416,11 @@ describe('LearnMapPage course and topic edge cases', () => {
     expect(location.pathname).toBe('/learn/map/algorithms');
   });
 
-  it('pops back to the course page only once on a double click', () => {
+  it('pops back to the course page only once on a double click', async () => {
     catalogCourses.withGreedy = true;
     window.history.replaceState(null, '', '/learn/map/algorithms');
     render(<LearnMapPage />);
-    fireEvent.click(screen.getByTestId('open-topic'));
+    fireEvent.click(await screen.findByTestId('open-topic'));
     const go = vi.spyOn(history, 'go').mockImplementation(() => {});
     try {
       const back = screen.getByRole('button', { name: 'Algorithms' });

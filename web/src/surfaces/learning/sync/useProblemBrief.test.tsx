@@ -11,6 +11,7 @@ import {
   setPlatformFetchAudience,
 } from '@/platform/api/platformClient';
 import { useProblemBrief } from './useProblemBrief';
+import * as briefLoader from '@/content/loadProblemBrief';
 
 vi.mock('@/surfaces/learning/learn/premium/practiceAccess', async () => {
   const actual = await vi.importActual<
@@ -137,6 +138,29 @@ describe('useProblemBrief retry', () => {
       expect(result.current.brief?.statements.join(' ')).toMatch(/Unlocked line/i);
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('refreshes the displayed example when the same sample ID receives a new value', async () => {
+    const load = vi
+      .spyOn(briefLoader, 'loadProblemBrief')
+      .mockImplementation(async (_, __, samples) => ({
+        statements: ['Sample statement'],
+        points: [],
+        cases: [{ label: 'Example', input: samples?.[0]?.value }],
+        runnerCases: [],
+      }));
+    try {
+      const { result, rerender } = renderHook(
+        ({ value }) => useProblemBrief(item, [{ id: 'sample', label: 'Example', value }]),
+        { initialProps: { value: 1 } },
+      );
+      await waitFor(() => expect(result.current.brief?.cases[0]?.input).toBe(1));
+      rerender({ value: 2 });
+      await waitFor(() => expect(result.current.brief?.cases[0]?.input).toBe(2));
+      expect(load).toHaveBeenCalledTimes(2);
+    } finally {
+      load.mockRestore();
+    }
   });
 
   it('keeps the statement up while a newly arrived sample set reloads', async () => {

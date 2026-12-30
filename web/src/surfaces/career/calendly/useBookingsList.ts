@@ -71,6 +71,7 @@ export function useBookingsList(canWrite: boolean) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [pastPage, setPastPage] = useState(0);
   const [query, setQuery] = useState('');
+  const [linkedOnly, setLinkedOnly] = useState(false);
   // Booking id → interview session created for it whose link step failed. A
   // retry reuses it instead of minting another, orphaned interview each press.
   const unlinkedSessionsRef = useRef(new Map<string, string>());
@@ -179,18 +180,18 @@ export function useBookingsList(canWrite: boolean) {
   };
 
   const filteredBookings = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return bookings;
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!terms.length && !linkedOnly) return bookings;
     return bookings.filter((b) => {
+      if (linkedOnly && !b.interviewSessionId) return false;
+      if (!terms.length) return true;
       const et = etMap.get(b.eventTypeId);
-      return (
-        b.inviteeName.toLowerCase().includes(q) ||
-        b.inviteeEmail.toLowerCase().includes(q) ||
-        (et?.title ?? '').toLowerCase().includes(q) ||
-        (et?.jobCompany ?? '').toLowerCase().includes(q)
-      );
+      const text = [b.inviteeName, b.inviteeEmail, et?.title, et?.jobCompany, et?.jobTitle]
+        .join(' ')
+        .toLowerCase();
+      return terms.every((term) => text.includes(term));
     });
-  }, [bookings, etMap, query]);
+  }, [bookings, etMap, query, linkedOnly]);
 
   // The clock the upcoming/past split reads. It advances when the next
   // confirmed booking ends, so a meeting that finishes while the list is open
@@ -232,7 +233,7 @@ export function useBookingsList(canWrite: boolean) {
   // shorter than the current page silently shows a blank "page N of 1".
   useEffect(() => {
     setPastPage(0);
-  }, [query]);
+  }, [query, linkedOnly]);
 
   return {
     loading,
@@ -251,6 +252,9 @@ export function useBookingsList(canWrite: boolean) {
     onOpenInterview,
     query,
     setQuery,
+    linkedOnly,
+    setLinkedOnly,
+    filteredBookings,
     upcoming,
     past,
     pastPage,

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { AwardIcon, CrownIcon, ShieldCheckIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
+import { useAppSearch } from '@/lib/navigation/useAppLocation';
+import { replaceAppUrl } from '@/lib/navigation/appRoute';
 import { breadcrumbNode, itemListNode, learningResourceNode, webPageNode } from '@/lib/seo';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAppHeader } from '@/shell/AppHeaderContext';
@@ -72,7 +74,26 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
   } = useLearnerCertificates();
   const attestationEnabled = useFeatureFlag('run_attestation');
   const { canMark: hasProgressPlan } = usePersonalizationAccess();
-  const [filter, setFilter] = useState<TrackFilter>('all');
+  const params = new URLSearchParams(useAppSearch());
+  const [localFilter, setLocalFilter] = useState<TrackFilter>('all');
+  const filter = embedded
+    ? localFilter
+    : (TRACK_FILTERS.find(({ id }) => id === params.get('trackStatus'))?.id ?? 'all');
+  const setFilter = useCallback(
+    (next: TrackFilter) => {
+      if (embedded) {
+        setLocalFilter(next);
+        return;
+      }
+      const url = new URL(window.location.href);
+      if (next === 'all') url.searchParams.delete('trackStatus');
+      else url.searchParams.set('trackStatus', next);
+      replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
+    },
+    [embedded],
+  );
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'ladder' | 'progress'>('ladder');
   const filterTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const handleFilterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const idx = TRACK_FILTERS.findIndex((option) => option.id === filter);
@@ -112,22 +133,38 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
     statuses.find((s) => !s.revoked && !claimedById[s.id]) ??
     null;
   const nextId = spotlight?.id ?? null;
-  const counts = useMemo(() => filterCounts(statuses, claimedById), [claimedById, statuses]);
-  const visible = statuses.filter((s) => matchesFilter(trackState(s, claimedById), filter));
+  const matches = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    if (!search) return statuses;
+    return statuses.filter((status) =>
+      [status.title, status.description, ...status.statuses.map(({ label }) => label)].some(
+        (value) => value.toLowerCase().includes(search),
+      ),
+    );
+  }, [query, statuses]);
+  const counts = useMemo(() => filterCounts(matches, claimedById), [claimedById, matches]);
+  const visible = matches.filter((s) => matchesFilter(trackState(s, claimedById), filter));
+  if (sort === 'progress') {
+    const progress = (s: (typeof visible)[number]) => (claimedById[s.id] ? 1 : s.completion);
+    visible.sort((a, b) => progress(b) - progress(a));
+  }
   // Show all tracks before scrolling if the target card is filtered out.
   const [jumpTarget, setJumpTarget] = useState<{ id: string } | null>(null);
   const jumpToTrack = useCallback(
     (id: string) => {
-      if (!visible.some((status) => status.id === id)) setFilter('all');
+      if (!visible.some((status) => status.id === id)) {
+        setFilter('all');
+        setQuery('');
+      }
       setJumpTarget({ id });
     },
-    [visible],
+    [visible, setFilter],
   );
   useEffect(() => {
     if (!jumpTarget) return;
-    document
-      .getElementById(`track-${jumpTarget.id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const target = document.getElementById(`track-${jumpTarget.id}`);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setJumpTarget(null);
   }, [jumpTarget]);
   const metRequirements = statuses.reduce(
@@ -267,6 +304,23 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
                 met.
               </p>
             </div>
+            <div className="cert-track-controls">
+              <input
+                type="search"
+                aria-label="Search tracks and requirements"
+                placeholder="Search tracks and requirements"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+              <select
+                aria-label="Sort tracks"
+                value={sort}
+                onChange={(event) => setSort(event.target.value as typeof sort)}
+              >
+                <option value="ladder">Ladder order</option>
+                <option value="progress">Most progress</option>
+              </select>
+            </div>
             <div
               className="cert-filter"
               role="tablist"
@@ -300,7 +354,10 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
                 tabIndex={0}
                 type="button"
                 className="cert-hub__notice-action"
-                onClick={() => setFilter('all')}
+                onClick={() => {
+                  setQuery('');
+                  setFilter('all');
+                }}
               >
                 Show all tracks
               </button>

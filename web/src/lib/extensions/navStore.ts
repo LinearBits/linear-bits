@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import type { ModuleAccess } from '@linearbits/sdk';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -8,6 +9,7 @@ import { HAS_EXTENSION_PACKS } from './presence';
 
 export interface LoadedExtensionNavItem {
   readonly owner: string;
+  readonly productMode?: ActiveProductMode | null;
   readonly moduleAccess?: ModuleAccess | undefined;
   readonly navItem: ExtensionNavItem;
   /** The item's own flag, its module switch, and every required pack are on. */

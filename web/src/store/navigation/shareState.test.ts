@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import { DEFAULT_THEME_PRESET } from '@/styles/themes/themePresets';
 import {
   resolveShareItemId,
   buildInviteUrl,
@@ -65,7 +66,7 @@ describe('shareState', () => {
       expect(qs).not.toContain('id=');
       expect(qs).not.toContain('mode=');
       expect(qs).not.toContain('focus=');
-      expect(qs).not.toContain('themePreset=');
+      expect(qs).toContain('themePreset=archival-diorama');
       expect(qs).not.toContain('dir=');
       expect(qs).not.toContain('coach=');
       expect(qs).not.toContain('#s=');
@@ -76,6 +77,7 @@ describe('shareState', () => {
           tab: 'run',
           drill: 'type',
           theme: 'light',
+          themePreset: 'archival-diorama',
         }),
       );
     });
@@ -128,7 +130,7 @@ describe('shareState', () => {
         focus: 'problem',
         theme: 'dark',
         palette: 'default',
-        themePreset: 'archival-diorama',
+        themePreset: DEFAULT_THEME_PRESET,
         dir: 'LR',
       });
       expect(qs).toBe('?item=prep-arrays-find-duplicate-and-missing&input=dm1');

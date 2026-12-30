@@ -77,6 +77,7 @@ export function CourseSyllabus({
   const [material, setMaterial] = useState<MaterialFilter>('all');
   const [difficulty, setDifficulty] = useState<DifficultyFilter>('all');
   const [hideDone, setHideDone] = useState(false);
+  const [focus, setFocus] = useState<'all' | 'required' | 'review'>('all');
   const [query, setQuery] = useState('');
   const [layout, setLayout] = useSyllabusLayout();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
@@ -91,6 +92,7 @@ export function CourseSyllabus({
     setMaterial('all');
     setDifficulty('all');
     setHideDone(false);
+    setFocus('all');
     setQuery('');
     setExpanded(new Set());
   }
@@ -128,13 +130,17 @@ export function CourseSyllabus({
         sections.map((section) => {
           const chapterMatches =
             !search || `${section.title} ${section.summary}`.toLowerCase().includes(search);
-          const matches = chapterMatches
-            ? section.cards
-            : section.cards.filter((card) => card.title.toLowerCase().includes(search));
+          const matches = section.cards.filter((card) => {
+            if (!chapterMatches && !card.title.toLowerCase().includes(search)) return false;
+            if (focus === 'required' && !isRequiredCard(card)) return false;
+            if (focus === 'review' && card.status !== 'review-due') return false;
+            if (difficulty !== 'all' && card.difficulty !== difficulty) return false;
+            return !hideDone || !isFinished(card);
+          });
           return [section.id, matches];
         }),
       ),
-    [search, sections],
+    [search, sections, focus, difficulty, hideDone],
   );
 
   // Each material chip counts what it would show with the other filters kept.
@@ -142,14 +148,12 @@ export function CourseSyllabus({
     const counts: Record<MaterialFilter, number> = { all: 0, learn: 0, practice: 0, check: 0 };
     for (const matches of matchesByChapter.values()) {
       for (const card of matches) {
-        if (difficulty !== 'all' && card.difficulty !== difficulty) continue;
-        if (hideDone && isFinished(card)) continue;
         counts.all += 1;
         counts[materialOf(card)] += 1;
       }
     }
     return counts;
-  }, [matchesByChapter, difficulty, hideDone]);
+  }, [matchesByChapter]);
 
   const difficulties = useMemo(
     () => DIFFICULTIES.filter((level) => cards.some((card) => card.difficulty === level)),
@@ -170,9 +174,11 @@ export function CourseSyllabus({
     [cards, nextCard, summary.state],
   );
 
-  const filtered = material !== 'all' || difficulty !== 'all' || hideDone || Boolean(search);
+  const filtered =
+    material !== 'all' || difficulty !== 'all' || focus !== 'all' || hideDone || Boolean(search);
 
   const clearFilters = () => {
+    setFocus('all');
     setMaterial('all');
     setDifficulty('all');
     setHideDone(false);
@@ -211,13 +217,18 @@ export function CourseSyllabus({
     scrollToChapter(sectionId);
   };
 
-  const visibleCards = (section: SyllabusSection) =>
-    (matchesByChapter.get(section.id) ?? []).filter(
-      (card) =>
-        (material === 'all' || materialOf(card) === material) &&
-        (difficulty === 'all' || card.difficulty === difficulty) &&
-        (!hideDone || !isFinished(card)),
+  const visibleByChapter = useMemo(() => {
+    if (material === 'all') return matchesByChapter;
+    return new Map(
+      Array.from(matchesByChapter, ([id, entries]) => [
+        id,
+        entries.filter((card) => materialOf(card) === material),
+      ]),
     );
+  }, [matchesByChapter, material]);
+  const visibleCards = (section: SyllabusSection) => visibleByChapter.get(section.id) ?? [];
+  const longSections = sections.filter((section) => visibleCards(section).length > COLLAPSE_AT);
+  const allExpanded = longSections.every((section) => expanded.has(section.id));
 
   // Escape leaves the course, as the board used to. Only while focus is on this
   // page, so a dialog above it keeps Escape for itself.
@@ -306,7 +317,7 @@ export function CourseSyllabus({
                       type="button"
                       className="courses-chip"
                       aria-pressed={material === id}
-                      disabled={id !== 'all' && materialCounts[id] === 0}
+                      disabled={id !== 'all' && materialCounts[id] === 0 && material !== id}
                       onClick={() => setMaterial(id)}
                     >
                       <MIcon size={12} aria-hidden="true" />
@@ -317,6 +328,17 @@ export function CourseSyllabus({
                 })}
               </div>
               <div className="courses-toolbar__end">
+                <label className="courses-select">
+                  <span className="sr-only">Study focus</span>
+                  <select
+                    value={focus}
+                    onChange={(event) => setFocus(event.target.value as typeof focus)}
+                  >
+                    <option value="all">All work</option>
+                    <option value="required">Required only</option>
+                    <option value="review">Review due</option>
+                  </select>
+                </label>
                 <label className="courses-select syllabus-jump">
                   <span className="sr-only">Jump to section</span>
                   <select
@@ -389,6 +411,18 @@ export function CourseSyllabus({
               controls={searchControls}
               onReset={clearFilters}
             />
+            {longSections.length > 0 ? (
+              <button
+                tabIndex={0}
+                type="button"
+                className="courses-link"
+                onClick={() =>
+                  setExpanded(allExpanded ? new Set() : new Set(longSections.map(({ id }) => id)))
+                }
+              >
+                {allExpanded ? 'Collapse all chapters' : 'Expand all chapters'}
+              </button>
+            ) : null}
             {sections.map((section) => {
               const visible = visibleCards(section);
               if (!visible.length) return null;
@@ -471,14 +505,22 @@ export function CourseSyllabus({
                       );
                     })
                   )}
-                  {!isOpen ? (
+                  {visible.length > COLLAPSE_AT ? (
                     <button
                       tabIndex={0}
                       type="button"
                       className="courses-link syllabus-section__more"
-                      onClick={() => setExpanded((prev) => new Set(prev).add(section.id))}
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setExpanded((prev) => {
+                          const next = new Set(prev);
+                          if (isOpen) next.delete(section.id);
+                          else next.add(section.id);
+                          return next;
+                        })
+                      }
                     >
-                      Show all {visible.length}
+                      {isOpen ? 'Show fewer' : `Show all ${visible.length}`}
                       <ArrowRightIcon size={13} aria-hidden="true" />
                     </button>
                   ) : null}

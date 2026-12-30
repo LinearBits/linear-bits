@@ -372,6 +372,22 @@ describe('per-row mark readers', () => {
     expect(counts.otherButton).toBe(before.otherButton);
   });
 
+  it('searches list descriptions and narrows the picker to lists containing this problem', async () => {
+    await createStudyList({ title: 'Warm up', description: 'Arrays', itemIds: [itemId] });
+    await createStudyList({ title: 'Review', description: 'Graphs', itemIds: [] });
+    render(<ProblemListPickerPopover itemId={itemId} />);
+    fireEvent.click(screen.getByRole('button', { name: 'In 1 list — manage lists' }));
+    const search = screen.getByRole('searchbox', { name: 'Search study lists' });
+    fireEvent.change(search, { target: { value: 'graphs' } });
+    expect(screen.getByText('Review')).toBeTruthy();
+    expect(screen.queryByText('Warm up')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'In list (1)' }));
+    expect(screen.getByText('No matching lists.')).toBeTruthy();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(screen.getByText('Warm up')).toBeTruthy();
+    expect(screen.queryByText('Review')).toBeNull();
+  });
+
   it('keeps closed ProblemListPickerPopover rows lazy and re-renders only the toggled item', async () => {
     const list = await createStudyList({ title: 'Blind 75', itemIds: [] });
     expect(list).not.toBeNull();

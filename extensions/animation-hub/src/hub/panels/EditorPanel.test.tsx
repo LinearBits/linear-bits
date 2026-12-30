@@ -17,14 +17,19 @@ const hub = vi.hoisted(() => ({
 }));
 
 vi.mock('@uiw/react-codemirror', () => ({
+  EditorView: { lineWrapping: 'wrap' },
   default: function CodeMirror({
     value,
     readOnly,
     onCreateEditor,
+    extensions,
+    basicSetup,
   }: {
     value: string;
     readOnly?: boolean;
     onCreateEditor?: (view: { contentDOM: HTMLElement }) => void;
+    extensions: unknown[];
+    basicSetup: { lineNumbers: boolean; foldGutter: boolean };
   }) {
     useEffect(() => {
       hub.mounts += 1;
@@ -37,6 +42,9 @@ vi.mock('@uiw/react-codemirror', () => ({
         tabIndex={0}
         data-testid="editor"
         data-readonly={String(Boolean(readOnly))}
+        data-wrap={String(extensions.includes('wrap'))}
+        data-lines={String(basicSetup.lineNumbers)}
+        data-fold={String(basicSetup.foldGutter)}
       >
         {value}
       </pre>
@@ -66,6 +74,7 @@ import { EditorPanel } from './EditorPanel';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   hub.mounts = 0;
   hub.saveConflict = false;
   hub.sourceReadOnly = false;
@@ -76,6 +85,18 @@ afterEach(() => {
 });
 
 describe('EditorPanel', () => {
+  it('changes display settings without remounting the editing buffer', async () => {
+    render(<EditorPanel />);
+    const editor = screen.getByTestId('editor');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Editor options' })));
+    for (const name of ['Wrap long lines', 'Line numbers', 'Fold controls']) {
+      fireEvent.click(screen.getByRole('menuitemcheckbox', { name }));
+    }
+    expect(editor.dataset.wrap).toBe('true');
+    expect(editor.dataset.lines).toBe('false');
+    expect(editor.dataset.fold).toBe('false');
+    expect(hub.mounts).toBe(1);
+  });
   it('opens a fresh editor, with its own undo history, for each loaded source', () => {
     hub.selectedId = 'a';
     hub.source = 'source:a';

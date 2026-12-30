@@ -264,6 +264,8 @@ export function CertificationCard({
       data-state={state}
       data-next={isNext || undefined}
       id={`track-${status.id}`}
+      tabIndex={-1}
+      aria-label={status.title}
     >
       <div className="cert-card__badges">
         <span className="cert-card__badge" data-tone={state}>

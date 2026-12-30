@@ -138,6 +138,7 @@ describe('SolutionReviewCard', () => {
 
     expect(screen.getByText('O(n²)')).toBeTruthy();
     expect(screen.getByText(/Structural estimate/)).toBeTruthy();
+    expect(screen.getByText('The estimate grows faster than the target.')).toBeTruthy();
     expect(screen.getByText('Hash map')).toBeTruthy();
     expect(screen.getByText(/Different from yours/)).toBeTruthy();
     expect(screen.getByText(/Line 4/)).toBeTruthy();
@@ -248,6 +249,9 @@ describe('SolutionReviewSection', () => {
     );
     fireEvent.click(screen.getByText('Re-read my code'));
     expect(screen.getByText(/Run the full test suite/)).toBeTruthy();
+    fireEvent.click(screen.getByText('Review accepted code'));
+    expect(screen.getByText('This source passed the full test suite.')).toBeTruthy();
+    expect(screen.queryByText('Review accepted code')).toBeNull();
   });
 
   it('still asks to run the draft when a different solution to the problem passed before', () => {

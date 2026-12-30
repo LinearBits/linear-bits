@@ -250,6 +250,7 @@ export function DashboardRunQueue({
   const [planOpen, setPlanOpen] = useState(false);
   const [fullQueueOpen, setFullQueueOpen] = useState(false);
   const [hideDone, setHideDone] = useState(false);
+  const [readyOnly, setReadyOnly] = useState(false);
   const destRef = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (!planOpenRequest) return;
@@ -271,13 +272,19 @@ export function DashboardRunQueue({
   const activeId = steps.find((step) => !step.done && !step.locked)?.id ?? null;
   const activeIndex = steps.findIndex((step) => step.id === activeId);
   const canFilter = doneCount > 0 && doneCount < steps.length;
+  const ready = steps.filter((step) => !step.done && !step.locked && step.cta);
+  const readyMinutes = ready.reduce((sum, step) => sum + (step.minutes ?? 0), 0);
+  const canFilterReady = ready.length > 0 && ready.length < steps.length;
+  const filterReady = readyOnly && canFilterReady;
   const queue = steps
     .map((step, index) => ({ step, index }))
-    .filter(({ step }) => !canFilter || !hideDone || !step.done);
+    .filter(({ step }) =>
+      filterReady ? !step.done && !step.locked && step.cta : !canFilter || !hideDone || !step.done,
+    );
   const previewSize = Math.max(3, queue.findIndex(({ step }) => step.id === activeId) + 1);
-  const visibleCount = compact && !fullQueueOpen ? previewSize : queue.length;
+  const visibleCount = compact && !fullQueueOpen && !filterReady ? previewSize : queue.length;
   const moreAvailable =
-    compact && (queue.length > previewSize || legs.length > 0 || waypoint != null);
+    compact && !filterReady && (queue.length > previewSize || legs.length > 0 || waypoint != null);
   // Steps at or before the active node sit on the travelled road; everything
   // after it (legs, waypoint, destination included) is the dashed road ahead.
   const road = (index: number): 'behind' | 'ahead' =>
@@ -395,63 +402,64 @@ export function DashboardRunQueue({
         </li>
       ) : null}
 
-      {(!compact || fullQueueOpen ? legs : []).map((leg) => (
-        <li
-          key={`${leg.kind}:${leg.id}`}
-          className="learn-runq__step learn-runq__step--leg"
-          data-road="ahead"
-        >
-          <span className="learn-runq__node learn-runq__node--leg" aria-hidden="true">
-            <LegIcon legId={leg.id} kind={leg.kind} />
-          </span>
-          <div className="learn-runq__body">
-            <p className="learn-runq__eyebrow">
-              {leg.kind === 'course' ? 'Course' : 'Topic path'}
-              <span className="learn-runq__minutes">
-                {leg.completed}/{leg.total}
-              </span>
-              <span className="sr-only">, queued</span>
-            </p>
-            <h3 className="learn-runq__title">{leg.title}</h3>
-            <div className="learn-runq__leg-meter">
-              <Meter
-                value={leg.completed}
-                max={leg.total}
-                tone="good"
-                height={7}
-                label={`${leg.title} progress`}
-              />
-              {leg.nextItemTitle ? (
-                <p className="learn-runq__detail">Next: {leg.nextItemTitle}</p>
-              ) : null}
+      {!filterReady &&
+        (!compact || fullQueueOpen ? legs : []).map((leg) => (
+          <li
+            key={`${leg.kind}:${leg.id}`}
+            className="learn-runq__step learn-runq__step--leg"
+            data-road="ahead"
+          >
+            <span className="learn-runq__node learn-runq__node--leg" aria-hidden="true">
+              <LegIcon legId={leg.id} kind={leg.kind} />
+            </span>
+            <div className="learn-runq__body">
+              <p className="learn-runq__eyebrow">
+                {leg.kind === 'course' ? 'Course' : 'Topic path'}
+                <span className="learn-runq__minutes">
+                  {leg.completed}/{leg.total}
+                </span>
+                <span className="sr-only">, queued</span>
+              </p>
+              <h3 className="learn-runq__title">{leg.title}</h3>
+              <div className="learn-runq__leg-meter">
+                <Meter
+                  value={leg.completed}
+                  max={leg.total}
+                  tone="good"
+                  height={7}
+                  label={`${leg.title} progress`}
+                />
+                {leg.nextItemTitle ? (
+                  <p className="learn-runq__detail">Next: {leg.nextItemTitle}</p>
+                ) : null}
+              </div>
             </div>
-          </div>
-          <span className="learn-runq__leg-actions">
-            {leg.onContinue ? (
+            <span className="learn-runq__leg-actions">
+              {leg.onContinue ? (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="learn-runq__jump"
+                  onClick={leg.onContinue}
+                >
+                  Continue
+                </button>
+              ) : null}
               <button
                 tabIndex={0}
                 type="button"
-                className="learn-runq__jump"
-                onClick={leg.onContinue}
+                className="learn-runq__jump learn-runq__jump--quiet"
+                onClick={leg.onMap}
               >
-                Continue
+                Map
               </button>
-            ) : null}
-            <button
-              tabIndex={0}
-              type="button"
-              className="learn-runq__jump learn-runq__jump--quiet"
-              onClick={leg.onMap}
-            >
-              Map
-            </button>
-          </span>
-        </li>
-      ))}
+            </span>
+          </li>
+        ))}
 
-      <FreePracticeRow />
+      {!filterReady ? <FreePracticeRow /> : null}
 
-      {waypoint && (!compact || fullQueueOpen) ? (
+      {waypoint && !filterReady && (!compact || fullQueueOpen) ? (
         <li className="learn-runq__step learn-runq__step--waypoint" data-road="ahead">
           <span className="learn-runq__node learn-runq__node--waypoint" aria-hidden="true">
             <FlagIcon />
@@ -541,7 +549,26 @@ export function DashboardRunQueue({
             {doneCount} / {steps.length}
           </span>
         </div>
-        {canFilter ? (
+        {readyMinutes > 0 ? (
+          <span>
+            {readyMinutes} min{ready.some((step) => !step.minutes) ? '+' : ''} left
+          </span>
+        ) : null}
+        {canFilterReady ? (
+          <button
+            tabIndex={0}
+            type="button"
+            aria-controls={RUN_QUEUE_ID}
+            aria-pressed={filterReady}
+            onClick={() => {
+              setReadyOnly(!filterReady);
+              setHideDone(false);
+            }}
+          >
+            Ready now ({ready.length})
+          </button>
+        ) : null}
+        {canFilter && !filterReady ? (
           <button
             tabIndex={0}
             type="button"

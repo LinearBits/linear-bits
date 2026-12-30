@@ -1,7 +1,27 @@
 .content-reaction-bar {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
+}
+
+.content-reaction-bar[aria-busy='true'] button {
+  cursor: progress;
+}
+
+.content-reaction-bar__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--ink2);
+}
+
+.content-reaction-bar__error button {
+  min-height: 1.5rem;
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .content-reaction-bar__chips {

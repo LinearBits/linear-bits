@@ -60,6 +60,14 @@ describe('planProblemFilters', () => {
     expect(filterPlanProblemRows(rows, byId).map((row) => row.id)).toEqual(['course-schedule']);
   });
 
+  it('matches unordered words and exact one-based positions together', () => {
+    const search = (query: string) =>
+      filterPlanProblemRows(rows, { ...EMPTY_PLAN_PROBLEM_FILTERS, query });
+    expect(search('dictionary #3 alien')).toEqual([rows[2]]);
+    expect(search('#30')).toEqual([]);
+    expect(search('word #3')).toEqual([]);
+  });
+
   it('counts status tabs inside the other filters', () => {
     const hard = { ...EMPTY_PLAN_PROBLEM_FILTERS, difficulties: new Set(['Hard' as const]) };
     expect(planStatusCounts(rows, hard)).toEqual({ all: 2, todo: 1, done: 1 });

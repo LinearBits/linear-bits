@@ -124,6 +124,17 @@ export async function writeAccountCloudValue(
   return (await storeValue(storedKey(extensionId, key, signal), value)) === 'stored';
 }
 
+/** Writes only against the exact version returned by a previous cloud read. */
+export async function writeAccountCloudVersion(
+  extensionId: string,
+  key: string,
+  value: unknown,
+  version: string,
+): Promise<AccountCloudWriteOutcome> {
+  if (!isBackgroundSyncActive() || !version) return 'failed';
+  return storeValue(storedKey(extensionId, key), value, version);
+}
+
 /** Deletes a stored key for the signed-in account from PostgreSQL, with any write of it still scheduled. */
 export async function deleteAccountCloudValue(
   extensionId: string,

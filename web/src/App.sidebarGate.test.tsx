@@ -58,7 +58,9 @@ vi.mock('./shell/chrome/AppHeader', () => ({
   ),
 }));
 vi.mock('./shell/chrome/AppSidebarLearnSections', () => ({
-  AppSidebarLearnSections: () => <div data-testid="learn-rail-section" />,
+  AppSidebarLearnSections: ({ finderOnly }: { finderOnly?: boolean }) => (
+    <div data-testid={finderOnly ? 'learn-page-finder' : 'learn-rail-section'} />
+  ),
 }));
 vi.mock('./shell/config/SiteConfigProvider', () => ({
   SiteConfigProvider: ({ children }: { children: ReactNode }) => children,
@@ -141,7 +143,11 @@ vi.mock('./surfaces/commerce/billing/section/BillingProblemBanner', () => ({
 
 import { AppHeaderProvider } from '@/shell/AppHeaderContext';
 import { AppFrame } from './App';
-import { isHeaderNavHidden, isUnifiedRailVisible } from './lib/chrome/unifiedRail';
+import {
+  isHeaderNavHidden,
+  isHeaderThemeHidden,
+  isUnifiedRailVisible,
+} from './lib/chrome/unifiedRail';
 import { pushAppUrl } from './lib/navigation/appRoute';
 import {
   resetAppSidebarPrefsForTests,
@@ -210,7 +216,7 @@ describe('AppFrame sidebar gate', () => {
     resetAppSidebarPrefsForTests();
   });
 
-  it("keeps Learn's own section inside the workspace rail for members, guests, and while auth loads", async () => {
+  it("keeps Learn's own section inside the workspace rail and keeps header nav pills visible on desktop", async () => {
     for (const auth of [SIGNED_IN, GUEST, { ...GUEST, loading: true }]) {
       authState.value = auth;
       const view = await renderFrame();
@@ -218,7 +224,8 @@ describe('AppFrame sidebar gate', () => {
       expect(learnSectionMounted()).toBe(true);
       expect(railStartsCollapsed()).toBe(false);
       expect(isUnifiedRailVisible()).toBe(true);
-      expect(isHeaderNavHidden()).toBe(true);
+      expect(isHeaderNavHidden()).toBe(false);
+      expect(isHeaderThemeHidden()).toBe(true);
       view.unmount();
     }
   });
@@ -245,6 +252,7 @@ describe('AppFrame sidebar gate', () => {
     expect(erpRailMounted()).toBe(true);
     expect(railStartsCollapsed()).toBe(true);
     expect(learnSectionMounted()).toBe(false);
+    expect(screen.getByTestId('learn-page-finder')).toBeTruthy();
     expect(tabsMounted()).toBe(false);
   });
 
@@ -259,6 +267,7 @@ describe('AppFrame sidebar gate', () => {
     chromeState.menuOpen = true;
     await renderFrame();
     expect(screen.getByTestId('erp-rail').getAttribute('data-mobile-open')).toBe('true');
+    expect(screen.getByTestId('learn-page-finder')).toBeTruthy();
   });
 
   it('mounts the unified rail on ERP phones only while its overlay is open', async () => {
@@ -287,6 +296,7 @@ describe('AppFrame sidebar gate', () => {
     expect(erpRailMounted()).toBe(true);
     expect(learnSectionMounted()).toBe(false);
     expect(railStartsCollapsed()).toBe(false);
+    expect(screen.queryByTestId('learn-page-finder')).toBeNull();
   });
 
   it('keeps the rail off the public Jobs pages', async () => {
@@ -302,6 +312,7 @@ describe('AppFrame sidebar gate', () => {
       expect(erpRailMounted()).toBe(false);
       expect(isUnifiedRailVisible()).toBe(false);
       expect(isHeaderNavHidden()).toBe(false);
+      expect(screen.getByRole('main').id).toBe('main-content');
       view.unmount();
     }
   });
@@ -334,7 +345,8 @@ describe('AppFrame sidebar gate', () => {
       </AppHeaderProvider>,
     );
     expect(erpRailMounted()).toBe(true);
-    expect(isHeaderNavHidden()).toBe(true);
+    expect(isHeaderNavHidden()).toBe(false);
+    expect(isHeaderThemeHidden()).toBe(true);
   });
 
   it("holds the rail's own width while its chunk loads", async () => {
@@ -548,7 +560,7 @@ describe('AppFrame sidebar gate', () => {
     }
   });
 
-  it('mounts AppHeader with desktopNavHidden on ERP workspace and Learn routes', async () => {
+  it('mounts AppHeader with desktopNavHidden on ERP workspace and keeps Learn header nav visible across Learn workspace routes', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'erp';
     for (const path of ['/erp/workspace', '/erp/dashboard', '/erp?tenant=t-1']) {
@@ -560,13 +572,19 @@ describe('AppFrame sidebar gate', () => {
       view.unmount();
     }
 
-    nav.route = 'learn';
-    window.history.replaceState(null, '', '/learn');
-    const view = await renderFrame();
-    const header = screen.getByTestId('app-header');
-    expect(header.getAttribute('data-desktop-nav-hidden')).toBe('true');
-    expect(header.getAttribute('data-unified-rail')).toBe('learn');
-    view.unmount();
+    for (const [route, path, expectedRail] of [
+      ['learn', '/learn', 'learn'],
+      ['dojo', '/learn/dojo', 'apps'],
+      ['learn-memory', '/learn/memory', 'apps'],
+    ] as const) {
+      nav.route = route;
+      window.history.replaceState(null, '', path);
+      const view = await renderFrame();
+      const header = screen.getByTestId('app-header');
+      expect(header.getAttribute('data-desktop-nav-hidden'), path).toBe('false');
+      expect(header.getAttribute('data-unified-rail'), path).toBe(expectedRail);
+      view.unmount();
+    }
   });
 
   it('renders no sidebar outside an AuthProvider', async () => {

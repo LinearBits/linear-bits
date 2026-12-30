@@ -237,6 +237,7 @@ export function useNavItems(): NavRegistry {
         route === 'extension' && (pathname === targetPath || pathname.startsWith(`${targetPath}/`));
       return {
         id: entry.navItem.id,
+        productMode: entry.productMode,
         label: entry.navItem.label,
         ...(menuGroup ? { menuGroup } : {}),
         ...(entry.navItem.badge ? { badge: entry.navItem.badge } : {}),

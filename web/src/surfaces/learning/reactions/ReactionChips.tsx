@@ -74,6 +74,7 @@ export function ReactionChips({
   variant = 'compact',
   label,
   busy = false,
+  retry,
   className,
 }: {
   readonly counts: ReactionCounts;
@@ -82,6 +83,7 @@ export function ReactionChips({
   readonly variant?: 'scene' | 'compact';
   readonly label: string;
   readonly busy?: boolean;
+  readonly retry?: (() => void) | undefined;
   readonly className?: string | undefined;
 }) {
   const scene = variant === 'scene';
@@ -122,6 +124,7 @@ export function ReactionChips({
               data-tip={tipText}
               aria-label={tipText}
               aria-pressed={active}
+              disabled={busy}
               title={tipText}
               onClick={() => onSelect(reaction.id)}
             >
@@ -142,6 +145,17 @@ export function ReactionChips({
           );
         })}
       </div>
+      <span className="sr-only" role="status">
+        {busy ? 'Saving reaction…' : null}
+      </span>
+      {retry ? (
+        <div role="alert" className="content-reaction-bar__error">
+          Could not save reaction.
+          <button tabIndex={0} type="button" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

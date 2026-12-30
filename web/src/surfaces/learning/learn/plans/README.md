@@ -8,7 +8,9 @@ sets. **Sessions** holds the builder, saved sessions and practice tools. The sel
 template (`practiceSet`) and secondary view (`practiceView`) stay in the Practice URL for Back
 navigation and clear when moving to another page.
 
-**Playbook** opens the company interview loop (`/learn/plans?company=<id>&level=junior|mid|senior`)
+**Playbook** opens the company interview loop (`/learn/plans?company=<id>&level=junior|mid|senior`).
+Filter by remaining or high-cut rounds, check the remaining time, and save notes on blur
+or with Ctrl or ⌘ + Enter. The playbook is
 backed by database-seeded `company_interview_playbooks` / `company_interview_rounds` and per-learner
 `company_loop_progress` (`/api/learning/company-loops`). Junior rounds open in full for every
 viewer while Mid and Senior & Staff rubrics, high-cut diagnostics, candidate tips, and prep links
@@ -29,6 +31,12 @@ Saved-plan links wait for the plan repository to resolve and stay in the URL if 
 retry. Opening another plan hides the previous plan's controls while the requested plan loads.
 
 ## Free Practice and saved sessions
+
+In a plan, search by title, ID or position such as `#7`. Combine words in any order and
+press Escape in the search field to clear it. Practice starts at the first accessible
+unfinished match and keeps the full filtered sequence in the pager. Collapse or expand all
+visible topic or week groups together. Problems added outside a saved schedule appear under
+Unscheduled in the weekly view.
 
 The published Free Practice template keeps its full signed-in set in authored order; the guest taste
 window only changes which rows can open before sign-in. A live catalog's `locked` field is a viewer

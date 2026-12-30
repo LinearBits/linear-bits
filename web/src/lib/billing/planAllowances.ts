@@ -1,5 +1,5 @@
 import type { PlanAllowance, PlanAllowancePeriod } from '@linearbits/shared/billing/types';
-import { jobsPlanAllowances } from '@jobs/lib/billingCatalog';
+import { jobsPlanAllowances } from '@linearbits/jobs-contracts/lib/billingCatalog';
 
 /**
  * Per-plan meter allowances, read from the billing catalog.

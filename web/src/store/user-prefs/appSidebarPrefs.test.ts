@@ -22,6 +22,8 @@ describe('appSidebarPrefs', () => {
       tracksExpanded: false,
       openCourses: [],
       closedGroups: [],
+      pinnedPages: [],
+      recentPages: [],
     });
   });
 
@@ -52,6 +54,8 @@ describe('appSidebarPrefs', () => {
         library: 0,
         openCourses: [1, 'go', null],
         closedGroups: 'practice',
+        pinnedPages: ['dojo', 'dojo', null],
+        recentPages: ['memory', 3],
       }),
     );
     resetAppSidebarPrefsForTests();
@@ -61,6 +65,8 @@ describe('appSidebarPrefs', () => {
       tracksExpanded: false,
       openCourses: ['go'],
       closedGroups: [],
+      pinnedPages: ['dojo'],
+      recentPages: ['memory'],
     });
   });
 

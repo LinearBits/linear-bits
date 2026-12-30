@@ -2055,6 +2055,24 @@ describe('CheckpointSurface', () => {
     expect(review.textContent).not.toContain('Content needs correction');
   });
 
+  it('flags and advances, jumps back to an answer and clears it before submission', async () => {
+    render(<CheckpointSurface item={item} />);
+    await screen.findByText('Question one?');
+    fireEvent.click(screen.getByRole('radio', { name: 'Answer one' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Flag and continue' }));
+    expect(screen.getByText('Question two?')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Go to question 1, answered, flagged' }),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Jump to question' }), {
+      target: { value: '0' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear answer' }));
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Answer one' }).checked).toBe(false);
+    expect(screen.getByRole('button', { name: 'Go to question 1, flagged' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByText('Question one?'));
+  });
+
   it('wraps to skipped questions and returns to the final page without submitting', async () => {
     render(<CheckpointSurface item={item} />);
     await screen.findByText('Question one?');

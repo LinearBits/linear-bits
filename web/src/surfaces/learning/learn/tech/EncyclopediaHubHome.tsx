@@ -13,39 +13,8 @@ import type { PrepRun } from './prep/prepRoute';
 import type { TopicReviewCards } from './prep/topicReviewCards';
 import type { TechPrepController } from './useTechPrepController';
 
-/** Place a skill under every category it belongs to (not just the primary). */
-export function groupByCategory(
-  skills: readonly TechSkillDef[],
-  categories: readonly TechSkillCategoryDef[],
-): { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] {
-  const byCat = new Map<string, TechSkillDef[]>();
-  const other: TechSkillDef[] = [];
-  const seenInCat = new Map<string, Set<string>>();
-  for (const s of skills) {
-    if (!s.categoryIds.length) {
-      other.push(s);
-      continue;
-    }
-    for (const cat of s.categoryIds) {
-      const seen = seenInCat.get(cat) ?? new Set<string>();
-      if (seen.has(s.id)) continue;
-      seen.add(s.id);
-      seenInCat.set(cat, seen);
-      const list = byCat.get(cat) ?? [];
-      list.push(s);
-      byCat.set(cat, list);
-    }
-  }
-  const out: { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] = [];
-  for (const category of categories) {
-    const items = byCat.get(category.id);
-    if (items && items.length) out.push({ category, items });
-  }
-  if (other.length) out.push({ category: undefined, items: other });
-  return out;
-}
-
 export function EncyclopediaHubHome({
+  browseSkills,
   skills,
   categories,
   questionCount,
@@ -67,6 +36,7 @@ export function EncyclopediaHubHome({
   onSelect,
   onOpenInterviewBank,
 }: {
+  browseSkills: readonly TechSkillDef[];
   skills: readonly TechSkillDef[];
   categories: readonly TechSkillCategoryDef[];
   questionCount: number;
@@ -147,7 +117,7 @@ export function EncyclopediaHubHome({
         />
       ) : (
         <TechCommandGrid
-          skills={skills}
+          skills={browseSkills}
           categories={categories}
           controller={controller}
           cards={cards}

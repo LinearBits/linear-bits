@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BoxIcon, Building2Icon, CastleIcon, CompassIcon, SparklesIcon } from 'lucide-react';
 import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
+import { Btn, INPUT_CLS, SearchField, cn } from '@linearbits/sdk/ui';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
 import {
@@ -63,10 +64,13 @@ function WorldsBody({
     key: string | undefined;
     value: WorldFilter;
   } | null>(null);
-  const filter: WorldFilter =
+  const [query, setQuery] = useState('');
+  const [progress, setProgress] = useState('all');
+  const selectedFilter: WorldFilter =
     filterOverride && filterOverride.key === worldKind
       ? filterOverride.value
       : (worldKind ?? 'all');
+  const filter = selectedFilter === '3d' && !studioEnabled ? 'all' : selectedFilter;
   const setFilter = (value: WorldFilter) => setFilterOverride({ key: worldKind, value });
 
   const { cityCard, palaceCards, readPalaceSnapshot } = attachedData;
@@ -125,9 +129,37 @@ function WorldsBody({
     );
   }
 
-  const cityList: readonly CityWorldCardMeta[] = cityCard ? [cityCard] : [];
-  const worlds3DCount = studioEnabled ? cityList.length + studio3DCards.length : 0;
-  const worlds2DCount = palaceCards.length;
+  const term = query.trim().toLowerCase();
+  const matches = (world: CityWorldCardMeta | PalaceWorldCardMeta) =>
+    [world.name, world.eyebrow, world.tagline, 'description' in world ? world.description : '']
+      .join(' ')
+      .toLowerCase()
+      .includes(term);
+  const worlds3D = [
+    ...(cityCard ? [{ ...cityCard, image: PALACE_WINGS[0]!.image }] : []),
+    ...studio3DCards.map((world, index) => ({
+      ...world,
+      image: PALACE_WINGS[(index + 1) % PALACE_WINGS.length]!.image,
+    })),
+  ].filter(matches);
+  const palaces = palaceCards.filter((palace) => {
+    if (!matches(palace)) return false;
+    const done = palaceSnapshot.remembered[palace.id] ?? 0;
+    if (progress === 'new') return done === 0;
+    if (progress === 'started') return done > 0 && done < palace.sceneCount;
+    if (progress === 'complete') return done >= palace.sceneCount;
+    return true;
+  });
+  const worlds3DCount = studioEnabled ? worlds3D.length : 0;
+  const worlds2DCount = palaces.length;
+  const show3D = filter !== '2d' && worlds3DCount > 0;
+  const show2D = filter !== '3d' && worlds2DCount > 0;
+  const last = palaces.find((palace) => palace.id === palaceSnapshot.lastPalaceId);
+  const reset = () => {
+    setQuery('');
+    setProgress('all');
+    setFilter('all');
+  };
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto bg-studio p-4 sm:p-6">
@@ -178,7 +210,7 @@ function WorldsBody({
               3D Worlds ({worlds3DCount})
             </button>
           ) : null}
-          {worlds2DCount > 0 ? (
+          {palaceCards.length > 0 ? (
             <button
               tabIndex={0}
               type="button"
@@ -192,124 +224,123 @@ function WorldsBody({
         </div>
       </div>
 
-      {filter !== '2d' && studioEnabled ? (
+      <div className="flex flex-wrap items-center gap-2">
+        <SearchField
+          label="Search worlds"
+          placeholder="Search worlds"
+          value={query}
+          onChange={setQuery}
+          onClear={() => setQuery('')}
+          className="flex-[1_1_15rem]"
+        />
+        {filter !== '3d' && palaceCards.length > 0 && (
+          <select
+            className={cn(INPUT_CLS, 'w-auto')}
+            aria-label="Palace progress"
+            value={progress}
+            onChange={(event) => setProgress(event.target.value)}
+          >
+            <option value="all">All palaces</option>
+            <option value="new">Not started</option>
+            <option value="started">In progress</option>
+            <option value="complete">Finished</option>
+          </select>
+        )}
+        {(query || progress !== 'all' || filter !== 'all') && (
+          <Btn variant="ghost" onClick={reset}>
+            Reset filters
+          </Btn>
+        )}
+        {show2D && last && (
+          <Btn variant="primary" onClick={() => onSelectWorld(last.id, '2d')}>
+            Resume {last.name}
+          </Btn>
+        )}
+      </div>
+      {!show3D && !show2D && (
+        <p role="status" className="py-6 text-center text-sm text-ink-2">
+          {query || progress !== 'all' || filter !== 'all'
+            ? 'No worlds match these filters.'
+            : 'No worlds are available.'}
+        </p>
+      )}
+
+      {show3D ? (
         <div className="grid gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
             <BoxIcon size={14} aria-hidden="true" />
             <span>3D Interactive Worlds &amp; BigO City</span>
           </div>
           <ul
-            className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-3.5"
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3.5"
             aria-label="3D Worlds"
           >
-            {cityList.map((world) => (
-              <li key={world.id}>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => onSelectWorld(world.id, '3d')}
-                  className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
-                >
-                  <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
-                    <img
-                      src={PALACE_WINGS[0]!.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </span>
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                    <div className="grid gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
-                          <Building2Icon size={13} aria-hidden="true" />
-                          {world.eyebrow}
-                        </span>
-                        <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
-                          3D
+            {worlds3D.map((world) => {
+              const isCity = world.id === cityCard?.id;
+              const Icon = isCity ? Building2Icon : BoxIcon;
+              const OpenIcon = isCity ? CompassIcon : SparklesIcon;
+              return (
+                <li key={world.id}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={() => onSelectWorld(world.id, '3d')}
+                    className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
+                  >
+                    <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
+                      <img
+                        src={world.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    </span>
+                    <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                      <div className="grid gap-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
+                            <Icon size={13} aria-hidden="true" />
+                            {world.eyebrow}
+                          </span>
+                          <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
+                            3D
+                          </span>
+                        </div>
+                        <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
+                          {world.name}
+                        </h3>
+                        <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
+                          {world.tagline}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between text-xs text-ink-3">
+                        <span>{countLabel(world.roomCount, isCity ? 'district' : 'room')}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-accent">
+                          <OpenIcon size={12} aria-hidden="true" />
+                          {isCity ? 'Explore 3D City' : 'Open 3D Rooms'}
                         </span>
                       </div>
-                      <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
-                        {world.name}
-                      </h3>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
-                        {world.tagline}
-                      </p>
                     </div>
-                    <div className="flex items-center justify-between text-xs text-ink-3">
-                      <span>{countLabel(world.roomCount, 'district')}</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                        <CompassIcon size={12} aria-hidden="true" />
-                        Explore 3D City
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              </li>
-            ))}
-
-            {studio3DCards.map((world, idx) => (
-              <li key={world.id}>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => onSelectWorld(world.id, '3d')}
-                  className="diorama-press group flex h-full w-full flex-col overflow-hidden rounded-lg border border-[var(--diorama-brass-line,var(--edge))] bg-panel text-left transition hover:border-[var(--diorama-brass,var(--accent))] hover:bg-panel-2"
-                >
-                  <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
-                    <img
-                      src={PALACE_WINGS[(idx + 1) % PALACE_WINGS.length]!.image}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                    />
-                  </span>
-                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
-                    <div className="grid gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--diorama-brass,var(--accent))]">
-                          <BoxIcon size={13} aria-hidden="true" />
-                          {world.eyebrow}
-                        </span>
-                        <span className="rounded border border-edge bg-studio px-2 py-0.5 text-xs font-medium text-ink-2">
-                          3D
-                        </span>
-                      </div>
-                      <h3 className="diorama-display text-base font-semibold text-ink group-hover:underline">
-                        {world.name}
-                      </h3>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-2">
-                        {world.tagline}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-ink-3">
-                      <span>{countLabel(world.roomCount, 'room')}</span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-accent">
-                        <SparklesIcon size={12} aria-hidden="true" />
-                        Open 3D Rooms
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              </li>
-            ))}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}
 
-      {filter !== '3d' && palaceCards.length > 0 ? (
+      {show2D ? (
         <div className="grid gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3">
             <CastleIcon size={14} aria-hidden="true" />
             <span>2D Walkable Memory Palaces</span>
           </div>
           <ul
-            className="grid grid-cols-[repeat(auto-fill,minmax(17.5rem,1fr))] gap-3.5"
+            className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-3.5"
             aria-label="2D Walkable Palaces"
           >
-            {palaceCards.map((palace, idx) => {
+            {palaces.map((palace) => {
               const done = palaceSnapshot.remembered[palace.id] ?? 0;
               const pct = palace.sceneCount > 0 ? Math.round((done / palace.sceneCount) * 100) : 0;
               const isLast = palaceSnapshot.lastPalaceId === palace.id;
@@ -323,7 +354,10 @@ function WorldsBody({
                   >
                     <span className="block aspect-video w-full overflow-hidden border-b border-[var(--diorama-brass-line,var(--edge))] bg-surface-2">
                       <img
-                        src={PALACE_WINGS[(idx + 5) % PALACE_WINGS.length]!.image}
+                        src={
+                          PALACE_WINGS[(palaceCards.indexOf(palace) + 5) % PALACE_WINGS.length]!
+                            .image
+                        }
                         alt=""
                         loading="lazy"
                         decoding="async"
@@ -348,7 +382,13 @@ function WorldsBody({
                         <p className="line-clamp-2 text-xs text-ink-3">{palace.description}</p>
                       </div>
                       <div className="grid gap-1.5 pt-1">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-studio">
+                        <div
+                          role="progressbar"
+                          aria-label={`${palace.name} scenes remembered`}
+                          aria-valuenow={done}
+                          aria-valuemax={palace.sceneCount}
+                          className="h-1.5 w-full overflow-hidden rounded-full bg-studio"
+                        >
                           <div
                             className="h-full rounded-full bg-accent transition-all"
                             style={{ width: `${pct}%` }}

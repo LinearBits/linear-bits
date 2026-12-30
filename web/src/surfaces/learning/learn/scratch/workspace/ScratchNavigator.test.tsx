@@ -501,6 +501,22 @@ function twoSum(nums: number[], target: number): number[] {
     expect(getColumnScratchIds()).toEqual([first, created.id]);
   });
 
+  it('finds pads across language and title and opens the first match by keyboard', () => {
+    const pad = createScratch({ title: 'Tree Walk', codeLang: 'python' });
+    const other = createScratch({ title: 'Tree Walk', codeLang: 'go' });
+    renderWorkspace();
+    const search = screen.getByRole('searchbox', { name: 'Filter scratches' });
+    fireEvent.change(search, { target: { value: 'python walk' } });
+    expect(screen.getByRole('button', { name: /^Tree Walk/ })).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'Enter', shiftKey: true });
+    expect(getColumnScratchIds()).toEqual([other.id, pad.id]);
+    fireEvent.change(search, { target: { value: 'java sandbox' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(getColumnScratchIds()).toContain(
+      getMultiScratches().find((item) => item.title === 'Algorithm Sandbox')!.id,
+    );
+  });
+
   it('focuses the navigator filter with /', () => {
     renderWorkspace();
     fireEvent.keyDown(window, { key: '/' });

@@ -507,16 +507,19 @@ describe('AppHeader', () => {
     expect(await screen.findByRole('dialog', { name: 'Global navigation' })).toBeTruthy();
   });
 
-  it('drops the tablet shelf button beside the unified rail, which is already on screen', () => {
+  it('drops the tablet shelf button beside the unified rail and keeps center navigation on tablets', () => {
     viewport.width = 900;
     viewer.signedIn = true;
     navState.route = 'plans';
     render(
       <AppHeaderProvider>
-        <AppHeader desktopNavHidden unifiedRail="learn" />
+        <AppHeader unifiedRail="learn" workspaceLabel="Tech Prep" />
       </AppHeaderProvider>,
     );
     expect(screen.queryByRole('button', { name: 'Open course shelf' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open navigation menu' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
   });
 
   it('supports desktopNavHidden, onBack, AppHeaderActions, variant compact, and variant none', () => {
@@ -575,30 +578,39 @@ describe('AppHeader', () => {
     expect(screen.getByRole('link', { name: /LinearBits on GitHub/i })).toBeTruthy();
   });
 
-  it('keeps the Tech Prep header to actions: the rail names the place', () => {
+  it('shows the centered Learn navigation across workspace routes while the rail names the place', () => {
     window.history.replaceState(null, '', '/learn/map');
     const { container } = render(
       <AppHeaderProvider>
-        <AppHeader desktopNavHidden unifiedRail="learn" workspaceLabel="Tech Prep" />
+        <AppHeader unifiedRail="learn" workspaceLabel="Tech Prep" />
         <PageWithHeader title="Courses" />
       </AppHeaderProvider>,
     );
     expect(container.querySelector('.app-header__location')).toBeNull();
+    expect(container.querySelector('.app-header__quick')).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Courses' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Practice' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'More Tools' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
     expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
   });
 
-  it('names the page where Tech Prep hides its rail', () => {
-    window.history.replaceState(null, '', '/learn/map');
-    render(
+  it('names the page and keeps Learn navigation centered when the rail is hidden (e.g. Studio / Memory)', () => {
+    window.history.replaceState(null, '', '/learn/studio?item=prep-arrays-trap-most-water');
+    const { container } = render(
       <AppHeaderProvider>
-        <AppHeader desktopNavHidden unifiedRail="learn" sidebarHidden workspaceLabel="Tech Prep" />
+        <AppHeader unifiedRail="apps" sidebarHidden workspaceLabel="Tech Prep" />
         <PageWithHeader title="Two Sum" />
       </AppHeaderProvider>,
     );
     const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
     expect(within(crumbs).getByRole('link').getAttribute('href')).toBe('/learn');
     expect(within(crumbs).getByText('Two Sum').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
+    expect(container.querySelector('.app-header__quick')).toBeNull();
   });
 
   it('puts quick actions, not navigation, in the center of workspace routes', async () => {

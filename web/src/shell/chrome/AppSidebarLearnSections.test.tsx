@@ -4,6 +4,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Gamepad2Icon } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAppSidebarPrefsForTests } from '@/store/user-prefs/appSidebarPrefs';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+import { LearnPageHistory } from './useLearnPages';
 import type { NavItem } from './navItems';
 
 const tracksMock = vi.hoisted(() => ({
@@ -74,12 +76,11 @@ describe('AppSidebarLearnSections', () => {
     presence.calls = 0;
   });
 
-  it("renders Learn's compact sidebar body and keeps Help docked out of the scrolling tree", () => {
+  it("renders Learn's compact sidebar body with Continue/Reviews and keeps Help docked out of the scrolling tree", () => {
     render(<AppSidebarLearnSections />);
     const learn = screen.getByRole('group', { name: 'Learn' });
-    // The header's Start button carries these two while the sidebar is on screen.
-    expect(within(learn).queryByTestId('continue-row')).toBeNull();
-    expect(within(learn).queryByTestId('reviews-section')).toBeNull();
+    expect(within(learn).getByTestId('continue-row')).toBeTruthy();
+    expect(within(learn).getByTestId('reviews-section')).toBeTruthy();
     expect(within(learn).getByText('My Scratch')).toBeTruthy();
     expect(within(learn).getByRole('group', { name: 'Explore' })).toBeTruthy();
     expect(within(learn).getByText('Game Dojos')).toBeTruthy();
@@ -93,6 +94,23 @@ describe('AppSidebarLearnSections', () => {
     expect(presence.calls).toBeGreaterThan(0);
   });
 
+  it('shows only the finder on immersive routes and keeps the drawer navigation contract', () => {
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections finderOnly onNavigate={onNavigate} />);
+    const learn = screen.getByRole('group', { name: 'Learn' });
+    expect(within(learn).queryByTestId('continue-row')).toBeNull();
+    expect(within(learn).queryByRole('group', { name: 'Explore' })).toBeNull();
+    const trigger = within(learn).getByRole('button', { name: 'Find a page' });
+    fireEvent.click(trigger);
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dojo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
   it('closes the overlay drawer once a destination is chosen', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
@@ -102,6 +120,23 @@ describe('AppSidebarLearnSections', () => {
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 
+  it('selects a page before closing the drawer for pointer and keyboard navigation', () => {
+    const selected = registry.groups[0]!.items[0]!.onSelect;
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.change(input, { target: { value: 'dojo' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(selected).toHaveBeenCalledBefore(onNavigate);
+    expect(onNavigate).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
+    expect(vi.mocked(selected).mock.invocationCallOrder.at(-1)).toBeLessThan(
+      onNavigate.mock.invocationCallOrder.at(-1)!,
+    );
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a section heading a disclosure, not a destination', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
@@ -109,6 +144,77 @@ describe('AppSidebarLearnSections', () => {
     fireEvent.click(heading);
     expect(heading.getAttribute('aria-expanded')).toBe('false');
     expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('finds a page, pins it across remounts and keeps pin actions inside the drawer', () => {
+    const onNavigate = vi.fn();
+    const view = render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.change(input, { target: { value: '  DOJO ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Game Dojos' }));
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    view.unmount();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    const pinned = screen.getByRole('group', { name: 'Pinned pages' });
+    fireEvent.click(within(pinned).getByRole('button', { name: 'Game Dojos' }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+    fireEvent.click(within(pinned).getByRole('button', { name: 'Unpin Game Dojos' }));
+    expect(screen.queryByRole('group', { name: 'Pinned pages' })).toBeNull();
+  });
+
+  it('records navigation while the drawer is unmounted and excludes the current page', () => {
+    const scratch = registry.sidebar[0]!;
+    const courses = registry.primary[0]!;
+    scratch.active = true;
+    const view = render(<LearnPageHistory />);
+    scratch.active = false;
+    courses.active = true;
+    view.rerender(<LearnPageHistory />);
+    view.unmount();
+    render(<AppSidebarLearnSections />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    const recent = within(screen.getByRole('group', { name: 'Recent pages' }));
+    expect(recent.getByText('My Scratch')).toBeTruthy();
+    expect(recent.queryByText('Courses')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Courses' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    courses.active = false;
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Profile' } });
+    expect(screen.getByText('No matching pages')).toBeTruthy();
+  });
+
+  it('filters operator and other product destinations without deleting stored pins', () => {
+    const mastery = item('mastery', 'Mastery');
+    mastery.menu = [
+      item('admin', 'Admin Panel'),
+      { ...item('ext-career-nav', 'Career'), productMode: 'jobs' },
+      { ...item('ext-ops-nav', 'Operations'), productMode: 'erp' },
+      { ...item('ext-company-nav', 'Company'), productMode: null },
+      { ...item('ext-study-nav', 'Study tools'), productMode: 'learn' },
+    ];
+    registry.primary.push(mastery);
+    const pinnedPages = mastery.menu.map(({ id }) => id);
+    localStorage.setItem(STORAGE_KEYS.APP_SIDEBAR, JSON.stringify({ pinnedPages }));
+    resetAppSidebarPrefsForTests();
+    const view = render(<AppSidebarLearnSections />);
+    registry.primary.pop();
+    const pinned = within(screen.getByRole('group', { name: 'Pinned pages' }));
+    expect(pinned.getByText('Study tools')).toBeTruthy();
+    expect(pinned.getAllByRole('button')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    expect(screen.queryByText('Admin Panel')).toBeNull();
+    expect(screen.queryByText('Career')).toBeNull();
+    expect(screen.queryByText('Operations')).toBeNull();
+    expect(screen.queryByText('Company')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Courses' }));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.APP_SIDEBAR)!).pinnedPages).toEqual([
+      'courses',
+      ...pinnedPages,
+    ]);
+    view.unmount();
   });
 
   it('keeps Courses & tracks collapsed by default and expands on click', () => {

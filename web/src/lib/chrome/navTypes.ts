@@ -1,9 +1,12 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 
 export type NavGroupId = 'practice' | 'knowledge' | 'interviews' | 'account' | 'support';
 
 export interface NavItem {
   id: string;
+  /** Product ownership for extension destinations. Null means outside the workspace products. */
+  productMode?: ActiveProductMode | null | undefined;
   label: string;
   icon: LucideIcon;
   active: boolean;

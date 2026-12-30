@@ -286,7 +286,8 @@ export function RoomsStudioContent({
       if (isQuest) return false;
       previousFocus.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      if (!showIndex) {
+      if (focusedStage && !guideOpen) setGuideOpen(true);
+      if (!showIndex || (focusedStage && !guideOpen)) {
         setSearchIndex(true);
         return true;
       }
@@ -460,6 +461,7 @@ export function RoomsStudioContent({
         <div className="rooms-studio__workspace" data-index={showIndex ? 'shown' : 'hidden'}>
           {showIndex ? (
             <RoomCatalog
+              key={palace.id}
               searchRef={searchRef}
               palace={palace}
               room={room}

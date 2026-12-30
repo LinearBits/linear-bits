@@ -205,6 +205,10 @@ entity with its own table.
 
 The cloud store's optional `GET /api/extension-storage/{extension}/{key}?optional=true`
 returns `{"value":null}` for an unset key. A direct `GET` without that option returns `404`.
+For a conditional write, send the stored value's `ETag` from GET as `If-Match` on PUT.
+An optional read of a missing key returns `ETag: "absent"`. Use that tag or `If-None-Match: *`
+to create the key only if it is still missing. A failed comparison returns HTTP 412 under the same
+account lock as the quota checks. Clients can reread and reconcile their changes before retrying.
 
 ### Events
 

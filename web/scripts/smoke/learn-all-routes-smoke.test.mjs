@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { buildAllSmokeRoutes } from './allRoutesCatalog.mjs';
 import {
   createAllRoutesBrowserAudit,
   isExpectedRouteCancellation,
@@ -42,6 +43,63 @@ import {
 const seoRouteShells = JSON.parse(
   readFileSync(new globalThis.URL('../../public/seo-route-shells.json', import.meta.url), 'utf8'),
 );
+
+function publicRoutes(overrides = {}) {
+  return buildAllSmokeRoutes({
+    baseUrl: new URL('http://127.0.0.1:4432'),
+    isLocalBase: true,
+    smokeRole: 'public',
+    authenticated: false,
+    canOpenPaidRoutes: false,
+    techEnabled: false,
+    mindMapsEnabled: true,
+    jobsEnabled: true,
+    jobsOpen: true,
+    feedbackEnabled: false,
+    acquisitionRoutes: [],
+    checksStudioRun: false,
+    runnerDisabled: true,
+    ...overrides,
+  });
+}
+
+test('question sets use the Tech gate and require an interview link when enabled', () => {
+  const lookup = (techEnabled) =>
+    publicRoutes({ techEnabled }).find((route) => route.id === 'page-question-sets');
+  assert.equal(lookup(false).expectedPath, 'learn/studio?page=gallery');
+  assert.equal(lookup(false).expectedSelector, '.studio-gallery-body');
+  assert.equal(lookup(true).expectedStateMode, 'all');
+  assert.deepEqual(lookup(true).expectedAnyText, ['Open the full link from your interviewer.']);
+  assert.match(lookup(true).expectedSelector, /question-sets.*alert/);
+});
+
+test('legal aliases may render at their own exact paths only on loopback', () => {
+  for (const name of ['terms', 'privacy']) {
+    for (const isLocalBase of [true, false]) {
+      const route = publicRoutes({ isLocalBase }).find((r) => r.id === 'legal-' + name + '-alias');
+      const origin = 'http://127.0.0.1:4432/';
+      const check = (path) =>
+        collectLocationIssues(
+          origin + path,
+          origin + route.expectedPath,
+          '',
+          false,
+          route.alternatePath,
+        );
+      assert.equal(check(name).length, 0);
+      assert.equal(check('pages/' + name).length === 0, isLocalBase);
+      assert.ok(check('pages/other').length);
+    }
+  }
+});
+
+test('Jobs redirects depend on access and the current viewer', () => {
+  const find = (id, overrides) => publicRoutes(overrides).find((r) => r.id === id);
+  assert.equal(find('jobs-companies').expectedPath, 'jobs/search?view=companies');
+  assert.equal(find('jobs-companies', { jobsOpen: false }).expectedPath, undefined);
+  assert.equal(find('jobs-get-started').expectedPath, 'jobs/overview');
+  assert.equal(find('jobs-get-started', { authenticated: true }).expectedPath, undefined);
+});
 
 test('acquisition route smoke covers the exact generated 15 chapter details', () => {
   const routes = acquisitionSeoDetailRoutes(seoRouteShells);

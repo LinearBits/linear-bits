@@ -286,6 +286,15 @@ describe('MemorySceneRecallButton', () => {
     expect(screen.getByText(entry.problem.steps[0]!)).toBeTruthy();
     expect(screen.queryByRole('link', { name: /Open in the Scene Book/ })).toBeNull();
 
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Practice recall' }));
+    expect(screen.queryByText(entry.problem.mnemonic)).toBeNull();
+    expect(screen.queryByText(entry.problem.steps[0]!)).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reveal next step' }));
+    expect(screen.getByText(entry.problem.steps[0]!)).toBeTruthy();
+    expect(screen.queryByText(entry.problem.steps[1]!)).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Practice recall' }));
+    expect(screen.getByText(entry.problem.mnemonic)).toBeTruthy();
+
     fireEvent.click(screen.getByRole('button', { name: 'Close memory scene' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

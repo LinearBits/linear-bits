@@ -6,6 +6,8 @@ export function CheckpointPagination({
   total,
   answers,
   completedCount,
+  onClear,
+  onFlagAndNext,
   goTo,
   submit,
 }: {
@@ -13,6 +15,8 @@ export function CheckpointPagination({
   total: number;
   answers: readonly (number | null)[];
   completedCount: number;
+  onClear: () => void;
+  onFlagAndNext: () => void;
   goTo: (nextIndex: number) => void;
   submit: () => void;
 }) {
@@ -45,9 +49,18 @@ export function CheckpointPagination({
           <ArrowLeftIcon aria-hidden="true" />
           Previous
         </button>
-        <span aria-live="off">
-          {index + 1} / {total}
-        </span>
+        <select
+          aria-label="Jump to question"
+          value={index}
+          onChange={(event) => goTo(Number(event.target.value))}
+        >
+          {answers.map((answer, choiceIndex) => (
+            <option key={choiceIndex} value={choiceIndex}>
+              {choiceIndex + 1} / {total}
+              {answer == null ? '' : ' ✓'}
+            </option>
+          ))}
+        </select>
         {isLast ? (
           <button
             tabIndex={!allAnswered ? -1 : 0}
@@ -72,6 +85,26 @@ export function CheckpointPagination({
         )}
       </nav>
       <div className="checkpoint-question__footer">
+        {answers[index] != null && (
+          <button
+            tabIndex={0}
+            type="button"
+            className="checkpoint-question__jump"
+            onClick={onClear}
+          >
+            Clear answer
+          </button>
+        )}
+        {!isLast && (
+          <button
+            tabIndex={0}
+            type="button"
+            className="checkpoint-question__jump"
+            onClick={onFlagAndNext}
+          >
+            Flag and continue
+          </button>
+        )}
         <p className="checkpoint-question__hint" aria-live="polite">
           {allAnswered
             ? 'All questions answered. Review your choices before submitting.'

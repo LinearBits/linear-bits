@@ -102,7 +102,8 @@ export function PlanProblemsTable() {
     const verdict = lockVerdictFor(row.id);
     return !verdict.locked && verdict.reason === undefined;
   };
-  const firstOpenable = visibleRows.find(canOpenRow);
+  const firstOpenable =
+    visibleRows.find((row) => !row.done && canOpenRow(row)) ?? visibleRows.find(canOpenRow);
 
   // The list on screen is the list ←/→ walk: the whole plan, or exactly the
   // rows the filters left — the same contract the Library keeps.
@@ -132,10 +133,14 @@ export function PlanProblemsTable() {
     if (groupMode === 'flat') return [];
     if (groupMode === 'week' && multiWeekParams) {
       const rowById = new Map(visibleRows.map((row) => [row.id, row]));
-      return multiWeekParams.weekBuckets
+      const sections = multiWeekParams.weekBuckets
         .map((bucket) => {
           const rowsInWeek = bucket.itemIds
-            .map((id) => rowById.get(id))
+            .map((id) => {
+              const row = rowById.get(id);
+              rowById.delete(id);
+              return row;
+            })
             .filter((r): r is TableRow => Boolean(r));
           const doneCount = rowsInWeek.filter((r) => r.done).length;
           return {
@@ -150,6 +155,18 @@ export function PlanProblemsTable() {
           };
         })
         .filter((s) => s.rows.length > 0);
+      // A refreshed plan can contain items added after its weekly schedule was saved.
+      const unscheduled = [...rowById.values()];
+      if (unscheduled.length) {
+        sections.push({
+          key: 'unscheduled',
+          label: 'Unscheduled',
+          meta: undefined,
+          rows: unscheduled,
+          done: unscheduled.filter((row) => row.done).length,
+        });
+      }
+      return sections;
     }
     const map = new Map<string, { key: string; label: string; rows: TableRow[]; done: number }>();
     for (const row of visibleRows) {
@@ -181,7 +198,8 @@ export function PlanProblemsTable() {
     );
   }
 
-  const showFilters = itemIds.length > 3;
+  const showFilters = itemIds.length > 3 || filtering;
+  const allCollapsed = groupedSections.every((section) => collapsedGroups.has(section.key));
 
   const toggleGroupCollapsed = (key: string) => {
     setCollapsedGroups((prev) => {
@@ -204,7 +222,10 @@ export function PlanProblemsTable() {
           showGroupMode={itemIds.length > 3}
           onStatusChange={setStatus}
           onToggleDifficulty={toggleDifficulty}
-          onGroupModeChange={setGroupMode}
+          onGroupModeChange={(mode) => {
+            setGroupMode(mode);
+            setCollapsedGroups(new Set());
+          }}
           onQueryChange={(query) => setFilters((prev) => ({ ...prev, query }))}
         />
       ) : null}
@@ -249,29 +270,43 @@ export function PlanProblemsTable() {
           No problems match these filters.
         </p>
       ) : groupMode !== 'flat' && groupedSections.length > 0 ? (
-        <PlanGroupedSections
-          sections={groupedSections}
-          {...(activePlan
-            ? { activePlanId: activePlan.id, activePlanTitle: activePlan.title }
-            : {})}
-          collapsedGroups={collapsedGroups}
-          isMobile={isMobile}
-          lockHold={lockHold}
-          lockVerdictFor={lockVerdictFor}
-          canOpenRow={canOpenRow}
-          onToggleGroup={toggleGroupCollapsed}
-          onToggleComplete={toggleComplete}
-          onOpenProblem={openProblem}
-          onRecordScope={recordScope}
-          renderPracticeRail={(row) => (
-            <PlanProblemPracticeRail
-              itemId={row.id}
-              item={row.item}
-              title={row.title}
-              completedLevels={row.item ? (gameProgress(row.item)?.completed ?? 0) : 0}
-            />
-          )}
-        />
+        <>
+          {groupedSections.length > 1 ? (
+            <button
+              tabIndex={0}
+              type="button"
+              className={cn('mb-2 rounded-md px-2 py-1 text-ink2 hover:bg-panel2', chromeText.xs)}
+              onClick={() =>
+                setCollapsedGroups(new Set(allCollapsed ? [] : groupedSections.map((s) => s.key)))
+              }
+            >
+              {allCollapsed ? 'Expand all groups' : 'Collapse all groups'}
+            </button>
+          ) : null}
+          <PlanGroupedSections
+            sections={groupedSections}
+            {...(activePlan
+              ? { activePlanId: activePlan.id, activePlanTitle: activePlan.title }
+              : {})}
+            collapsedGroups={collapsedGroups}
+            isMobile={isMobile}
+            lockHold={lockHold}
+            lockVerdictFor={lockVerdictFor}
+            canOpenRow={canOpenRow}
+            onToggleGroup={toggleGroupCollapsed}
+            onToggleComplete={toggleComplete}
+            onOpenProblem={openProblem}
+            onRecordScope={recordScope}
+            renderPracticeRail={(row) => (
+              <PlanProblemPracticeRail
+                itemId={row.id}
+                item={row.item}
+                title={row.title}
+                completedLevels={row.item ? (gameProgress(row.item)?.completed ?? 0) : 0}
+              />
+            )}
+          />
+        </>
       ) : (
         <table className="w-full border-collapse text-left" aria-label="Session problems">
           <thead>

@@ -12,6 +12,8 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
   const timer = collab.session.interviewRuntime?.timer ?? null;
 
   const [now, setNow] = useState(() => Date.now());
+  const [minutes, setMinutes] = useState('');
+  useEffect(() => setMinutes(''), [collab.room]);
   const timerRunning = Boolean(timer?.running && timer.endsAt != null);
   useEffect(() => {
     if (!timerRunning) return;
@@ -21,6 +23,12 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
   }, [timerRunning]);
 
   const countdown = formatTimerCountdown(timer, now);
+  const remaining =
+    timer?.running && timer.endsAt != null
+      ? Math.max(0, timer.endsAt - now)
+      : Math.max(0, timer?.remainingMs ?? 0);
+  const customMinutes = Number(minutes);
+  const canStart = Number.isInteger(customMinutes) && customMinutes >= 1 && customMinutes <= 180;
 
   const LazyToolkit = useMemo(() => {
     if (!toolkitPanelLoader) return null;
@@ -40,12 +48,33 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
               <p className="collab-hub__section-sub">Synchronized countdown across the room.</p>
             </div>
           </div>
-          <span className="collab-hub__timer-readout" aria-live="off">
-            {countdown ?? '--:--'}
-          </span>
+          <div className="flex items-center gap-2">
+            {countdown ? (
+              <span role="status" className="text-xs font-medium text-ink2">
+                {remaining === 0
+                  ? 'Time is up'
+                  : !timer?.running
+                    ? 'Paused'
+                    : remaining <= 60_000
+                      ? 'Last minute'
+                      : 'Running'}
+              </span>
+            ) : null}
+            <span className="collab-hub__timer-readout" aria-live="off">
+              {countdown ?? '--:--'}
+            </span>
+          </div>
         </div>
+        {timer && timer.durationMs > 0 && countdown ? (
+          <progress
+            className="h-1.5 w-full accent-[var(--accent)]"
+            aria-label="Time remaining"
+            value={remaining}
+            max={timer.durationMs}
+          />
+        ) : null}
 
-        {collab.isHost ? (
+        {collab.isHost && collab.isCollaborating ? (
           <div className="collab-hub__row border-t border-border-muted pt-3">
             {[5, 15, 30, 45].map((mins) => (
               <button
@@ -85,6 +114,36 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
               </>
             ) : null}
           </div>
+        ) : null}
+        {collab.isHost && collab.isCollaborating ? (
+          <form
+            className="collab-hub__row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!canStart) return;
+              collab.startTimer(customMinutes * 60_000);
+              setMinutes('');
+            }}
+          >
+            <input
+              type="number"
+              className="collab-hub__input w-36"
+              aria-label="Custom timer in minutes"
+              placeholder="1–180 minutes"
+              min={1}
+              max={180}
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+            />
+            <button
+              tabIndex={!canStart ? -1 : 0}
+              type="submit"
+              className="collab-hub__btn-ghost"
+              disabled={!canStart}
+            >
+              Start custom timer
+            </button>
+          </form>
         ) : null}
       </div>
 

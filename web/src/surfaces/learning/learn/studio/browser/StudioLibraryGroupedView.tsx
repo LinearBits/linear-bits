@@ -45,6 +45,7 @@ export interface StudioLibraryGroupedViewProps {
   blindMode?: boolean;
   learningStateFor: (item: Item) => LearningItemState;
   onOpen: (id: string) => void;
+  onClearFilters?: () => void;
   onSelectCompany?: (companyId: string) => void;
   onPickTopic?: (categoryId: string) => void;
 }
@@ -53,6 +54,7 @@ interface GroupedItemEntry {
   readonly item: Item;
   readonly canonicalId: string;
   readonly status: LearningItemState['status'];
+  readonly solved: boolean;
 }
 
 interface TopicBucket {
@@ -60,7 +62,6 @@ interface TopicBucket {
   title: string;
   entries: GroupedItemEntry[];
   solved: number;
-  firstUnsolvedId: string | null;
   difficulty: Record<Difficulty, { total: number; solved: number }>;
 }
 
@@ -174,6 +175,7 @@ export function StudioLibraryGroupedView({
   blindMode = false,
   learningStateFor,
   onOpen,
+  onClearFilters,
   onSelectCompany,
 }: StudioLibraryGroupedViewProps) {
   const catalog = useLiveCatalog();
@@ -196,7 +198,6 @@ export function StudioLibraryGroupedView({
           title,
           entries: [],
           solved: 0,
-          firstUnsolvedId: null,
           difficulty: {
             Easy: { total: 0, solved: 0 },
             Medium: { total: 0, solved: 0 },
@@ -211,11 +212,10 @@ export function StudioLibraryGroupedView({
         item,
         canonicalId: canonicalItemId(item.id),
         status: st.status,
+        solved,
       });
       if (solved) {
         bucket.solved += 1;
-      } else if (bucket.firstUnsolvedId === null) {
-        bucket.firstUnsolvedId = item.id;
       }
       if (
         item.difficulty === 'Easy' ||
@@ -243,17 +243,49 @@ export function StudioLibraryGroupedView({
     return (
       <div className="rounded-xl border border-dashed border-edge bg-panel p-8 text-center text-sm text-ink3">
         No matching problems for these filters.
+        {onClearFilters ? (
+          <button
+            type="button"
+            tabIndex={0}
+            className="mt-2 block mx-auto text-accent underline"
+            onClick={onClearFilters}
+          >
+            Clear filters
+          </button>
+        ) : null}
       </div>
     );
   }
 
+  const allCollapsed = groups.every(({ id }) => collapsedIds.has(id));
   return (
     <div data-testid="studio-library-grouped-view" className="space-y-2.5 p-3">
+      {groups.length > 1 ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-ink2">
+          <span>
+            {groups.length} {blindMode ? 'groups' : 'topics'}
+          </span>
+          <button
+            type="button"
+            tabIndex={0}
+            className="rounded-md border border-edge bg-panel px-2.5 py-1.5 hover:border-accent"
+            onClick={() =>
+              setCollapsedIds(allCollapsed ? new Set() : new Set(groups.map(({ id }) => id)))
+            }
+          >
+            {allCollapsed ? 'Expand all' : 'Collapse all'}
+          </button>
+        </div>
+      ) : null}
       {groups.map((group) => {
         const collapsed = collapsedIds.has(group.id);
         const totalInGroup = group.entries.length;
         const pct = totalInGroup > 0 ? Math.round((group.solved / totalInGroup) * 100) : 0;
-        const firstUnsolvedId = group.firstUnsolvedId ?? group.entries[0]?.item.id ?? null;
+        const firstAvailable = group.entries.find(({ item, solved }) => {
+          if (solved && group.solved < totalInGroup) return false;
+          const verdict = verdictFor(item.id);
+          return !verdict.locked && verdict.reason === undefined;
+        });
 
         return (
           <section
@@ -317,15 +349,15 @@ export function StudioLibraryGroupedView({
                   />
                 </div>
 
-                {firstUnsolvedId ? (
+                {firstAvailable ? (
                   <button
                     tabIndex={0}
                     type="button"
-                    onClick={() => onOpen(firstUnsolvedId)}
+                    onClick={() => onOpen(firstAvailable.item.id)}
                     className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
                   >
                     <PlayIcon className="h-3 w-3" aria-hidden="true" />
-                    Practice
+                    {firstAvailable.solved ? 'Revisit' : 'Practice'}
                   </button>
                 ) : null}
               </div>

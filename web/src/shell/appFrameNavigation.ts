@@ -1,6 +1,5 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import type { AppRoute, HubPage } from '@/store/workspace';
-import { subscribeSharedAppLocation } from '@/lib/navigation/useAppLocation';
 import { useAccountSession } from '@/platform/session/useAccountSession';
 
 /**
@@ -34,22 +33,6 @@ const ACCOUNT_BOUNDARY_FREE_ROUTES: ReadonlySet<AppRoute> = new Set<AppRoute>([
   'jobs',
   'erp',
 ]);
-
-const readOnLandingAlias = () =>
-  typeof location !== 'undefined' && location.pathname.replace(/\/+$/, '') === '/home';
-const notOnLandingAlias = () => false;
-
-/**
- * '/' and '/home' are one route: the signed-in hub and Learn's landing. The
- * logo moves between them without changing the route, so read the path live.
- */
-export function useOnLandingAlias(route: AppRoute): boolean {
-  return useSyncExternalStore(
-    subscribeSharedAppLocation,
-    route === 'home' ? readOnLandingAlias : notOnLandingAlias,
-    notOnLandingAlias,
-  );
-}
 
 export function useAccountBoundaryKey(route: AppRoute) {
   const { departureCount } = useAccountSession();

@@ -45,6 +45,16 @@ the server has acknowledged the save. Opening Quick Scratch starts learner sync 
 page behind the drawer does not use it. Closing the drawer lets the note editor flush its final
 change before sync pauses.
 
+The pad filter matches words across titles, languages, tags and linked topics. Press Enter to open
+the first match in the focused pane or Shift+Enter to open it beside that pane.
+
+In Problem notes, search across titles and bodies, then sort by newest, oldest or title. Export
+downloads the displayed notes as a text file in that order. Open Archived to search or export
+archived notes separately. Finish the current edit before exporting.
+
+In a code pad, open **Recent runs** to search code, input, output or errors. Filter by outcome and
+order the runs by time or duration. Selecting a run replays its saved result without executing code.
+
 ## Pad templates
 
 The six templates in [scratchTemplates](../../../../store/persistence/scratchTemplates.ts) load with

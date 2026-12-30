@@ -216,6 +216,41 @@ it('routes a locked Quest deep link to the first unopened room', () => {
   expect(screen.queryByText('Divide and Conquer')).toBeNull();
 });
 
+it('limits the catalog to one floor and navigates the filtered results', () => {
+  window.history.replaceState(null, '', '/learn/rooms-studio?palace=algorithms-house');
+  render(<RoomsStudioContent />);
+  const list = screen.getByRole('group', { name: 'Rooms in route order' });
+  const palace = PALACES.find((entry) => entry.id === 'algorithms-house')!;
+  const floor = palace.rooms.filter((entry) => entry.floorId === palace.rooms[0]!.floorId);
+  fireEvent.click(screen.getByRole('button', { name: 'This floor only' }));
+  const buttons = list.querySelectorAll('button');
+  expect(buttons).toHaveLength(floor.length);
+  fireEvent.keyDown(buttons[0]!, { key: 'End' });
+  expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+  fireEvent.click(screen.getByRole('button', { name: 'Random room' }));
+  const room = new URLSearchParams(window.location.search).get('chamber');
+  expect(floor.slice(1).map((entry) => entry.id)).toContain(room);
+});
+
+it('steps through matching rooms without changing the regular route controls', () => {
+  window.history.replaceState(null, '', '/learn/rooms-studio?palace=algorithms-house');
+  render(<RoomsStudioContent />);
+  const palace = PALACES.find((entry) => entry.id === 'algorithms-house')!;
+  const floor = palace.rooms.filter((entry) => entry.floorId === palace.rooms[0]!.floorId);
+  fireEvent.click(screen.getByRole('button', { name: 'This floor only' }));
+  const next = screen.getByRole<HTMLButtonElement>('button', { name: 'Next match' });
+  const previous = screen.getByRole<HTMLButtonElement>('button', { name: 'Previous match' });
+  expect(previous.disabled).toBe(true);
+  fireEvent.click(next);
+  expect(new URLSearchParams(window.location.search).get('chamber')).toBe(floor[1]!.id);
+  expect(screen.getByText(/Match 2 of/)).toBeTruthy();
+  fireEvent.click(previous);
+  expect(new URLSearchParams(window.location.search).get('chamber')).toBe(floor[0]!.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.queryByRole('button', { name: 'Next match' })).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Find a room' }));
+});
+
 it('walks the route with the arrow keys, the route strip, and the walk-on card', () => {
   window.history.replaceState(null, '', '/learn/rooms-studio?palace=algorithms-house');
   render(<RoomsStudioContent />);

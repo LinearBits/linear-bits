@@ -544,6 +544,7 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
             ) : viewMode === 'grouped' ? (
               <StudioLibraryGroupedView
                 items={sorted}
+                onClearFilters={clearFilters}
                 blindMode={blindMode}
                 learningStateFor={learningStateFor}
                 onOpen={openRow}

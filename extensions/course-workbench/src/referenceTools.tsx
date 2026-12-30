@@ -285,9 +285,11 @@ export function ReferenceDeckView({
     return [...counts.entries()].map(([value, count]) => ({ value, label: value, count }));
   }, [deck.cards]);
 
+  const activeCategory = categories.some((option) => option.value === category) ? category : ALL;
   const cards = useMemo(
-    () => (category === ALL ? deck.cards : deck.cards.filter((c) => c.category === category)),
-    [deck.cards, category],
+    () =>
+      activeCategory === ALL ? deck.cards : deck.cards.filter((c) => c.category === activeCategory),
+    [deck.cards, activeCategory],
   );
 
   return (
@@ -300,7 +302,7 @@ export function ReferenceDeckView({
         <FilterChips
           label="Filter reference cards by category"
           options={[{ value: ALL, label: 'All', count: deck.cards.length }, ...categories]}
-          value={category}
+          value={activeCategory}
           onChange={setCategory}
         />
       ) : null}

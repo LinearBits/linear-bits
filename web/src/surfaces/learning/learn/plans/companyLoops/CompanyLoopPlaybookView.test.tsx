@@ -115,6 +115,20 @@ describe('Wave 2 CompanyLoopPlaybookView', () => {
     expect(screen.getByText(/Memory Rooms for Google/)).toBeTruthy();
     expect(screen.getByText(/Skipping edge-case dry runs/)).toBeTruthy();
     expect(screen.getByText('Explicit constraints')).toBeTruthy();
+    expect(screen.getByText(/45 min left/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'High-cut (1)' }));
+    expect(screen.getByText('Technical Phone Screen')).toBeTruthy();
+    const notes = screen.getByRole('textbox');
+    fireEvent.change(notes, { target: { value: 'Practice' } });
+    expect(screen.getByText('8 / 4000')).toBeTruthy();
+    fireEvent.keyDown(notes, { key: 'Enter', metaKey: true });
+    fireEvent.blur(notes);
+    expect(controller.saveNotes).toHaveBeenCalledExactlyOnceWith(
+      'google',
+      'Practice',
+      'junior',
+      '',
+    );
 
     // Mark prepared toggles completion
     fireEvent.click(screen.getByRole('button', { name: 'Mark prepared' }));

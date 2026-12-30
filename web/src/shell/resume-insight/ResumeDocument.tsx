@@ -1,1 +1,1 @@
-export { ResumeDocument } from '@jobs/shell/resume-insight/ResumeDocument';
+export { ResumeDocument } from '@linearbits/jobs-contracts/shell/resume-insight/ResumeDocument';

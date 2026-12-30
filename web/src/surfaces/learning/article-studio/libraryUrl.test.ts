@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARTICLE_SERIES, ARTICLE_CATEGORIES } from './catalog';
+import { ARTICLE_SERIES, ARTICLE_CATEGORIES, filterArticles } from './catalog';
 import { libraryViewFromSearch, writeLibraryView } from './libraryUrl';
 
 describe('library view in the URL', () => {
@@ -17,6 +17,26 @@ describe('library view in the URL', () => {
     });
     expect(libraryViewFromSearch('?series=not-a-series&sort=oldest')).toEqual({});
   });
+
+  it.each(['shortest', 'longest', 'title'] as const)(
+    'restores %s order after narrowing to a series',
+    (sort) => {
+      const view = libraryViewFromSearch(`?series=${series}&sort=${sort}`);
+      expect(view.sort).toBe(sort);
+      const results = filterArticles(view);
+      expect(results.length).toBeGreaterThan(0);
+      for (const [index, item] of results.entries()) {
+        const previous = results[index - 1];
+        if (!previous) continue;
+        if (sort === 'title')
+          expect(previous.title.localeCompare(item.title)).toBeLessThanOrEqual(0);
+        if (sort === 'shortest')
+          expect(previous.readingMinutes).toBeLessThanOrEqual(item.readingMinutes);
+        if (sort === 'longest')
+          expect(previous.readingMinutes).toBeGreaterThanOrEqual(item.readingMinutes);
+      }
+    },
+  );
 
   it('writes the view and leaves every other parameter alone', () => {
     const url = new URL('https://example.test/learn/articles/library?track=a&q=old&tag=x#top');

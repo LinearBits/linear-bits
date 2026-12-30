@@ -147,37 +147,63 @@ export function TechQuizAndFlashcardsPanel({
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [reviewedSession, setReviewedSession] = useState(0);
+  const [cardType, setCardType] = useState('all');
+  const [missed, setMissed] = useState<Set<string>>(() => new Set());
+  const [reviewOnly, setReviewOnly] = useState(false);
 
-  const activeCard = skillCards[cardIdx % Math.max(1, skillCards.length)];
+  const deck = skillCards.filter((card) =>
+    reviewOnly ? missed.has(card.id) : cardType === 'all' || card.cardType === cardType,
+  );
+  const activeCard = deck[cardIdx % deck.length];
+
+  const rateFlashcard = useCallback(
+    (rating: 'again' | 'good' | 'easy') => {
+      if (!activeCard || !flipped) return;
+      setMissed((prev) => {
+        const next = new Set(prev);
+        if (rating === 'again') next.add(activeCard.id);
+        else next.delete(activeCard.id);
+        return next;
+      });
+      setReviewedSession((r) => r + 1);
+      setFlipped(false);
+      if (!reviewOnly || rating === 'again') setCardIdx((i) => (i + 1) % deck.length);
+      controller.logDrillAttempt({
+        skillId: skill.id,
+        mode: 'flashcard',
+        score: rating === 'again' ? 0 : 1,
+        total: 1,
+        durationSeconds: 10,
+      });
+    },
+    [activeCard, flipped, reviewOnly, deck.length, controller, skill.id],
+  );
 
   useEffect(() => {
     if (subMode !== 'flashcards' || !activeCard) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
-      // Space on a focused control, such as a rating, presses that control.
-      if (controlOwnsPress(event.target)) return;
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.repeat ||
+        event.isComposing
+      )
+        return;
+      if (isEditableTarget(event.target)) return;
       if (document.querySelector('[aria-modal="true"]')) return;
-      if (event.code === 'Space') {
+      if (event.code === 'Space' && !controlOwnsPress(event.target)) {
         event.preventDefault();
         setFlipped((f) => !f);
+      } else if (flipped && ['1', '2', '3'].includes(event.key)) {
+        event.preventDefault();
+        rateFlashcard(event.key === '1' ? 'again' : event.key === '2' ? 'good' : 'easy');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [subMode, activeCard]);
-
-  const rateFlashcard = (rating: 'again' | 'good' | 'easy') => {
-    setReviewedSession((r) => r + 1);
-    setFlipped(false);
-    setCardIdx((i) => (i + 1) % Math.max(1, skillCards.length));
-    controller.logDrillAttempt({
-      skillId: skill.id,
-      mode: 'flashcard',
-      score: rating === 'again' ? 0 : 1,
-      total: 1,
-      durationSeconds: 10,
-    });
-  };
+  }, [subMode, activeCard, flipped, rateFlashcard]);
 
   const stats = controller.statsBySkill[skill.id];
 
@@ -383,13 +409,49 @@ export function TechQuizAndFlashcardsPanel({
         ) : null
       ) : (
         <div className="space-y-3">
+          {skillCards.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Flashcard type"
+                className="tech-filter-select"
+                value={cardType}
+                disabled={reviewOnly}
+                onChange={(event) => {
+                  setCardType(event.target.value);
+                  setCardIdx(0);
+                  setFlipped(false);
+                }}
+              >
+                <option value="all">All types</option>
+                {Array.from(new Set(skillCards.map((card) => card.cardType)), (type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              <button
+                tabIndex={!reviewOnly && missed.size === 0 ? -1 : 0}
+                type="button"
+                className="tech-chip-btn"
+                aria-pressed={reviewOnly}
+                disabled={!reviewOnly && missed.size === 0}
+                onClick={() => {
+                  setReviewOnly(!reviewOnly);
+                  setCardIdx(0);
+                  setFlipped(false);
+                }}
+              >
+                {reviewOnly ? 'Return to deck' : `Review missed (${missed.size})`}
+              </button>
+            </div>
+          ) : null}
           {activeCard ? (
             <div className="tech-flashcard-stage">
               <div className="flex items-center justify-between text-2xs text-ink3">
                 <span className="tech-facet">{activeCard.cardType}</span>
                 <span className="font-mono">
-                  Card {(cardIdx % skillCards.length) + 1} of {skillCards.length} · Session
-                  reviewed: {reviewedSession}
+                  Card {(cardIdx % deck.length) + 1} of {deck.length} · Session reviewed:{' '}
+                  {reviewedSession}
                 </span>
               </div>
               <button
@@ -411,31 +473,38 @@ export function TechQuizAndFlashcardsPanel({
                     tabIndex={0}
                     type="button"
                     className="tech-grade-btn"
+                    aria-keyshortcuts="1"
                     onClick={() => rateFlashcard('again')}
                   >
-                    Again
+                    Again <kbd aria-hidden="true">1</kbd>
                   </button>
                   <button
                     tabIndex={0}
                     type="button"
                     className="tech-grade-btn"
+                    aria-keyshortcuts="2"
                     onClick={() => rateFlashcard('good')}
                   >
-                    Good
+                    Good <kbd aria-hidden="true">2</kbd>
                   </button>
                   <button
                     tabIndex={0}
                     type="button"
                     className="tech-primary-btn"
+                    aria-keyshortcuts="3"
                     onClick={() => rateFlashcard('easy')}
                   >
-                    Mastered
+                    Mastered <kbd aria-hidden="true">3</kbd>
                   </button>
                 </div>
               ) : null}
             </div>
           ) : (
-            <p className="text-sm text-ink3">No flashcards generated for this topic yet.</p>
+            <p role="status" className="text-sm text-ink3">
+              {reviewOnly
+                ? 'All missed cards reviewed.'
+                : 'No flashcards generated for this topic yet.'}
+            </p>
           )}
         </div>
       )}

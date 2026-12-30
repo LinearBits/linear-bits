@@ -18,7 +18,7 @@ export function HeaderStep() {
       className="panel-header-step mr-0.5 text-[0.625rem] leading-none"
       aria-label="current step"
     >
-      {player.index + 1}/{player.total}
+      {player.total > 0 ? player.index + 1 : 0}/{player.total}
     </PanelHeaderMeta>
   );
 }

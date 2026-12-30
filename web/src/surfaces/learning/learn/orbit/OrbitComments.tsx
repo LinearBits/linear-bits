@@ -254,8 +254,59 @@ export function OrbitComments({
   readonly onDelete: (id: string) => Promise<boolean>;
   readonly onLoadMore: () => void;
 }) {
+  const [query, setQuery] = useState('');
+  const [mineOnly, setMineOnly] = useState(false);
+  const [oldestFirst, setOldestFirst] = useState(false);
+  useEffect(() => {
+    if (!highlightId) return;
+    setQuery('');
+    setMineOnly(false);
+  }, [highlightId]);
+  const search = query.trim().toLowerCase();
+  const visible = comments.filter(
+    (comment) =>
+      (!mineOnly || comment.mine) &&
+      (comment.body.toLowerCase().includes(search) ||
+        comment.author?.displayName.toLowerCase().includes(search)),
+  );
+  if (oldestFirst) visible.reverse();
   return (
     <section className="orb-comments" aria-label={orbitCopy.commentsHeading(count)}>
+      {comments.length > 1 || hasMore || search || mineOnly ? (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            className="h-8 min-w-0 flex-1 rounded-md border border-edge bg-bg px-2 text-xs text-ink focus-visible:outline-accent"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={orbitCopy.searchComments}
+            aria-label={orbitCopy.searchComments}
+          />
+          {signedIn ? (
+            <Btn
+              variant="quiet"
+              size="xs"
+              aria-pressed={mineOnly}
+              onClick={() => setMineOnly(!mineOnly)}
+            >
+              {orbitCopy.myComments}
+            </Btn>
+          ) : null}
+          <Btn
+            variant="quiet"
+            size="xs"
+            aria-pressed={oldestFirst}
+            onClick={() => setOldestFirst(!oldestFirst)}
+          >
+            {orbitCopy.oldestFirst}
+          </Btn>
+          {search || mineOnly ? (
+            <span role="status" className="text-xs text-ink2">
+              {orbitCopy.matchCount(visible.length, comments.length)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {comments.length === 0 ? (
         signedIn ? (
           <div className="orb-empty">
@@ -268,7 +319,7 @@ export function OrbitComments({
         )
       ) : (
         <ol className="orb-comments__list">
-          {comments.map((comment) => (
+          {visible.map((comment) => (
             <OrbitCommentRow
               key={comment.id}
               comment={comment}

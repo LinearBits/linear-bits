@@ -246,6 +246,18 @@ describe('TechEncyclopediaPage routing', () => {
 });
 
 describe('TechEncyclopediaPage layout and accessibility', () => {
+  it('applies index search and practice needs together in the topic grid', () => {
+    window.history.replaceState(null, '', '/learn/tech?q=alpha');
+    render(<TechEncyclopediaPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'All domains' }));
+    const filter = screen.getByLabelText('Filter by study needs');
+    fireEvent.change(filter, { target: { value: 'fresh' } });
+    expect(screen.getByText('1 topic shown')).toBeTruthy();
+    fireEvent.change(filter, { target: { value: 'due' } });
+    expect(screen.getByText('0 topics shown')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
+    expect(screen.getByText('1 topic shown')).toBeTruthy();
+  });
   it('labels the search input for assistive tech', () => {
     window.history.replaceState(null, '', '/learn/tech');
     render(<TechEncyclopediaPage />);

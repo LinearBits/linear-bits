@@ -72,7 +72,14 @@ describe('certificationInsights', () => {
     expect(matchesFilter('locked', 'not_started')).toBe(true);
     expect(matchesFilter('claimed', 'ready')).toBe(false);
     const counts = filterCounts(statuses, { 'dsa-foundations': cred });
-    expect(counts).toEqual({ all: 3, in_progress: 2, not_started: 0, ready: 0, claimed: 1 });
+    expect(counts).toEqual({
+      all: 3,
+      in_progress: 2,
+      not_started: 0,
+      ready: 0,
+      claimed: 1,
+      revoked: 0,
+    });
   });
 
   it('lists requirement kinds in catalog order with per-track targets', () => {

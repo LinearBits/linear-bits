@@ -3,6 +3,7 @@ package migrate
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -98,6 +99,29 @@ set local lock_timeout = '15s'`); err != nil {
 	return nil
 }
 
+// PostgreSQL wraps a multi-statement simple query in an implicit transaction.
+// Only split batches of plain, single-line concurrent indexes. Keep other SQL
+// intact, including quoted strings and procedural bodies containing semicolons.
+var concurrentIndex = regexp.MustCompile(`(?i)^create\s+(?:unique\s+)?index\s+concurrently\s+[a-z0-9_.,() \t]+;$`)
+
+func noTransactionStatements(body string) []string {
+	var statements []string
+	for _, raw := range strings.Split(body, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" || strings.HasPrefix(line, "--") {
+			continue
+		}
+		if !concurrentIndex.MatchString(line) {
+			return []string{body}
+		}
+		statements = append(statements, line)
+	}
+	if len(statements) < 2 {
+		return []string{body}
+	}
+	return statements
+}
+
 func (r *Runner) applyMigrationNoTx(ctx context.Context, conn *pgxpool.Conn, migration Migration, action Action, checksum string, withChecksum bool) error {
 	name := migration.Version + ".sql"
 	if action != Record && r.rules.Before[migration.Version] != nil {
@@ -115,8 +139,10 @@ set lock_timeout = '15s'`); err != nil {
 	}()
 
 	if action != Record {
-		if _, err := conn.Exec(ctx, Body(migration.Body)); err != nil {
-			return fmt.Errorf("apply %s: %w", name, err)
+		for i, statement := range noTransactionStatements(Body(migration.Body)) {
+			if _, err := conn.Exec(ctx, statement); err != nil {
+				return fmt.Errorf("apply %s statement %d: %w", name, i+1, err)
+			}
 		}
 	}
 

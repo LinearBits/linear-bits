@@ -18,6 +18,7 @@ import {
   type PalaceWorldCardMeta,
   loadMemoryHubBible,
   loadMemoryHubGrammarDrawer,
+  loadMemoryHubPatternVerse,
   loadMemoryHubRooms,
 } from '@/lib/memory/memoryHubHosts';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
@@ -61,6 +62,7 @@ import { MemoryWorldsTab } from './MemoryWorldsTab';
 const LazyBiblePage = lazy(() => loadMemoryHubBible());
 const LazyGrammarDrawer = lazy(() => loadMemoryHubGrammarDrawer());
 const LazyRoomsContent = lazy(() => loadMemoryHubRooms());
+const LazyPatternVerse = lazy(() => loadMemoryHubPatternVerse());
 const LazyCodeToPattern = lazy(() =>
   import('./CodeToPatternTool').then((m) => ({ default: m.CodeToPatternTool })),
 );
@@ -313,12 +315,12 @@ export function MemoryHubPage() {
         const Icon = TAB_ICONS[tab.id];
         return {
           id: tab.id,
-          label: tab.label,
+          label: tab.id === 'grammar' && !memoryLanguageEnabled ? 'Pattern Verse' : tab.label,
           icon: <Icon size={14} aria-hidden="true" />,
           href: memoryHubPath(tab.id),
         };
       }),
-    [visibleTabs],
+    [visibleTabs, memoryLanguageEnabled],
   );
 
   return (
@@ -330,7 +332,11 @@ export function MemoryHubPage() {
       <WorkspacePageHeader
         icon={<BrainIcon />}
         title="Memory System"
-        subtitle={activeTabMeta.description}
+        subtitle={
+          activeTab === 'grammar' && !memoryLanguageEnabled && patternVerseEnabled
+            ? 'Characters and their memory rooms'
+            : activeTabMeta.description
+        }
         tabs={hubTabs}
         activeTab={activeTab}
         onTabChange={(id, event) => {
@@ -401,6 +407,10 @@ export function MemoryHubPage() {
               </Suspense>
             ) : null}
           </>
+        ) : patternVerseEnabled ? (
+          <Suspense fallback={<HubFallback label="Opening Pattern Verse…" />}>
+            <LazyPatternVerse />
+          </Suspense>
         ) : (
           <HubFallback label="Memory Language is currently disabled for this workspace." />
         )}

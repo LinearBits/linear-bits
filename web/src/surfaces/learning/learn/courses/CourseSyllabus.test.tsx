@@ -156,6 +156,22 @@ it('finds lessons with slash and resets an empty search in place', () => {
   expect(screen.getByRole('heading', { name: 'Searching' })).toBeTruthy();
 });
 
+it('combines study focus with material filters and clears both', () => {
+  renderSyllabus({
+    cards: CARDS.map((entry) =>
+      entry.refId === 'read' ? { ...entry, status: 'review-due' } : entry,
+    ),
+  });
+  const focus = screen.getByLabelText('Study focus');
+  fireEvent.change(focus, { target: { value: 'required' } });
+  expect(screen.getByText('3 items found')).toBeTruthy();
+  fireEvent.change(focus, { target: { value: 'review' } });
+  expect(screen.getByText('1 item found')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  expect(screen.queryByText('1 item found')).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Problem bank' })).toBeTruthy();
+});
+
 it('opens a linked chapter and searches the syllabus by chapter or lesson', () => {
   const { onSelectChapter } = renderSyllabus({ chapterId: 'bank' });
   expect(document.activeElement?.getAttribute('data-section-id')).toBe('bank');

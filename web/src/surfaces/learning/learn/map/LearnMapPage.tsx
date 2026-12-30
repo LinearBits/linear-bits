@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useCatalog } from '@/content/catalogLive';
@@ -40,7 +40,6 @@ import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
 import { useLiveTaxonomy } from '@/content/taxonomyLive';
 import { useContentTracks } from '@/content/taxonomy';
 import { CourseSyllabus } from '@/surfaces/learning/learn/courses/CourseSyllabus';
-import { CourseTopicsPage } from '@/surfaces/learning/learn/courses/CourseTopicsPage';
 import { useLastActivity } from '@/surfaces/learning/learn/courses/useLastActivity';
 import { splitTrackSections } from '@/shell/chrome/sidebarSections';
 import { packTrackSections } from '@/lib/extensions/packTrackSections';
@@ -52,9 +51,14 @@ import {
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { CompassIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
-import { CourseAtlas } from './CourseAtlas';
 
 void ensureLearnStudioCssLoaded();
+
+const CourseAtlas = lazy(async () => ({ default: (await import('./CourseAtlas')).CourseAtlas }));
+
+const CourseTopicsPage = lazy(async () => ({
+  default: (await import('@/surfaces/learning/learn/courses/CourseTopicsPage')).CourseTopicsPage,
+}));
 
 export { readMapCourseId };
 
@@ -474,15 +478,17 @@ export function LearnMapPage() {
     return (
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
         <div className="min-h-0 flex-1 overflow-y-auto">
-          <CourseTopicsPage
-            key={track.id}
-            course={trackSummary}
-            {...(trackSection ? { sectionLabel: trackSection } : {})}
-            backLabel="All courses"
-            onBack={() => navigate(null)}
-            onOpenTopic={(topicId) => navigate(topicId, track.id)}
-            onOpenItem={onOpenItem}
-          />
+          <Suspense fallback={<p role="status">Loading topics…</p>}>
+            <CourseTopicsPage
+              key={track.id}
+              course={trackSummary}
+              {...(trackSection ? { sectionLabel: trackSection } : {})}
+              backLabel="All courses"
+              onBack={() => navigate(null)}
+              onOpenTopic={(topicId) => navigate(topicId, track.id)}
+              onOpenItem={onOpenItem}
+            />
+          </Suspense>
         </div>
       </div>
     );
@@ -498,17 +504,19 @@ export function LearnMapPage() {
           subtitle={atlasSubtitle}
         />
         <div className="min-h-0 flex-1 overflow-hidden">
-          <CourseAtlas
-            courses={catalog.courses}
-            inputs={inputs}
-            labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
-            onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
-            onOpenItem={onOpenItem}
-            onOpenProblem={(itemId, stage) =>
-              openProblem(itemId, { returnToLibrary: false, ...(stage ? { stage } : {}) })
-            }
-            onOpenLab={enterExperiments}
-          />
+          <Suspense fallback={<p role="status">Loading courses…</p>}>
+            <CourseAtlas
+              courses={catalog.courses}
+              inputs={inputs}
+              labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
+              onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
+              onOpenItem={onOpenItem}
+              onOpenProblem={(itemId, stage) =>
+                openProblem(itemId, { returnToLibrary: false, ...(stage ? { stage } : {}) })
+              }
+              onOpenLab={enterExperiments}
+            />
+          </Suspense>
         </div>
       </div>
     );

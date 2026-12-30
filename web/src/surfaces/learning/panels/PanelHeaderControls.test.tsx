@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { CanvasStaticProvider } from '@/surfaces/collaboration/canvas';
-import { HeaderInputSelect } from './PanelHeaderControls';
+import { CanvasFrameProvider, CanvasStaticProvider } from '@/surfaces/collaboration/canvas';
+import { HeaderInputSelect, HeaderStep } from './PanelHeaderControls';
 
 const inputs = [
   { id: 'a', label: '[1,2,3]', value: { nums: [1, 2, 3] } },
@@ -29,6 +29,17 @@ function renderSelect(
   );
   return setInputId;
 }
+
+describe('HeaderStep', () => {
+  it('does not count a first step before the animation has frames', () => {
+    render(
+      <CanvasFrameProvider value={{ player: { index: 0, total: 0 } } as never}>
+        <HeaderStep />
+      </CanvasFrameProvider>,
+    );
+    expect(screen.getByText('0/0')).toBeTruthy();
+  });
+});
 
 describe('HeaderInputSelect', () => {
   it('lists every example and hands the pick to the canvas', () => {

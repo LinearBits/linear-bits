@@ -35,7 +35,7 @@ import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
 import { useTokens } from '@/hooks/useTokens';
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { useSidebarCarriesMap } from '@/shell/sidebarViewer';
-import { useHeaderNavHidden } from '@/lib/chrome/unifiedRail';
+import { useHeaderNavHidden, useHeaderThemeHidden } from '@/lib/chrome/unifiedRail';
 import { COMPACT_HEADER_PRIMARY_IDS, useHeaderSmallScreen } from '@/shell/AppHeaderContext';
 import { formatAuthError } from './formatAuthError';
 import { authStrings as s } from './strings';
@@ -129,6 +129,7 @@ export function AuthUserMenu({
   // A rail replaced the header pills (the unified rail, Jobs, the ERP home):
   // every pill's destination lives here instead.
   const headerNavHidden = useHeaderNavHidden();
+  const headerThemeHidden = useHeaderThemeHidden();
   const [anchoredStyle, setAnchoredStyle] = useState<Pick<CSSProperties, 'top' | 'right'> | null>(
     null,
   );
@@ -461,7 +462,9 @@ export function AuthUserMenu({
             menuId={menuId}
             open={isOpen('appearance')}
             onToggle={() => toggle('appearance')}
-            compactHeader={compactHeader || (productMode === 'learn' && headerNavHidden)}
+            compactHeader={
+              compactHeader || headerThemeHidden || (productMode === 'learn' && headerNavHidden)
+            }
             theme={theme}
             setTheme={setTheme}
             palette={palette}

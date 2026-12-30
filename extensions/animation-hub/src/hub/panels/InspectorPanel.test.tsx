@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
-const preview = vi.hoisted(() => ({ withInspector: true, crash: false }));
+const preview = vi.hoisted(() => ({ withInspector: true, crash: false, index: 0 }));
 
 vi.mock('@/lib/telemetry/crashReporter', () => ({ reportCrash: vi.fn() }));
 
@@ -19,8 +19,8 @@ vi.mock('../preview/PreviewProvider', () => {
           }
         : { Inspector: undefined },
       frame,
-      frames: [frame, frame],
-      player: { index: 0 },
+      frames: [{ ...frame, state: { cells: [2, 1] } }, frame],
+      player: { index: preview.index },
     }),
   };
 });
@@ -30,6 +30,7 @@ import { InspectorPanel } from './InspectorPanel';
 beforeEach(() => {
   localStorage.clear();
   preview.crash = false;
+  preview.index = 0;
 });
 afterEach(() => {
   cleanup();
@@ -37,6 +38,18 @@ afterEach(() => {
 });
 
 describe('InspectorPanel', () => {
+  it('shows the previous frame and compacts both JSON views', () => {
+    preview.withInspector = false;
+    const { rerender } = render(<InspectorPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compare previous' }));
+    expect(screen.getByText('No previous frame')).toBeTruthy();
+    preview.index = 1;
+    rerender(<InspectorPanel />);
+    fireEvent.click(screen.getByRole('button', { name: 'Compact JSON' }));
+    expect(screen.getByText('{"cells":[2,1]}')).toBeTruthy();
+    expect(screen.getByText('{"cells":[1,2]}')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy frame JSON' })).toBeTruthy();
+  });
   it("switches between the animation's inspector and its raw frame state", () => {
     preview.withInspector = true;
     render(<InspectorPanel />);

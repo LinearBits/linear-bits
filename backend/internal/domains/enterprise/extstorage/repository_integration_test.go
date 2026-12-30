@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/extkit"
 )
 
 // Run: TEST_DATABASE_URL=postgres://... go test -tags=integration ./internal/domains/enterprise/extstorage/
@@ -82,6 +83,30 @@ func TestRepositoryRoundTripAgainstPostgres(t *testing.T) {
 	}
 	if keys, _ := repo.Keys(ctx, extStorageOwnerID, "acme"); len(keys) != 0 {
 		t.Fatalf("keys after delete = %v", keys)
+	}
+}
+
+func TestConcurrentWritesAgainstOneVersion(t *testing.T) {
+	ctx, _, repo := openExtStorageTestDB(t)
+	const extension, key = "erp-price-tags", "project.a"
+	if err := repo.Put(ctx, extStorageOwnerID, extension, key, json.RawMessage(`{"name":"first"}`), DefaultLimits); err != nil {
+		t.Fatal(err)
+	}
+	current, err := repo.Get(ctx, extStorageOwnerID, extension, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	limits := DefaultLimits
+	limits.expectedVersion = extkit.AccountKVVersion(current)
+	results := make(chan error, 2)
+	for _, next := range []string{`{"name":"left"}`, `{"name":"right"}`} {
+		go func() {
+			results <- repo.Put(ctx, extStorageOwnerID, extension, key, json.RawMessage(next), limits)
+		}()
+	}
+	a, b := <-results, <-results
+	if !((a == nil && errors.Is(b, ErrVersionChanged)) || (b == nil && errors.Is(a, ErrVersionChanged))) {
+		t.Fatalf("expected one accepted write and one conflict, got %v and %v", a, b)
 	}
 }
 

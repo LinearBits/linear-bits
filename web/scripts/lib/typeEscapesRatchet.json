@@ -188,7 +188,6 @@
     "web/src/surfaces/learning/article-studio/articleStudioApi.ts": 1,
     "web/src/surfaces/learning/article-studio/articleStudioSync.ts": 1,
     "web/src/surfaces/learning/learn/ai/AiCoachDrawer.tsx": 1,
-    "web/src/surfaces/learning/learn/courses/CourseTopicsPage.tsx": 1,
     "web/src/surfaces/learning/learn/courses/useSyllabusLayout.ts": 1,
     "web/src/surfaces/learning/learn/interview-setup/InterviewSetupDialog.tsx": 1,
     "web/src/surfaces/learning/learn/map/CourseGridBoard.tsx": 1,

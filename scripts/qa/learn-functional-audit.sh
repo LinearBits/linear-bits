@@ -16,6 +16,7 @@ AUDIT_ENV_FILE="$AUDIT_VITE_ENV_DIR/.env.audit.local"
 AUDIT_NONCE="${AUDIT_DIR##*.}"
 PG_CONTAINER_NAME="linear-learn-audit-pg-$AUDIT_NONCE"
 PG_CONTAINER_ID=''
+PG_FIXTURE_SOCKET=''
 PG_PASSWORD="$(openssl rand -hex 24)"
 ADMIN_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 ADMIN_EMAIL=admin@linearbits.com
@@ -195,6 +196,10 @@ stop_owned_resources() {
 
   if ! test_postgres_stop_native; then
     printf 'Disposable native PostgreSQL could not be stopped.\n' >&2
+    failed=1
+  fi
+  if [[ -n "$PG_FIXTURE_SOCKET" ]] && ! rmdir "$PG_FIXTURE_SOCKET"; then
+    printf 'Disposable PostgreSQL fixture socket directory could not be removed.\n' >&2
     failed=1
   fi
   if [[ -n "$PG_CONTAINER_ID" ]]; then
@@ -737,8 +742,16 @@ else
   check_runner_attestation_disposition
 fi
 
+unset TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL
 if [[ -n "$test_postgres_bin" ]]; then
-  test_postgres_start_native "$AUDIT_DIR" postgres "$PG_PASSWORD" linear_learn_audit
+  if [[ "$AUDIT_FAST" == 0 || ( "$AUDIT_FAST_WORKFLOW" == 1 && "$SKIP_BACKEND_INTEGRATION" == 0 ) ]] &&
+    [[ -f "$ROOT/../linear-job/backend/go.mod" && -f "$ROOT/../linear-erp/backend/go.mod" ]]; then
+    PG_FIXTURE_SOCKET="$(mktemp -d /tmp/linear-jobs.XXXXXXXX)"
+  fi
+  test_postgres_start_native "$AUDIT_DIR" postgres "$PG_PASSWORD" linear_learn_audit "$PG_FIXTURE_SOCKET"
+  if [[ -n "$PG_FIXTURE_SOCKET" ]]; then
+    test_postgres_jobs_fixtures "$PG_FIXTURE_SOCKET" postgres "$PG_PASSWORD"
+  fi
   PG_PORT="$test_postgres_port"
   pg_connection=(env "PGPASSFILE=$PGPASS_FILE" PGSSLMODE=disable PGHOST=127.0.0.1 "PGPORT=$PG_PORT")
 else

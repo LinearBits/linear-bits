@@ -396,6 +396,41 @@ describe('MobileBrowse @ 390px', () => {
     expect(navState.openProblem).not.toHaveBeenCalled();
   });
 
+  it('filters for swipe-ready items before paging and resets on a new search', () => {
+    searchState.items = Array.from({ length: 22 }, (_, index) => ({
+      id: String(index),
+      title: `Item ${index}`,
+      pluginId: 'viz',
+    }));
+    contentState.itemCategories = Object.fromEntries(
+      searchState.items.map(({ id }) => [id, 'cat-a']),
+    );
+    practiceGate.blocked = new Set(searchState.items.slice(0, 20).map(({ id }) => id));
+    render(<MobileBrowse onPick={vi.fn()} />);
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'Item' } });
+    expect(screen.queryByText('Item 21')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more results' }));
+    expect(screen.getByText('Item 21')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Swipe ready' }));
+    expect(screen.queryByText('Item 0')).toBeNull();
+    expect(screen.getByText('Item 21')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'Item 0' } });
+    expect(screen.getByText('Item 0')).toBeTruthy();
+  });
+
+  it('opens a fully blocked topic on its first problem page', () => {
+    searchState.categories = [{ id: 'cat-a', title: 'Cat A' }];
+    browseState.items = [{ id: 'a', kind: 'problem', title: 'A', pluginId: 'viz' }];
+    practiceGate.blocked = new Set(['a']);
+    const onPick = vi.fn();
+    render(<MobileBrowse onPick={onPick} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Cat' } });
+    fireEvent.click(screen.getByRole('button', { name: /Cat A/ }));
+    expect(navState.openProblem).toHaveBeenCalledWith('a');
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it('opens a practice-locked row on its problem page instead of dealing another problem', () => {
     searchState.items = [{ id: 'a', title: 'A', pluginId: 'viz' }];
     contentState.itemCategories = { a: 'cat-a' };

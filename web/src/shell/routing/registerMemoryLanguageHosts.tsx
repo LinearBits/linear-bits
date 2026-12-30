@@ -25,12 +25,14 @@ import {
   loadMemoryLanguageQuizDialog,
   loadMemoryRoomKeyExplorer,
   loadPalaceWorldStage,
+  loadPatternVerseGallery,
   loadProblemMemoryRoomButton,
   loadProblemSimilarDialog,
   prefetchMemoryRooms,
 } from '@/shell/memoryLanguageChunks';
 
 registerMemoryHubHosts({
+  patternVerse: loadPatternVerseGallery,
   bible: () =>
     loadMemoryLanguageBiblePage().then((module) => ({ default: module.MemoryLanguageBiblePage })),
   grammarDrawer: () =>

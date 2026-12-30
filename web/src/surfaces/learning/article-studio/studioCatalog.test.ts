@@ -51,6 +51,7 @@ describe('studio catalog', () => {
   });
 
   it('searches notes and tags', () => {
+    expect(filterStudioArticles(ARTICLES, 'all', 'graphs d').map((a) => a.slug)).toEqual(['d']);
     expect(filterStudioArticles(ARTICLES, 'all', ' STOP 3 ').map((a) => a.slug)).toEqual(['b']);
     expect(filterStudioArticles(ARTICLES, 'all', 'graph').map((a) => a.slug)).toEqual(['d']);
   });

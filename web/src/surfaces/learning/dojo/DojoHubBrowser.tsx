@@ -17,6 +17,7 @@ import { PageContainer } from '@linearbits/sdk/ui';
 import { countLabel } from '@/lib/utils/plural';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { useDojoShell } from '@/store/dojo/dojoShell';
 import { playDojoClick } from '@/store/dojo/dojoAudio';
@@ -30,9 +31,11 @@ import {
   hubTotals,
   orderByPath,
   queryTerms,
+  sortHubGames,
   statsFor,
   upNextGame,
   type DojoStatusFilter,
+  type DojoSort,
 } from './browse';
 import { DojoDeviceLeaderboard } from './DojoDeviceLeaderboard';
 import { useCurrentPatternGameId } from './currentPatternGame';
@@ -41,6 +44,8 @@ import { DojoProgressBar } from './ui/shared';
 import { useDojoMobileViewport } from './useDojoMobileViewport';
 import { useDojoProgressHome } from './useDojoProgressHome';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
+
+const LAYOUT_KEY = 'lb:dojo-layout';
 
 interface FilterOption<T extends string> {
   id: T;
@@ -210,16 +215,19 @@ export function DojoHubBrowser() {
   const [selectedRealm, setRealm] = useState('all');
   const realm = realms.some((item) => item.id === selectedRealm) ? selectedRealm : 'all';
   const [status, setStatus] = useState<DojoStatusFilter>('all');
-  const [layout, setLayout] = useState<'grid' | 'list'>('grid');
+  const [layout, setLayout] = useState<'grid' | 'list'>(() =>
+    safeLocal.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid',
+  );
+  const [sort, setSort] = useState<DojoSort>('path');
+  const changeLayout = (next: 'grid' | 'list') => {
+    setLayout(next);
+    safeLocal.setItem(LAYOUT_KEY, next);
+  };
 
   const open = (game: DojoGameMeta) => enterDojo(game.id);
 
   const currentPatternGameId = useCurrentPatternGameId();
   const ordered = useMemo(() => orderByPath(games), [games]);
-  const upNext = useMemo(
-    () => upNextGame(ordered, byGame, currentPatternGameId),
-    [byGame, currentPatternGameId, ordered],
-  );
   const viewportStats = useMemo(() => hubTotals(games, byGame), [byGame, games]);
 
   // The query is tokenized once per keystroke instead of once per game.
@@ -228,12 +236,17 @@ export function DojoHubBrowser() {
     () => hubFacetCounts(games, { terms, realm, status }, byGame),
     [byGame, games, realm, status, terms],
   );
-  const visible = useMemo(
+  const matches = useMemo(
     () => filterHubGames(ordered, { terms, realm, status }, byGame),
     [ordered, terms, realm, status, byGame],
   );
 
-  const filtered = query !== '' || realm !== 'all' || status !== 'all';
+  const visible = useMemo(() => sortHubGames(matches, sort, byGame), [matches, sort, byGame]);
+  const upNext = useMemo(
+    () => upNextGame(matches, byGame, currentPatternGameId),
+    [byGame, currentPatternGameId, matches],
+  );
+  const filtered = terms.length > 0 || realm !== 'all' || status !== 'all';
 
   const clearFilters = () => {
     setQuery('');
@@ -380,12 +393,22 @@ export function DojoHubBrowser() {
                 Clear filters
               </button>
             ) : null}
+            <select
+              aria-label="Sort dojos"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as DojoSort)}
+              className="min-h-11 rounded-lg border border-edge bg-panel px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <option value="path">Learning path</option>
+              <option value="title">Name A–Z</option>
+              <option value="remaining">Fewest levels left</option>
+            </select>
             <div className="dojo-hub__layout" role="group" aria-label="Dojo layout">
               <button
                 tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'grid'}
-                onClick={() => setLayout('grid')}
+                onClick={() => changeLayout('grid')}
               >
                 <LayoutGridIcon size={15} aria-hidden /> Grid
               </button>
@@ -393,7 +416,7 @@ export function DojoHubBrowser() {
                 tabIndex={0}
                 type="button"
                 aria-pressed={layout === 'list'}
-                onClick={() => setLayout('list')}
+                onClick={() => changeLayout('list')}
               >
                 <ListIcon size={15} aria-hidden /> List
               </button>
@@ -444,7 +467,7 @@ export function DojoHubBrowser() {
             </details>
           </div>
 
-          {!filtered && upNext ? (
+          {upNext ? (
             <div
               className="dojo-hub__spotlight flex flex-col justify-between gap-3 sm:flex-row sm:items-center sm:gap-4"
               style={{ '--card-c1': upNext.c1 } as CSSProperties}
@@ -483,7 +506,7 @@ export function DojoHubBrowser() {
             </div>
           ) : null}
 
-          <DojoDeviceLeaderboard byGame={byGame} games={games} />
+          <DojoDeviceLeaderboard byGame={byGame} games={matches} onPlay={enterDojo} />
 
           {visible.length ? (
             <div className="dojo-hub__grid grid gap-3" data-layout={layout}>

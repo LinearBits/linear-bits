@@ -27,6 +27,8 @@ import {
 import { formatClock, newId } from '../toolkit/shared';
 import {
   TIMER_TOOL,
+  MAX_STAGES,
+  MAX_MINUTES,
   elapsedMs,
   remainingMs,
   stageTotalMs,
@@ -41,6 +43,7 @@ import { PinToRailButton } from './PinToRailButton';
 import { TimerTemplatePicker } from '../toolkit/timer/TimerTemplatePicker';
 import { cn } from '@/lib/utils/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 
 const SOUND_KEY = 'linear-pad:stage-timer-sound';
 
@@ -105,10 +108,9 @@ function TimerFace({ state, visible }: { state: TimerState; visible: boolean }) 
   const overtime =
     state.finished ||
     (left === 0 && !state.running && state.idx === state.stages.length - 1 && elapsed > 0);
-  const sessionDoneMinutes = Math.round(
-    state.stages.slice(0, state.idx).reduce((sum, stage) => sum + stage.minutes, 0) +
-      (total - left) / 60_000,
-  );
+  const remainingSchedule = state.stages
+    .slice(state.idx + 1)
+    .reduce((sum, stage) => sum + stageTotalMs(stage), left);
   return (
     <>
       <div
@@ -141,7 +143,7 @@ function TimerFace({ state, visible }: { state: TimerState; visible: boolean }) 
       <p className="tk-note" style={{ alignSelf: 'center' }}>
         {state.finished
           ? 'Schedule complete — nice pacing.'
-          : `${sessionDoneMinutes} of ${totalSessionMinutes(state)} min used · ${state.running ? 'running' : 'paused'}`}
+          : `${formatClock(remainingSchedule)} left in schedule · ${state.running ? 'running' : 'paused'}`}
       </p>
     </>
   );
@@ -162,6 +164,7 @@ export function InterviewStageTimer() {
   const [newStageMinutes, setNewStageMinutes] = useState('10');
 
   const currentStage = state.stages[state.idx] ?? state.stages[0]!;
+  const nextStage = state.stages[state.idx + 1];
 
   const runtime = useAppRuntime();
   // Chime on stage changes (every client, local preference).
@@ -189,8 +192,9 @@ export function InterviewStageTimer() {
 
   const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!canControl) return;
+    if (!canControl || !visible || editing || state.finished) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -224,12 +228,15 @@ export function InterviewStageTimer() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canControl, state.running, dispatch]);
+  }, [canControl, state.running, state.finished, dispatch, visible, editing]);
+
+  const minutes = Number(newStageMinutes);
+  const validMinutes = Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_MINUTES;
+  const atLimit = state.stages.length >= MAX_STAGES;
 
   const addStage = () => {
-    const minutes = Number(newStageMinutes);
-    if (!newStageName.trim() || !Number.isFinite(minutes)) return;
-    dispatch({ type: 'addStage', id: newId(), name: newStageName, minutes });
+    if (!newStageName.trim() || !validMinutes || atLimit) return;
+    dispatch({ type: 'addStage', id: newId(), name: newStageName.trim(), minutes });
     setNewStageName('');
     setNewStageMinutes('10');
   };
@@ -290,6 +297,11 @@ export function InterviewStageTimer() {
           </div>
 
           <TimerFace state={state} visible={visible} />
+          {nextStage && !state.finished ? (
+            <p className="tk-note text-center">
+              Next: {nextStage.name} · {nextStage.minutes} min
+            </p>
+          ) : null}
 
           {canControl ? (
             <div className="interview-stage-timer__controls">
@@ -446,6 +458,7 @@ export function InterviewStageTimer() {
                   className="tk-input is-sm"
                   placeholder="Test the edge cases"
                   aria-label="New stage name"
+                  maxLength={60}
                   value={newStageName}
                   onChange={(event) => setNewStageName(event.target.value)}
                   onKeyDown={(event) => {
@@ -456,30 +469,52 @@ export function InterviewStageTimer() {
                   className="tk-input is-sm is-number"
                   type="number"
                   min={1}
-                  max={180}
+                  max={MAX_MINUTES}
+                  aria-invalid={!validMinutes}
                   aria-label="New stage minutes"
                   value={newStageMinutes}
                   onChange={(event) => setNewStageMinutes(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !isImeComposing(event)) addStage();
+                  }}
                 />
-                <Btn size="sm" variant="primary" onClick={addStage} disabled={!newStageName.trim()}>
+                <Btn
+                  size="sm"
+                  variant="primary"
+                  onClick={addStage}
+                  disabled={!newStageName.trim() || !validMinutes || atLimit}
+                >
                   <PlusIcon size={13} /> Add
                 </Btn>
               </div>
+              {atLimit || !validMinutes ? (
+                <p className="tk-note" role="status">
+                  {atLimit
+                    ? `Maximum ${MAX_STAGES} stages.`
+                    : `Enter a whole number from 1 to ${MAX_MINUTES}.`}
+                </p>
+              ) : null}
             </div>
           ) : (
-            <div className="interview-stage-timer__stage-list" role="tablist" aria-label="Stages">
+            <div
+              className="interview-stage-timer__stage-list"
+              role="tablist"
+              aria-label="Stages"
+              aria-orientation="vertical"
+              onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { activate: false })}
+            >
               {state.stages.map((stage, idx) => {
                 const isDone = idx < state.idx || (state.finished && idx === state.idx);
                 const isCurrent = idx === state.idx && !state.finished;
                 return (
                   <button
-                    tabIndex={!canControl ? -1 : 0}
+                    tabIndex={canControl && idx === state.idx ? 0 : -1}
                     key={stage.id}
                     type="button"
                     role="tab"
                     aria-selected={isCurrent}
                     className={`interview-stage-timer__stage-item ${isCurrent ? 'is-current' : ''} ${isDone ? 'is-done' : ''}`}
-                    onClick={() => canControl && dispatch({ type: 'select', idx })}
+                    onClick={() => canControl && !isCurrent && dispatch({ type: 'select', idx })}
                     disabled={!canControl}
                   >
                     <div className="interview-stage-timer__stage-item-icon">

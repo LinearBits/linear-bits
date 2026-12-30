@@ -7,11 +7,14 @@ import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import {
   isHeaderNavHidden,
+  isHeaderThemeHidden,
   isUnifiedRailVisible,
   setHeaderNavHidden,
+  setHeaderThemeHidden,
   setUnifiedRailCollapsed,
   setUnifiedRailVisible,
   useHeaderNavHidden,
+  useHeaderThemeHidden,
   useUnifiedRailVisible,
 } from './unifiedRail';
 
@@ -27,6 +30,7 @@ afterEach(() => {
   setUnifiedRailVisible(false, runtime);
   setUnifiedRailCollapsed(false, runtime);
   setHeaderNavHidden(false, runtime);
+  setHeaderThemeHidden(false, runtime);
   runtime.dispose();
 });
 
@@ -34,6 +38,7 @@ describe('unifiedRail', () => {
   it('starts hidden', () => {
     expect(isUnifiedRailVisible(runtime)).toBe(false);
     expect(isHeaderNavHidden(runtime)).toBe(false);
+    expect(isHeaderThemeHidden(runtime)).toBe(false);
   });
 
   it('re-renders subscribers when the host shows or hides the rail', () => {
@@ -55,12 +60,17 @@ describe('unifiedRail', () => {
     expect(result.current).toBe(true);
   });
 
-  it('tracks the header pills separately from the rail', () => {
-    const { result } = renderHook(() => [useUnifiedRailVisible(), useHeaderNavHidden()], {
-      wrapper,
-    });
+  it('tracks the header pills and theme visibility separately from the rail', () => {
+    const { result } = renderHook(
+      () => [useUnifiedRailVisible(), useHeaderNavHidden(), useHeaderThemeHidden()],
+      {
+        wrapper,
+      },
+    );
     act(() => setHeaderNavHidden(true, runtime));
-    expect(result.current).toEqual([false, true]);
+    expect(result.current).toEqual([false, true, false]);
+    act(() => setHeaderThemeHidden(true, runtime));
+    expect(result.current).toEqual([false, true, true]);
   });
 
   it('does not notify when the value is unchanged', () => {
@@ -75,6 +85,7 @@ describe('unifiedRail', () => {
     const before = renders;
     act(() => setUnifiedRailVisible(false, runtime));
     act(() => setHeaderNavHidden(false, runtime));
+    act(() => setHeaderThemeHidden(false, runtime));
     expect(renders).toBe(before);
   });
 });

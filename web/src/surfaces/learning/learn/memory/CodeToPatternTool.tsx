@@ -1,4 +1,4 @@
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useMemo, useRef, useState } from 'react';
 import { ArrowUpRightIcon, Code2Icon } from 'lucide-react';
 import {
   analyzeCodeSnippet,
@@ -7,6 +7,8 @@ import {
 } from '@/lib/ast/codeToPattern';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { memoryHubPath } from '@/lib/navigation/memoryHubRoute';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { isImeComposing } from '@/lib/utils/keyboard';
 import './codeToPattern.css';
 
 const SAMPLE_SNIPPETS = {
@@ -40,11 +42,29 @@ function roomHref(analysis: PatternAnalysisResult): string {
 export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } = {}) {
   const [code, setCode] = useState(SAMPLE_SNIPPETS.nested);
   const [draft, setDraft] = useState('');
+  const [baseline, setBaseline] = useState<PatternAnalysisResult | null>(null);
+  const { copiedKey, copy } = useKeyedCopyFeedback<PatternAnalysisResult>();
+  const [copyFailure, setCopyFailure] = useState<PatternAnalysisResult | null>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const deferredCode = useDeferredValue(code);
   const hasInput = Boolean(code.trim());
-  const analysis = analyzeCodeSnippet(deferredCode);
+  const analysis = useMemo(() => analyzeCodeSnippet(deferredCode), [deferredCode]);
+  const pending = code !== deferredCode;
+  const showResult = () => {
+    result.current?.focus();
+    result.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const copyAnalysis = async () => {
+    const summary = [
+      analysis.patternName,
+      `Estimated complexity: ${analysis.currentComplexity} → ${analysis.optimizedComplexity}`,
+      analysis.antiPatternDiagnosis,
+      analysis.tactileInvariant,
+      analysis.recommendedRoom,
+    ].join('\n');
+    setCopyFailure((await copy(analysis, summary)) ? null : analysis);
+  };
   const preview = (sample: string) => {
     if (!draft && hasInput && !Object.values(SAMPLE_SNIPPETS).includes(code)) setDraft(code);
     setCode(sample);
@@ -149,6 +169,19 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
             autoCapitalize="off"
             value={code}
             onChange={(e) => setCode(e.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key !== 'Enter' ||
+                !(event.metaKey || event.ctrlKey) ||
+                !hasInput ||
+                isImeComposing(event)
+              ) {
+                return;
+              }
+              event.preventDefault();
+              event.stopPropagation();
+              showResult();
+            }}
             maxLength={MAX_CODE_TO_PATTERN_CHARS}
             placeholder="// Paste your code here..."
             aria-describedby="c2p-length"
@@ -160,10 +193,9 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
                 type="button"
                 className="lb-c2p-preset-btn lb-c2p-jump"
                 aria-controls="c2p-result"
-                onClick={() => {
-                  result.current?.focus();
-                  result.current?.scrollIntoView?.({ block: 'start' });
-                }}
+                aria-keyshortcuts="Control+Enter Meta+Enter"
+                title="View analysis (Ctrl or ⌘ + Enter)"
+                onClick={showResult}
               >
                 View analysis
               </button>
@@ -178,7 +210,7 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
           className="lb-c2p-results-card"
           data-testid="analysis-results"
           aria-labelledby="c2p-result"
-          aria-busy={code !== deferredCode}
+          aria-busy={pending}
         >
           <header className="lb-c2p-result-header">
             <h2
@@ -201,6 +233,40 @@ export function CodeToPatternTool({ embedded = false }: { embedded?: boolean } =
           {hasInput ? (
             <>
               <p className="lb-c2p-diagnosis-text">{analysis.antiPatternDiagnosis}</p>
+              <div className="lb-c2p-preset-bar">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="lb-c2p-preset-btn"
+                  disabled={pending}
+                  onClick={() => setBaseline(baseline ? null : analysis)}
+                >
+                  {baseline ? 'End comparison' : 'Compare with next snippet'}
+                </button>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="lb-c2p-preset-btn"
+                  disabled={pending}
+                  onClick={() => void copyAnalysis()}
+                >
+                  {copiedKey === analysis ? 'Copied' : 'Copy analysis'}
+                </button>
+              </div>
+              {copyFailure === analysis && (
+                <p role="alert" className="text-sm text-bad">
+                  Could not copy the analysis. Try again.
+                </p>
+              )}
+              {baseline && (
+                <div className="lb-c2p-room-anchor" role="group" aria-label="Pattern comparison">
+                  <p className="text-sm font-medium">Baseline · {baseline.patternName}</p>
+                  <p className="text-sm text-ink2">
+                    {baseline.currentComplexity} → {baseline.optimizedComplexity} ·{' '}
+                    {baseline.recommendedRoom}
+                  </p>
+                </div>
+              )}
 
               <div className="lb-c2p-room-anchor">
                 <div className="lb-c2p-anchor-header">

@@ -151,10 +151,9 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/content/_generated/memoryLanguageShowcase.ts',
   'src/content/_generated/memoryLanguageBook.ts',
   'src/content/cipherEntries.ts',
-  // Build-time SEO / shell asset helpers consumed by build-seo-assets and tests
-  // after standalone public gallery and Pattern Verse pages consolidated into /learn/memory.
+  // Build-time SEO / shell asset helper consumed by build-seo-assets and tests
+  // after standalone public gallery pages consolidated into /learn/memory.
   'src/content/publicProblemGalleryLayout.ts',
-  'src/surfaces/learning/learn/pattern-verse/patternVerseCharacters.ts',
 ]);
 
 /**
@@ -223,13 +222,7 @@ function isScribbleSpecSource(path) {
  * remove an entry the moment its module is imported from the live tree, so this
  * list stays a short to-do rather than a graveyard.
  */
-const PENDING_WIRE_UP_MODULES = new Set([
-  // MIT Tiptap block editor + Draft.js compatibility converter staged for Draft.js cutover.
-  'src/components/shared/TiptapBlockEditor.tsx',
-  'src/components/shared/tiptapDraftCompat.ts',
-  // MIT single-WASM QuickJS sandbox staged to replace AsyncFunction in jsWorkerRunner.ts.
-  'src/lib/run/quickJsRunner.ts',
-]);
+const PENDING_WIRE_UP_MODULES = new Set();
 
 /**
  * Host modules only a sibling suite's own source imports. While that suite is

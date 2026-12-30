@@ -108,6 +108,31 @@ export function filterSkillsByDomain(
   return skills.filter((s) => s.categoryIds.some((cid) => allowed.has(cid)));
 }
 
+export function groupByCategory(
+  skills: readonly TechSkillDef[],
+  categories: readonly TechSkillCategoryDef[],
+): { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] {
+  const byCategory = new Map(categories.map(({ id }) => [id, [] as TechSkillDef[]]));
+  const other: TechSkillDef[] = [];
+  for (const skill of skills) {
+    let placed = false;
+    for (const id of new Set(skill.categoryIds)) {
+      const items = byCategory.get(id);
+      if (!items) continue;
+      items.push(skill);
+      placed = true;
+    }
+    if (!placed) other.push(skill);
+  }
+  const groups: { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] = [];
+  for (const category of categories) {
+    const items = byCategory.get(category.id);
+    if (items?.length) groups.push({ category, items });
+  }
+  if (other.length) groups.push({ category: undefined, items: other });
+  return groups;
+}
+
 export function applyCategoryOrder<
   T extends { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] },
 >(groups: readonly T[], order: readonly string[]): T[] {

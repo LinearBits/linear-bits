@@ -7,7 +7,6 @@ export {
   PERSONALIZATION,
   COMPANY_LOOPS,
   DEPTH_ROOMS,
-  type PremiumFeatureState,
   usePremiumFeatureReader,
   usePremiumFeature,
 } from '@/hooks/premiumFeatures';

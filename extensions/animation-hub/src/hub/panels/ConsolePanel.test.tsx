@@ -39,6 +39,32 @@ describe('ConsolePanel', () => {
     );
   });
 
+  it('searches event details, copies the matching event and remembers paused following', () => {
+    hub.activity = [
+      entry(1, 'info', 'Loaded animations'),
+      { ...entry(2, 'bad', 'Build failed'), detail: 'Cannot resolve demo.ts' },
+    ];
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    try {
+      const first = render(<ConsolePanel />);
+      fireEvent.click(screen.getByRole('button', { name: 'Follow latest' }));
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search activity' }), {
+        target: { value: 'DEMO.TS' },
+      });
+      expect(screen.queryByText('Loaded animations')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Copy visible activity' }));
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Cannot resolve demo.ts'));
+      expect(writeText.mock.calls[0]?.[0]).not.toContain('Loaded animations');
+      first.unmount();
+      render(<ConsolePanel />);
+      expect(
+        screen.getByRole('button', { name: 'Follow latest' }).getAttribute('aria-pressed'),
+      ).toBe('false');
+    } finally {
+      writeText.mockRestore();
+    }
+  });
+
   it('offers the full log back when nothing went wrong', () => {
     hub.activity = [entry(1, 'good', 'Saved a.ts')];
     const { container } = render(<ConsolePanel />);

@@ -56,23 +56,6 @@ export function getTechSkillsGeneration(runtime: AppRuntime = currentAppRuntime(
   return recordOf(runtime).generation;
 }
 
-/** A reader of something built from the catalog on `runtime`, rebuilt only when replaced. */
-export function fromLiveTechSkills<T>(
-  build: (catalog: TechSkillsPayload) => T,
-): (runtime?: AppRuntime) => T {
-  const derivedToken = createRuntimeToken<{
-    entry: { from: TechSkillsPayload; value: T } | null;
-  }>('content/techSkillsLive/derived');
-  return (runtime: AppRuntime = currentAppRuntime()) => {
-    const snap = recordOf(runtime).snapshot;
-    const holder = runtime.get(derivedToken, () => ({ entry: null }));
-    if (holder.entry?.from !== snap) {
-      holder.entry = { from: snap, value: build(snap) };
-    }
-    return holder.entry.value;
-  };
-}
-
 function subscribeTechSkills(
   listener: () => void,
   runtime: AppRuntime = currentAppRuntime(),

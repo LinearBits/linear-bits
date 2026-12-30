@@ -73,6 +73,24 @@ describe('Article reader', () => {
     }
   });
 
+  it('searches the outline without hiding the prose and keeps the section links available', async () => {
+    render(<Reader summary={ALL_ARTICLES[0]!} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sources' });
+    const search = screen.getByRole('searchbox', { name: 'Search article sections' });
+    const section = screen.getAllByRole('link', { name: /^(Next|Previous) section$/ })[0]!;
+    expect(section.getAttribute('href')).toMatch(/^#/);
+    const outline = screen.getByRole('navigation', { name: 'In this article' });
+    const heading = outline.querySelector('a[data-kind]')!;
+    const text = heading.lastChild!.textContent!;
+    fireEvent.change(search, { target: { value: 'unmatched-sections' } });
+    expect(screen.getByText('No matching sections.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Sources' })).toBeTruthy();
+    fireEvent.change(search, { target: { value: text } });
+    expect(outline.querySelector('a[data-kind]')?.getAttribute('href')).toBe(
+      heading.getAttribute('href'),
+    );
+  });
+
   it('collapses the outline while keeping reading progress available', async () => {
     render(<Reader summary={ALL_ARTICLES[0]!} />);
     await screen.findByRole('heading', { level: 2, name: 'Sources' });

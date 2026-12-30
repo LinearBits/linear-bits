@@ -224,3 +224,26 @@ func TestNoTransactionDirectiveDetection(t *testing.T) {
 		})
 	}
 }
+
+func TestNoTransactionStatements(t *testing.T) {
+	const first = "CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_a ON erp.a (tenant_id, id);"
+	const second = "create unique index concurrently idx_b on erp.b (tenant_id, company_id, id);"
+	const directive = "-- migrate:no-transaction\n"
+	body := directive + "-- Indexes; each must run independently.\n\n" + first + "\r\n" + second + "\n"
+	got := noTransactionStatements(body)
+	if len(got) != 2 || got[0] != first || got[1] != second {
+		t.Fatalf("concurrent statements = %q", got)
+	}
+	for _, sql := range []string{
+		directive + first,
+		directive + "SELECT 'quoted; text';\n" + first,
+		directive + "DO $$\n" + first + "\nEND; $$;",
+		directive + "CREATE INDEX CONCURRENTLY idx_a ON a ((lower('semi;colon')));\n" + second,
+		directive + "CREATE INDEX CONCURRENTLY idx_a ON a (id); DROP TABLE a;\n" + second,
+	} {
+		got := noTransactionStatements(sql)
+		if len(got) != 1 || got[0] != sql {
+			t.Fatalf("changed a non-batch migration: %q", got)
+		}
+	}
+}

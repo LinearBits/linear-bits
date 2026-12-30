@@ -2,6 +2,7 @@ export interface SiblingSuiteMountSpec {
   readonly alias: string;
   readonly dir: string;
   readonly stub: boolean;
+  readonly hostContract: boolean;
 }
 
 export interface SiblingSuiteSpec {

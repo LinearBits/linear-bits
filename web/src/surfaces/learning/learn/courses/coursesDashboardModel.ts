@@ -362,7 +362,7 @@ export function buildCourseShelves(
 
 export type CourseStateFilter = 'all' | CourseState;
 type CourseFormatFilter = 'all' | CourseFormat;
-export type CourseSort = 'path' | 'progress' | 'recent' | 'title';
+export type CourseSort = 'path' | 'progress' | 'recent' | 'title' | 'shortest';
 
 export interface CourseQuery {
   text: string;
@@ -389,6 +389,11 @@ function sortCourses(courses: readonly CourseSummary[], sort: CourseSort): Cours
   if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
   else if (sort === 'progress') list.sort((a, b) => b.progress - a.progress);
   else if (sort === 'recent') list.sort((a, b) => b.lastActivity - a.lastActivity);
+  else if (sort === 'shortest') {
+    const remaining = (course: CourseSummary) =>
+      course.state !== 'completed' && course.minutesLeft > 0 ? course.minutesLeft : Infinity;
+    list.sort((a, b) => remaining(a) - remaining(b));
+  }
   return list;
 }
 

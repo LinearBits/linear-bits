@@ -208,13 +208,14 @@ async function verifyProWorkflows({
       selector: '[aria-label^="Open session: Free Practice Plan —"]',
     });
     await clickBrowser(browser, '[aria-label^="Open session: Free Practice Plan —"]');
+    const assessmentStarter =
+      '[aria-labelledby="plan-detail-title"] button[aria-label^="Start timed assessment · "]';
     await waitForBrowser(
       browser,
       'Pro assessment launcher',
       `(() => {
-        const detail = document.querySelector('[aria-labelledby="plan-detail-title"]');
         const title = document.querySelector('#plan-detail-title')?.textContent?.trim();
-        const button = detail?.querySelector('button[aria-label="Start timed assessment"]');
+        const button = document.querySelector(${JSON.stringify(assessmentStarter)});
         return {
           ready: title === 'Free Practice Plan' && button instanceof HTMLButtonElement && !button.disabled,
           detail: 'title=' + (title ?? 'missing') + ', button=' +
@@ -222,10 +223,7 @@ async function verifyProWorkflows({
         };
       })()`,
     );
-    await clickBrowser(
-      browser,
-      '[aria-labelledby="plan-detail-title"] button[aria-label="Start timed assessment"]',
-    );
+    await clickBrowser(browser, assessmentStarter);
     await waitForBrowser(
       browser,
       'Pro timed assessment',

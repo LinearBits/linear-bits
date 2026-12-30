@@ -1,4 +1,5 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Btn } from '@linearbits/sdk/ui';
 import { DoorOpenIcon, SearchIcon, SearchXIcon, XIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import type { Palace, Room } from '@linearbits/rooms-3d/rooms';
@@ -41,6 +42,17 @@ export function RoomCatalog({
   readonly onMapSelect: (room: Room) => void;
 }) {
   const catalogRef = useRef<HTMLElement>(null);
+  const [onlyFloor, setOnlyFloor] = useState(false);
+  const filtered = onlyFloor && !isQuest;
+  const visible = filtered ? rooms.filter((entry) => entry.floorId === floorId) : rooms;
+  const choices = visible.filter((entry) => entry.id !== room.id);
+  const matchIndex = visible.findIndex((entry) => entry.id === room.id);
+  const stepMatch = (direction: -1 | 1) => {
+    const index =
+      matchIndex < 0 ? (direction === 1 ? 0 : visible.length - 1) : matchIndex + direction;
+    const target = visible[index];
+    if (target) onMapSelect(target);
+  };
   const roomListRef = useRef<HTMLDivElement>(null);
   useAlignOnResize(() => {
     const list = roomListRef.current;
@@ -48,9 +60,10 @@ export function RoomCatalog({
     if (!list || !active) return;
     if (getComputedStyle(list).display === 'flex') centerInStrip(list, active);
     else if (catalogRef.current) revealInPanel(catalogRef.current, active);
-  }, `${palace.id}:${room.id}:${query}`);
+  }, `${palace.id}:${room.id}:${query}:${filtered}:${floorId}`);
 
   const clearSearch = () => {
+    setOnlyFloor(false);
     onQueryChange('');
     searchRef.current?.focus();
   };
@@ -90,16 +103,16 @@ export function RoomCatalog({
                 if (event.key === 'Escape') {
                   event.preventDefault();
                   event.stopPropagation();
-                  if (query) clearSearch();
+                  if (query || filtered) clearSearch();
                   else onDismissSearch();
                 } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                   event.preventDefault();
                   availableButtons()
                     .at(event.key === 'ArrowDown' ? 0 : -1)
                     ?.focus();
-                } else if (event.key === 'Enter' && query.trim() && rooms[0]) {
+                } else if (event.key === 'Enter' && (query.trim() || filtered) && visible[0]) {
                   event.preventDefault();
-                  onMapSelect(rooms[0]);
+                  onMapSelect(visible[0]);
                 }
               }}
             />
@@ -117,19 +130,52 @@ export function RoomCatalog({
               <KeyboardShortcut keys={['/']} variant="pill" className="rooms-studio__kbd" />
             )}
           </div>
-          {query.trim() ? (
+          {query.trim() || filtered ? (
             <span
               role="status"
               aria-atomic="true"
               className="rooms-studio__find-count rooms-studio__num"
             >
-              {rooms.length} of {palace.rooms.length}
+              {visible.length} of {palace.rooms.length}
               <span className="rooms-studio__sr"> {plural(palace.rooms.length, 'room')}</span>
+              {matchIndex >= 0 ? ` · Match ${matchIndex + 1} of ${visible.length}` : null}
             </span>
+          ) : null}
+          <div className="flex w-full flex-wrap gap-1">
+            <Btn variant="ghost" aria-pressed={filtered} onClick={() => setOnlyFloor(!filtered)}>
+              This floor only
+            </Btn>
+            <Btn
+              variant="ghost"
+              disabled={choices.length === 0}
+              onClick={() => {
+                const target = choices[Math.floor(Math.random() * choices.length)];
+                if (target) onMapSelect(target);
+              }}
+            >
+              Random room
+            </Btn>
+          </div>
+          {(query.trim() || filtered) && visible.length > 0 ? (
+            <div className="flex w-full flex-wrap gap-1">
+              <Btn variant="ghost" disabled={matchIndex === 0} onClick={() => stepMatch(-1)}>
+                Previous match
+              </Btn>
+              <Btn
+                variant="ghost"
+                disabled={matchIndex === visible.length - 1}
+                onClick={() => stepMatch(1)}
+              >
+                Next match
+              </Btn>
+              <Btn variant="ghost" onClick={clearSearch}>
+                Clear filters
+              </Btn>
+            </div>
           ) : null}
         </div>
       ) : null}
-      {rooms.length ? (
+      {visible.length ? (
         <div
           ref={roomListRef}
           className="rooms-studio__room-list"
@@ -143,6 +189,13 @@ export function RoomCatalog({
               searchRef.current?.focus();
               return;
             }
+            if (event.key === 'Home' || event.key === 'End') {
+              event.preventDefault();
+              availableButtons()
+                .at(event.key === 'Home' ? 0 : -1)
+                ?.focus();
+              return;
+            }
             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
             const choices = availableButtons();
             const current = choices.findIndex((button) => button === event.target);
@@ -151,7 +204,7 @@ export function RoomCatalog({
             (choices[current + (event.key === 'ArrowDown' ? 1 : -1)] ?? searchRef.current)?.focus();
           }}
         >
-          {rooms.map((item) => {
+          {visible.map((item) => {
             const access = roomAccess(palace, item, unlockedOrder);
             const cue = roomCue(palace, item, unlockedOrder);
             return (
@@ -160,6 +213,7 @@ export function RoomCatalog({
                 key={item.id}
                 type="button"
                 aria-current={item.id === room.id ? 'location' : undefined}
+                aria-keyshortcuts={isQuest ? undefined : 'Home End ArrowUp ArrowDown'}
                 style={roomStyle(item)}
                 disabled={access === 'locked'}
                 onClick={() => onSelect(item)}
@@ -188,7 +242,7 @@ export function RoomCatalog({
             className="rooms-studio__empty-action"
             onClick={clearSearch}
           >
-            Clear search
+            {filtered ? 'Clear filters' : 'Clear search'}
           </button>
         </div>
       )}

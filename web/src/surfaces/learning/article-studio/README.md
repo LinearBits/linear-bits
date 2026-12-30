@@ -17,7 +17,17 @@ published articles and gate review/unpublished drafts. `/learn/articles` is the 
 `/learn/articles/library` the filterable library, and every article body is a block-editor document
 (see `web/content/articles/README.md`).
 
+The library remembers the selected order in the URL. Choose reading order, newest first, title,
+or reading time in either direction. Filtered results show the total reading time for that list.
+
 Article Markdown and public art live under `web/content/articles/` and `web/public/articles/`.
+
+The studio catalog searches across titles, topics, tags, patterns, invariants and Current story notes.
+Choose a sort order for this browser. Press Down in search to focus the first result, then use Up,
+Down, Home or End to move between cards. Enter opens the selected card or the sole search match.
+
+The side outline searches section headings while leaving the article visible. Use the arrows to
+move between sections or copy the current section's link.
 
 ## Article templates
 

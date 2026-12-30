@@ -137,6 +137,9 @@ export function BookingsList({
     onOpenInterview,
     query,
     setQuery,
+    linkedOnly,
+    setLinkedOnly,
+    filteredBookings,
     upcoming,
     past,
     pastPage,
@@ -166,16 +169,16 @@ export function BookingsList({
   );
 
   const completedCount = useMemo(
-    () => bookings.filter((b) => b.status === 'completed').length,
-    [bookings],
+    () => filteredBookings.filter((b) => b.status === 'completed').length,
+    [filteredBookings],
   );
   const canceledCount = useMemo(
-    () => bookings.filter((b) => b.status === 'canceled').length,
-    [bookings],
+    () => filteredBookings.filter((b) => b.status === 'canceled').length,
+    [filteredBookings],
   );
 
   const exportRows = () =>
-    bookings.map((b) => ({
+    [...displayedUpcoming, ...filteredPast].map((b) => ({
       'Booking ID': b.id,
       'Starts At (UTC)': b.startsAt,
       'Ends At (UTC)': b.endsAt,
@@ -277,7 +280,7 @@ export function BookingsList({
     );
   }
 
-  const noSearchResults = Boolean(query) && upcoming.length === 0 && past.length === 0;
+  const noSearchResults = filteredBookings.length === 0;
 
   // Filter items by statusFilter when active
   const displayedUpcoming = statusFilter === 'all' || statusFilter === 'upcoming' ? upcoming : [];
@@ -329,7 +332,7 @@ export function BookingsList({
             id={BOOKINGS_SEARCH_INPUT_ID}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name, email, or company"
+            placeholder="Search name, email, role, event or company"
             aria-label="Search bookings"
             className={cn('pl-9', query && 'pr-9')}
           />
@@ -346,7 +349,16 @@ export function BookingsList({
           ) : null}
         </div>
 
-        {canWrite && bookings.length > 0 ? (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={linkedOnly}
+          onClick={() => setLinkedOnly(!linkedOnly)}
+          className="aria-pressed:bg-accent/10 aria-pressed:text-accent"
+        >
+          Linked boards
+        </Button>
+        {canWrite && displayedUpcoming.length + filteredPast.length > 0 ? (
           <ExportMenu
             getRows={exportRows}
             fileName={`bookings-export-${dayKey(new Date())}`}
@@ -376,7 +388,7 @@ export function BookingsList({
               : 'bg-panel2 text-ink3 hover:text-ink',
           )}
         >
-          All ({bookings.length})
+          All ({filteredBookings.length})
         </button>
         <button
           tabIndex={statusFilter === 'upcoming' ? 0 : -1}
@@ -429,10 +441,17 @@ export function BookingsList({
         <CalEmpty
           icon={<SearchIcon />}
           title="No bookings match your search"
-          body="Try a different name, email, or company."
+          body="Try another search or include bookings without an interview."
           action={
-            <Button variant="ghost" size="sm" onClick={() => setQuery('')}>
-              Clear search
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setQuery('');
+                setLinkedOnly(false);
+              }}
+            >
+              Clear filters
             </Button>
           }
         />
@@ -461,6 +480,11 @@ export function BookingsList({
             </section>
           ) : null}
 
+          {(statusFilter === 'completed' || statusFilter === 'canceled') && !filteredPast.length ? (
+            <p role="status" className="py-4 text-center text-xs text-ink2">
+              No {statusFilter} bookings match these filters.
+            </p>
+          ) : null}
           {statusFilter !== 'upcoming' && filteredPast.length > 0 ? (
             <section aria-label="Past and canceled bookings">
               <SectionLabel

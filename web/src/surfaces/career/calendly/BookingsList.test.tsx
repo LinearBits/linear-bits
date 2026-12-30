@@ -533,6 +533,30 @@ describe('BookingsList', () => {
     expect(screen.getByTestId('booking-row-booking-1').getAttribute('aria-current')).toBe('true');
   });
 
+  it('combines role and guest search with linked interviews and scoped counts', async () => {
+    mockEventTypes.mockResolvedValue([{ ...eventType, jobTitle: 'Platform Engineer' }]);
+    mockBookings.mockResolvedValue(
+      bookingPage([
+        { ...booking(1), interviewSessionId: 'board-1' },
+        { ...booking(2), status: 'canceled' },
+      ]),
+    );
+    render(<BookingsList />);
+    const search = await screen.findByLabelText('Search bookings');
+    fireEvent.change(search, { target: { value: 'engineer Student' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Linked boards' }));
+    expect(screen.getByRole('tab', { name: 'All (1)' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Canceled (0)' })).toBeTruthy();
+    expect(screen.queryByTestId('booking-row-booking-2')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Canceled (0)' }));
+    expect(screen.getByText('No canceled bookings match these filters.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Export bookings' })).toBeNull();
+    fireEvent.change(search, { target: { value: 'unknown' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByRole('tab', { name: 'All (2)' })).toBeTruthy();
+    expect(screen.getByTestId('booking-row-booking-2')).toBeTruthy();
+  });
+
   it('renders status filter tabs and offers a CSV export', async () => {
     mockBookings.mockResolvedValue(
       bookingPage([

@@ -8,35 +8,77 @@ import {
 } from 'lucide-react';
 import { plural } from '@/lib/utils/plural';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
-import type { weekActivityDays } from '../dashboard/progressSignals';
+import { weekActivityDays } from '../dashboard/progressSignals';
 
 type Week = ReturnType<typeof weekActivityDays>;
 
 const SHORT_DAY_FMT = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const FULL_DAY_FMT = new Intl.DateTimeFormat(undefined, { dateStyle: 'full' });
 
-function DailyActivity({ days }: { days: Week }) {
-  const max = Math.max(1, ...days.map((day) => day.count));
+function DailyActivity({
+  days,
+  activityDays,
+}: {
+  days: Week;
+  activityDays: Record<string, number>;
+}) {
+  const [offset, setOffset] = useState(0);
+  const lastDay = days.at(-1)!.date;
+  const weekAt = (weeksBack: number) =>
+    weekActivityDays(
+      activityDays,
+      new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate() - weeksBack * 7),
+    );
+  const current = offset === 0 ? days : weekAt(offset);
+  const previous = weekAt(offset + 1);
+  const total = current.reduce((sum, day) => sum + day.count, 0);
+  const difference = total - previous.reduce((sum, day) => sum + day.count, 0);
+  const active = current.filter(({ count }) => count > 0).length;
+  const max = Math.max(1, ...current.map((day) => day.count));
   return (
-    <ol className="analytics-week" aria-label="Activity by day">
-      {days.map(({ key, count, date }) => (
-        <li key={date.getTime()} title={FULL_DAY_FMT.format(date)}>
-          <span className="analytics-week__value">{count}</span>
-          <span className="analytics-week__track" aria-hidden>
-            <span style={{ height: `${(count / max) * 100}%` }} />
-          </span>
-          <time dateTime={key} aria-label={FULL_DAY_FMT.format(date)}>
-            {SHORT_DAY_FMT.format(date)}
-          </time>
-        </li>
-      ))}
-    </ol>
+    <>
+      <div className="analytics-week__controls">
+        <button type="button" tabIndex={0} onClick={() => setOffset(offset + 1)}>
+          Previous week
+        </button>
+        <button type="button" tabIndex={0} onClick={() => setOffset(offset - 1)} disabled={!offset}>
+          Next week
+        </button>
+        {offset > 0 && (
+          <button type="button" tabIndex={0} onClick={() => setOffset(0)}>
+            Today
+          </button>
+        )}
+      </div>
+      <p className="analytics-week__summary" role="status">
+        {FULL_DAY_FMT.format(current[0]!.date)} – {FULL_DAY_FMT.format(current.at(-1)!.date)}
+        {' · '}
+        {total} activities on {active} active {plural(active, 'day')}
+        {' · '}
+        {difference > 0 ? '+' : ''}
+        {difference} vs. previous week
+      </p>
+      <ol className="analytics-week" aria-label="Activity by day">
+        {current.map(({ key, count, date }) => (
+          <li key={date.getTime()} title={FULL_DAY_FMT.format(date)}>
+            <span className="analytics-week__value">{count}</span>
+            <span className="analytics-week__track" aria-hidden>
+              <span style={{ height: `${(count / max) * 100}%` }} />
+            </span>
+            <time dateTime={key} aria-label={FULL_DAY_FMT.format(date)}>
+              {SHORT_DAY_FMT.format(date)}
+            </time>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
 export function AnalyticsOverview({
   streak,
   days,
+  activityDays,
   weekDone,
   weeklyGoal,
   solved,
@@ -44,6 +86,7 @@ export function AnalyticsOverview({
 }: {
   streak: number;
   days: Week;
+  activityDays: Record<string, number>;
   weekDone: number;
   weeklyGoal: number;
   solved: number;
@@ -119,7 +162,7 @@ export function AnalyticsOverview({
       </div>
       <div className="analytics-overview__detail" id={chartId} hidden={!expanded}>
         <header>
-          <h2>Last seven days</h2>
+          <h2>Daily activity</h2>
           {weeklyGoal > 0 ? (
             <span>
               {weekDone >= weeklyGoal
@@ -128,7 +171,7 @@ export function AnalyticsOverview({
             </span>
           ) : null}
         </header>
-        {expanded ? <DailyActivity days={days} /> : null}
+        {expanded ? <DailyActivity days={days} activityDays={activityDays} /> : null}
       </div>
     </section>
   );

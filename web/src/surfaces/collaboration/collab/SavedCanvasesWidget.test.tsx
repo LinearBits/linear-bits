@@ -154,6 +154,38 @@ describe('SavedCanvasesWidget save path', () => {
     expect(screen.queryByRole('button', { name: 'Load older canvases' })).toBeNull();
   });
 
+  it('sorts loaded rows without changing the pagination cursor or leaving delete armed', async () => {
+    const older = {
+      ...mocks.items[0]!,
+      id: 'c2',
+      title: 'Alpha',
+      updatedAt: '2025-01-01T00:00:00Z',
+    };
+    vi.mocked(listCanvasesResult)
+      .mockResolvedValueOnce({ ok: true, items: [...mocks.items, older] })
+      .mockResolvedValueOnce({ ok: true, items: [] });
+    render(<Body />);
+    const sort = await screen.findByRole('combobox', { name: 'Sort loaded canvases' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete canvas' })[0]!);
+    fireEvent.change(sort, { target: { value: 'title' } });
+    expect(screen.getAllByRole('group')[0]?.getAttribute('aria-label')).toBe('Alpha');
+    expect(screen.queryByRole('button', { name: /Confirm delete/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Load older canvases' }));
+    expect(listCanvasesResult).toHaveBeenLastCalledWith(older);
+  });
+
+  it('saves on Enter from the title once and marks the current canvas', async () => {
+    render(<Body />);
+    await screen.findByText('Board');
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(await screen.findByText('Open now')).toBeTruthy();
+    const input = screen.getByRole('textbox', { name: 'Canvas title' });
+    fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+    expect(mocks.update).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(mocks.update).toHaveBeenCalledTimes(1));
+  });
+
   it('does not list canvases while entitlements are still settling', () => {
     access.pending = true;
     render(<Body />);

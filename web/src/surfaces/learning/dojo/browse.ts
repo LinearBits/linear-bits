@@ -61,6 +61,22 @@ export function orderByPath(games: readonly DojoGameMeta[]): DojoGameMeta[] {
   return [...games].sort((a, b) => rank(a) - rank(b));
 }
 
+export type DojoSort = 'path' | 'title' | 'remaining';
+
+export function sortHubGames(
+  games: DojoGameMeta[],
+  sort: DojoSort,
+  byGame: DojoStatsByGame,
+): DojoGameMeta[] {
+  if (sort === 'path') return games;
+  if (sort === 'title') return [...games].sort((a, b) => a.title.localeCompare(b.title));
+  const remaining = (game: DojoGameMeta) => {
+    const stats = statsFor(game, byGame);
+    return stats.total - stats.completed;
+  };
+  return [...games].sort((a, b) => remaining(a) - remaining(b));
+}
+
 /**
  * The game the hub recommends next.
  *

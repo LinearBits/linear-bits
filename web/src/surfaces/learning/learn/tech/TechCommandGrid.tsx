@@ -16,6 +16,7 @@ import type { TechPrepController } from './useTechPrepController';
 import {
   applyCategoryOrder,
   filterSkillsByDomain,
+  groupByCategory,
   mergeVisibleOrder,
   reorderCategoryIds,
   TECH_DOMAIN_PRESETS,
@@ -27,6 +28,7 @@ import { DueReviews } from './prep/DueReviews';
 import { StudyGuideShelf } from './prep/StudyGuideShelf';
 import { topicQuestionIds, type dueByTopic } from './prep/prepQuestions';
 import { countRecall, type TopicReviewCards } from './prep/topicReviewCards';
+import { topicGuideSummary } from './prep/topicGuides';
 import { searchSkills } from './techSearch';
 import { countLabel } from '@/lib/utils/plural';
 import { TechCommandTable, type FlatSortMode, type GridViewMode } from './TechCommandParts';
@@ -55,6 +57,7 @@ export function TechCommandGrid({
   const [domain, setDomain] = useState<TechDomainPresetId>('full-stack');
   const [viewMode, setViewMode] = useState<GridViewMode>('grouped');
   const [flatSort, setFlatSort] = useState<FlatSortMode>('az');
+  const [studyFilter, setStudyFilter] = useState<'all' | 'due' | 'guided' | 'fresh'>('all');
   const [inlineQuery, setInlineQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const [dragCategoryId, setDragCategoryId] = useState<string | null>(null);
@@ -84,34 +87,34 @@ export function TechCommandGrid({
     });
     return { all, resume, starred, progress };
   }, [domainSkills, inlineQuery, controller.skillStateById, resumeSkillIds]);
-  const filteredSkills =
+  const layoutSkills =
     viewMode === 'starred' || viewMode === 'progress' || viewMode === 'resume'
       ? matches[viewMode]
       : matches.all;
 
+  const studyMatches = useMemo(
+    () => ({
+      all: layoutSkills,
+      due: layoutSkills.filter(({ id }) => recallBySkill.get(id)?.due),
+      guided: layoutSkills.filter(({ id }) => topicGuideSummary(id)),
+      fresh: layoutSkills.filter(({ id }) => {
+        const recall = recallBySkill.get(id);
+        return recall && recall.total > 0 && recall.total === recall.fresh;
+      }),
+    }),
+    [layoutSkills, recallBySkill],
+  );
+  const filteredSkills = studyMatches[studyFilter];
+
   const orderedGroups = useMemo(() => {
-    const allowedCatIds = TECH_DOMAIN_PRESETS.find((p) => p.id === domain)?.categoryIds;
-    const allowedSet = allowedCatIds ? new Set(allowedCatIds) : null;
-    const byCat = new Map<string, TechSkillDef[]>();
-    const seen = new Map<string, Set<string>>();
-    for (const skill of filteredSkills) {
-      for (const cid of skill.categoryIds) {
-        if (allowedSet && !allowedSet.has(cid)) continue;
-        const catSeen = seen.get(cid) ?? new Set<string>();
-        if (catSeen.has(skill.id)) continue;
-        catSeen.add(skill.id);
-        seen.set(cid, catSeen);
-        const bucket = byCat.get(cid) ?? [];
-        bucket.push(skill);
-        byCat.set(cid, bucket);
-      }
-    }
-    const groups: { category: TechSkillCategoryDef | undefined; items: TechSkillDef[] }[] = [];
-    for (const cat of categories) {
-      const items = byCat.get(cat.id);
-      if (items?.length) groups.push({ category: cat, items });
-    }
-    return applyCategoryOrder(groups, controller.categoryOrder);
+    const allowed = TECH_DOMAIN_PRESETS.find((preset) => preset.id === domain)?.categoryIds;
+    const visibleCategories = allowed
+      ? categories.filter(({ id }) => allowed.includes(id))
+      : categories;
+    return applyCategoryOrder(
+      groupByCategory(filteredSkills, visibleCategories),
+      controller.categoryOrder,
+    );
   }, [filteredSkills, categories, domain, controller.categoryOrder]);
 
   const flatSkills = useMemo(() => {
@@ -292,6 +295,17 @@ export function TechCommandGrid({
             </button>
           </div>
 
+          <select
+            aria-label="Filter by study needs"
+            value={studyFilter}
+            onChange={(event) => setStudyFilter(event.target.value as typeof studyFilter)}
+            className="tech-command-select"
+          >
+            <option value="all">All topics ({studyMatches.all.length})</option>
+            <option value="due">Review due ({studyMatches.due.length})</option>
+            <option value="guided">With guides ({studyMatches.guided.length})</option>
+            <option value="fresh">Unpracticed ({studyMatches.fresh.length})</option>
+          </select>
           {viewMode === 'flat' || viewMode === 'table' ? (
             <select
               aria-label="Sort flat topics"
@@ -314,11 +328,13 @@ export function TechCommandGrid({
         <div className="tech-command-empty">
           <p className="text-sm font-medium text-ink">No matching topics in this view.</p>
           <p className="mt-1 text-xs text-ink3">
-            {viewMode === 'starred'
-              ? 'Click the star icon on any topic card to build your personal focus list.'
-              : viewMode === 'progress'
-                ? 'Mark a topic as Studying or Mastered, or finish a quiz to track readiness here.'
-                : 'Try clearing your filter or switching to All domains.'}
+            {studyFilter !== 'all'
+              ? 'Choose another study filter or reset this view.'
+              : viewMode === 'starred'
+                ? 'Click the star icon on any topic card to build your personal focus list.'
+                : viewMode === 'progress'
+                  ? 'Mark a topic as Studying or Mastered, or finish a quiz to track readiness here.'
+                  : 'Try clearing your filter or switching to All domains.'}
           </p>
           <button
             tabIndex={0}
@@ -326,6 +342,7 @@ export function TechCommandGrid({
             className="tech-related-chip mt-3"
             onClick={() => {
               setInlineQuery('');
+              setStudyFilter('all');
               setViewMode('grouped');
               setDomain('all');
             }}
@@ -346,10 +363,10 @@ export function TechCommandGrid({
                 className={`tech-category-folder ${dragCategoryId === catId ? 'is-dragging' : ''}`}
                 aria-labelledby={`tech-category-${catId}`}
                 aria-roledescription="sortable"
-                draggable
+                draggable={Boolean(group.category)}
                 onDragStart={() => setDragCategoryId(catId)}
                 onDragOver={(e) => e.preventDefault()}
-                onDrop={() => handleDropCategory(catId)}
+                onDrop={() => group.category && handleDropCategory(catId)}
                 onDragEnd={() => setDragCategoryId(null)}
               >
                 <div className="tech-category-folder__head">
@@ -360,29 +377,31 @@ export function TechCommandGrid({
                       ? `${masteredInGroup}/${group.items.length} mastered`
                       : countLabel(group.items.length, 'topic')}
                   </span>
-                  <div className="tech-category-folder__reorder">
-                    <span aria-hidden title="Drag to reorder">
-                      <GripVerticalIcon className="size-4" />
-                    </span>
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      disabled={groupIndex === 0}
-                      aria-label={`Move ${group.category?.title ?? 'category'} up`}
-                      onClick={() => moveCategory(catId, -1)}
-                    >
-                      <ArrowUpIcon className="size-4" aria-hidden />
-                    </button>
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      disabled={groupIndex === orderedGroups.length - 1}
-                      aria-label={`Move ${group.category?.title ?? 'category'} down`}
-                      onClick={() => moveCategory(catId, 1)}
-                    >
-                      <ArrowDownIcon className="size-4" aria-hidden />
-                    </button>
-                  </div>
+                  {group.category && (
+                    <div className="tech-category-folder__reorder">
+                      <span aria-hidden title="Drag to reorder">
+                        <GripVerticalIcon className="size-4" />
+                      </span>
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        disabled={groupIndex === 0}
+                        aria-label={`Move ${group.category?.title ?? 'category'} up`}
+                        onClick={() => moveCategory(catId, -1)}
+                      >
+                        <ArrowUpIcon className="size-4" aria-hidden />
+                      </button>
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        disabled={!orderedGroups[groupIndex + 1]?.category}
+                        aria-label={`Move ${group.category?.title ?? 'category'} down`}
+                        onClick={() => moveCategory(catId, 1)}
+                      >
+                        <ArrowDownIcon className="size-4" aria-hidden />
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="tech-topic-grid">{group.items.map(renderCard)}</div>
               </section>

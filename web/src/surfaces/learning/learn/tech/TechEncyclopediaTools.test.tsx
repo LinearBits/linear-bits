@@ -86,6 +86,61 @@ describe('TechEncyclopediaTools (v1.2.0 160-entry upgrade)', () => {
     expect(container.innerHTML).toBe('');
   });
 
+  it('copies matching comparison rows and swaps custom technologies', () => {
+    const onCopyText = vi.fn();
+    render(
+      <TechHubToolPanel
+        mode="compare"
+        skills={TECH_SKILLS}
+        onSelectSkill={vi.fn()}
+        onCopyText={onCopyText}
+        copied={false}
+      />,
+    );
+    const rows = screen.getAllByRole('row');
+    const dimension = rows[1]!.firstElementChild!.textContent!;
+    const search = screen.getByRole('searchbox', { name: 'Filter comparison dimensions' });
+    fireEvent.change(search, { target: { value: dimension } });
+    expect(screen.getAllByRole('row').length).toBeLessThan(rows.length);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy comparison' }));
+    expect(onCopyText).toHaveBeenCalledWith(expect.stringContaining(dimension));
+    fireEvent.click(screen.getByRole('button', { name: 'Compare custom pair' }));
+    const first = screen.getByLabelText('First technology') as HTMLSelectElement;
+    const second = screen.getByLabelText('Second technology') as HTMLSelectElement;
+    const original = first.value;
+    fireEvent.click(screen.getByRole('button', { name: 'Swap technologies' }));
+    expect(second.value).toBe(original);
+    fireEvent.change(first, { target: { value: second.value } });
+    expect(first.value).toBe(original);
+    expect(second.value).not.toBe(original);
+  });
+
+  it('filters remaining stack checks and resets only the selected stack', () => {
+    render(
+      <TechHubToolPanel
+        mode="stacks"
+        skills={TECH_SKILLS}
+        onSelectSkill={vi.fn()}
+        onCopyText={vi.fn()}
+        copied={false}
+      />,
+    );
+    const selector = screen.getByLabelText('Architecture blueprint') as HTMLSelectElement;
+    const firstStack = selector.value;
+    const first = screen.getAllByRole('checkbox')[0]!;
+    fireEvent.click(first);
+    fireEvent.click(screen.getByRole('button', { name: 'Remaining only' }));
+    expect(first.isConnected).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Remaining only' }));
+    fireEvent.change(selector, { target: { value: selector.options[1]!.value } });
+    expect(screen.queryByRole('checkbox', { checked: true })).toBeNull();
+    fireEvent.click(screen.getAllByRole('checkbox')[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Reset this stack' }));
+    expect(screen.queryByRole('checkbox', { checked: true })).toBeNull();
+    fireEvent.change(selector, { target: { value: firstStack } });
+    expect(screen.getByRole('checkbox', { checked: true })).toBeTruthy();
+  });
+
   it('renders head-to-head comparator, reference stacks, roadmaps, and ADR builder', () => {
     const onSelectSkill = vi.fn();
     const onCopyText = vi.fn();

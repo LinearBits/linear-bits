@@ -115,6 +115,36 @@ describe('PlacementDiagnosticPanel', () => {
     expect(screen.getByText(CORE[1]!.prompt)).toBeTruthy();
   });
 
+  it('moves focus through the displayed choices and the next question', () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Start the check' }));
+    expect(document.activeElement).toBe(screen.getByText(CORE[0]!.prompt));
+    const choices = screen
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('placement__choice'));
+    fireEvent.keyDown(choices[0]!, { key: 'End' });
+    expect(document.activeElement).toBe(choices.at(-1));
+    fireEvent.keyDown(choices.at(-1)!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(choices[0]);
+    answerCurrent(true);
+    expect(document.activeElement).toBe(screen.getByText(CORE[1]!.prompt));
+  });
+
+  it('reviews missed answers without changing stored progress', () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Start the check' }));
+    for (const question of CORE)
+      answerCurrent(question.track !== 'arrays' && question.track !== 'trees');
+    const record = loadDiagnostic();
+    fireEvent.click(screen.getByText('Review answers'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Missed only' }));
+    expect(screen.queryByText(/· Correct$/)).toBeNull();
+    expect(screen.getAllByText(/· Missed$/)).toHaveLength(2);
+    fireEvent.click(screen.getAllByText(/· Missed$/)[0]!);
+    expect(screen.getByText(CORE[0]!.why)).toBeTruthy();
+    expect(loadDiagnostic()).toEqual(record);
+  });
+
   it('explains each answer as it goes rather than only scoring at the end', () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: 'Start the check' }));

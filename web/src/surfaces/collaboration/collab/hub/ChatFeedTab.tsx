@@ -14,11 +14,13 @@ export function ChatFeedTab() {
   const comms = collab.comms;
 
   const [draft, setDraft] = useState('');
+  const [query, setQuery] = useState('');
   const [readThrough, setReadThrough] = useState<string | undefined>(undefined);
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDraft('');
+    setQuery('');
     setReadThrough(undefined);
   }, [collab.room, collab.self?.id]);
 
@@ -41,22 +43,29 @@ export function ChatFeedTab() {
     allPeers.map((p) => ({ id: p.id, name: p.name })),
   );
 
+  const search = query.trim().toLowerCase();
+  const visibleMessages = search
+    ? messages.filter(
+        (msg) => msg.name.toLowerCase().includes(search) || msg.text.toLowerCase().includes(search),
+      )
+    : messages;
   const readingHistory = readThrough !== undefined;
   const marker = readingHistory ? messages.findIndex((item) => item.id === readThrough) : -1;
   const unread = marker === -1 ? 0 : messages.length - marker - 1;
 
   useEffect(() => {
-    if (readingHistory) return;
+    if (readingHistory || search) return;
     const frame = requestAnimationFrame(() => {
       if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
     });
     return () => cancelAnimationFrame(frame);
-  }, [messages.length, readingHistory]);
+  }, [messages.length, readingHistory, search]);
 
   const submit = () => {
     const clean = draft.trim();
-    if (!clean || !comms) return;
+    if (!clean || !comms || draft.length > 240) return;
     comms.sendChat(clean);
+    setQuery('');
     setReadThrough(undefined);
     setDraft('');
   };
@@ -97,14 +106,36 @@ export function ChatFeedTab() {
           />
         </div>
 
+        {messages.length > 0 ? (
+          <div className="collab-hub__row">
+            <input
+              type="search"
+              aria-label="Search room chat"
+              placeholder="Search messages or names"
+              className="collab-hub__input flex-1"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setReadThrough(undefined);
+                if (logRef.current) logRef.current.scrollTop = 0;
+              }}
+            />
+            {search ? (
+              <span role="status" className="text-xs text-ink3">
+                {visibleMessages.length} of {messages.length}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div
           ref={logRef}
           role="log"
-          aria-live="polite"
+          aria-live={search ? 'off' : 'polite'}
           aria-relevant="additions"
           aria-label="Room chat messages"
           className="flex max-h-64 min-h-[160px] flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-bg p-2.5 text-xs"
           onScroll={({ currentTarget: el }) => {
+            if (search) return;
             const away = el.scrollHeight - el.scrollTop - el.clientHeight >= 60;
             setReadThrough((prev) =>
               away ? (prev ?? messages[messages.length - 1]?.id) : undefined,
@@ -116,8 +147,10 @@ export function ChatFeedTab() {
               No messages yet — say hi or mention a teammate with{' '}
               <code className="rounded bg-panel2 px-1 py-0.5 font-mono">@</code>.
             </div>
+          ) : visibleMessages.length === 0 ? (
+            <div className="m-auto text-center text-ink3">No matching messages.</div>
           ) : (
-            messages.map((msg) => {
+            visibleMessages.map((msg) => {
               const mine = Boolean(comms.selfAuthorKey && msg.authorKey === comms.selfAuthorKey);
               const peerColor = colorByName.get(msg.name.trim().toLowerCase());
               return (
@@ -144,7 +177,13 @@ export function ChatFeedTab() {
                           : 'mb-0.5 text-[10.5px] font-medium text-ink3'
                       }
                     >
-                      {mine ? 'You' : msg.name}
+                      {mine ? 'You' : msg.name}{' '}
+                      <time className="ml-1 tabular-nums" title={new Date(msg.at).toLocaleString()}>
+                        {new Date(msg.at).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </time>
                     </div>
                     <div
                       className={
@@ -213,19 +252,26 @@ export function ChatFeedTab() {
               maxLength={240}
               placeholder="Message room (use @ to mention)…"
               aria-label="Message room"
+              aria-describedby="collab-chat-limit"
               className="collab-hub__input flex-1"
             />
             <button
               tabIndex={0}
               type="button"
               className="collab-hub__btn-primary"
-              disabled={!draft.trim()}
+              disabled={!draft.trim() || draft.length > 240}
               onClick={submit}
               aria-label="Send message"
             >
               <SendIcon size={13} aria-hidden />
             </button>
           </div>
+          <span
+            id="collab-chat-limit"
+            className={draft.length > 240 ? 'text-xs text-bad' : 'text-xs text-ink3'}
+          >
+            {draft.length} / 240 characters
+          </span>
         </div>
       </div>
 

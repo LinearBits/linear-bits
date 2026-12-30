@@ -222,6 +222,7 @@ export function AnalyticsPage() {
         <AnalyticsOverview
           streak={streak}
           days={week}
+          activityDays={activeDays}
           weekDone={weekDone}
           weeklyGoal={weeklyGoal}
           solved={solvedCount}

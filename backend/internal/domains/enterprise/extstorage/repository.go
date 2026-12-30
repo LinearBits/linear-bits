@@ -41,10 +41,13 @@ func (r *Repository) Put(ctx context.Context, profileID, extensionID, key string
 		MaxKeysPerExtension: limits.MaxKeysPerExtension,
 		MaxKeysPerAccount:   limits.MaxKeysPerAccount,
 		MaxBytesPerAccount:  limits.MaxBytesPerAccount,
+		ExpectedVersion:     limits.expectedVersion,
 	})
 	switch {
 	case err == nil:
 		return nil
+	case errors.Is(err, extkit.ErrKVVersionChanged):
+		return ErrVersionChanged
 	case errors.Is(err, extkit.ErrKVValueTooLarge):
 		return ErrValueTooLarge
 	case errors.Is(err, extkit.ErrKVKeyLimit):

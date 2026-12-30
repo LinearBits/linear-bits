@@ -3,4 +3,4 @@ export {
   isRoleCategory,
   roleLabel,
   type RoleCategory,
-} from '@jobs/lib/types/roleTaxonomy';
+} from '@linearbits/jobs-contracts/lib/types/roleTaxonomy';

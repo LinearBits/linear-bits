@@ -13,7 +13,7 @@ import {
 import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import type { FlattenedInterviewQuestion } from '@/content/techInterviewQuestions';
 
-export type InterviewQuestion = Pick<
+type InterviewQuestion = Pick<
   FlattenedInterviewQuestion,
   | 'id'
   | 'kind'

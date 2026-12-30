@@ -17,6 +17,10 @@
     "baseUrl": ".",
     "paths": {
       "@admin/*": ["src/surfaces/platform/admin/*"],
+      "@linearbits/jobs-contracts/*": [
+        "../../linear-job/web/host-contracts/*",
+        "src/lib/jobsPlatform/unavailableJobs/*"
+      ],
       "@jobs/*": ["../../linear-job/web/apps/jobs/*", "src/lib/jobsPlatform/unavailableJobs/*"],
       "@jobs-platform/*": [
         "../../linear-job/web/jobsPlatform/*",
@@ -69,7 +73,9 @@
       "tailwind-merge": ["../node_modules/tailwind-merge/dist/types.d.ts"],
       "@xyflow/react": ["../node_modules/@xyflow/react/dist/esm/index.d.ts"],
       "@uiw/react-codemirror": ["../node_modules/@uiw/react-codemirror/esm/index.d.ts"],
-      "@codemirror/lang-javascript": ["../node_modules/@codemirror/lang-javascript/dist/index.d.ts"],
+      "@codemirror/lang-javascript": [
+        "../node_modules/@codemirror/lang-javascript/dist/index.d.ts"
+      ],
       "@tanstack/react-query": ["../node_modules/@tanstack/react-query/build/modern/index.d.ts"],
       "@tanstack/react-virtual": ["../node_modules/@tanstack/react-virtual/dist/esm/index.d.ts"],
       "pdf-lib": ["../node_modules/pdf-lib/cjs/index.d.ts"],

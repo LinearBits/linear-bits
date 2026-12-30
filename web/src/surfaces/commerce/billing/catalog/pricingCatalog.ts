@@ -1,5 +1,9 @@
 import { useEffect, useMemo } from 'react';
-import { jobsUsageKeys, jobsServiceIds, jobsPricing } from '@jobs/lib/billingCatalog';
+import {
+  jobsUsageKeys,
+  jobsServiceIds,
+  jobsPricing,
+} from '@linearbits/jobs-contracts/lib/billingCatalog';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -341,7 +345,7 @@ function learnPlanCopy(
 const FALLBACK_GROUP_ID = 'included';
 const FALLBACK_GROUP_NAME = 'Also included';
 
-export { isJobOffer } from '@jobs/lib/billingCatalog';
+export { isJobOffer } from '@linearbits/jobs-contracts/lib/billingCatalog';
 
 /** True when a meter/flag belongs on Learn billing & usage (not Jobs/resume). */
 export function isLearnUsageMeter(key: string, serviceId?: string): boolean {

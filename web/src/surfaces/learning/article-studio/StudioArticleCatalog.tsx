@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef } from 'react';
+import { type MouseEvent, useEffect, useMemo, useRef } from 'react';
 import {
   ArchiveIcon,
   ArchiveRestoreIcon,
@@ -13,7 +13,8 @@ import type { StudioArticleSummaryRecord } from './articleStudioApi';
 import { PrefSwitch } from './PrefSwitch';
 import type { StudioCatalogCounts, StudioCatalogFilter } from './studioCatalog';
 import { countOf, formatCount, showingOf } from './format';
-import { focusWasLost, useSlashFocus, useViewerFlag } from './viewerHooks';
+import { focusWasLost, useSlashFocus, useViewerChoice, useViewerFlag } from './viewerHooks';
+import { isImeComposing } from '@/lib/utils/keyboard';
 
 const STATUS_FILTERS = [
   ['all', 'All'],
@@ -27,6 +28,7 @@ const filterName = (filter: StudioCatalogFilter) =>
   STATUS_FILTERS.find(([id]) => id === filter)?.[1] ?? 'Archived';
 
 const COMPACT_KEY = 'article-studio:studio-compact-list';
+const ORDERS = ['current', 'title', 'updated', 'duration'] as const;
 
 /** The studio's article catalog: status filters, search and one card per article. */
 export function StudioArticleCatalog({
@@ -57,6 +59,14 @@ export function StudioArticleCatalog({
   onToggleArchived: (slug: string, archived: boolean, event: MouseEvent) => void;
 }) {
   const [compact, setCompact] = useViewerFlag(COMPACT_KEY, false);
+  const [order, setOrder] = useViewerChoice('article-studio:catalog-order', ORDERS, 'current');
+  const ordered = useMemo(() => {
+    if (order === 'current') return articles;
+    const sorted = [...articles];
+    if (order === 'title') return sorted.sort((a, b) => a.title.localeCompare(b.title));
+    if (order === 'duration') return sorted.sort((a, b) => a.readMinutes - b.readMinutes);
+    return sorted.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }, [articles, order]);
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useSlashFocus(searchRef, !collapsed);
@@ -66,7 +76,7 @@ export function StudioArticleCatalog({
   // focus with it: the card now in its place takes it, else the search box.
   const leavingIndex = useRef<number | null>(null);
   const holdPlace = (slug: string) => {
-    leavingIndex.current = articles.findIndex((article) => article.slug === slug);
+    leavingIndex.current = ordered.findIndex((article) => article.slug === slug);
   };
   useEffect(() => {
     const index = leavingIndex.current;
@@ -75,7 +85,7 @@ export function StudioArticleCatalog({
     const cards = listRef.current?.querySelectorAll<HTMLButtonElement>('.yt-card-select');
     const next = cards?.[Math.min(index, cards.length - 1)];
     (next ?? searchRef.current)?.focus();
-  }, [articles]);
+  }, [ordered]);
   return (
     <section
       className={`yt-articles-list-pane ${collapsed ? 'is-collapsed' : ''}`}
@@ -138,6 +148,17 @@ export function StudioArticleCatalog({
             aria-keyshortcuts="/"
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                listRef.current?.querySelector<HTMLButtonElement>('.yt-card-select')?.focus();
+              }
+              if (event.key === 'Enter' && ordered.length === 1 && ordered[0]) {
+                event.preventDefault();
+                onSelect(ordered[0].slug);
+              }
+            }}
             placeholder="Search articles, rooms, tags..."
             aria-label="Search studio articles"
           />
@@ -149,6 +170,20 @@ export function StudioArticleCatalog({
           </span>
           <PrefSwitch checked={compact} onChange={setCompact} label="Compact list" />
         </div>
+        <select
+          className="yt-select"
+          aria-label="Sort studio articles"
+          value={order}
+          onChange={(event) => {
+            const selected = ORDERS.find((value) => value === event.target.value);
+            if (selected) setOrder(selected);
+          }}
+        >
+          <option value="current">Current story first</option>
+          <option value="title">Title A–Z</option>
+          <option value="updated">Recently updated</option>
+          <option value="duration">Shortest read</option>
+        </select>
       </div>
 
       <div
@@ -183,7 +218,7 @@ export function StudioArticleCatalog({
             ) : null}
           </div>
         ) : null}
-        {articles.map((art) => {
+        {ordered.map((art, index) => {
           const isSelected = art.slug === activeSlug;
           return (
             <div
@@ -196,6 +231,22 @@ export function StudioArticleCatalog({
                 type="button"
                 className="yt-card-select"
                 onClick={() => onSelect(art.slug)}
+                onKeyDown={(event) => {
+                  const next = {
+                    ArrowDown: index + 1,
+                    ArrowUp: index - 1,
+                    Home: 0,
+                    End: ordered.length - 1,
+                  }[event.key];
+                  if (next === undefined || event.altKey || event.metaKey || event.ctrlKey) return;
+                  event.preventDefault();
+                  if (next < 0) searchRef.current?.focus();
+                  else {
+                    const cards =
+                      listRef.current?.querySelectorAll<HTMLButtonElement>('.yt-card-select');
+                    cards?.[next]?.focus();
+                  }
+                }}
                 aria-current={isSelected ? 'true' : undefined}
                 aria-label={`Open article: ${art.title}`}
                 data-testid={`article-open-${art.slug}`}

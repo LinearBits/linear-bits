@@ -33,12 +33,15 @@ export function DataStructureTopicIntroDialog({
   // Still-first, matching the problem memory room: the painting is what the
   // learner is meant to look at; the video is opt-in.
   const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
   const [videoFailed, setVideoFailed] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [slowMotion, setSlowMotion] = useState(false);
   const videoPlayGenRef = useRef(0);
   const suppressedCourseRef = useRef<string | null>(null);
   if (suppressed) suppressedCourseRef.current = courseId;
@@ -50,7 +53,10 @@ export function DataStructureTopicIntroDialog({
   const canRetry = !playVideo && (imageFailed || (videoFailed && !reduceMotion));
 
   const retryMedia = useCallback(() => {
+    setSlowMotion(false);
     setPlaying(false);
+    setPosition(0);
+    setDuration(0);
     setImageFailed(false);
     setVideoFailed(false);
   }, []);
@@ -119,7 +125,12 @@ export function DataStructureTopicIntroDialog({
   }, [suppressed]);
 
   useEffect(() => {
-    if (reduceMotion) setPlaying(false);
+    if (reduceMotion) {
+      setSlowMotion(false);
+      setPlaying(false);
+      setPosition(0);
+      setDuration(0);
+    }
   }, [reduceMotion]);
 
   // Re-clicking Arrays while Arrays is already selected never changes
@@ -176,7 +187,10 @@ export function DataStructureTopicIntroDialog({
     const gen = ++videoPlayGenRef.current;
     video.muted = true;
     void video.play().catch(() => {
-      if (videoPlayGenRef.current === gen) setPlaying(false);
+      if (videoPlayGenRef.current === gen) {
+        setPlaying(false);
+        setDuration(0);
+      }
     });
     return () => {
       videoPlayGenRef.current += 1;
@@ -231,23 +245,40 @@ export function DataStructureTopicIntroDialog({
               className="data-structure-topic-intro__media-toggle"
               aria-label={playing ? `Pause ${mediaLabel}` : `Play ${mediaLabel}`}
               aria-pressed={playing}
-              onClick={() => setPlaying((value) => !value)}
+              onClick={() => {
+                if (playing && videoRef.current) {
+                  videoRef.current.pause();
+                  setPosition(videoRef.current.currentTime);
+                }
+                setPlaying(!playing);
+              }}
             >
-              {playVideo ? (
+              {playVideo || duration > 0 ? (
                 <video
                   ref={videoRef}
+                  style={{ display: playVideo ? undefined : 'none' }}
                   className="data-structure-topic-intro__media-video"
                   src={media.videoUrl!}
                   poster={media.imageUrl}
                   muted
-                  autoPlay
+                  autoPlay={playVideo}
                   loop
                   playsInline
                   preload={playVideo ? 'auto' : 'metadata'}
                   aria-hidden
-                  onError={() => setVideoFailed(true)}
+                  onLoadedMetadata={(event) => {
+                    const video = event.currentTarget;
+                    if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+                    setDuration(video.duration);
+                  }}
+                  onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+                  onError={() => {
+                    setVideoFailed(true);
+                    setPlaying(false);
+                  }}
                 />
-              ) : imageFailed ? (
+              ) : null}
+              {playVideo ? null : imageFailed ? (
                 <p className="data-structure-topic-intro__media-fallback" aria-hidden>
                   {media.characterName}
                 </p>
@@ -275,6 +306,42 @@ export function DataStructureTopicIntroDialog({
             <img src={media.imageUrl} alt={mediaLabel} onError={() => setImageFailed(true)} />
           )}
           {canPlayVideo || imageFailed ? null : <ContentMark />}
+          {canPlayVideo && duration > 0 ? (
+            <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-lg bg-panel px-3 py-1 text-xs text-ink">
+              <button
+                tabIndex={0}
+                type="button"
+                className="shrink-0 font-medium text-accent"
+                onClick={() => {
+                  if (videoRef.current) videoRef.current.currentTime = 0;
+                  setPosition(0);
+                }}
+              >
+                Restart
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                aria-pressed={slowMotion}
+                className="shrink-0 font-medium text-ink aria-pressed:text-accent"
+                onClick={() => {
+                  if (videoRef.current) videoRef.current.playbackRate = slowMotion ? 1 : 0.75;
+                  setSlowMotion(!slowMotion);
+                }}
+              >
+                0.75×
+              </button>
+              <progress
+                className="min-w-0 flex-1 accent-[var(--accent)]"
+                aria-label="Preview position"
+                max={duration}
+                value={position}
+              />
+              <span className="tabular-nums">
+                {Math.floor(position)} / {Math.ceil(duration)}s
+              </span>
+            </div>
+          ) : null}
           {canRetry ? (
             <button
               tabIndex={0}

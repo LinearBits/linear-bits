@@ -128,9 +128,12 @@ export function AppHeader({
   const inErpRoute = productMode === 'erp';
   const inJobsRoute = productMode === 'jobs';
   const isLearnMode = productMode === 'learn';
-  // Tech Prep's rail names the product and each page carries its own title, so the
-  // header repeats neither: it holds what to do next and the few standing tools.
-  const learnWorkspace = desktopNavHidden && isLearnMode && route !== 'admin';
+  // Learn workspace pages keep the unified rail beside the page (so the header omits
+  // the duplicate workspace label, theme button, and GitHub link), while still
+  // keeping the centered Learn primary navigation pills across Learn.
+  const learnWorkspace = Boolean(
+    (unifiedRail != null || desktopNavHidden) && isLearnMode && route !== 'admin',
+  );
 
   useEffect(() => {
     if (isExplicitModePathname(pathname)) {
@@ -149,9 +152,11 @@ export function AppHeader({
 
   const opensWorkspace =
     (isPhone || sidebarHidden) && unifiedRail != null && typeof chrome?.setMenuOpen === 'function';
-  const showLearnDesktopNav = isLearnMode && !desktopNavHidden;
+  const showLearnDesktopNav = isLearnMode && !desktopNavHidden && route !== 'admin';
   const showGlobalMenu =
-    !opensWorkspace && isLearnMode && (isPhone || (isCompactNavigation && !desktopNavHidden));
+    !opensWorkspace &&
+    isLearnMode &&
+    (isPhone || (unifiedRail == null && isCompactNavigation && !desktopNavHidden));
   const showDesktopTools = !isPhone && (!showGlobalMenu || !isCompactNavigation);
   const focusTargets = opensWorkspace || showGlobalMenu ? COMPACT_NAV_TARGETS : WIDE_NAV_TARGETS;
   useNavigationFocusHandoff(HEADER_NAVIGATION, focusTargets);

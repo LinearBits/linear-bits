@@ -53,10 +53,8 @@ precommit: ## Install + run the hub-wide pre-commit hooks (ruff + hygiene) on al
 	$(UV) run pre-commit run --all-files
 
 .PHONY: test
-test: ## Test the supported Python APIs and deterministic helpers in parallel across packages
-	@if [ ! -f .venv/.sync-stamp ] || [ uv.lock -nt .venv/.sync-stamp ] || [ pyproject.toml -nt .venv/.sync-stamp ]; then \
-		$(UV) sync --locked --all-packages && touch .venv/.sync-stamp; \
-	fi
+test: SHELL := /bin/bash
+test: sync ## Test the supported Python APIs and deterministic helpers in parallel across packages
 	@set -euo pipefail; logdir=$$(mktemp -d); trap 'rm -rf -- "$$logdir"' EXIT; \
 	pids=(); names=(); \
 	for suite in packages/core/tests services/*/tests; do \

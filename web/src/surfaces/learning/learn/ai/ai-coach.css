@@ -501,6 +501,29 @@
   margin: 0;
 }
 
+.ai-coach__history-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ai-coach__history-controls :is(input, select) {
+  border: 1px solid var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 0.375rem;
+  min-height: 2rem;
+  padding-inline: 0.5rem;
+  font-size: 0.8125rem;
+  max-width: 100%;
+}
+
+.ai-coach__history-controls input {
+  min-width: 0;
+  flex: 1 1 9rem;
+}
+
 .ai-coach__history-list {
   display: grid;
   gap: 0.4rem;

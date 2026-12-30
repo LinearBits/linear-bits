@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/extkit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -43,6 +44,7 @@ type Limits struct {
 	// per-extension cap.
 	MaxKeysPerAccount  int
 	MaxBytesPerAccount int64
+	expectedVersion    string
 }
 
 // DefaultLimits are the limits documented in docs/EXTENDING.md.
@@ -66,7 +68,8 @@ var (
 	// ErrValueTooLarge: the stored form exceeds Limits.MaxStoredValueBytes.
 	ErrValueTooLarge = errors.New("extstorage: value too large")
 	// ErrInvalidValue: valid JSON that Postgres cannot store as jsonb.
-	ErrInvalidValue = errors.New("extstorage: value cannot be stored")
+	ErrInvalidValue   = errors.New("extstorage: value cannot be stored")
+	ErrVersionChanged = errors.New("extstorage: stored value changed")
 )
 
 // Store persists values. Implementations scope every call to profileID.
@@ -170,8 +173,10 @@ func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 	value, err := h.store.Get(r.Context(), pid, r.PathValue("extension"), key)
 	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Add("Access-Control-Expose-Headers", "ETag")
 	if errors.Is(err, ErrNotFound) {
 		if r.URL.Query().Get("optional") == "true" {
+			w.Header().Set("ETag", `"absent"`)
 			httputil.WriteJSON(w, http.StatusOK, map[string]json.RawMessage{"value": nil})
 			return
 		}
@@ -182,6 +187,7 @@ func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read value")
 		return
 	}
+	w.Header().Set("ETag", extkit.AccountKVVersion(value))
 	httputil.WriteJSON(w, http.StatusOK, map[string]json.RawMessage{"value": value})
 }
 
@@ -213,8 +219,21 @@ func (h *Handler) handlePut(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "value too large")
 		return
 	}
-	err = h.store.Put(r.Context(), pid, r.PathValue("extension"), key, body.Value, h.limits)
+	limits := h.limits
+	match, none := r.Header.Get("If-Match"), r.Header.Get("If-None-Match")
+	if match == "*" || (none != "" && (none != "*" || match != "")) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid write precondition")
+		return
+	}
+	limits.expectedVersion = match + none
+	if match == `"absent"` {
+		limits.expectedVersion = "*"
+	}
+	err = h.store.Put(r.Context(), pid, r.PathValue("extension"), key, body.Value, limits)
 	switch {
+	case errors.Is(err, ErrVersionChanged):
+		httputil.WriteErr(w, http.StatusPreconditionFailed, "stored value changed")
+		return
 	case errors.Is(err, ErrKeyLimit):
 		httputil.WriteErr(w, http.StatusConflict, "key limit reached")
 		return

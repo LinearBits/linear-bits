@@ -14,6 +14,7 @@ import {
   SavedCanvasEmpty,
   SavedCanvasRow,
   SavedCanvasSearch,
+  SavedCanvasSort,
   SavedCanvasSaveSection,
   type SavedCanvasOpenTarget,
 } from './SavedCanvasRow';
@@ -85,6 +86,7 @@ function SavedCanvasesBody() {
   // Archived canvases leave the working list but stay openable under Archived.
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('recent');
   const searchRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
   /** Voids list reads: a newer read, a gated list, another account, unmount. */
@@ -108,6 +110,8 @@ function SavedCanvasesBody() {
   }, []);
 
   useEffect(() => {
+    setTitle('');
+    setSort('recent');
     setOpenCanvas(null);
     setConflict(null);
     setConfirmId(null);
@@ -135,6 +139,7 @@ function SavedCanvasesBody() {
 
   const refresh = useCallback(async () => {
     const gen = ++listGenRef.current;
+    setLoadingMore(false);
     const result = await listCanvasesResult();
     if (!mountedRef.current || gen !== listGenRef.current) return;
     if (!result.ok) {
@@ -372,10 +377,12 @@ function SavedCanvasesBody() {
   );
   const archivedCount = useMemo(() => matches.filter((c) => c.archivedAt).length, [matches]);
   const hasArchive = showArchived || hasMore || items.some((c) => c.archivedAt);
-  const visibleItems = useMemo(
-    () => matches.filter((c) => Boolean(c.archivedAt) === showArchived),
-    [matches, showArchived],
-  );
+  const visibleItems = useMemo(() => {
+    const visible = matches.filter((c) => Boolean(c.archivedAt) === showArchived);
+    if (sort === 'title') visible.sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === 'oldest') visible.reverse();
+    return visible;
+  }, [matches, showArchived, sort]);
   const changeQuery = (value: string) => {
     setConfirmId(null);
     setQuery(value);
@@ -501,6 +508,15 @@ function SavedCanvasesBody() {
             >
               {visibleItems.length} shown · {items.length} loaded
             </span>
+            {items.length > 1 ? (
+              <SavedCanvasSort
+                value={sort}
+                onChange={(next) => {
+                  setConfirmId(null);
+                  setSort(next);
+                }}
+              />
+            ) : null}
             {hasArchive ? (
               <button
                 tabIndex={0}
@@ -542,6 +558,7 @@ function SavedCanvasesBody() {
             <SavedCanvasRow
               key={c.id}
               canvas={c}
+              current={openId === c.id}
               canOpen={Boolean(canvasProject)}
               pending={pendingId != null}
               confirmArmed={confirmId === c.id}

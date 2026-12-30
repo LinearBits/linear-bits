@@ -46,6 +46,7 @@ import {
 } from './lessonPagePartition';
 import { BookSpreadShell } from '@/surfaces/learning/book';
 import { LessonClassicView } from './LessonClassicView';
+import { LessonJumpControls } from './LessonJumpControls';
 import {
   LessonGuideAside,
   LessonState,
@@ -107,6 +108,7 @@ export function LessonSurface({ item }: { item: Item }) {
   const { catalog, source: catalogSource } = useCatalog();
   const authReady = useAuthOptional()?.loading !== true;
   const titleId = useId();
+  const pagesRef = useRef<HTMLDivElement>(null);
   const lessonId = item.lessonId ?? item.id;
   // The static/offline catalog snapshot ships every lesson body — including
   // paywalled ones — for offline reading. Only the live, entitlement-aware
@@ -491,6 +493,15 @@ export function LessonSurface({ item }: { item: Item }) {
         typeSize={appearance.typeSize}
         surface="lesson"
         ariaLabelledBy={titleId}
+        pagesRef={pagesRef}
+        before={
+          <LessonJumpControls
+            key={item.id}
+            pages={pagesRef}
+            outline={outline}
+            codeCount={activityCounts.codeCount}
+          />
+        }
       >
         {bookViewProps ? (
           notebookSkin ? (

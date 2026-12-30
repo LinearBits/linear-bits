@@ -64,6 +64,12 @@ export function SavedCanvasSaveSection({
         <input
           value={title}
           onChange={(e) => onTitleChange(e.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || event.nativeEvent.isComposing || disabled) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) onSave();
+          }}
           maxLength={MAX_CANVAS_TITLE_CHARS}
           aria-label="Canvas title"
           placeholder="Untitled canvas"
@@ -81,6 +87,7 @@ export function SavedCanvasSaveSection({
             onClick={onSave}
             disabled={disabled}
             aria-label={`Save current canvas${saveLocked ? PRO_LOCK_SR_SUFFIX : ''}`}
+            aria-keyshortcuts="Enter"
             className="saved-canvases__save flex min-h-9 items-center gap-1 rounded-md bg-accent px-2 py-1.5 text-[var(--accent-contrast)] disabled:opacity-50 pointer-coarse:min-h-11"
           >
             {busy ? (
@@ -111,6 +118,30 @@ export function SavedCanvasSaveSection({
         </div>
       ) : null}
     </div>
+  );
+}
+
+export function SavedCanvasSort({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <select
+      aria-label="Sort loaded canvases"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className={cn(
+        'min-h-8 rounded-md border border-edge bg-panel px-2 text-ink2 focus-visible:outline-accent pointer-coarse:min-h-11',
+        chromeText.xs,
+      )}
+    >
+      <option value="recent">Newest first</option>
+      <option value="oldest">Oldest first</option>
+      <option value="title">Title A–Z</option>
+    </select>
   );
 }
 
@@ -209,6 +240,7 @@ export function SavedCanvasEmpty({
 
 export function SavedCanvasRow({
   canvas,
+  current,
   canOpen,
   pending,
   confirmArmed,
@@ -219,6 +251,7 @@ export function SavedCanvasRow({
   onDelete,
 }: {
   canvas: SavedCanvasSummary;
+  current: boolean;
   canOpen: boolean;
   pending: boolean;
   confirmArmed: boolean;
@@ -234,7 +267,8 @@ export function SavedCanvasRow({
     <div
       role="group"
       aria-label={canvas.title}
-      className="saved-canvases__item flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-edge bg-panel px-2 py-1.5 focus-within:border-accent/60"
+      aria-current={current ? 'true' : undefined}
+      className="saved-canvases__item flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-edge bg-panel px-2 py-1.5 focus-within:border-accent/60 aria-current:border-accent"
     >
       <div className="min-w-0 flex-1 basis-24">
         <div
@@ -246,9 +280,13 @@ export function SavedCanvasRow({
         >
           {canvas.title}
         </div>
+        {current ? (
+          <span className={cn('me-2 font-semibold text-accent', chromeText.xs)}>Open now</span>
+        ) : null}
         {canvas.updatedAt ? (
           <time
             dateTime={canvas.updatedAt}
+            title={new Date(canvas.updatedAt).toLocaleString()}
             className={cn('saved-canvases__item-time tabular-nums text-ink3', chromeText.xs)}
           >
             {relativeTime(canvas.updatedAt)}

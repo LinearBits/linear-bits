@@ -43,15 +43,18 @@ export function filterPlanProblemRows<T extends PlanProblemRow>(
   rows: readonly T[],
   filters: PlanProblemFilters,
 ): T[] {
-  const query = normalize(filters.query);
+  const terms = normalize(filters.query).split(' ').filter(Boolean);
   return rows.filter((row) => {
     if (filters.status === 'todo' && row.done) return false;
     if (filters.status === 'done' && !row.done) return false;
     if (filters.difficulties.size > 0) {
       if (!row.difficulty || !filters.difficulties.has(row.difficulty)) return false;
     }
-    if (query && !normalize(`${row.title} ${row.id}`).includes(query)) return false;
-    return true;
+    if (!terms.length) return true;
+    const text = normalize(`${row.title} ${row.id}`);
+    return terms.every((term) =>
+      /^#\d+$/.test(term) ? Number(term.slice(1)) === row.position + 1 : text.includes(term),
+    );
   });
 }
 

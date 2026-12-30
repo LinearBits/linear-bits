@@ -82,12 +82,7 @@ unset OWNER_DATABASE_URL DATABASE_CONNECTION DATABASE_PUBLIC_URL DATABASE_URL_PR
 unset TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL
 export ENGAGEMENT_TEST_DATABASE_URL="$TEST_DATABASE_URL" NATIVE_AUTH_TEST_DATABASE_URL="$TEST_DATABASE_URL"
 if [[ -n "$fixture_socket" ]]; then
-  for fixture in legacy_jobs_privacy_fixture primary_jobs_privacy_fixture; do
-    PGPASSWORD="$password" PGSSLMODE=disable "$test_postgres_bin/createdb" -w -h 127.0.0.1 -p "$port" -U pad_test "$fixture"
-  done
-  socket_query="host=$fixture_socket&port=$port&sslmode=disable"
-  export TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL="postgres://pad_test@/legacy_jobs_privacy_fixture?$socket_query"
-  export TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL="postgres://pad_test@/primary_jobs_privacy_fixture?$socket_query"
+  test_postgres_jobs_fixtures "$fixture_socket" pad_test "$password"
 fi
 export PLATFORM_ADMIN_EMAIL=admin@linearbits.com
 SECRETS_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"

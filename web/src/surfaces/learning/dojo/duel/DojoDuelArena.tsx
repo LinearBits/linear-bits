@@ -106,6 +106,9 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   const [streak, setStreak] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(DUEL_SECONDS);
   const [duelEnded, setDuelEnded] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
+  const [missedCount, setMissedCount] = useState(0);
   const [lastAnswer, setLastAnswer] = useState<{
     pattern: string;
     answer: string;
@@ -130,7 +133,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   // Countdown clock, stopped while the tab is hidden. Time left is read off a
   // deadline, so pausing and resuming never loses the part-second played.
   useEffect(() => {
-    if (duelEnded || pageHidden) return;
+    if (duelEnded || pageHidden || paused) return;
     deadlineRef.current = performance.now() + remainingMsRef.current;
     let timer = 0;
     const tick = () => {
@@ -154,10 +157,10 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       window.clearInterval(timer);
       remainingMsRef.current = Math.max(0, deadlineRef.current - performance.now());
     };
-  }, [duelEnded, pageHidden]);
+  }, [duelEnded, pageHidden, paused]);
 
   const handleChoice = (choice: 'A' | 'B') => {
-    if (duelEnded) return;
+    if (duelEnded || pageHidden || paused || performance.now() >= deadlineRef.current) return;
 
     const isCorrect = choice === round.correctChoice;
     if (isCorrect) {
@@ -167,6 +170,8 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       setStreak((st) => st + 1);
     } else {
       setStreak(0);
+      setMissed((prev) => new Set(prev).add(round.id));
+      setMissedCount((count) => count + 1);
     }
 
     setLastAnswer({
@@ -181,7 +186,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   handleChoiceRef.current = handleChoice;
 
   useEffect(() => {
-    if (duelEnded) return;
+    if (duelEnded || paused || pageHidden) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
@@ -193,7 +198,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [duelEnded]);
+  }, [duelEnded, paused, pageHidden]);
 
   const handleRestart = () => {
     remainingMsRef.current = DUEL_MS;
@@ -204,6 +209,9 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
     setStreak(0);
     setSecondsLeft(DUEL_SECONDS);
     setDuelEnded(false);
+    setPaused(false);
+    setMissed(new Set());
+    setMissedCount(0);
     setLastAnswer(null);
   };
 
@@ -211,6 +219,8 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   const outcome =
     playerScore > opponentScore ? 'win' : playerScore < opponentScore ? 'loss' : 'draw';
   const playerWon = outcome === 'win';
+  const share =
+    playerScore + opponentScore ? (100 * playerScore) / (playerScore + opponentScore) : 50;
 
   return (
     <div className="duel-page">
@@ -218,13 +228,13 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
         <div className="duel-header__inner">
           {!embedded ? (
             <div className="duel-brand">
-              <SwordsIcon className="w-5 h-5 text-sky-400" />
+              <SwordsIcon className="w-5 h-5 text-accent" />
               <h1 className="m-0 text-inherit font-inherit">Dojo Duel</h1>
             </div>
           ) : null}
 
           <div className="duel-timer">
-            <span className="duel-timer__lbl">Time Remaining</span>
+            <span className="duel-timer__lbl">{paused ? 'Paused' : 'Time Remaining'}</span>
             <span
               className={`duel-timer__val ${secondsLeft <= 5 ? 'is-danger' : ''}`}
               aria-live={secondsLeft <= 5 ? 'polite' : undefined}
@@ -232,6 +242,17 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
               {secondsLeft}s
             </span>
           </div>
+
+          {!duelEnded ? (
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => setPaused((value) => !value)}
+              className="min-h-11 rounded-lg border border-edge bg-panel px-3 text-sm font-medium text-ink hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {paused ? 'Resume' : 'Pause'}
+            </button>
+          ) : null}
 
           <div className="duel-streak">
             <FlameIcon className="w-4 h-4 text-amber-400" />
@@ -250,21 +271,11 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
             className="duel-score-bar-track"
             role="progressbar"
             aria-label="Your share of total duel points"
-            aria-valuenow={Math.round(
-              (playerScore / Math.max(1, playerScore + opponentScore)) * 100,
-            )}
+            aria-valuenow={Math.round(share)}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div
-              className="duel-score-bar-fill"
-              style={{
-                width: `${Math.max(
-                  15,
-                  Math.min(85, (playerScore / Math.max(1, playerScore + opponentScore)) * 100),
-                )}%`,
-              }}
-            />
+            <div className="duel-score-bar-fill" style={{ width: `${share}%` }} />
           </div>
 
           <div className="duel-fighter duel-fighter--opponent">
@@ -279,7 +290,11 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       </header>
 
       <div className="duel-arena">
-        {!duelEnded ? (
+        {paused ? (
+          <p role="status" className="py-8 text-center text-ink2">
+            Resume to see the next question.
+          </p>
+        ) : !duelEnded ? (
           <div className="duel-card">
             {lastAnswer && (
               <div
@@ -344,7 +359,28 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
               <p className="duel-results__subtitle">
                 Final Score: You {playerScore} pts vs Bot {opponentScore} pts
               </p>
+              {roundIndex > 0 ? (
+                <p className="mt-2 text-sm text-ink2">
+                  {roundIndex} answered ·{' '}
+                  {Math.round(((roundIndex - missedCount) / roundIndex) * 100)}% correct
+                </p>
+              ) : null}
             </div>
+
+            {missed.size > 0 ? (
+              <section className="space-y-2 rounded-xl border border-edge bg-panel p-4 text-ink">
+                <h3 className="font-semibold">Review missed questions</h3>
+                {DUEL_ROUNDS.filter((item) => missed.has(item.id)).map((item) => (
+                  <details key={item.id} className="border-t border-edge pt-2 text-sm">
+                    <summary className="cursor-pointer py-1">{item.pattern}</summary>
+                    <p className="py-2 text-ink2">{item.prompt}</p>
+                    <code className="text-accent">
+                      {item.correctChoice === 'A' ? item.choiceA : item.choiceB}
+                    </code>
+                  </details>
+                ))}
+              </section>
+            ) : null}
 
             <div className="duel-results__cta-card">
               <h3>Try a problem at your own pace</h3>

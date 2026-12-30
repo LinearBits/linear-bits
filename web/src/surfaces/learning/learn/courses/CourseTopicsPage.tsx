@@ -8,6 +8,7 @@ import {
   SparklesIcon,
 } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { CourseCard, CourseGlyph, CourseRow, pathOf } from './CourseCards';
 import { MaterialMeter, ProgressRing, SegmentedProgress, StatePill } from './courseVisuals';
 import {
@@ -16,6 +17,7 @@ import {
   matchesCourseQuery,
   primaryStep,
   sortTopics,
+  type CourseQuery,
   type CourseSort,
   type CourseStateFilter,
   type CourseSummary,
@@ -27,19 +29,7 @@ const LAYOUT_KEY = 'linearbits:course-topics:view';
 type TopicsLayout = 'grid' | 'list';
 
 function readLayout(): TopicsLayout {
-  try {
-    return globalThis.localStorage?.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid';
-  } catch {
-    return 'grid';
-  }
-}
-
-function writeLayout(layout: TopicsLayout) {
-  try {
-    globalThis.localStorage?.setItem(LAYOUT_KEY, layout);
-  } catch {
-    // Storage can be refused; the choice still holds for this visit.
-  }
+  return safeLocal.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid';
 }
 
 const STATE_FILTERS: { id: CourseStateFilter; label: string }[] = [
@@ -54,6 +44,7 @@ const SORTS: { id: CourseSort; label: string }[] = [
   { id: 'path', label: 'Learning path' },
   { id: 'recent', label: 'Recently studied' },
   { id: 'progress', label: 'Most progress' },
+  { id: 'shortest', label: 'Least time left' },
   { id: 'title', label: 'A–Z' },
 ];
 
@@ -83,6 +74,7 @@ export function CourseTopicsPage({
   const [query, setQuery] = useState('');
   const searchControls = useCourseSearch();
   const [state, setState] = useState<CourseStateFilter>('all');
+  const [format, setFormat] = useState<CourseQuery['format']>('all');
   const [sort, setSort] = useState<CourseSort>('path');
   const [layout, setLayoutState] = useState<TopicsLayout>(readLayout);
   const topics = useMemo(() => course.topics ?? [], [course.topics]);
@@ -93,10 +85,8 @@ export function CourseTopicsPage({
   );
   const matching = useMemo(
     () =>
-      topics.filter((topic) =>
-        matchesCourseQuery(topic, { text: query, state: 'all', format: 'all' }),
-      ),
-    [topics, query],
+      topics.filter((topic) => matchesCourseQuery(topic, { text: query, state: 'all', format })),
+    [topics, query, format],
   );
   const counts = useMemo(() => {
     const result: Record<CourseStateFilter, number> = {
@@ -118,6 +108,7 @@ export function CourseTopicsPage({
     [matching, state, sort],
   );
 
+  const firstMatch = visible.find((topic) => primaryStep(topic));
   const step = primaryStep(course);
   const openStep = () => {
     if (step) onOpenItem(step.id, step.courseId);
@@ -129,7 +120,7 @@ export function CourseTopicsPage({
   };
   const setLayout = (next: TopicsLayout) => {
     setLayoutState(next);
-    writeLayout(next);
+    safeLocal.setItem(LAYOUT_KEY, next);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -244,6 +235,17 @@ export function CourseTopicsPage({
           </div>
           <div className="courses-toolbar__end">
             <label className="courses-select">
+              <span className="sr-only">Topic format</span>
+              <select
+                value={format}
+                onChange={(event) => setFormat(event.target.value as CourseQuery['format'])}
+              >
+                <option value="all">All formats</option>
+                <option value="guided">Guided</option>
+                <option value="practice">Practice sets</option>
+              </select>
+            </label>
+            <label className="courses-select">
               <span className="sr-only">Sort topics</span>
               <select value={sort} onChange={(event) => setSort(event.target.value as CourseSort)}>
                 {SORTS.map((option) => (
@@ -279,12 +281,26 @@ export function CourseTopicsPage({
         </div>
 
         <CourseMatches
-          filtered={Boolean(query.trim()) || state !== 'all'}
+          filtered={Boolean(query.trim()) || state !== 'all' || format !== 'all'}
+          action={
+            firstMatch && (
+              <button
+                tabIndex={0}
+                type="button"
+                className="courses-link"
+                onClick={() => startTopic(firstMatch)}
+              >
+                <PlayIcon size={14} aria-hidden="true" />
+                Study {firstMatch.title}
+              </button>
+            )
+          }
           count={visible.length}
           item="topic"
           controls={searchControls}
           onReset={() => {
             setState('all');
+            setFormat('all');
             setQuery('');
           }}
         />

@@ -383,6 +383,34 @@ describe('CourseAtlas', () => {
     expect(onOpenItem).toHaveBeenCalledWith('arrays-1', 'arrays');
   });
 
+  it('searches across step and topic names, filters progress and reveals a hidden next step', () => {
+    window.history.replaceState(null, '', '/learn/map?topic=golang-tiny');
+    const onOpenItem = vi.fn();
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={makeInputs(['go-1'])}
+        onOpenCourse={vi.fn()}
+        onOpenItem={onOpenItem}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const preview = within(screen.getByRole('region', { name: 'Course preview' }));
+    const search = preview.getByRole('searchbox', { name: 'Search course steps' });
+    const filter = preview.getByRole('combobox', { name: 'Filter course steps' });
+    fireEvent.change(search, { target: { value: 'values title' } });
+    expect(preview.queryByRole('button', { name: /go-3 title/ })).toBeNull();
+    fireEvent.change(filter, { target: { value: 'completed' } });
+    expect(preview.getByRole('button', { name: /go-1 title/ })).toBeTruthy();
+    expect(preview.queryByRole('button', { name: /^go-2 title/ })).toBeNull();
+    fireEvent.change(filter, { target: { value: 'review' } });
+    expect(preview.getByText('No matching steps')).toBeTruthy();
+    fireEvent.click(preview.getByRole('button', { name: 'Jump to next step' }));
+    expect(document.activeElement).toBe(preview.getByRole('button', { name: /^go-2 title/ }));
+    expect(preview.getByRole('button', { name: /go-3 title/ })).toBeTruthy();
+    expect(onOpenItem).not.toHaveBeenCalled();
+  });
+
   it('previews a course with progress before opening its chapter inspector drawer', () => {
     activity.stats = { 'go-1': { lastAttemptAt: 500 } };
     const onOpenItem = vi.fn();
