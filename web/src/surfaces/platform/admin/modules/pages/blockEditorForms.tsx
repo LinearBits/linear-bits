@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BlockNode } from '@linearbits/shared/blocks/types';
-import { BlockNotesEditor } from '@linearbits/block-editor';
+import { TiptapBlockNotesEditor } from '@/components/shared/TiptapBlockEditor';
 import { Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import {
   FaqEditor,
@@ -239,10 +239,11 @@ export function PageBlockComposer({
   }, [root]);
 
   return (
-    <BlockNotesEditor
+    <TiptapBlockNotesEditor
       value={json}
       readOnly={readOnly}
       flushOnBlur
+      ariaLabel="Block editor"
       onChange={(nextJson) => {
         const nextRoot = blockEditorJsonToPageNodes(nextJson, makeId);
         emittedRef.current = nextRoot;

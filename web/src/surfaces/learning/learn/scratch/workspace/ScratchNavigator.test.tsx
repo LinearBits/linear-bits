@@ -41,10 +41,10 @@ vi.mock('@/components/code/CodeMirrorEditor', () => ({
   ),
 }));
 
-vi.mock('@linearbits/block-editor', async () => {
+vi.mock('@/components/shared/TiptapBlockEditor', async () => {
   const blocks = await import('@/store/persistence/scratchNoteBlocks');
   return {
-    BlockNotesEditor: ({ value }: { value: string }) => (
+    TiptapBlockNotesEditor: ({ value }: { value: string }) => (
       <textarea aria-label="Scratch note" value={blocks.plainTextFromNoteBlocks(value)} readOnly />
     ),
   };

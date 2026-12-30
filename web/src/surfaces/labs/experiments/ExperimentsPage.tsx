@@ -22,6 +22,11 @@ const AlgorithmMotionPage = lazy(() =>
     default: module.AlgorithmMotionPage,
   })),
 );
+const SqlSandboxPage = lazy(() =>
+  import('./sql-sandbox/SqlSandboxPage').then((module) => ({
+    default: module.SqlSandboxPage,
+  })),
+);
 const DesignProblemsPage = lazy(() =>
   import('./design/DesignProblemsPage').then((module) => ({ default: module.DesignProblemsPage })),
 );
@@ -125,6 +130,7 @@ export function ExperimentsPage() {
   let page;
   if (section === 'tokenizers') page = <TokenizerLabPage onBack={() => navigate('hub')} />;
   else if (section === 'algorithms') page = <AlgorithmMotionPage onBack={() => navigate('hub')} />;
+  else if (section === 'sql-sandbox') page = <SqlSandboxPage onBack={() => navigate('hub')} />;
   else if (section === 'design') page = <DesignProblemsPage onBack={() => navigate('hub')} />;
   else if (section === 'topology') page = <TopologyAnatomyPage onBack={() => navigate('hub')} />;
   else if (section === 'topological-sort')

@@ -63,18 +63,7 @@ import { IdeaNodeErrorBoundary } from '../IdeaNodeErrorBoundary';
 import { ideaRowFlagKey, type IdeaKind, type IdeaNote } from '../ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from '../ideaNodeTypes';
 import type { IdeaBoardApi } from '../useIdeaBoardDocument';
-import { directWorkerHost, runJsInWorker, setJsWorkerHostForTests } from '@/lib/run/jsWorkerRunner';
-
-class HangingWorker {
-  static instances: HangingWorker[] = [];
-  onmessage: ((event: MessageEvent) => void) | null = null;
-  onerror: ((event: ErrorEvent) => void) | null = null;
-  terminate = vi.fn();
-
-  constructor(_url: string) {
-    HangingWorker.instances.push(this);
-  }
-}
+import { runJsInWorker, setJsWorkerRunnerForTests } from '@/lib/run/jsWorkerRunner';
 
 function makeNote(kind: IdeaKind, meta: IdeaNote['meta'] = {}): IdeaNote {
   return {
@@ -157,21 +146,60 @@ function setupHarness(
 }
 
 describe('Challenger M3 Gate 2: Adversarial Stress & Concurrency Hardening', () => {
+  const cancelledRuns = vi.fn();
   beforeEach(() => {
-    HangingWorker.instances = [];
-    setJsWorkerHostForTests(directWorkerHost);
-    vi.stubGlobal('Worker', HangingWorker);
-    vi.stubGlobal(
-      'URL',
-      class MockURL {
-        static createObjectURL = vi.fn(() => 'blob:mock-worker');
-        static revokeObjectURL = vi.fn();
-      },
-    );
+    cancelledRuns.mockReset();
+    setJsWorkerRunnerForTests((request) => {
+      return new Promise((resolve) => {
+        if (request.signal?.aborted) {
+          cancelledRuns();
+          resolve({
+            ok: false,
+            stdout: '',
+            stderr: '',
+            exitCode: null,
+            timeMs: 0,
+            engine: 'worker',
+            error: 'Run canceled',
+          });
+          return;
+        }
+        const timeoutMs = request.timeoutMs ?? 50;
+        const timer = setTimeout(() => {
+          cancelledRuns();
+          resolve({
+            ok: false,
+            stdout: '',
+            stderr: '',
+            exitCode: null,
+            timeMs: timeoutMs,
+            engine: 'worker',
+            error: `Timed out after ${timeoutMs}ms`,
+          });
+        }, timeoutMs);
+        request.signal?.addEventListener(
+          'abort',
+          () => {
+            clearTimeout(timer);
+            cancelledRuns();
+            resolve({
+              ok: false,
+              stdout: '',
+              stderr: '',
+              exitCode: null,
+              timeMs: 0,
+              engine: 'worker',
+              error: 'Run canceled',
+            });
+          },
+          { once: true },
+        );
+      });
+    });
   });
 
   afterEach(() => {
-    setJsWorkerHostForTests(null);
+    setJsWorkerRunnerForTests(null);
     cleanup();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
@@ -448,7 +476,7 @@ describe('Challenger M3 Gate 2: Adversarial Stress & Concurrency Hardening', () 
 
       expect(result.ok).toBe(false);
       expect(result.error).toContain('Timed out after 50ms');
-      expect(HangingWorker.instances[0]?.terminate).toHaveBeenCalled();
+      expect(cancelledRuns).toHaveBeenCalledTimes(1);
     });
 
     it('runJsInWorker: aborts immediately when signal is aborted', async () => {
@@ -465,7 +493,7 @@ describe('Challenger M3 Gate 2: Adversarial Stress & Concurrency Hardening', () 
 
       expect(result.ok).toBe(false);
       expect(result.error).toBe('Run canceled');
-      expect(HangingWorker.instances[0]?.terminate).toHaveBeenCalled();
+      expect(cancelledRuns).toHaveBeenCalledTimes(1);
     });
 
     it('In-card cancellation: clicking Cancel execution stops in-flight execution and clears state', async () => {

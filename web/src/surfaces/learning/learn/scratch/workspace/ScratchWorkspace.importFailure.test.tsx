@@ -14,8 +14,8 @@ vi.mock('@/hooks/usePersonalizationAccess', () => ({
   }),
 }));
 
-vi.mock('@linearbits/block-editor', () => ({
-  BlockNotesEditor: () => <textarea aria-label="Scratch note" readOnly />,
+vi.mock('@/components/shared/TiptapBlockEditor', () => ({
+  TiptapBlockNotesEditor: () => <textarea aria-label="Scratch note" readOnly />,
 }));
 
 vi.mock('@/store/workspace', () => ({

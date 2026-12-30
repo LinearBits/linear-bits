@@ -1,9 +1,12 @@
 import type { BlockNode } from '@linearbits/shared/blocks/types';
-import { blocksJsonFromPlain, plainTextFromBlocks } from '@linearbits/block-editor';
-import { BLOCK_TYPES } from '@linearbits/block-editor/constants';
-import { blocksFromJson } from '@linearbits/block-editor/serialize';
+import {
+  BLOCK_TYPES,
+  blocksFromJson,
+  blocksJsonFromPlain,
+  createBlock,
+  plainTextFromBlocks,
+} from '@/components/shared/tiptapBlockCompat';
 import { escapeHtml } from '@/lib/utils/escapeHtml';
-import { createBlock } from '@linearbits/block-editor/utils';
 
 /**
  * Block content is the editable's innerHTML: the text `a < b && c` is stored as

@@ -202,6 +202,7 @@ const git = (cwd, args) =>
   execFileSync('git', ['--no-replace-objects', ...args], {
     cwd,
     encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
 const commitSha = /^[a-f0-9]{40}$/;

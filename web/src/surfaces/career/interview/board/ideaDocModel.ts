@@ -1,7 +1,10 @@
 import { hasOwn } from '@/lib/runtime/hasOwn';
-import { blocksFromJson, blocksJsonFromPlain } from '@linearbits/block-editor/serialize';
-import { INLINE_TAGS as EDITOR_INLINE_TAGS } from '@linearbits/block-editor/inlineTags';
-import type { Block } from '@linearbits/block-editor/types';
+import {
+  INLINE_TAGS as EDITOR_INLINE_TAGS,
+  blocksFromJson,
+  blocksJsonFromPlain,
+  type Block,
+} from '@/components/shared/tiptapBlockCompat';
 import type { IdeaNote } from './ideaBoardDocument';
 import { escapeAttr } from './ideaHtmlEscape';
 

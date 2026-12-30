@@ -50,6 +50,12 @@ Linear Pad is built on open-source software. Key runtime dependencies:
 | [elkjs](https://github.com/kieler/elkjs/tree/4ef2a1def157aab8a5ba6ae0807f888c982f8f7d) | EPL-2.0 option | Graph layout |
 | [DOMPurify](https://github.com/cure53/DOMPurify) | Apache-2.0 option | HTML sanitization |
 | [JSZip](https://github.com/Stuk/jszip) | MIT option | ZIP archives |
+| [Apache ECharts](https://echarts.apache.org/) (with `zrender`) | Apache-2.0 / BSD-3-Clause (waived) | Interactive ERP & platform analytics charts |
+| [uPlot](https://github.com/leeoniya/uPlot) | MIT | High-density time-series canvas charts |
+| [ExcelJS](https://github.com/exceljs/exceljs) | MIT (transitive ISC/BSD-3-Clause/BlueOak-1.0.0 waived) | Guarded OOXML `.xlsx` import and workbook export |
+| [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm) (`@duckdb/duckdb-wasm` 1.32.0) | MIT | Client-side SQL sandbox Web Worker engine |
+| [IBM `accessibility-checker`](https://github.com/IBMa/equal-access) | Apache-2.0 (transitive waivers recorded for dev verification) | Playwright accessibility smoke auditing |
+| [Typst](https://github.com/typst/typst) | Apache-2.0 | Server-side Unicode resume & ERP document PDF typography |
 
 The [web distribution notices](web/public/THIRD-PARTY-NOTICES.txt) include those grants and the MIT terms for khroma and webgl-constants. Keep all applicable upstream notices.
 
@@ -58,6 +64,7 @@ The Software licenses link opens `/software-licenses.txt` in the app. Production
 | Package | Source for the MIT notice |
 | --- | --- |
 | Draft.js Plugins divider 4.1.3 and static toolbar 4.1.4 | [Draft.js Plugins](https://github.com/draft-js-plugins/draft-js-plugins/blob/bae2baec3282a7dc7038dd49cb56722c6214cbe5/LICENSE) |
+| DuckDB-Wasm 1.32.0 | [DuckDB-Wasm](https://github.com/duckdb/duckdb-wasm/blob/main/LICENSE) |
 | Hocuspocus common and provider 3.4.4 | [Hocuspocus](https://github.com/ueberdosis/hocuspocus/blob/cd788b6a315f608ef531524409abdce1e6790726/LICENSE.md) |
 | React Three Fiber 9.8.2 | [Poimandres](https://github.com/pmndrs/react-three-fiber/blob/d74622ea8ed717f7212d7e19d65ff3e325508389/LICENSE) |
 | UIW CodeMirror basic setup and React wrapper 4.25.14 | [React CodeMirror](https://github.com/uiwjs/react-codemirror/blob/571ab4c47d8d606116f149708caa2a01bd57992a/LICENSE) |

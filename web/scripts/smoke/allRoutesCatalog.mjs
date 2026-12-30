@@ -115,6 +115,7 @@ export function buildAllSmokeRoutes({
     selectorRoute('dojo-duel', 'learn/dojo/duel', '.duel-arena'),
     selectorRoute('embed-room', 'embed/room', '[data-testid="embed-room-container"]'),
     selectorRoute('streak-badge', 'streak-badge', '.lb-badge-tool-title'),
+    selectorRoute('sql-sandbox', 'sql-sandbox', '[data-testid="sql-sandbox-page"]'),
     landingRedirect('why-you-blank'),
     selectorRoute('code-to-pattern', 'learn/memory/code-to-pattern', '.lb-c2p-editor-header'),
     landingRedirect('vs-coding-drills'),

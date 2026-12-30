@@ -55,10 +55,10 @@ const TOO_BIG = JSON.stringify([
 const editorAnswer = vi.hoisted(() => ({ last: undefined as boolean | void }));
 
 // The block editor, reduced to a textarea over the document's plain text.
-vi.mock('@linearbits/block-editor', async () => {
+vi.mock('@/components/shared/TiptapBlockEditor', async () => {
   const blocks = await import('@/store/persistence/scratchNoteBlocks');
   return {
-    BlockNotesEditor: ({
+    TiptapBlockNotesEditor: ({
       value,
       onChange,
     }: {

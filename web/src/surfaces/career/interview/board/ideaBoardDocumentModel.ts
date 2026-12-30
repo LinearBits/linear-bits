@@ -1,6 +1,5 @@
 import * as Y from 'yjs';
-import { plainTextFromBlocks } from '@linearbits/block-editor/serialize';
-import type { Block } from '@linearbits/block-editor/types';
+import { plainTextFromBlocks, type Block } from '@/components/shared/tiptapBlockCompat';
 import {
   COLORS,
   DEFAULT_LINK_STYLE,

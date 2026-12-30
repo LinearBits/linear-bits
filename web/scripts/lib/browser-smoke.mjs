@@ -21,7 +21,7 @@ const CHROME_CANDIDATES = [
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function resolveChromiumExecutable() {
+export function resolveChromiumExecutable() {
   for (const envPath of [process.env.CHROME_PATH, process.env.GOOGLE_CHROME_BIN].filter(Boolean)) {
     if (existsSync(envPath)) return envPath;
   }

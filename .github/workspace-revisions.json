@@ -1,10 +1,10 @@
 {
-  "linear-browser-extension": "5078bb29ec19b2b228ebfc9111e2179666d7e236",
-  "linear-courses": "abc7726f70ad998c3b83867c4225b7541ad0a17a",
+  "linear-browser-extension": "4691a0dc1162c954806de852d8a6bd499a56ce9b",
+  "linear-courses": "f0fe51c936002331af8c89fd97c5df2910b2b0b0",
   "linear-encyclopedia": "cda85d856dd9beecd171880c208ba69bb1e01736",
-  "linear-erp": "f4bf36f6ac5bf1efce7238018c616fc7f20f365e",
-  "linear-job": "bc5e505f3cb6ff114b870fe1ed6d0875e0295407",
-  "linear-memory-language": "44a168a675ea789f1a9e31b7b9e5bb15b1fd5c80",
+  "linear-erp": "e561331ac4342d634ba9e1c9b4d988caccfc452f",
+  "linear-job": "e5c152341f24d5f354a8b844cb737bfaded2c9e5",
+  "linear-memory-language": "5fe3e8db6f2c7404e61aae3103fc674e751d3372",
   "linear-mobile": "4d701f2157bd8e2a0828ce4ce4af3503c83491b2",
   "linear-private": "96baefde27cbb417e119510e7b4a99dfde7bd8a1"
 }

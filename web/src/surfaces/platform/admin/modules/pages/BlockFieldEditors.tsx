@@ -3,12 +3,12 @@ import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { Field, inputCls, btnCls } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import {
-  BlockNotesEditor,
+  BLOCK_TYPES,
+  blocksFromJson,
   blocksJsonFromPlain,
   plainTextFromBlocks,
-} from '@linearbits/block-editor';
-import { BLOCK_TYPES } from '@linearbits/block-editor/constants';
-import { blocksFromJson } from '@linearbits/block-editor/serialize';
+} from '@/components/shared/tiptapBlockCompat';
+import { TiptapBlockNotesEditor } from '@/components/shared/TiptapBlockEditor';
 
 export type FaqItem = { question: string; answer: string };
 export type FeatureItem = { title: string; body: string };
@@ -239,7 +239,7 @@ export function TextBlockDataEditor({
           aria-label="Rich block editor"
           className="rounded-lg border border-edge bg-panel p-2 text-ink"
         >
-          <BlockNotesEditor
+          <TiptapBlockNotesEditor
             value={editorJson}
             flushOnBlur
             onChange={(nextJson) => {
