@@ -7,8 +7,14 @@ import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
 const seen = vi.hoisted(() => [] as string[]);
 const refused = vi.hoisted(() => [] as boolean[]);
-vi.mock('@linearbits/draft-editor', () => ({
-  DraftNotesEditor: ({ value, onChange }: { value: string; onChange: (raw: string) => void }) => {
+vi.mock('@/components/shared/TiptapRichNotesEditor', () => ({
+  TiptapRichNotesEditor: ({
+    value,
+    onChange,
+  }: {
+    value: string;
+    onChange: (raw: string) => void;
+  }) => {
     seen.push(value);
     return (
       <textarea

@@ -48,7 +48,9 @@ export function richTooLong(raw: string): boolean {
 export const RICH_FULL_NOTICE = 'This note is full: move long text into a Document card';
 
 const DraftNotesEditor = lazy(() =>
-  import('@linearbits/draft-editor').then((module) => ({ default: module.DraftNotesEditor })),
+  import('@/components/shared/TiptapRichNotesEditor').then((module) => ({
+    default: module.TiptapRichNotesEditor,
+  })),
 );
 
 const WRITE_DELAY_MS = 150;
