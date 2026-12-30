@@ -2,7 +2,6 @@ import {
   AlarmClockIcon,
   AwardIcon,
   BrainCircuitIcon,
-  Code2Icon,
   LandmarkIcon,
   ListChecksIcon,
   UsersIcon,
@@ -70,30 +69,17 @@ export function DashboardStudyToolsCard({
         ) : null}
 
         {memoryLinkOn ? (
-          <>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => onOpenTool('/learn/memory')}
-              className="learn-career-tools__item"
-            >
-              <span className="learn-career-tools__icon" aria-hidden>
-                <LandmarkIcon className="size-3.5" />
-              </span>
-              <span>Memory System</span>
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => onOpenTool('/learn/memory/code-to-pattern')}
-              className="learn-career-tools__item"
-            >
-              <span className="learn-career-tools__icon" aria-hidden>
-                <Code2Icon className="size-3.5" />
-              </span>
-              <span>Code to Pattern</span>
-            </button>
-          </>
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={() => onOpenTool('/learn/memory')}
+            className="learn-career-tools__item"
+          >
+            <span className="learn-career-tools__icon" aria-hidden>
+              <LandmarkIcon className="size-3.5" />
+            </span>
+            <span>Memory System</span>
+          </button>
         ) : null}
 
         {certificationsLinkOn ? (

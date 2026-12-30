@@ -168,7 +168,7 @@ describe('route-specific SEO shell', () => {
     // Head-only entries (a title and noindex for private app routes) are not pages.
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
     const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory/grammar/'));
-    assert.equal(paths.length, 96);
+    assert.equal(paths.length, 95);
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/mcp'));
     assert.ok(paths.includes('/enterprise'));
@@ -179,7 +179,7 @@ describe('route-specific SEO shell', () => {
     assert.ok(paths.includes('/learn/memory/worlds/algorithms-house'));
     assert.ok(paths.includes('/learn/memory/worlds/big-o-city'));
     assert.ok(paths.includes('/learn/memory/recall'));
-    assert.ok(paths.includes('/learn/memory/code-to-pattern'));
+    assert.ok(!paths.includes('/learn/memory/code-to-pattern'));
     assert.ok(paths.includes('/learn/dojo/duel'));
     assert.ok(paths.includes('/learn/dojo/quiz'));
     assert.ok(paths.includes('/learn/map/algorithms'));
@@ -1347,7 +1347,11 @@ describe('moved problem URLs', () => {
     );
     assert.equal(
       pathRedirect({ method: 'GET', url: '/code-to-pattern' }, redirectMap),
-      '/learn/memory/code-to-pattern',
+      '/learn/memory',
+    );
+    assert.equal(
+      pathRedirect({ method: 'GET', url: '/learn/memory/code-to-pattern?ref=old' }, redirectMap),
+      '/learn/memory?ref=old',
     );
     assert.equal(pathRedirect({ method: 'GET', url: '/why-you-forget' }, redirectMap), '/home');
     assert.equal(pathRedirect({ method: 'GET', url: '/spaced-repetition' }, redirectMap), '/home');
@@ -1628,7 +1632,7 @@ describe('SPA transport status', () => {
     );
     // SEO surface is the shipped indexable set (map courses, Memory System, and core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
-    assert.equal(paths.length, 98);
+    assert.equal(paths.length, 97);
     assert.ok(paths.includes('/home'));
     assert.ok(paths.includes('/enterprise'));
     assert.ok(paths.includes('/pro'));
@@ -1643,13 +1647,13 @@ describe('SPA transport status', () => {
       '/learn/memory/worlds/algorithms-house',
       '/learn/memory/worlds/big-o-city',
       '/learn/memory/recall',
-      '/learn/memory/code-to-pattern',
       '/learn/dojo/duel',
       '/learn/dojo/quiz',
     ]) {
       assert.ok(paths.includes(hubPath), hubPath);
     }
     assert.ok(paths.includes('/learn/memory/grammar/read-between-the-clues'));
+    assert.ok(!paths.includes('/learn/memory/code-to-pattern'));
     for (const path of paths) assert.equal(spaFallbackStatus(path), 200, path);
   });
 

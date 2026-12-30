@@ -1,6 +1,6 @@
 import { decodeRoutePart, getAppBasePath, getHashBody, pathnameRest } from './appRoute';
 
-export type MemoryHubTab = 'grammar' | 'rooms' | 'worlds' | 'recall' | 'code-to-pattern';
+export type MemoryHubTab = 'grammar' | 'rooms' | 'worlds' | 'recall';
 
 export interface MemoryHubTabMeta {
   readonly id: MemoryHubTab;
@@ -28,11 +28,6 @@ export const MEMORY_HUB_TABS: readonly MemoryHubTabMeta[] = [
     id: 'recall',
     label: 'Mind Maps & Alphabet',
     description: 'Multi-column pattern mind maps & personal 0–9 / A–Z peg studio',
-  },
-  {
-    id: 'code-to-pattern',
-    label: 'Code to Pattern',
-    description: 'Paste code to identify the algorithmic pattern and matching room',
   },
 ] as const;
 
@@ -94,10 +89,6 @@ export function parseMemoryHubLocation(pathname: string, search = ''): MemoryHub
     };
   }
 
-  if (sub === 'code-to-pattern') {
-    return { tab: 'code-to-pattern' };
-  }
-
   if (sub === '' || sub === 'grammar') {
     const chapterFromPath = sub === 'grammar' && tail[1] ? decodeRoutePart(tail[1]) : undefined;
     const chapterId = chapterFromPath ?? (params.get('chapter')?.trim() || undefined);
@@ -157,6 +148,10 @@ export function legacyMemoryRedirectTarget(
   const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
   const hashBody = getHashBody(hash);
   const prefixed = (path: string) => `${base}${path}`;
+
+  if (rest === 'code-to-pattern' || rest === 'learn/memory/code-to-pattern') {
+    return appendQueryAndHash(prefixed('/learn/memory'), params, hashBody);
+  }
 
   if (rest === 'learn/memory-language') {
     return appendQueryAndHash(prefixed('/learn/memory'), params, hashBody);

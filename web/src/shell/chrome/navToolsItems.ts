@@ -1,7 +1,6 @@
 import {
   BadgeCheckIcon,
   BarChart3Icon,
-  Code2Icon,
   CompassIcon,
   FilmIcon,
   FlaskConicalIcon,
@@ -39,14 +38,12 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
       enterExperiments,
       enterAnimationHub,
       enterAdmin,
-      navigateToAppUrl,
     },
     navGate,
     learnEnabled,
     signedIn,
     canOpenAdmin,
     canOpenCreativePreview,
-    pathname,
     navActive,
     navSelect,
     visibleExtensionNav,
@@ -91,22 +88,6 @@ export function buildToolsAndSecondaryNav(ctx: NavBuildContext, primary: NavItem
     // Collaboration, mock interviews, and scheduling share the single CollabHeaderCapsule dialog.
     // Keep route gates evaluated at the bottom of this builder so NAV_FLAG_GATES stays verified.
   }
-  if (learnEnabled && navGate('plans') && navGate('memory')) {
-    practiceCompanions.push({
-      id: 'code-to-pattern',
-      label: 'Code to Pattern',
-      description: 'Paste code to identify its pattern and matching room',
-      icon: Code2Icon,
-      active: navActive(
-        'code-to-pattern',
-        route === 'learn-memory' && pathname.includes('/code-to-pattern'),
-      ),
-      onSelect: navSelect('code-to-pattern', () =>
-        navigateToAppUrl('/learn/memory/code-to-pattern'),
-      ),
-    });
-  }
-
   const onMap = route === 'course';
   const inPlansHub = !problemFocused && !onMap && hubPage === 'plans';
 

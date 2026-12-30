@@ -132,7 +132,7 @@ it('prefills world starters and keeps all starter links on learner-accessible ro
   fireEvent.click(within(group).getByRole('button', { name: /Pattern Similarity Map/i }));
   expect(screen.getByLabelText<HTMLInputElement>('Subject').value).toContain('Two Sum II');
   expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toContain(
-    '/learn/memory/code-to-pattern',
+    '#p/two-sum-sorted',
   );
 });
 

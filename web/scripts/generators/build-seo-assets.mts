@@ -56,11 +56,6 @@ import {
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { DOJO_TAB_SEO } from '@/surfaces/learning/dojo/dojoSeo';
 import {
-  CODE_TO_PATTERN_DESCRIPTION,
-  CODE_TO_PATTERN_PATH,
-  CODE_TO_PATTERN_TITLE,
-} from '@/surfaces/learning/learn/memory/codeToPatternSeo';
-import {
   memoryWorldDescription,
   memoryWorldPath,
 } from '@/surfaces/learning/learn/memory/memoryWorldsSeo';
@@ -220,22 +215,6 @@ function memoryWorldRoutes(): SeoRoute[] {
   }));
 }
 
-function codeToPatternRoute(): SeoRoute {
-  const route = seoRoute('learn-memory');
-  return {
-    key: 'learn-memory',
-    path: CODE_TO_PATTERN_PATH,
-    title: CODE_TO_PATTERN_TITLE,
-    description: CODE_TO_PATTERN_DESCRIPTION,
-    summary:
-      'Paste a code snippet to identify likely algorithm patterns and matching Memory Rooms.',
-    changefreq: 'monthly',
-    priority: 0.6,
-    section: 'learn',
-    flags: route.flags ?? [],
-  };
-}
-
 function dojoTabRoutes(): SeoRoute[] {
   const route = seoRoute('learn-dojo');
   const flags = route.flags ?? [];
@@ -367,7 +346,6 @@ export const CONTENT_ROUTES: readonly SeoRoute[] = [
   ...courseRoutes(),
   ...memoryHubSectionRoutes(),
   ...memoryWorldRoutes(),
-  codeToPatternRoute(),
   ...dojoTabRoutes(),
   ...memoryLanguageChapterRoutes(),
   ...articleRoutes(),
@@ -445,7 +423,7 @@ const llmsContent = {
  * Formerly indexed pages that became a tab of another page. A tab has no shell
  * of its own, so its owning page's shell is the one that must exist.
  */
-const MOVED_TO_TAB = (['dojo/duel', 'blindspot-test', 'code-to-pattern'] as const).map((from) => {
+const MOVED_TO_TAB = (['dojo/duel', 'blindspot-test'] as const).map((from) => {
   const { page, path } = MOVED_PATH_PAGES[from];
   const owner = `/${ROUTE_DEFS[page].segment}`;
   return { from: `/${from}`, to: `${owner}${path}`, owner };
@@ -485,6 +463,8 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
     map.set(`/learn/memory-language/${chapter.id}`, memoryLanguageChapterPath(chapter.id));
   }
   map.set('/learn/pattern-verse', '/learn/memory');
+  map.set('/code-to-pattern', '/learn/memory');
+  map.set('/learn/memory/code-to-pattern', '/learn/memory');
   map.set('/learn/memory/city', '/learn/memory/worlds');
   map.set('/learn/memory/city/rooms', '/learn/memory/rooms');
   map.set('/learn/memory/city/grammar', '/learn/memory');

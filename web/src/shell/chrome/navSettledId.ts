@@ -84,9 +84,7 @@ export function settledNavIdForRoute({
   // never cleared and stayed lit after leaving for an unmapped route.
   if (route === 'analytics') return 'analytics';
   if (route === 'plans' || (route === 'workspace' && inHub('plans'))) return 'plans';
-  if (route === 'learn-memory') {
-    return pathname.includes('/code-to-pattern') ? 'code-to-pattern' : 'memory';
-  }
+  if (route === 'learn-memory') return 'memory';
   if (route === 'tech') return 'tech';
   if (route === 'articles') return 'articles';
   if (route === 'mobile') return 'swipe';
