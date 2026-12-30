@@ -5,7 +5,9 @@ import { DEFAULT_THEME, DEFAULT_THEME_PRESET } from '@/styles/themes/themePreset
 
 const read = (url: URL) => readFileSync(url, 'utf8');
 const tokens = read(new URL('../../styles/tokens.css', import.meta.url));
-const boot = read(new URL('../../styles/themes/archival-diorama.css', import.meta.url));
+const entry = read(new URL('../../main.tsx', import.meta.url));
+const themeDirectory = new URL('../../styles/themes/', import.meta.url);
+const boot = read(new URL(`${DEFAULT_THEME_PRESET}.css`, themeDirectory));
 const html = read(new URL('../../../index.html', import.meta.url));
 const manifest = JSON.parse(read(new URL('../../../public/manifest.webmanifest', import.meta.url)));
 
@@ -14,6 +16,7 @@ describe('theme-color', () => {
     'matches the %s background across boot and the app',
     (mode) => {
       const background = getThemeSource(DEFAULT_THEME_PRESET)?.[mode].bg;
+      expect(entry).toContain(`import './styles/themes/${DEFAULT_THEME_PRESET}.css'`);
       expect(background).toMatch(/^#[0-9a-f]{6}$/i);
       const selector = mode === 'dark' ? ':root.dark' : ':root';
       const media = mode === DEFAULT_THEME ? 'all' : 'not all';
