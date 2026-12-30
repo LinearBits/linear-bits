@@ -29,11 +29,16 @@ const RECENT_WRITE_MS = 60 * 60 * 1000;
 
 /** A read the server answered (`value` is null when nothing is stored), or one that failed. */
 export type CloudRead<T> =
-  | { readonly answered: true; readonly value: T | null; readonly status?: number }
+  | {
+      readonly answered: true;
+      readonly value: T | null;
+      readonly status?: number;
+      readonly version?: string;
+    }
   | { readonly answered: false; readonly status?: number };
 
 /** Why a write was not stored: `too-large` to split, the account `full`, or the request `failed`. */
-export type AccountCloudWriteOutcome = 'stored' | 'too-large' | 'full' | 'failed';
+export type AccountCloudWriteOutcome = 'stored' | 'too-large' | 'full' | 'failed' | 'conflict';
 
 /** One stored key, already sanitized, and the name its writes queue under. */
 export interface StoredKey {
@@ -85,9 +90,11 @@ function chunkKey(safeKey: string, index: number): string {
 function asChunkManifest(value: unknown): ChunkManifest | null {
   if (typeof value !== 'object' || value === null) return null;
   const { lbCloudChunks, id, from = 0 } = value as Partial<ChunkManifest>;
-  const index = (n: unknown, min: number): n is number =>
-    typeof n === 'number' && Number.isInteger(n) && n >= min && n <= MAX_READ_CHUNKS;
-  return typeof id === 'string' && index(lbCloudChunks, 1) && index(from, 0)
+  const index = (n: unknown, min: number, max: number): n is number =>
+    typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max;
+  return typeof id === 'string' &&
+    index(lbCloudChunks, 1, MAX_READ_CHUNKS) &&
+    index(from, 0, 2 ** 32 * MAX_CHUNKS)
     ? { lbCloudChunks, id, from }
     : null;
 }
@@ -143,12 +150,21 @@ async function send(
   url: string,
   signal: AbortSignal | undefined,
   body?: string,
+  version?: string,
 ): Promise<Response | null> {
   try {
     const res = await fetch(url, {
       method,
       credentials: 'include',
-      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body }),
+      ...(body === undefined
+        ? {}
+        : {
+            headers: {
+              'Content-Type': 'application/json',
+              ...(version ? { 'If-Match': version } : {}),
+            },
+            body,
+          }),
       ...(signal ? { signal } : {}),
     });
     return res ?? null;
@@ -169,7 +185,13 @@ async function fetchStoredValue<T>(at: StoredKey, key = at.safeKey): Promise<Clo
   if (!res.ok) return { answered: true, value: null, status: res.status };
   try {
     const payload = (await res.json()) as { value?: T } | null;
-    return { answered: true, value: payload?.value ?? null, status: res.status };
+    const version = res.headers?.get('ETag');
+    return {
+      answered: true,
+      value: payload?.value ?? null,
+      status: res.status,
+      ...(version ? { version } : {}),
+    };
   } catch {
     return { answered: false, status: res.status };
   }
@@ -198,7 +220,11 @@ export async function fetchCloudValue<T>(at: StoredKey, again = true): Promise<C
     text += held.data;
   }
   try {
-    return { answered: true, value: JSON.parse(text) as T };
+    return {
+      answered: true,
+      value: JSON.parse(text) as T,
+      ...(read.answered && read.version ? { version: read.version } : {}),
+    };
   } catch {
     return { answered: false };
   }
@@ -274,30 +300,47 @@ async function writeValue(
   value: unknown,
   split: boolean,
   swept = false,
+  version?: string,
 ): Promise<AccountCloudWriteOutcome> {
   const parts = split ? splitForWire(JSON.stringify(value)) : [];
   if (parts.length > MAX_CHUNKS || (split && at.safeKey.length > MAX_CHUNKED_KEY_LEN)) {
     return 'too-large';
   }
-  const live = await livePartsOf(at, split);
+  const live = await livePartsOf(at, split || Boolean(version));
   if (split && !live) return 'failed';
   // New parts go beside the live ones, never over them.
   const beside = split && live !== null && live.count > 0 && live.from < MAX_CHUNKS;
-  const from = beside && live ? Math.max(MAX_CHUNKS, live.from + live.count) : 0;
+  // Concurrent writers stage disjoint parts, then compete only for the manifest.
+  const from =
+    version && split
+      ? (crypto.getRandomValues(new Uint32Array(1))[0]! + 1) * MAX_CHUNKS
+      : beside && live
+        ? Math.max(MAX_CHUNKS, live.from + live.count)
+        : 0;
+  if (split && at.safeKey.length + `:chunk:${from + parts.length - 1}`.length > MAX_KEY_LEN)
+    return 'too-large';
   const next: PartRange = { from, count: parts.length };
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  const put = (key: string, stored: unknown) =>
-    send('PUT', endpointPath(at.extensionId, key), at.signal, JSON.stringify({ value: stored }));
+  const put = (key: string, stored: unknown, expected?: string) =>
+    send(
+      'PUT',
+      endpointPath(at.extensionId, key),
+      at.signal,
+      JSON.stringify({ value: stored }),
+      expected,
+    );
   const sent = await Promise.all(
-    parts.map((data, index) => put(chunkKey(at.safeKey, from + index), { id, data })),
+    parts.map((data, index) =>
+      put(chunkKey(at.safeKey, from + index), { id, data }, version ? '"absent"' : undefined),
+    ),
   );
   const allSent = sent.every((res) => res?.ok === true);
   const head = split ? { lbCloudChunks: parts.length, id, ...(from > 0 ? { from } : {}) } : value;
   const moved = allSent
-    ? await put(at.safeKey, head)
+    ? await put(at.safeKey, head, version)
     : (sent.find((res) => res !== null && !res.ok) ?? null);
   // Text of several bytes a character can fit the length check and still be over the cap.
-  if (!split && moved?.status === 413) return writeValue(at, value, true, swept);
+  if (!split && moved?.status === 413) return writeValue(at, value, true, swept, version);
   let landed = moved?.ok === true;
   if (split && allSent && !landed && !(moved && moved.status < 500)) {
     // The manifest may have reached the server though no answer came back.
@@ -306,11 +349,18 @@ async function writeValue(
     landed = asChunkManifest(now.value)?.id === id;
   }
   if (!landed) {
-    await deleteParts(at, next);
+    if (version && !allSent) {
+      await Promise.all(
+        sent.flatMap((res, i) => (res?.ok ? [remove(at, chunkKey(at.safeKey, from + i))] : [])),
+      );
+    } else {
+      await deleteParts(at, next);
+    }
+    if (moved?.status === 412) return 'conflict';
     if (moved?.status !== 409) return 'failed';
     // 409 is the account's quota or key limit; parts nothing names count against both.
     const freed = !swept && (await collectOrphanChunks(at));
-    return freed ? writeValue(at, value, split, true) : 'full';
+    return freed ? writeValue(at, value, split, true, version) : 'full';
   }
   liveParts.set(at.turnKey, next);
   await deleteParts(at, live);
@@ -318,7 +368,11 @@ async function writeValue(
 }
 
 /** Stores a value for the signed-in account, in its turn among the key's writes. */
-export async function storeValue(at: StoredKey, value: unknown): Promise<AccountCloudWriteOutcome> {
+export async function storeValue(
+  at: StoredKey,
+  value: unknown,
+  version?: string,
+): Promise<AccountCloudWriteOutcome> {
   const signedIn = currentAccountSession().accountId && typeof fetch === 'function';
   // A key shaped like a part's would be hidden from the key list and swept as one.
   if (!signedIn || value === undefined || CHUNK_KEY_PATTERN.test(at.safeKey)) return 'failed';
@@ -327,7 +381,7 @@ export async function storeValue(at: StoredKey, value: unknown): Promise<Account
     JSON.stringify({ value }).length > MAX_WIRE_VALUE_BYTES || asChunkManifest(value) !== null;
   return inTurn<AccountCloudWriteOutcome>(
     at.turnKey,
-    async () => writeValue(at, value, split()),
+    async () => writeValue(at, value, split(), false, version),
     'failed',
   );
 }

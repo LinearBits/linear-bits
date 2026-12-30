@@ -3,6 +3,7 @@ import { publishAccountSession, resetAccountSessionForTests } from '@/lib/sessio
 import {
   accountLocalKey,
   deleteAccountCloudValue,
+  fetchAccountCloudValue,
   flushAccountCloudHydrationsForTests,
   hydrateFromAccountCloud,
   listAccountCloudKeys,
@@ -13,6 +14,7 @@ import {
   scheduleAccountCloudWrite,
   setAccountCloudSyncTestMode,
   writeAccountCloudValue,
+  writeAccountCloudVersion,
 } from './accountCloudStorage';
 
 type Refusal = number | 'down' | 'lost' | undefined;
@@ -40,7 +42,11 @@ function fakeExtStorage(
     const refusal = await refuse(key, method);
     if (refusal === 'down') throw new TypeError('network down');
     if (typeof refusal === 'number') return new Response(null, { status: refusal });
-    if (method === 'GET') return new Response(`{"value":${rows.get(key) ?? 'null'}}`);
+    const version = rows.has(key) ? `"${rows.get(key)!.length}"` : '"absent"';
+    if (method === 'GET')
+      return new Response(`{"value":${rows.get(key) ?? 'null'}}`, { headers: { ETag: version } });
+    const expected = new Headers(init?.headers).get('If-Match');
+    if (expected && expected !== version) return new Response(null, { status: 412 });
     if (method === 'DELETE') {
       rows.delete(key);
     } else {
@@ -84,6 +90,49 @@ describe('accountCloudStorage', () => {
     expect(sanitizeCloudKey('pivots:tenant/company 1')).toBe('pivots:tenant_company_1');
     expect(sanitizeCloudKey('..')).toBe('default');
     expect(sanitizeCloudKey('')).toBe('default');
+  });
+
+  it('rejects a stale manifest and keeps the winning project and its parts', async () => {
+    publishAccountSession({ id: 'account-big', anonymous: false });
+    setAccountCloudSyncTestMode(true);
+    const server = fakeExtStorage();
+    const extension = 'erp-price-tags';
+    const key = 'project.p1';
+    const first = await fetchAccountCloudValue(extension, key);
+    expect(first).toMatchObject({ answered: true, version: '"absent"' });
+    const winner = bigValue(600);
+    expect(await writeAccountCloudVersion(extension, key, winner, '"absent"')).toBe('stored');
+    const winningKeys = server.parts(key);
+    expect(await writeAccountCloudVersion(extension, key, bigValue(800), '"absent"')).toBe(
+      'conflict',
+    );
+    expect(server.parts(key)).toEqual(winningKeys);
+    const read = await fetchAccountCloudValue(extension, key);
+    expect(read).toMatchObject({ answered: true, value: winner });
+    expect(read.answered && read.version).toBeTruthy();
+    expect(
+      await writeAccountCloudVersion(
+        extension,
+        key,
+        { id: 'new' },
+        read.answered ? read.version! : '',
+      ),
+    ).toBe('stored');
+    expect(server.parts(key)).toHaveLength(0);
+  });
+
+  it('does not delete parts belonging to another writer after a collision', async () => {
+    publishAccountSession({ id: 'account-big', anonymous: false });
+    setAccountCloudSyncTestMode(true);
+    const server = fakeExtStorage();
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((value) => value);
+    const key = 'project.p1';
+    const part = key + ':chunk:16';
+    server.rows.set(part, '{"id":"rival","data":"mine"}');
+    expect(await writeAccountCloudVersion('erp-price-tags', key, bigValue(600), '"absent"')).toBe(
+      'conflict',
+    );
+    expect([...server.rows.keys()]).toEqual([part]);
   });
 
   it('scopes browser-local keys to the signed-in account and leaves guests on the base key', () => {
