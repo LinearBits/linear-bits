@@ -66,6 +66,41 @@ func (r *Repository) ListItemsNeedingEmbedding(ctx context.Context, limit int, a
 	}
 }
 
+// VectorSimilarHit is a nearest-neighbor match returned by pgvector HNSW.
+type VectorSimilarHit struct {
+	ID      string
+	Title   string
+	TopicID string
+	Model   string
+	Score   float64
+}
+
+// vectorSimilarCatalog is an optional extension of CatalogPort backed by PG18 pgvector HNSW.
+type vectorSimilarCatalog interface {
+	ListSimilarItemsByVector(ctx context.Context, queryVec []float64, excludeID string, limit int, retiredPattern string) ([]VectorSimilarHit, error)
+}
+
+// ListSimilarByVector queries Postgres pgvector HNSW when the catalog adapter supports it.
+// Returns (nil, false, nil) when unavailable so callers fall back to in-process cosine.
+func (r *Repository) ListSimilarByVector(ctx context.Context, queryVec []float64, excludeID string, limit int) ([]scoredItem, bool, error) {
+	vc, ok := r.catalog.(vectorSimilarCatalog)
+	if !ok || vc == nil || len(queryVec) == 0 || limit <= 0 {
+		return nil, false, nil
+	}
+	hits, err := vc.ListSimilarItemsByVector(ctx, queryVec, excludeID, limit, retiredPadMLEmbeddingPattern)
+	if err != nil || len(hits) == 0 {
+		return nil, false, err
+	}
+	out := make([]scoredItem, len(hits))
+	for i, h := range hits {
+		out[i] = scoredItem{
+			item:  ItemEmbedded{ID: h.ID, Title: h.Title, TopicID: h.TopicID, Model: h.Model},
+			score: h.Score,
+		}
+	}
+	return out, true, nil
+}
+
 func (r *Repository) ListItemsWithEmbeddings(ctx context.Context, limit int) ([]ItemEmbedded, error) {
 	if r.catalog == nil {
 		return nil, errors.New("learning catalog port not configured")

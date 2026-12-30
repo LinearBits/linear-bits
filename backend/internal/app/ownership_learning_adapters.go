@@ -173,6 +173,21 @@ func (a learningCatalogAdapter) ListEmbeddedItemRows(ctx context.Context, limit 
 	}
 	return out, nil
 }
+func (a learningCatalogAdapter) ListSimilarItemsByVector(
+	ctx context.Context, queryVec []float64, excludeID string, limit int, retiredPattern string,
+) ([]learning.VectorSimilarHit, error) {
+	rows, err := a.repo.ListSimilarItemsByVector(ctx, queryVec, excludeID, limit, retiredPattern)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]learning.VectorSimilarHit, len(rows))
+	for i, r := range rows {
+		out[i] = learning.VectorSimilarHit{
+			ID: r.ID, Title: r.Title, TopicID: r.TopicID, Model: r.Model, Score: r.Score,
+		}
+	}
+	return out, nil
+}
 func (a learningCatalogAdapter) PublishedEmbeddingItemIDs(ctx context.Context, itemIDs []string) (map[string]struct{}, error) {
 	return a.repo.PublishedEmbeddingItemIDs(ctx, itemIDs)
 }

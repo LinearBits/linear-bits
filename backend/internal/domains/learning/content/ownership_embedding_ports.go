@@ -105,6 +105,103 @@ func (r *Repository) MarkEmbeddingSkipped(ctx context.Context, ids, versions []s
 	return tag.RowsAffected(), nil
 }
 
+// SimilarVectorHit is a nearest-neighbor match returned by PG18 pgvector HNSW search.
+type SimilarVectorHit struct {
+	ID      string
+	Title   string
+	TopicID string
+	Model   string
+	Score   float64
+}
+
+// ListSimilarItemsByVector queries nearest published items in Postgres using
+// pgvector halfvec cosine distance (backed by partial HNSW indexes for 1536/768/384).
+func (r *Repository) ListSimilarItemsByVector(
+	ctx context.Context,
+	queryVec []float64,
+	excludeID string,
+	limit int,
+	retiredPattern string,
+) ([]SimilarVectorHit, error) {
+	dims := len(queryVec)
+	if dims == 0 || limit <= 0 {
+		return []SimilarVectorHit{}, nil
+	}
+	var sql string
+	switch dims {
+	case 1536:
+		sql = `
+select i.id, coalesce(i.title, ''), coalesce(i.topic_id, ''), coalesce(i.embedding_model, ''),
+       (1.0 - ((i.embedding_vec::public.halfvec(1536)) <=> (($1::real[])::public.vector::public.halfvec(1536))))::float8 as score
+from learn.items i
+where i.archived_at is null
+  and i.published_at is not null
+  and i.embedding_dimensions = 1536
+  and i.embedding_vec is not null
+  and ($2::text = '' or i.id <> $2::text)
+  and coalesce(i.embedding_model, '') not like $4
+order by (i.embedding_vec::public.halfvec(1536)) <=> (($1::real[])::public.vector::public.halfvec(1536)) asc
+limit $3`
+	case 768:
+		sql = `
+select i.id, coalesce(i.title, ''), coalesce(i.topic_id, ''), coalesce(i.embedding_model, ''),
+       (1.0 - ((i.embedding_vec::public.halfvec(768)) <=> (($1::real[])::public.vector::public.halfvec(768))))::float8 as score
+from learn.items i
+where i.archived_at is null
+  and i.published_at is not null
+  and i.embedding_dimensions = 768
+  and i.embedding_vec is not null
+  and ($2::text = '' or i.id <> $2::text)
+  and coalesce(i.embedding_model, '') not like $4
+order by (i.embedding_vec::public.halfvec(768)) <=> (($1::real[])::public.vector::public.halfvec(768)) asc
+limit $3`
+	case 384:
+		sql = `
+select i.id, coalesce(i.title, ''), coalesce(i.topic_id, ''), coalesce(i.embedding_model, ''),
+       (1.0 - ((i.embedding_vec::public.halfvec(384)) <=> (($1::real[])::public.vector::public.halfvec(384))))::float8 as score
+from learn.items i
+where i.archived_at is null
+  and i.published_at is not null
+  and i.embedding_dimensions = 384
+  and i.embedding_vec is not null
+  and ($2::text = '' or i.id <> $2::text)
+  and coalesce(i.embedding_model, '') not like $4
+order by (i.embedding_vec::public.halfvec(384)) <=> (($1::real[])::public.vector::public.halfvec(384)) asc
+limit $3`
+	default:
+		sql = `
+select i.id, coalesce(i.title, ''), coalesce(i.topic_id, ''), coalesce(i.embedding_model, ''),
+       (1.0 - (i.embedding_vec <=> (($1::real[])::public.vector)))::float8 as score
+from learn.items i
+where i.archived_at is null
+  and i.published_at is not null
+  and i.embedding_dimensions = cardinality($1::real[])
+  and i.embedding_vec is not null
+  and ($2::text = '' or i.id <> $2::text)
+  and coalesce(i.embedding_model, '') not like $4
+order by i.embedding_vec <=> (($1::real[])::public.vector) asc
+limit $3`
+	}
+	vec32 := make([]float32, dims)
+	for i, v := range queryVec {
+		vec32[i] = float32(v)
+	}
+	rows, err := r.db.Pool().Query(ctx, sql, vec32, strings.TrimSpace(excludeID), limit, retiredPattern)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := make([]SimilarVectorHit, 0, limit)
+	for rows.Next() {
+		var h SimilarVectorHit
+		if err := rows.Scan(&h.ID, &h.Title, &h.TopicID, &h.Model, &h.Score); err != nil {
+			return nil, err
+		}
+		out = append(out, h)
+	}
+	return out, rows.Err()
+}
+
 // ListEmbeddedItemRows loads live published items carrying non-retired embeddings.
 func (r *Repository) ListEmbeddedItemRows(ctx context.Context, limit int, retiredPattern string) ([]EmbeddedItemRow, error) {
 	rows, err := r.db.Pool().Query(ctx, `

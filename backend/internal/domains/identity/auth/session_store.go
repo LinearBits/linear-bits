@@ -89,17 +89,21 @@ func parseSessionConnConfig(databaseURL string) (*pgx.ConnConfig, error) {
 	return cfg, nil
 }
 
-func openSessionDB(databaseURL string) (*sql.DB, error) {
+func openSessionDB(databaseURL string, maxOpen int) (*sql.DB, error) {
 	cfg, err := parseSessionConnConfig(databaseURL)
 	if err != nil {
 		return nil, err
 	}
+	if maxOpen <= 0 {
+		maxOpen = database.SessionPoolMaxOpen
+	}
+	maxIdle := min(database.SessionPoolMaxIdle, maxOpen)
 	db := stdlib.OpenDB(*cfg)
 	// Coordinated with database.SessionPoolMaxOpen / pgx pool MaxConns so the
 	// two pools do not starve each other under Learn + Job traffic. Retire idle
 	// connections before Postgres's 5m idle_session_timeout.
-	db.SetMaxOpenConns(database.SessionPoolMaxOpen)
-	db.SetMaxIdleConns(database.SessionPoolMaxIdle)
+	db.SetMaxOpenConns(maxOpen)
+	db.SetMaxIdleConns(maxIdle)
 	db.SetConnMaxLifetime(time.Hour)
 	db.SetConnMaxIdleTime(sessionPoolMaxIdleTime)
 	return db, nil
