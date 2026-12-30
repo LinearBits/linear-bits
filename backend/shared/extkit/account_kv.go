@@ -2,6 +2,7 @@ package extkit
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +26,8 @@ type AccountKVLimits struct {
 	MaxKeysPerExtension int
 	MaxKeysPerAccount   int
 	MaxBytesPerAccount  int64
+	// ExpectedVersion optionally guards a write. "*" requires a new key.
+	ExpectedVersion string
 }
 
 // DefaultAccountKVLimits returns the canonical shared storage quotas used by
@@ -46,8 +49,14 @@ var (
 	// ErrKVAccountQuota reports exceeding MaxKeysPerAccount or MaxBytesPerAccount.
 	ErrKVAccountQuota = errors.New("extkit: account storage quota reached")
 	// ErrKVInvalidValue reports a payload rejected by Postgres jsonb/check constraints.
-	ErrKVInvalidValue = errors.New("extkit: invalid jsonb value")
+	ErrKVInvalidValue   = errors.New("extkit: invalid jsonb value")
+	ErrKVVersionChanged = errors.New("extkit: stored value changed")
 )
+
+// AccountKVVersion identifies a stored JSON value using the same bytes returned by Get.
+func AccountKVVersion(value json.RawMessage) string {
+	return fmt.Sprintf(`"%x"`, sha256.Sum256(value))
+}
 
 // NewAccountKVStore returns a typed KV store over pool.
 func NewAccountKVStore(pool *pgxpool.Pool) *AccountKVStore {
@@ -111,6 +120,20 @@ func (s *AccountKVStore) Put(
 		`select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`,
 		uid); err != nil {
 		return err
+	}
+	if expected := limits.ExpectedVersion; expected != "" {
+		var current []byte
+		err := tx.QueryRow(ctx, `
+select value from platform.extension_account_storage
+where profile_id = $1 and extension_id = $2 and key = $3
+for update`, uid, extensionID, key).Scan(&current)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if (errors.Is(err, pgx.ErrNoRows) && expected != "*") ||
+			(err == nil && expected != AccountKVVersion(current)) {
+			return ErrKVVersionChanged
+		}
 	}
 	var size int64
 	if err := tx.QueryRow(ctx, `select octet_length($1::jsonb::text)`, string(value)).Scan(&size); err != nil {
