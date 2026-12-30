@@ -31,11 +31,11 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-func cleanTopic(t *testing.T, pool *pgxpool.Pool, topic string) {
+func cleanTopics(t *testing.T, pool *pgxpool.Pool, topics ...string) {
 	t.Helper()
 	ctx := context.Background()
 	del := func() {
-		if _, err := pool.Exec(ctx, `DELETE FROM platform.event_outbox WHERE topic = $1`, topic); err != nil {
+		if _, err := pool.Exec(ctx, `DELETE FROM platform.event_outbox WHERE topic = ANY($1::text[])`, topics); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -65,7 +65,7 @@ func TestLeaseGivesEachRecordToOneCallerAtATime(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	topic := "outboxpg_test.lease"
-	cleanTopic(t, pool, topic)
+	cleanTopics(t, pool, topic)
 	s := New(pool)
 	for range 3 {
 		if err := s.Enqueue(ctx, record(topic, "p1")); err != nil {
@@ -121,7 +121,7 @@ func TestLapsedLeaseIsReclaimedAndPoisonIsDeadLettered(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	topic := "outboxpg_test.poison"
-	cleanTopic(t, pool, topic)
+	cleanTopics(t, pool, topic)
 	s := New(pool)
 	if err := s.Enqueue(ctx, record(topic, "")); err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestReleaseDelaysAndEnqueueTxRollsBack(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	topic := "outboxpg_test.release"
-	cleanTopic(t, pool, topic)
+	cleanTopics(t, pool, topic)
 	s := New(pool)
 
 	tx, err := pool.Begin(ctx)
@@ -212,7 +212,7 @@ func TestReleaseDelaysAndEnqueueTxRollsBack(t *testing.T) {
 func TestOutboxRelaysDurableEventsToSubscribers(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	cleanTopic(t, pool, domainevents.AccountCreated.Name())
+	cleanTopics(t, pool, domainevents.AccountCreated.Name())
 
 	bus := domainevents.New(domainevents.Options{})
 	defer bus.Close(time.Second)

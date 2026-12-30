@@ -15,8 +15,7 @@ func TestEnqueueTxNotifyWakesListenOnlyOnCommit(t *testing.T) {
 	pool := testPool(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	cleanTopic(t, pool, "test.commit")
-	cleanTopic(t, pool, "test.rollback")
+	cleanTopics(t, pool, "test.commit", "test.rollback")
 
 	store := New(pool)
 	listenCtx, stopListen := context.WithCancel(ctx)
