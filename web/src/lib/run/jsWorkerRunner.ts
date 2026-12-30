@@ -1,12 +1,11 @@
 import { randomId } from '@linearbits/shared';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
-import type { RunRequest, RunResult } from './runnerTypes';
+import { WORKER_OUTPUT_LIMIT, type RunRequest, type RunResult } from './runnerTypes';
+
+export { WORKER_OUTPUT_LIMIT };
 
 const DEFAULT_WORKER_TIMEOUT_MS = 5000;
-
-/** Per-stream capture budget; a runaway print loop otherwise grows until the tab dies. */
-export const WORKER_OUTPUT_LIMIT = 200_000;
 
 const LOCKED_CALLABLES = [
   'fetch',
@@ -284,29 +283,36 @@ export const sandboxedFrameHost: JsWorkerHost = (source) => {
 };
 
 interface JsWorkerHostState {
-  host: JsWorkerHost;
+  host: JsWorkerHost | null;
 }
 
 const JS_WORKER_HOST_TOKEN = createRuntimeToken<JsWorkerHostState>('lib/run/jsWorkerRunner');
 
 function workerHostState(runtime: AppRuntime): JsWorkerHostState {
-  return runtime.get(JS_WORKER_HOST_TOKEN, () => ({ host: sandboxedFrameHost }));
+  return runtime.get(JS_WORKER_HOST_TOKEN, () => ({ host: null }));
 }
 
-/** Tests swap in a host that runs without a real frame or Worker. */
+/** Tests swap in a host that runs without QuickJS WASM or a real iframe. */
 export function setJsWorkerHostForTests(
   host: JsWorkerHost | null,
   runtime: AppRuntime = currentAppRuntime(),
 ): void {
-  workerHostState(runtime).host = host ?? sandboxedFrameHost;
+  workerHostState(runtime).host = host;
 }
 
-/** Run a JavaScript snippet in a dedicated Web Worker; always resolves (never rejects). */
-export function runJsInWorker(
+/**
+ * Run a JavaScript snippet inside the isolated QuickJS WASM VM by default
+ * (or a test-supplied Web Worker host); always resolves (never rejects).
+ */
+export async function runJsInWorker(
   request: RunRequest,
   runtime: AppRuntime = currentAppRuntime(),
 ): Promise<RunResult> {
   const activeHost = workerHostState(runtime).host;
+  if (!activeHost) {
+    const { runJsInQuickJs } = await import('./quickJsRunner');
+    return runJsInQuickJs(request, { runtime });
+  }
   return new Promise((resolve) => {
     if (typeof Worker === 'undefined') {
       resolve({

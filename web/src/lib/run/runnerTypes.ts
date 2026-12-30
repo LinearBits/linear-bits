@@ -7,6 +7,9 @@ import {
 
 export type RunEngine = 'worker' | 'piston';
 
+/** Per-stream capture budget; a runaway print loop otherwise grows until the tab dies. */
+export const WORKER_OUTPUT_LIMIT = 200_000;
+
 export interface RunRequest {
   code: string;
   lang?: string;

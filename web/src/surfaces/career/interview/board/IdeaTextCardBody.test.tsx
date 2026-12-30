@@ -9,8 +9,8 @@ import type { IdeaBoardApi } from './useIdeaBoardDocument';
 
 vi.mock('../interviewControls', () => ({ copyTextToClipboard: vi.fn(async () => true) }));
 // The lazy Draft editor is heavy; a textarea that speaks its props is enough here.
-vi.mock('@linearbits/draft-editor', () => ({
-  DraftNotesEditor: ({
+vi.mock('@/components/shared/TiptapRichNotesEditor', () => ({
+  TiptapRichNotesEditor: ({
     value,
     onChange,
     onExit,

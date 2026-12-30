@@ -22,6 +22,7 @@ import {
   scoreDocument,
   titleCollator,
 } from '@/lib/search/score';
+import { createFuzzySearchIndex, type FuzzySearchIndex } from '@/lib/search/fuzzyIndex';
 import type {
   ClientSearchOptions,
   SearchDocument,
@@ -175,6 +176,7 @@ function buildStaticIndex(
 interface ClientSearchIndexCache {
   cachedCatalog: Catalog | null;
   cachedIndex: SearchDocument[] | null;
+  cachedFuzzyIndex: FuzzySearchIndex | null;
   cachedGeneration: number;
   cachedTechSkillsGeneration: number;
 }
@@ -185,6 +187,7 @@ function searchIndexCacheFor(runtime: AppRuntime): ClientSearchIndexCache {
   return runtime.get(CLIENT_SEARCH_INDEX_TOKEN, () => ({
     cachedCatalog: null,
     cachedIndex: null,
+    cachedFuzzyIndex: null,
     cachedGeneration: -1,
     cachedTechSkillsGeneration: -1,
   }));
@@ -195,6 +198,7 @@ export function resetClientSearchIndex(runtime: AppRuntime): void {
   const cache = searchIndexCacheFor(runtime);
   cache.cachedCatalog = null;
   cache.cachedIndex = null;
+  cache.cachedFuzzyIndex = null;
   cache.cachedGeneration = -1;
   cache.cachedTechSkillsGeneration = -1;
 }
@@ -220,7 +224,20 @@ function getClientSearchIndex(
   cache.cachedGeneration = gen;
   cache.cachedTechSkillsGeneration = techGen;
   cache.cachedIndex = buildStaticIndex(catalogRef, runtime);
+  cache.cachedFuzzyIndex = null;
   return cache.cachedIndex;
+}
+
+function getFuzzyClientSearchIndex(
+  catalogRef: Catalog,
+  runtime: AppRuntime = currentAppRuntime(),
+): FuzzySearchIndex {
+  const docs = getClientSearchIndex(catalogRef, runtime);
+  const cache = searchIndexCacheFor(runtime);
+  if (!cache.cachedFuzzyIndex) {
+    cache.cachedFuzzyIndex = createFuzzySearchIndex(docs);
+  }
+  return cache.cachedFuzzyIndex;
 }
 
 function kindAllowed(kind: SearchHitKind, kinds?: SearchHitKind[]): boolean {
@@ -268,6 +285,43 @@ export function searchClient(
       if (recent.has(doc.id) || recent.has(`${doc.kind}:${doc.id}`)) score += RECENT_BOOST;
 
       scored.push({ doc, score });
+    }
+  }
+
+  if (terms.length > 0 && scored.length < limit) {
+    const seen = new Set(scored.map((item) => `${item.doc.kind}:${item.doc.id}`));
+    const fuzzyPools: SearchHit[][] = [];
+    if (usesCatalog) {
+      fuzzyPools.push(
+        getFuzzyClientSearchIndex(catalogRef, opts.runtime).search(query, {
+          limit: limit * 2,
+          ...(opts.facets ? { facets: opts.facets } : {}),
+          fuzzy: 0.2,
+        }),
+      );
+    }
+    if (opts.extra?.length) {
+      fuzzyPools.push(
+        createFuzzySearchIndex(opts.extra).search(query, {
+          limit: limit * 2,
+          ...(opts.facets ? { facets: opts.facets } : {}),
+          fuzzy: 0.2,
+        }),
+      );
+    }
+    for (const hits of fuzzyPools) {
+      for (const hit of hits) {
+        if (!kindAllowed(hit.kind, opts.kinds)) continue;
+        const key = `${hit.kind}:${hit.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const recentBoost = recent.has(hit.id) || recent.has(key) ? 0.1 : 0;
+        const { score: fuzzyRaw, ...doc } = hit;
+        scored.push({
+          doc,
+          score: Math.min(0.49, Math.max(0.01, fuzzyRaw / 1000)) + recentBoost,
+        });
+      }
     }
   }
 

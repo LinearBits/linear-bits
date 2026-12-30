@@ -1,10 +1,83 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { draftRawToTiptapDoc, tiptapDocToPlainText } from './tiptapDraftCompat';
+import {
+  draftRawToTiptapDoc,
+  tiptapDocToDraftRaw,
+  tiptapDocToPlainText,
+} from './tiptapDraftCompat';
 import { TiptapBlockEditor } from './TiptapBlockEditor';
+import { TiptapRichNotesEditor } from './TiptapRichNotesEditor';
 
 describe('tiptapDraftCompat', () => {
+  it('round-trips Tiptap blocks, inline styles, lists, and safe links into DraftRaw JSON', () => {
+    const raw = tiptapDocToDraftRaw({
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Roadmap 🚀' }] },
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Ship ', marks: [{ type: 'bold' }] },
+            {
+              type: 'text',
+              text: 'docs',
+              marks: [{ type: 'link', attrs: { href: 'https://linearbits.com' } }],
+            },
+          ],
+        },
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Item A' }] }],
+            },
+          ],
+        },
+      ],
+    });
+    const roundTripped = draftRawToTiptapDoc(raw);
+    expect(roundTripped.content?.map((n) => n.type)).toEqual([
+      'heading',
+      'paragraph',
+      'bulletList',
+    ]);
+    expect(tiptapDocToPlainText(roundTripped)).toBe('Roadmap 🚀\nShip docs\nItem A');
+    const parsed = JSON.parse(raw) as {
+      blocks: Array<{
+        type: string;
+        inlineStyleRanges: Array<{ style: string }>;
+        entityRanges: Array<{ offset: number; length: number }>;
+      }>;
+      entityMap: Record<string, { type: string; data: { url: string } }>;
+    };
+    expect(parsed.blocks[0]?.type).toBe('header-two');
+    expect(parsed.blocks[1]?.inlineStyleRanges[0]?.style).toBe('BOLD');
+    expect(parsed.blocks[1]?.entityRanges[0]).toEqual({ offset: 5, length: 4, key: '0' });
+    expect(parsed.entityMap['0']?.data.url).toBe('https://linearbits.com');
+  });
+
+  it('calls onExit on Escape inside TiptapRichNotesEditor and portals toolbar when host is provided', () => {
+    const onExit = vi.fn();
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    render(
+      <TiptapRichNotesEditor
+        value=""
+        variant="inline"
+        formatBarHost={host}
+        onChange={vi.fn()}
+        onExit={onExit}
+      />,
+    );
+    expect(host.querySelector('[role="toolbar"]')).toBeTruthy();
+    const box = screen.getByRole('textbox', { name: 'Inline card note editor' });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(onExit).toHaveBeenCalledTimes(1);
+    host.remove();
+  });
+
   it('converts Draft.js blocks, grouped lists, inline marks, and safe links', () => {
     const raw = JSON.stringify({
       blocks: [

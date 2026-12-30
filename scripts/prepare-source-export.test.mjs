@@ -133,6 +133,8 @@ test('web sibling checkouts do not enable embedded Go modules in a standalone ex
     'require github.com/LinearBits/linear-job v0.0.0',
   ].join('\n');
   writeFileSync(join(repository, 'Makefile'), readFileSync(new URL('../Makefile', import.meta.url)));
+  mkdirSync(join(repository, 'backend/scripts'), { recursive: true });
+  writeFileSync(join(repository, 'backend/scripts/prepare-zen-native.py'), '');
   for (const name of ['linear-job', 'linear-erp']) {
     const backend = join(sandbox, name, 'backend');
     mkdirSync(backend, { recursive: true });
