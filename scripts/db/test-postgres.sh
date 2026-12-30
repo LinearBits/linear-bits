@@ -64,10 +64,10 @@ test_postgres_start_native() {
     # Only the invoking OS account may assume these roles, on these two fixtures.
     local owner
     owner="$(id -un)" || return 1
-    [[ "$owner" =~ ^[a-zA-Z0-9_.-]+$ && "$user" == pad_test ]] || return 1
-    printf 'jobs_fixture %s pad_test\njobs_fixture %s legacy_privacy_fixture_runtime\n' "$owner" "$owner" >>"$test_postgres_data/pg_ident.conf" || return 1
+    [[ "$owner" =~ ^[a-zA-Z0-9_.-]+$ && ( "$user" == pad_test || "$user" == postgres ) ]] || return 1
+    printf 'jobs_fixture %s %s\njobs_fixture %s legacy_privacy_fixture_runtime\n' "$owner" "$user" "$owner" >>"$test_postgres_data/pg_ident.conf" || return 1
     {
-      echo "local legacy_jobs_privacy_fixture,primary_jobs_privacy_fixture pad_test,legacy_privacy_fixture_runtime peer map=jobs_fixture"
+      echo "local legacy_jobs_privacy_fixture,primary_jobs_privacy_fixture $user,legacy_privacy_fixture_runtime peer map=jobs_fixture"
       cat "$test_postgres_data/pg_hba.conf"
     } >"$test_postgres_data/fixture_hba.conf" || return 1
     mv "$test_postgres_data/fixture_hba.conf" "$test_postgres_data/pg_hba.conf" || return 1
@@ -85,6 +85,16 @@ CONFIG
   fi
   env -i PATH="$PATH" PGPASSWORD="$password" PGSSLMODE=disable \
     "$test_postgres_bin/createdb" --no-password -h 127.0.0.1 -p "$test_postgres_port" -U "$user" "$database"
+}
+
+test_postgres_jobs_fixtures() {
+  local socket_dir="$1" user="$2" password="$3" fixture
+  for fixture in legacy_jobs_privacy_fixture primary_jobs_privacy_fixture; do
+    PGPASSWORD="$password" PGSSLMODE=disable "$test_postgres_bin/createdb" -w -h 127.0.0.1 -p "$test_postgres_port" -U "$user" "$fixture" || return 1
+  done
+  local socket_query="host=$socket_dir&port=$test_postgres_port&sslmode=disable"
+  export TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL="postgres://$user@/legacy_jobs_privacy_fixture?$socket_query"
+  export TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL="postgres://$user@/primary_jobs_privacy_fixture?$socket_query"
 }
 
 test_postgres_stop_native() {

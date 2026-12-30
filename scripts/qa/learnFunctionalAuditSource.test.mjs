@@ -386,6 +386,14 @@ test('capability preflight aggregates tools and proves PostgreSQL readiness', ()
   assert.match(source, /Missing required commands:/);
 });
 
+test('native integration provisions disposable Jobs privacy fixtures and removes the socket', () => {
+  assert.match(source, /unset TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL/);
+  assert.match(source, /test_postgres_start_native .* "\$PG_FIXTURE_SOCKET"/);
+  assert.match(source, /test_postgres_jobs_fixtures "\$PG_FIXTURE_SOCKET" postgres "\$PG_PASSWORD"/);
+  assert.match(source, /test_postgres_stop_native; then[\s\S]*?rmdir "\$PG_FIXTURE_SOCKET"/);
+  assert.match(postgresPreflight, /for fixture in legacy_jobs_privacy_fixture primary_jobs_privacy_fixture/);
+});
+
 test('the audit runs the full ML test target with disposable environments and caches', async () => {
   assert.match(source, /UV_PROJECT_ENVIRONMENT="\$AUDIT_DIR\/padml-test-venv"/);
   assert.match(source, /PYTEST_ADDOPTS="-o cache_dir=\$AUDIT_DIR\/padml-pytest-cache"/);
