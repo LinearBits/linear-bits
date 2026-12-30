@@ -518,7 +518,7 @@ export default tseslint.config(
             ...sealedAppImportPatterns,
             ...SIBLING_SUITES.map((suite) => ({
               group: suite.mounts
-                .filter((mount) => mount.stub)
+                .filter((mount) => mount.stub && !mount.hostContract)
                 .flatMap((mount) => [mount.alias, `${mount.alias}/*`]),
               message: `The learner app must not import from the sibling ${suite.repo} suite. Its only entries are the lazy imports in the route table (a page's *.route.ts load); shared rules belong in src/lib.`,
             })),

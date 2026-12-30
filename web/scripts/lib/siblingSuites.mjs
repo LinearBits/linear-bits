@@ -74,6 +74,12 @@ export const SIBLING_SUITES = Object.freeze([
     mounts: [
       { alias: '@jobs', dir: 'web/apps/jobs', stub: true },
       { alias: '@jobs-platform', dir: 'web/jobsPlatform', stub: true },
+      {
+        alias: '@linearbits/jobs-contracts',
+        dir: 'web/host-contracts',
+        stub: true,
+        hostContract: true,
+      },
     ],
     requiredDirs: ['web/apps/jobs', 'web/jobsPlatform', 'web/modules'],
     graphDirs: ['web'],

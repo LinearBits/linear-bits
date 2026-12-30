@@ -6,4 +6,4 @@ export {
   trustedStoreHref,
   type ExtensionStoreKey,
   type ExtensionStoreLabel,
-} from '@jobs/lib/extensionStores';
+} from '@linearbits/jobs-contracts/lib/extensionStores';

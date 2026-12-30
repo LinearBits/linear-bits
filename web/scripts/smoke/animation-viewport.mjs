@@ -25,10 +25,12 @@ async function checkReplay(page, method) {
           return (
             top >= bounds.top &&
             bottom <= bounds.bottom &&
-            bottom <= innerHeight &&
+            bottom <= panel.ownerDocument.defaultView.innerHeight &&
             left >= bounds.left &&
             right <= bounds.right &&
-            button.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2))
+            button.contains(
+              panel.ownerDocument.elementFromPoint((left + right) / 2, (top + bottom) / 2),
+            )
           );
         })
       );

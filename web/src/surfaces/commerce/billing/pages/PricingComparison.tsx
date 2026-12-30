@@ -2,7 +2,7 @@ import { CheckIcon, ChevronDownIcon, MinusIcon, SlidersHorizontalIcon } from 'lu
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useSiteStats } from '@/shell/config/siteStats';
-import { jobsComparisonHint } from '@jobs/lib/billingCatalog';
+import { jobsComparisonHint } from '@linearbits/jobs-contracts/lib/billingCatalog';
 import { resolvePlanAllowance } from '../catalog/planAllowances';
 import {
   CYCLE_SUFFIX,

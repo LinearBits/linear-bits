@@ -8,7 +8,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
-import { jobsUpgradeBenefits } from '@jobs/lib/billingCatalog';
+import { jobsUpgradeBenefits } from '@linearbits/jobs-contracts/lib/billingCatalog';
 import { analyticsOriginOf } from '@/lib/analytics/origin';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { track, type AnalyticsFeature } from '@/lib/analytics/track';
