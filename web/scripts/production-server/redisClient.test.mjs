@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import test from 'node:test';
-import { createRedisClient, encodeRespCommand, parseRedisUrl, parseRespFrame } from './redisClient.mjs';
+import {
+  createRedisClient,
+  encodeRespCommand,
+  parseRedisUrl,
+  parseRespFrame,
+} from './redisClient.mjs';
 
 test('parseRedisUrl handles empty, auth, tls, and db index', () => {
   assert.equal(parseRedisUrl(''), null);
@@ -19,7 +24,10 @@ test('parseRedisUrl handles empty, auth, tls, and db index', () => {
 });
 
 test('encodeRespCommand and parseRespFrame round-trip RESP2 types', () => {
-  assert.equal(encodeRespCommand(['SET', 'k', 'v']).toString('utf8'), '*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n');
+  assert.equal(
+    encodeRespCommand(['SET', 'k', 'v']).toString('utf8'),
+    '*3\r\n$3\r\nSET\r\n$1\r\nk\r\n$1\r\nv\r\n',
+  );
   assert.deepEqual(parseRespFrame(Buffer.from('+OK\r\n')), { value: 'OK', rest: 5 });
   assert.deepEqual(parseRespFrame(Buffer.from(':42\r\n')), { value: 42, rest: 5 });
   assert.deepEqual(parseRespFrame(Buffer.from('$-1\r\n')), { value: null, rest: 5 });
@@ -53,7 +61,7 @@ test('createRedisClient authenticates and executes SET NX PX + INCR against RESP
             sock.write('+OK\r\n');
           }
         } else if (op === 'INCR') {
-          const next = (Number(kv.get(cmd[1]) || 0) + 1);
+          const next = Number(kv.get(cmd[1]) || 0) + 1;
           kv.set(cmd[1], String(next));
           sock.write(`:${next}\r\n`);
         } else {

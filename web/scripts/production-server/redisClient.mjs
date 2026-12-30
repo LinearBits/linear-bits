@@ -176,7 +176,9 @@ export function createRedisClient(redisUrl, { timeoutMs = 1500 } = {}) {
       socket.on('error', (err) => destroySocket(err));
       socket.on('close', () => destroySocket(new Error('RESP connection closed')));
       if (cfg.password) {
-        const authArgs = cfg.username ? ['AUTH', cfg.username, cfg.password] : ['AUTH', cfg.password];
+        const authArgs = cfg.username
+          ? ['AUTH', cfg.username, cfg.password]
+          : ['AUTH', cfg.password];
         await sendRaw(authArgs);
       }
       if (cfg.db > 0) {

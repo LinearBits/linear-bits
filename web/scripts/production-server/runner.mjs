@@ -530,7 +530,14 @@ export function createSharedRunTokenConsumer({
   const consume = async function consumeShared(nonce, expiresAtMs) {
     const remaining = Math.max(1000, Math.min(ttlMs, expiresAtMs - Date.now() + 1000));
     try {
-      const reply = await redisClient.command('SET', `lb:run-tok:${nonce}`, '1', 'NX', 'PX', String(remaining));
+      const reply = await redisClient.command(
+        'SET',
+        `lb:run-tok:${nonce}`,
+        '1',
+        'NX',
+        'PX',
+        String(remaining),
+      );
       return reply === 'OK';
     } catch {
       return fallback(nonce, expiresAtMs);
