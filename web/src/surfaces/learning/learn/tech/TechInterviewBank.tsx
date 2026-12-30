@@ -358,7 +358,7 @@ export function TechInterviewBank({
               </button>
             ) : null}
             {hasFilters ? (
-              <button type="button" className="tech-chip-btn" onClick={resetFilters}>
+              <button tabIndex={0} type="button" className="tech-chip-btn" onClick={resetFilters}>
                 Clear filters
               </button>
             ) : null}

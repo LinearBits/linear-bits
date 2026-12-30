@@ -73,6 +73,7 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
         <div className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-xs text-ink3">
           <span role="status">Code changed since analysis.</span>
           <button
+            tabIndex={0}
             type="button"
             className="font-medium text-accent"
             onClick={() => setSnapshot({ code: code.trim(), lang, lastRunMs })}
@@ -299,6 +300,7 @@ function CodeInsightDetails({
               })}
               {extraFunctions > 0 ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="text-xs text-accent"
                   aria-expanded={showFunctions}
@@ -329,6 +331,7 @@ function CodeInsightDetails({
               ))}
               {extraMethods > 0 ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="text-xs text-accent"
                   aria-expanded={showMethods}
@@ -366,7 +369,12 @@ function CodeInsightDetails({
         <p className="tal-run__outline-empty">Signals: {signals.join(' · ')}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 px-2.5 py-1 text-xs">
-        <button type="button" className="font-medium text-accent" onClick={() => void copyReport()}>
+        <button
+          tabIndex={0}
+          type="button"
+          className="font-medium text-accent"
+          onClick={() => void copyReport()}
+        >
           {copied ? 'Copied analysis' : 'Copy analysis'}
         </button>
         {copyFailed ? (

@@ -430,6 +430,7 @@ export function TechQuizAndFlashcardsPanel({
                 ))}
               </select>
               <button
+                tabIndex={!reviewOnly && missed.size === 0 ? -1 : 0}
                 type="button"
                 className="tech-chip-btn"
                 aria-pressed={reviewOnly}

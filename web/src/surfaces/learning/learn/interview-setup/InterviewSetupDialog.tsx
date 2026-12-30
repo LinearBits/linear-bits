@@ -259,6 +259,7 @@ export function InterviewSetupDialog({
                 {error}
               </p>
               <button
+                tabIndex={busy ? -1 : 0}
                 type="button"
                 className="text-xs text-accent"
                 disabled={busy}

@@ -242,6 +242,7 @@ export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSo
               <option value="least">Least progress</option>
             </select>
             <button
+              tabIndex={0}
               type="button"
               aria-pressed={unfinishedOnly}
               onClick={() => setUnfinishedOnly(!unfinishedOnly)}
@@ -260,6 +261,7 @@ export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSo
           <div role="status" className="flex items-center gap-2 text-xs text-ink3">
             No matching lists.
             <button
+              tabIndex={0}
               type="button"
               className="text-accent"
               onClick={() => {

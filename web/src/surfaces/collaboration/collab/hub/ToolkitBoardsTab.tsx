@@ -135,7 +135,12 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
               value={minutes}
               onChange={(event) => setMinutes(event.target.value)}
             />
-            <button type="submit" className="collab-hub__btn-ghost" disabled={!canStart}>
+            <button
+              tabIndex={!canStart ? -1 : 0}
+              type="submit"
+              className="collab-hub__btn-ghost"
+              disabled={!canStart}
+            >
               Start custom timer
             </button>
           </form>

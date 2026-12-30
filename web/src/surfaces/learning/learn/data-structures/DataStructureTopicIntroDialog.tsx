@@ -309,6 +309,7 @@ export function DataStructureTopicIntroDialog({
           {canPlayVideo && duration > 0 ? (
             <div className="absolute inset-x-2 bottom-2 z-10 flex items-center gap-2 rounded-lg bg-panel px-3 py-1 text-xs text-ink">
               <button
+                tabIndex={0}
                 type="button"
                 className="shrink-0 font-medium text-accent"
                 onClick={() => {
@@ -319,6 +320,7 @@ export function DataStructureTopicIntroDialog({
                 Restart
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={slowMotion}
                 className="shrink-0 font-medium text-ink aria-pressed:text-accent"

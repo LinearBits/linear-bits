@@ -191,6 +191,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
           <div className="collab-hub__section-head">
             <span className="min-w-0 truncate text-xs text-ink">Following {followed.name}</span>
             <button
+              tabIndex={0}
               type="button"
               className="collab-hub__btn-ghost"
               onClick={() => setFollowId(null)}
@@ -230,6 +231,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                   onChange={(event) => setQuery(event.target.value)}
                 />
                 <button
+                  tabIndex={0}
                   type="button"
                   aria-pressed={elsewhereOnly}
                   data-active={elsewhereOnly}

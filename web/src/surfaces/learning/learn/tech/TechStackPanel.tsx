@@ -109,6 +109,7 @@ export function TechStackPanel({
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
+              tabIndex={0}
               type="button"
               className="tech-chip-btn"
               aria-pressed={remainingOnly}
@@ -117,6 +118,7 @@ export function TechStackPanel({
               Remaining only
             </button>
             <button
+              tabIndex={!completedCount ? -1 : 0}
               type="button"
               className="tech-chip-btn"
               disabled={!completedCount}

@@ -130,6 +130,7 @@ export function TechComparisonPanel({
               onChange={(e) => setQuery(e.target.value)}
             />
             <button
+              tabIndex={!dimensions.length ? -1 : 0}
               type="button"
               className="tech-copy-code"
               disabled={!dimensions.length}
@@ -224,6 +225,7 @@ export function TechComparisonPanel({
             </label>
           </div>
           <button
+            tabIndex={0}
             type="button"
             className="tech-chip-btn"
             onClick={() => {

@@ -133,6 +133,7 @@ export function CommentsTab() {
         <div className="collab-hub__row">
           {collab.self ? (
             <button
+              tabIndex={0}
               type="button"
               className="collab-hub__btn-ghost"
               aria-pressed={mineOnly}
