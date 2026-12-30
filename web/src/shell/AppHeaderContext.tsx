@@ -20,7 +20,9 @@ const HEADER_SMALL_SCREEN_QUERY = '(max-width: 1023px)';
 export const COMPACT_HEADER_PRIMARY_IDS: ReadonlySet<string> = new Set([
   'my-learning',
   'courses',
+  'memory',
   'plans',
+  'mastery',
   'memory-language',
   'memory-rooms',
   'rooms-studio',

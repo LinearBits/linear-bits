@@ -1,16 +1,21 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { setHeaderNavHidden, setUnifiedRailVisible } from '@/lib/chrome/unifiedRail';
+import {
+  setHeaderNavHidden,
+  setHeaderThemeHidden,
+  setUnifiedRailVisible,
+} from '@/lib/chrome/unifiedRail';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
 interface UseAppDrawerBehaviorArgs {
   pathname: string;
   problemFocused: boolean;
   mobile: boolean;
+  showHeader: boolean;
   sidebarHidden: boolean;
   drawerOnlyRail: boolean;
   showUnifiedErpRail: boolean;
-  unifiedRailVisible: boolean;
-  headerNavHidden: boolean;
+  learnWorkspaceRail: boolean;
+  hideHeaderNavPills: boolean;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
 }
@@ -19,14 +24,18 @@ export function useAppDrawerBehavior({
   pathname,
   problemFocused,
   mobile,
+  showHeader,
   sidebarHidden,
   drawerOnlyRail,
   showUnifiedErpRail,
-  unifiedRailVisible,
-  headerNavHidden,
+  learnWorkspaceRail,
+  hideHeaderNavPills,
   menuOpen,
   setMenuOpen,
 }: UseAppDrawerBehaviorArgs): void {
+  const unifiedRailVisible = showUnifiedErpRail && !drawerOnlyRail;
+  const headerNavHidden = showHeader && (hideHeaderNavPills || (learnWorkspaceRail && mobile));
+  const headerThemeHidden = showHeader && learnWorkspaceRail;
   const runtime = useAppRuntime();
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;
@@ -84,9 +93,14 @@ export function useAppDrawerBehavior({
   );
   useLayoutEffect(() => setHeaderNavHidden(headerNavHidden, runtime), [headerNavHidden, runtime]);
   useLayoutEffect(
+    () => setHeaderThemeHidden(headerThemeHidden, runtime),
+    [headerThemeHidden, runtime],
+  );
+  useLayoutEffect(
     () => () => {
       setUnifiedRailVisible(false, runtime);
       setHeaderNavHidden(false, runtime);
+      setHeaderThemeHidden(false, runtime);
     },
     [runtime],
   );

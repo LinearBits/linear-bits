@@ -254,18 +254,18 @@ export function AppFrame() {
   useSidebarDrawerPreload(drawerClosed, showLearnFinder);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
   const railPlaceholder = <UnifiedRailPlaceholder collapsed={railStartsCollapsed} />;
-  const hideHeaderNavPills = showUnifiedErpRail;
-  const unifiedRailVisible = showUnifiedErpRail && !drawerOnlyRail;
-  const headerNavHidden = showHeader && hideHeaderNavPills && (!mobile || showUnifiedErpRail);
+  const learnWorkspaceRail = showUnifiedErpRail && productMode === 'learn' && !isAdminRoute;
+  const hideHeaderNavPills = showUnifiedErpRail && !learnWorkspaceRail;
   useAppDrawerBehavior({
     pathname,
     problemFocused,
     mobile,
+    showHeader,
     sidebarHidden,
     drawerOnlyRail,
     showUnifiedErpRail,
-    unifiedRailVisible,
-    headerNavHidden,
+    learnWorkspaceRail,
+    hideHeaderNavPills,
     menuOpen,
     setMenuOpen,
   });

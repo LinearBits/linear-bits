@@ -17,6 +17,7 @@ interface UnifiedRailState {
   visible: boolean;
   railCollapsed: boolean;
   headerNavHidden: boolean;
+  headerThemeHidden: boolean;
   listeners: Set<() => void>;
 }
 
@@ -27,6 +28,7 @@ function railState(runtime: AppRuntime): UnifiedRailState {
     visible: false,
     railCollapsed: false,
     headerNavHidden: false,
+    headerThemeHidden: false,
     listeners: new Set(),
   }));
 }
@@ -78,7 +80,22 @@ export function isHeaderNavHidden(runtime: AppRuntime = currentAppRuntime()): bo
   return railState(runtime).headerNavHidden;
 }
 
-export function useUnifiedRailVisible(): boolean {
+/** Whether the header omits its theme toggle (e.g. Learn workspace routes with the rail). */
+export function setHeaderThemeHidden(
+  next: boolean,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  const state = railState(runtime);
+  if (state.headerThemeHidden === next) return;
+  state.headerThemeHidden = next;
+  emit(state);
+}
+
+export function isHeaderThemeHidden(runtime: AppRuntime = currentAppRuntime()): boolean {
+  return railState(runtime).headerThemeHidden;
+}
+
+function useRailFlag(read: (runtime: AppRuntime) => boolean): boolean {
   const runtime = useAppRuntime();
   const subscribe = useCallback(
     (listener: () => void) => {
@@ -90,22 +107,18 @@ export function useUnifiedRailVisible(): boolean {
     },
     [runtime],
   );
-  const getSnapshot = useCallback(() => isUnifiedRailVisible(runtime), [runtime]);
+  const getSnapshot = useCallback(() => read(runtime), [read, runtime]);
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+export function useUnifiedRailVisible(): boolean {
+  return useRailFlag(isUnifiedRailVisible);
+}
+
 export function useHeaderNavHidden(): boolean {
-  const runtime = useAppRuntime();
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const state = railState(runtime);
-      state.listeners.add(listener);
-      return () => {
-        state.listeners.delete(listener);
-      };
-    },
-    [runtime],
-  );
-  const getSnapshot = useCallback(() => isHeaderNavHidden(runtime), [runtime]);
-  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return useRailFlag(isHeaderNavHidden);
+}
+
+export function useHeaderThemeHidden(): boolean {
+  return useRailFlag(isHeaderThemeHidden);
 }

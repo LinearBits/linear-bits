@@ -167,7 +167,7 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
 
 import { AuthUserMenu } from './AuthUserMenu';
 import { useAuth } from '@/platform/session/authContext';
-import { setHeaderNavHidden } from '@/lib/chrome/unifiedRail';
+import { setHeaderNavHidden, setHeaderThemeHidden } from '@/lib/chrome/unifiedRail';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { resolveProfileOriginMode } from '@/lib/navigation/productMode';
@@ -334,6 +334,24 @@ describe('AuthUserMenu account destinations', () => {
       }
     } finally {
       setHeaderNavHidden(false, runtime);
+    }
+  });
+
+  it('keeps theme controls in Appearance on Learn workspace routes where header nav stays visible', () => {
+    const runtime = createTestRuntime();
+    setHeaderThemeHidden(true, runtime);
+    try {
+      const anchorRef = createRef<HTMLElement>();
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <AuthUserMenu open onClose={() => {}} anchorRef={anchorRef} />
+        </RuntimeProvider>,
+      );
+      openSubmenu('Appearance');
+      expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'My Learning' })).toBeNull();
+    } finally {
+      setHeaderThemeHidden(false, runtime);
     }
   });
 

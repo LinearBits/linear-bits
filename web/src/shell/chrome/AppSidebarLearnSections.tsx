@@ -324,8 +324,8 @@ function LearnSidebarSections({
 /**
  * Learn's compact sidebar body inside the unified rail on Learn routes.
  * Help & Support now docks in the unified footer `?` popover (`ErpSidebarHelpPopover`),
- * so this section stays focused on the active problem context and the
- * collapsed-by-default Courses & tracks disclosure. `onNavigate` marks the drawer.
+ * while Continue, Reviews, active Problem Context, and the collapsed-by-default
+ * Courses & tracks disclosure stay accessible in the rail. `onNavigate` marks the drawer.
  */
 function FinderOnly() {
   const [prefs, patchPrefs] = useAppSidebarPrefs();
@@ -360,11 +360,7 @@ export function AppSidebarLearnSections({
       onClick={closeOnDestination}
       className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
     >
-      {finderOnly ? (
-        <FinderOnly />
-      ) : (
-        <LearnSidebarSections rail={false} showExpanded jumpBack={Boolean(onNavigate)} />
-      )}
+      {finderOnly ? <FinderOnly /> : <LearnSidebarSections rail={false} showExpanded jumpBack />}
     </div>
   );
 }
