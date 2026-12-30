@@ -101,6 +101,9 @@ const ResetPasswordPage = preloadableLazy(() =>
   import('@/shell/auth/ResetPasswordPage').then((m) => m.ResetPasswordPage),
 );
 const ScratchPadPage = lazyOf(prefetchScratchPad, (m) => m.ScratchPadPage);
+const SqlSandboxToolPage = preloadableLazy(() =>
+  import('@/surfaces/learning/tools/SqlSandboxToolPage').then((m) => m.SqlSandboxToolPage),
+);
 const StreakBadgePage = preloadableLazy(() =>
   import('@/surfaces/learning/tools/StreakBadgePage').then((m) => m.StreakBadgePage),
 );
@@ -190,6 +193,7 @@ export const GENERATED_ROUTES = {
     label: 'My Scratch — bookmarks, tags, and notes',
     sync: true,
   },
+  'sql-sandbox': { Component: SqlSandboxToolPage, label: 'SQL Analytics Sandbox (DuckDB-Wasm)' },
   'streak-badge': { Component: StreakBadgePage, label: 'Streak Badge' },
   subscribed: { Component: SubscribedPage, label: 'Subscription status', sync: true },
   tech: {

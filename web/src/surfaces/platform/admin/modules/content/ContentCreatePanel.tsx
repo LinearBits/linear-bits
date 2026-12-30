@@ -29,8 +29,8 @@ import {
 } from './contentSelection';
 import { createContentNode } from './createContentNode';
 import { ContentBulkImportPanel } from './ContentBulkImportPanel';
-import BlockEditor from '@linearbits/block-editor/BlockEditor';
-import type { Block } from '@linearbits/block-editor/types';
+import { TiptapBlockNotesEditor } from '@/components/shared/TiptapBlockEditor';
+import { blocksFromJson } from '@/components/shared/tiptapBlockCompat';
 import {
   blockEditorToLessonBlocks,
   LESSON_BLOCK_EDITOR_TYPES,
@@ -73,7 +73,7 @@ export function ContentCreatePanel() {
   // New problem items default to Free across all difficulties.
   const [free, setFree] = useState(true);
   const [composeWithBlockEditor, setComposeWithBlockEditor] = useState(false);
-  const [initialBlocks, setInitialBlocks] = useState<Block[]>([]);
+  const [initialBlocksJson, setInitialBlocksJson] = useState('[]');
   const [slugEdited, setSlugEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export function ContentCreatePanel() {
     setId('');
     setTitle('');
     setSlugEdited(false);
-    setInitialBlocks([]);
+    setInitialBlocksJson('[]');
     setFree(true);
   };
 
@@ -173,8 +173,14 @@ export function ContentCreatePanel() {
                   ? { access: free ? ('free' as const) : ('pro' as const) }
                   : {}),
                 sortOrder: (selectedTopic?.items ?? []).length,
-                ...(kind === 'reading' && composeWithBlockEditor && initialBlocks.length > 0
-                  ? { lessonBody: { blocks: blockEditorToLessonBlocks(initialBlocks) } }
+                ...(kind === 'reading' &&
+                composeWithBlockEditor &&
+                blocksFromJson(initialBlocksJson).length > 0
+                  ? {
+                      lessonBody: {
+                        blocks: blockEditorToLessonBlocks(blocksFromJson(initialBlocksJson)),
+                      },
+                    }
                   : {}),
               },
       );
@@ -348,10 +354,10 @@ export function ContentCreatePanel() {
                   onClickCapture={keepClickFromSubmitting}
                   onKeyDownCapture={keepEnterFromSubmitting}
                 >
-                  <BlockEditor
-                    value={initialBlocks}
+                  <TiptapBlockNotesEditor
+                    value={initialBlocksJson}
                     allowedTypes={LESSON_BLOCK_EDITOR_TYPES}
-                    onChange={setInitialBlocks}
+                    onChange={(nextJson) => setInitialBlocksJson(nextJson)}
                     flushOnBlur
                   />
                 </div>

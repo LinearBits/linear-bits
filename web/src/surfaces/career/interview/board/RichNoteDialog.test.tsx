@@ -25,8 +25,8 @@ vi.mock('@/components/shared/TiptapRichNotesEditor', () => ({
     );
   },
 }));
-vi.mock('@linearbits/block-editor', () => ({
-  BlockNotesEditor: ({
+vi.mock('@/components/shared/TiptapBlockEditor', () => ({
+  TiptapBlockNotesEditor: ({
     value,
     onChange,
   }: {

@@ -85,6 +85,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Interactive local SQL sandbox workbench
+Disallow: /sql-sandbox
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # checkout thank-you — session confirmation, not a marketing URL
@@ -205,6 +207,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Interactive local SQL sandbox workbench
+Disallow: /sql-sandbox
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # checkout thank-you — session confirmation, not a marketing URL
@@ -328,6 +332,8 @@ Disallow: /redeem
 Disallow: /reset-password
 # Resume Studio — interactive session workspace
 Disallow: /resume
+# Interactive local SQL sandbox workbench
+Disallow: /sql-sandbox
 # onboarding funnel — interactive, session-scoped
 Disallow: /start
 # checkout thank-you — session confirmation, not a marketing URL

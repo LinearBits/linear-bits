@@ -30,6 +30,7 @@ export interface ExperimentProjectSidebarProps {
 const PROJECT_LABELS: Partial<Record<ExperimentLabId, string>> = {
   tokenizers: 'Tokenizer',
   algorithms: 'Algorithm Motion',
+  'sql-sandbox': 'SQL Sandbox',
   design: 'Design Atlas',
   topology: 'Graph Topology',
   'topological-sort': 'Topological Sort',

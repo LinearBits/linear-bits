@@ -14,13 +14,9 @@ const PAGE_FULL_NOTICE =
   'This page is full: link big files instead of embedding them. Changes past the limit are not saved.';
 
 const BlockNotesEditor = lazy(() =>
-  Promise.all([
-    import('@linearbits/block-editor'),
-    import('@/surfaces/learning/article-studio/articleBlockPlugins'),
-  ]).then(([module, plugins]) => {
-    plugins.registerArticleBlocks();
-    return { default: module.BlockNotesEditor };
-  }),
+  import('@/components/shared/TiptapBlockEditor').then((module) => ({
+    default: module.TiptapBlockNotesEditor,
+  })),
 );
 const DraftNotesEditor = lazy(() =>
   import('@/components/shared/TiptapRichNotesEditor').then((module) => ({
@@ -75,6 +71,7 @@ export function RichNoteDialog(props: RichNoteDialogProps) {
     editor =
       note.kind === 'doc' ? (
         <BlockNotesEditor
+          ariaLabel="Block editor"
           value={note.blocksJson}
           onChange={(json, baseJson) => {
             // The document refuses a page past its cap, or a board past what the
@@ -103,7 +100,14 @@ export function RichNoteDialog(props: RichNoteDialogProps) {
         />
       );
   } else {
-    editor = <BlockNotesEditor value={props.value} onChange={props.onChange} readOnly={readOnly} />;
+    editor = (
+      <BlockNotesEditor
+        ariaLabel="Block editor"
+        value={props.value}
+        onChange={props.onChange}
+        readOnly={readOnly}
+      />
+    );
   }
   return (
     <ConsoleDialog

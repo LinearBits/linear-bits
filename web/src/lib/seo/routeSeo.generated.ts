@@ -281,6 +281,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/redeem', reason: 'tokenized gift-redemption flow' },
   { path: '/reset-password', reason: 'tokenized auth flow' },
   { path: '/resume', reason: 'Resume Studio — interactive session workspace' },
+  { path: '/sql-sandbox', reason: 'Interactive local SQL sandbox workbench' },
   { path: '/start', reason: 'onboarding funnel — interactive, session-scoped' },
   { path: '/subscribed', reason: 'checkout thank-you — session confirmation, not a marketing URL' },
   { path: '/verify', reason: 'public credential proofs — personal share links' },
