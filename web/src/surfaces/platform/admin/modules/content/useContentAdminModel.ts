@@ -10,7 +10,7 @@ import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminSaveShortcut, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { useConfirmAction, useDiscardGuard, useSaveConflictPrompt } from './adminUi';
-import type { ProblemOption } from './lesson-editor/tools/problemRef';
+import type { ProblemOption } from './lesson-editor/lessonBlocks';
 import {
   pullAdminCatalogShared,
   refreshAdminCatalog,

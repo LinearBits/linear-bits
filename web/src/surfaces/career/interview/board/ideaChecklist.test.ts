@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftRawFromPlainText, draftRawPlainText } from '@linearbits/draft-editor/raw';
+import { draftRawFromPlainText, draftRawPlainText } from '@/components/shared/draftRaw';
 import {
   checklistBlocksFromNote,
   checklistOf,

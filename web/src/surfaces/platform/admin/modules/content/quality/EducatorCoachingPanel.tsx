@@ -10,8 +10,8 @@ import {
 // Focused subpath rather than the `@linearbits/shared` barrel: this panel is the
 // coaching client's only importer in this app, and reaching it through the
 // barrel is what let rollup pull a shared module into the Content Studio chunk —
-// after which the barrel chunk statically imported the console, putting ~124 KiB
-// gzip of Editor.js on the learner's first load. The chunk pin in vite.config.ts
+// after which the barrel chunk statically imported the console, putting heavy
+// admin rich-editor dependencies on the learner's first load. The chunk pin in vite.config.ts
 // (`shared-boot`) is the belt; this is the braces.
 import {
   createCoachingNote,

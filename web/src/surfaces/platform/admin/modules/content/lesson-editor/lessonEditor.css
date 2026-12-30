@@ -1,7 +1,6 @@
 /*
- * Editor.js ships a light theme, so the lesson editor is rendered as a white "paper"
- * surface inside the dark admin. Custom block tools use their own `le-*` classes
- * (rather than Tailwind utilities) so nothing depends on the admin's purge config.
+ * Lesson editor is rendered as a white "paper" surface inside the dark admin.
+ * Tiptap rich blocks use their own `le-*` classes so nothing depends on utility purge config.
  */
 
 .lesson-editor {
@@ -11,7 +10,10 @@
   --le-edge: #e2e8f0;
   --le-edge-strong: #cbd5e1;
   --le-accent: #6366f1;
+  --le-link: #4f46e5;
   --le-code-ink: #4338ca;
+  --le-mark-bg: #fef08a;
+  --le-mark-ink: #1e293b;
   --le-danger: #ef4444;
   --le-danger-soft: #fca5a5;
   --le-surface: #f8fafc;
@@ -28,28 +30,194 @@
 .lesson-editor__holder {
   min-height: 160px;
   min-width: 0;
+  padding: 6px 2px 10px;
 }
 
-.lesson-editor .codex-editor {
+.lesson-editor .ProseMirror {
+  min-height: 140px;
+  outline: none;
   font-family:
     ui-sans-serif,
     system-ui,
     -apple-system,
     sans-serif;
   color: var(--le-ink);
+  font-size: 14px;
+  line-height: 1.6;
 }
 
-.lesson-editor .ce-block__content,
-.lesson-editor .ce-toolbar__content {
-  max-width: none;
+.lesson-editor .ProseMirror > * + * {
+  margin-top: 8px;
 }
 
-.lesson-editor .ce-paragraph[data-placeholder]:empty::before {
-  color: var(--le-muted);
+.lesson-editor .ProseMirror h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 12px;
 }
 
-.lesson-editor .cdx-block {
-  padding: 4px 0;
+.lesson-editor .ProseMirror h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+
+.lesson-editor .ProseMirror ul {
+  list-style: disc;
+  padding-inline-start: 22px;
+}
+
+.lesson-editor .ProseMirror ol {
+  list-style: decimal;
+  padding-inline-start: 22px;
+}
+
+.lesson-editor .ProseMirror code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  background: #f1f5f9;
+  color: var(--le-code-ink);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.lesson-editor .ProseMirror mark,
+.lesson-editor mark.cdx-marker {
+  background: var(--le-mark-bg);
+  color: var(--le-mark-ink);
+  padding: 0 3px;
+  border-radius: 3px;
+}
+
+.lesson-editor .ProseMirror a {
+  color: var(--le-link);
+  text-decoration: underline;
+}
+
+.lesson-editor .ProseMirror hr {
+  border: 0;
+  border-top: 1px solid var(--le-edge-strong);
+  margin: 12px 0;
+}
+
+.lesson-editor .le-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--le-edge);
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.lesson-editor .le-toolbar__group,
+.lesson-editor .le-toolbar__inserts,
+.lesson-editor .le-linkbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.lesson-editor .le-toolbtn,
+.lesson-editor .le-insertbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--le-edge-strong);
+  border-radius: 7px;
+  background: #ffffff;
+  color: var(--le-ink-soft);
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lesson-editor .le-toolbtn[aria-pressed='true'],
+.lesson-editor .le-toolbtn:hover:not(:disabled),
+.lesson-editor .le-insertbtn:hover {
+  border-color: var(--le-accent);
+  color: var(--le-code-ink);
+  background: #eef2ff;
+}
+
+.lesson-editor .le-toolbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lesson-editor .le-block__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lesson-editor .le-block__head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lesson-editor .le-block__head .le-block__title {
+  margin-bottom: 0;
+  cursor: grab;
+}
+
+.lesson-editor .le-stack {
+  display: grid;
+  gap: 8px;
+}
+
+.lesson-editor .le-checks,
+.lesson-editor .le-table__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.lesson-editor .le-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--le-ink-soft);
+}
+
+.lesson-editor .le-image-preview img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.lesson-editor .le-image--bordered {
+  border: 1px solid var(--le-edge-strong);
+}
+
+.lesson-editor .le-table-wrap {
+  overflow-x: auto;
+}
+
+.lesson-editor .le-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.lesson-editor .le-table td {
+  border: 1px solid var(--le-edge);
+  padding: 4px;
+  vertical-align: top;
+}
+
+.lesson-editor .le-table__head-row td {
+  background: #eef2ff;
+  font-weight: 600;
+}
+
+.lesson-editor .le-table__row-act {
+  width: 36px;
 }
 
 /* Shared block chrome ------------------------------------------------------ */

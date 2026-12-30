@@ -70,6 +70,7 @@ interface IdeaWhiteboardCardViewportProps {
   chaosModeActive: boolean;
   chaosFaultIds: ReadonlySet<string>;
   gridMode: SketchGridMode;
+  roughShapes?: boolean;
   activeTemplateId: string | null;
   activeTemplateVersion: SystemDesignTemplateVersionId;
   savedVersions: SystemCanvasVersionSnapshot[];
@@ -197,6 +198,7 @@ export function IdeaWhiteboardCardViewport(props: IdeaWhiteboardCardViewportProp
     chaosModeActive,
     chaosFaultIds,
     gridMode,
+    roughShapes = false,
     activeTemplateId,
     activeTemplateVersion,
     savedVersions,
@@ -292,8 +294,9 @@ export function IdeaWhiteboardCardViewport(props: IdeaWhiteboardCardViewportProp
           erasing={erasing}
           selectedIndices={selectedStrokeIndices}
           selectable={drawing && prefs.tool === 'select'}
+          roughShapes={roughShapes}
         />
-        {live ? <StrokeShape stroke={live} erasing={false} /> : null}
+        {live ? <StrokeShape stroke={live} erasing={false} roughShapes={roughShapes} /> : null}
         {snapGuides ? <IdeaSnapGuides snapGuides={snapGuides} viewHeight={viewHeight} /> : null}
         {drawing && strokeSelectionBounds ? (
           <IdeaStrokeSelectionBox

@@ -9,6 +9,8 @@ export type CalloutTone = 'note' | 'remember' | 'warn';
 
 export type LessonStep = { title?: string; caption: string };
 
+export type ProblemOption = { id: string; title: string };
+
 type LessonImage = {
   kind: 'image';
   src: string;

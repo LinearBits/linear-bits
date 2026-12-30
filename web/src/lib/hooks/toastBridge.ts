@@ -1,5 +1,4 @@
 import { setBlockEditorToastPush } from '@linearbits/block-editor/toast';
-import { setDraftEditorToastPush } from '@linearbits/draft-editor/toast';
 
 export type AppToastTone = 'info' | 'good' | 'bad';
 
@@ -9,7 +8,6 @@ const APP_TOAST_EVENT = 'linear-pad:app-toast';
 
 /** Shell registers the live toast stack. Store code can announce without importing shell. */
 export function setAppToastPush(push: AppToastPush | null): (() => void) | void {
-  setDraftEditorToastPush(push);
   setBlockEditorToastPush(push);
   if (!push || typeof window === 'undefined') return;
   const onToast = (event: Event) => {

@@ -14,6 +14,7 @@ import {
   scaleStrokeToBox,
   simplifyPoints,
   singleStrokeBounds,
+  sketchStrokeRenderSpec,
   sketchSvgMarkup,
   sketchViewHeight,
   straightLine,
@@ -384,5 +385,54 @@ describe('sketch geometry', () => {
       height: 120,
     });
     expect(strokePath(scaled.points)).toBe('M50 50L250 50L250 170L50 170L50 50');
+  });
+
+  it('renders freehand pen strokes via perfect-freehand outlines and roughShapes via deterministic roughjs paths', () => {
+    const freehand = decodeStroke('#2563eb|6|10,10 35,24 70,18 110,42')!;
+    const freeSpec = sketchStrokeRenderSpec(freehand);
+    expect(freeSpec.filled).toBe(true);
+    expect(freeSpec.d.startsWith('M')).toBe(true);
+    expect(freeSpec.d.endsWith('Z')).toBe(true);
+
+    const highlighter = decodeStroke('#facc15|28|highlight|10,10 35,24 70,18')!;
+    const hiSpec = sketchStrokeRenderSpec(highlighter);
+    expect(hiSpec.filled).toBe(false);
+
+    const rectStroke = {
+      color: '#1e293b',
+      size: 4,
+      mode: 'pen' as const,
+      points: buildRectanglePoints([20, 30], [140, 110]),
+    };
+    expect(sketchStrokeRenderSpec(rectStroke)).toEqual({
+      d: 'M20 30L140 30L140 110L20 110L20 30',
+      filled: false,
+    });
+    const roughRectA = sketchStrokeRenderSpec(rectStroke, { roughShapes: true });
+    const roughRectB = sketchStrokeRenderSpec(rectStroke, { roughShapes: true });
+    expect(roughRectA.filled).toBe(false);
+    expect(roughRectA.d).toBe(roughRectB.d);
+    expect(roughRectA.d).not.toBe('M20 30L140 30L140 110L20 110L20 30');
+
+    const ellipseStroke = {
+      color: '#16a34a',
+      size: 4,
+      mode: 'pen' as const,
+      points: buildEllipsePoints([10, 10], [90, 70]),
+    };
+    const cleanEllipse = sketchStrokeRenderSpec(ellipseStroke);
+    expect(cleanEllipse.filled).toBe(false);
+    const roughEllipse = sketchStrokeRenderSpec(ellipseStroke, { roughShapes: true });
+    expect(roughEllipse.filled).toBe(false);
+    expect(roughEllipse.d).not.toBe(cleanEllipse.d);
+
+    const svg = sketchSvgMarkup([freehand, rectStroke], {
+      box: { x: 0, y: 0, width: 200, height: 150 },
+      width: 200,
+      height: 150,
+      roughShapes: true,
+    });
+    expect(svg).toContain('fill="#2563eb" stroke="none"');
+    expect(svg).toContain(`d="${roughRectA.d}"`);
   });
 });

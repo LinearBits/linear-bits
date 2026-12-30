@@ -440,6 +440,7 @@ export function IdeaWhiteboardCardBody({
         chaosModeActive={chaosModeActive}
         chaosFaultIds={chaosFaultIds}
         gridMode={gridMode}
+        roughShapes={note.meta.roughShapes === true}
         activeTemplateId={activeTemplateId}
         activeTemplateVersion={activeTemplateVersion}
         savedVersions={savedVersions}

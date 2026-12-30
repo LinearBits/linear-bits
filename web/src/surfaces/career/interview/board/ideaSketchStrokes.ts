@@ -7,7 +7,14 @@
  * render standalone SVG for exports. Pure: no DOM, no document access.
  */
 import { escapeAttr } from './ideaHtmlEscape';
-import { createStrokeSpatialIndex } from './ideaSketchEngines';
+import {
+  createStrokeSpatialIndex,
+  freehandStrokeOutlinePath,
+  roughEllipsePaths,
+  roughLinePaths,
+  roughPolygonPaths,
+  roughRectPaths,
+} from './ideaSketchEngines';
 import { SKETCH_WIDTH, type SketchBox } from '@/lib/canvas/ideaSketchBasics';
 import { type SystemDesignElement, renderSystemElementSvg } from './ideaSystemPrimitives';
 import {
@@ -46,6 +53,18 @@ function fmt(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
 }
 
+function dedupePoints(points: readonly SketchPoint[]): SketchPoint[] {
+  const first = points[0];
+  if (!first) return [];
+  const deduped: SketchPoint[] = [first];
+  for (let i = 1; i < points.length; i++) {
+    const pt = points[i]!;
+    const prev = deduped[deduped.length - 1]!;
+    if (pt[0] !== prev[0] || pt[1] !== prev[1]) deduped.push(pt);
+  }
+  return deduped;
+}
+
 /**
  * Detect whether a point list represents a sharp geometric polygon (rectangle,
  * square, diamond) or directional arrow (`[start, tip, wing1, tip, wing2]`).
@@ -67,6 +86,37 @@ function isSharpGeometricPoints(points: readonly SketchPoint[]): boolean {
     if (p1[0] === p3[0] && p1[1] === p3[1]) return true;
   }
   return false;
+}
+
+function isClosedEllipsePoints(points: readonly SketchPoint[]): boolean {
+  if (points.length < 16) return false;
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  return first[0] === last[0] && first[1] === last[1];
+}
+
+function isAxisAlignedRectangle(points: readonly SketchPoint[]): boolean {
+  if (points.length !== 5) return false;
+  const [p0, p1, p2, p3, p4] = points as [
+    SketchPoint,
+    SketchPoint,
+    SketchPoint,
+    SketchPoint,
+    SketchPoint,
+  ];
+  if (p0[0] !== p4[0] || p0[1] !== p4[1]) return false;
+  return p0[1] === p1[1] && p1[0] === p2[0] && p2[1] === p3[1] && p3[0] === p4[0];
+}
+
+function strokeRoughSeed(points: readonly SketchPoint[]): number {
+  let hash = 2166136261;
+  for (const [x, y] of points) {
+    hash ^= Math.round(x) & 0xffff;
+    hash = Math.imul(hash, 16777619);
+    hash ^= Math.round(y) & 0xffff;
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % 2147483647 || 1;
 }
 
 /** Build a crisp 5-point closed rectangle (or square when `constrainSquare` is true). */
@@ -203,12 +253,7 @@ export function strokePath(points: readonly SketchPoint[]): string {
   if (!first) return '';
 
   // Deduplicate consecutive identical points (e.g., from legacy 9-point live rects)
-  const deduped: SketchPoint[] = [first];
-  for (let i = 1; i < points.length; i++) {
-    const pt = points[i]!;
-    const prev = deduped[deduped.length - 1]!;
-    if (pt[0] !== prev[0] || pt[1] !== prev[1]) deduped.push(pt);
-  }
+  const deduped = dedupePoints(points);
 
   if (deduped.length === 1) {
     return `M${first[0]} ${first[1]}h0.01`;
@@ -421,6 +466,70 @@ export function scaleStrokeToBox(
   };
 }
 
+export interface SketchStrokeRenderSpec {
+  d: string;
+  filled: boolean;
+}
+
+/**
+ * Compute SVG path geometry for rendering a stroke on canvas or in standalone SVG exports:
+ * - Freehand pen strokes (>=3 points) render via `perfect-freehand` calligraphic outlines (`filled: true`)
+ * - Geometric shapes & lines optionally render via deterministic `roughjs` paths when `roughShapes` is enabled
+ * - Highlighters, dots, arrows, and clean geometric shapes keep crisp stroked paths (`filled: false`)
+ */
+export function sketchStrokeRenderSpec(
+  stroke: SketchStroke,
+  options: { roughShapes?: boolean | undefined } = {},
+): SketchStrokeRenderSpec {
+  const deduped = dedupePoints(stroke.points);
+  if (deduped.length === 0) return { d: '', filled: false };
+
+  if (stroke.mode === 'pen') {
+    const isSharp = isSharpGeometricPoints(deduped);
+    const isEllipse = isClosedEllipsePoints(deduped);
+    const isArrow =
+      deduped.length === 5 &&
+      deduped[1]![0] === deduped[3]![0] &&
+      deduped[1]![1] === deduped[3]![1];
+
+    if (options.roughShapes && !isArrow) {
+      const seed = strokeRoughSeed(deduped);
+      const roughOpts = { seed, strokeWidth: stroke.size, disableMultiStroke: true };
+      let roughSpecs = null;
+      if (deduped.length === 2) {
+        roughSpecs = roughLinePaths(deduped[0]!, deduped[1]!, roughOpts);
+      } else if (isSharp) {
+        roughSpecs = isAxisAlignedRectangle(deduped)
+          ? roughRectPaths(singleStrokeBounds({ ...stroke, points: deduped }), roughOpts)
+          : roughPolygonPaths(deduped.slice(0, 4), roughOpts);
+      } else if (isEllipse) {
+        roughSpecs = roughEllipsePaths(
+          singleStrokeBounds({ ...stroke, points: deduped }),
+          roughOpts,
+        );
+      }
+      if (roughSpecs && roughSpecs.length > 0) {
+        return { d: roughSpecs.map((spec) => spec.d).join(' '), filled: false };
+      }
+    }
+
+    if (deduped.length >= 3 && !isSharp && !isEllipse) {
+      return {
+        d: freehandStrokeOutlinePath(deduped, {
+          size: Math.max(2, stroke.size * 1.45),
+          thinning: 0.45,
+          smoothing: 0.5,
+          streamline: 0.45,
+          simulatePressure: true,
+        }),
+        filled: true,
+      };
+    }
+  }
+
+  return { d: strokePath(deduped), filled: false };
+}
+
 export interface SketchSvgOptions {
   /** Area of the virtual canvas to export. */
   box: SketchBox;
@@ -432,6 +541,8 @@ export interface SketchSvgOptions {
   underlay?: { href: string; height: number } | undefined;
   /** System architecture primitives placed on canvas. */
   elements?: readonly SystemDesignElement[] | undefined;
+  /** Render geometric shapes with `roughjs` hand-drawn outlines. */
+  roughShapes?: boolean | undefined;
 }
 
 /** Standalone SVG document for downloads and PNG rendering. */
@@ -461,10 +572,15 @@ export function sketchSvgMarkup(
   const strokeParts: string[] = [];
   for (const stroke of strokes) {
     if (!stroke) continue;
-    const opacity = stroke.mode === 'highlight' ? ` stroke-opacity="${HIGHLIGHT_OPACITY}"` : '';
-    strokeParts.push(
-      `<path d="${strokePath(stroke.points)}" fill="none" stroke="${stroke.color}" stroke-width="${fmt(stroke.size)}" stroke-linecap="round" stroke-linejoin="round"${opacity}/>`,
-    );
+    const spec = sketchStrokeRenderSpec(stroke, { roughShapes: options.roughShapes });
+    if (spec.filled) {
+      strokeParts.push(`<path d="${spec.d}" fill="${stroke.color}" stroke="none"/>`);
+    } else {
+      const opacity = stroke.mode === 'highlight' ? ` stroke-opacity="${HIGHLIGHT_OPACITY}"` : '';
+      strokeParts.push(
+        `<path d="${spec.d}" fill="none" stroke="${stroke.color}" stroke-width="${fmt(stroke.size)}" stroke-linecap="round" stroke-linejoin="round"${opacity}/>`,
+      );
+    }
   }
   if (strokeParts.length > 0) {
     parts.push(`<g class="sketch-strokes">${strokeParts.join('')}</g>`);

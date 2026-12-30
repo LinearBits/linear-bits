@@ -124,6 +124,7 @@ function sketchExport(
     background: EXPORT_BACKGROUND,
     underlay: under ? { href: under.href, height: under.height ?? viewHeight } : undefined,
     elements,
+    roughShapes: note.meta.roughShapes === true,
   });
   return { svg, width, height };
 }

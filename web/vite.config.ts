@@ -1066,7 +1066,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/block-editor',
         '@linearbits/code-puzzle/ReassemblePane',
         '@linearbits/code-puzzle/codeRenderer',
-        '@linearbits/draft-editor',
         '@linearbits/rooms-3d/rooms',
         '@linearbits/shared',
         '@linearbits/shared/feedback',
@@ -1638,7 +1637,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   ) {
                     // Reached through lazy studio/certifications/admin/marketing routes,
                     // never on initial boot. Parking them in their own lazy chunk keeps
-                    // them out of both `shared-boot` and the heavy Editor.js/Canvas chunks.
+                    // them out of both `shared-boot` and the heavy visual-editor/Canvas chunks.
                     return 'shared-lazy-api';
                   }
                   if (

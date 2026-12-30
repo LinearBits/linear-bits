@@ -3,7 +3,7 @@
  * words, without who worked on it, what they answered or what they uploaded.
  */
 import { countLabel } from '@/lib/utils/plural';
-import { parseDraftRaw } from '@linearbits/draft-editor/raw';
+import { parseDraftRaw } from '@/components/shared/draftRaw';
 import { TEMPLATE_MAX_BYTES, storedBytes } from '@/lib/templates/templateLibraryState';
 import type { IdeaBoardSnapshot, IdeaNote } from './ideaBoardDocument';
 import type { IdeaNoteMeta } from './ideaBoardDocumentTypes';

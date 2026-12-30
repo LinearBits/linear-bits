@@ -1,8 +1,8 @@
 /**
- * The heart of the "Editor.js as UI, LessonBlock[] as storage" contract from the plan.
+ * Lesson block adapters: payload normalization and the first-party BlockEditor bridge.
  */
 import { isLessonImageUrl } from '@linearbits/shared/lessons/media';
-import { type CalloutTone, type LessonBlock, isCalloutTone } from './lessonBlocks';
+import { type CalloutTone, type LessonBlock, type LessonStep, isCalloutTone } from './lessonBlocks';
 import {
   htmlToMarkdown,
   markdownToHtml,
@@ -14,31 +14,78 @@ import { BLOCK_TYPES } from '@linearbits/block-editor/constants';
 import { blocksFromJson } from '@linearbits/block-editor/serialize';
 import type { Block } from '@linearbits/block-editor/types';
 import { createBlock } from '@linearbits/block-editor/utils';
-import {
-  type EditorData,
-  bool,
-  codeRun,
-  coerceLessonBlock,
-  parseLessonBlocks,
-  str,
-} from './lessonAdapterCommon';
-import {
-  editorDataToLessonBlocks,
-  editorDataToLessonBodyString,
-  lessonBlocksToEditorData,
-  lessonBodyStringToEditorData,
-  normalizeLessonBodyPayload,
-} from './lessonAdapterEditorJs';
+import { bool, codeRun, coerceLessonBlock, parseLessonBlocks, str } from './lessonAdapterCommon';
 
-export {
-  type EditorData,
-  editorDataToLessonBlocks,
-  editorDataToLessonBodyString,
-  lessonBlocksToEditorData,
-  lessonBodyStringToEditorData,
-  normalizeLessonBodyPayload,
-  parseLessonBlocks,
-};
+export { parseLessonBlocks };
+
+function normalizeInlineMarkdownField(text: string): string {
+  return htmlToMarkdown(markdownToHtml(text));
+}
+
+function normalizeLessonBlock(block: LessonBlock): LessonBlock | null {
+  switch (block.kind) {
+    case 'prose': {
+      const text = normalizeInlineMarkdownField(block.text);
+      return text ? { kind: 'prose', text } : null;
+    }
+    case 'callout': {
+      const text = normalizeInlineMarkdownField(block.text);
+      const title = block.title ? plainFieldText(block.title) : '';
+      if (!text && !title) return null;
+      return { kind: 'callout', tone: block.tone, ...(title ? { title } : {}), text };
+    }
+    case 'list': {
+      const items = block.items.map(normalizeInlineMarkdownField).filter((item) => item.length > 0);
+      return items.length ? { kind: 'list', ordered: block.ordered === true, items } : null;
+    }
+    case 'steps': {
+      const steps = block.steps
+        .map((step): LessonStep | null => {
+          const caption = normalizeInlineMarkdownField(step.caption);
+          if (!caption) return null;
+          const title = step.title ? plainFieldText(step.title) : '';
+          return title ? { title, caption } : { caption };
+        })
+        .filter((step): step is LessonStep => step !== null);
+      return steps.length ? { kind: 'steps', steps } : null;
+    }
+    case 'keyPoints': {
+      const points = block.points
+        .map(normalizeInlineMarkdownField)
+        .filter((point) => point.length > 0);
+      return points.length ? { kind: 'keyPoints', points } : null;
+    }
+    case 'table': {
+      const rows = block.rows
+        .map((row) => row.map(normalizeInlineMarkdownField))
+        .filter((row) => row.some((cell) => cell.length > 0));
+      return rows.length
+        ? { kind: 'table', rows, ...(block.withHeadings ? { withHeadings: true } : {}) }
+        : null;
+    }
+    default:
+      return block;
+  }
+}
+
+/**
+ * Normalize a lesson_body JSON payload through the same safety gates as the visual
+ * editor (https images, allowlisted embeds, sanitized HTML, canonical inline markdown).
+ * Used on save so JSON mode cannot bypass adapter sanitization.
+ */
+export function normalizeLessonBodyPayload(parsed: unknown): { blocks: LessonBlock[] } | null {
+  try {
+    const rough = parseLessonBlocks(parsed);
+    if (!rough.length) return null;
+    const blocks = rough
+      .map(normalizeLessonBlock)
+      .filter((block): block is LessonBlock => block !== null);
+    if (!blocks.length) return null;
+    return { blocks };
+  } catch {
+    return null;
+  }
+}
 
 export const LESSON_BLOCK_EDITOR_TYPES: readonly string[] = [
   BLOCK_TYPES.PARAGRAPH,

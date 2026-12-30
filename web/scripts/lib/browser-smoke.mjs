@@ -1,9 +1,5 @@
-import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import WebSocket from 'ws';
+import { existsSync } from 'node:fs';
+import { chromium } from '@playwright/test';
 import {
   CATALOG_FETCH_PATTERN,
   isExpectedInterceptionCancellation,
@@ -25,86 +21,56 @@ const CHROME_CANDIDATES = [
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function chromeExecutable() {
-  const configured = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
-  if (configured) return configured;
+function resolveChromiumExecutable() {
+  for (const envPath of [process.env.CHROME_PATH, process.env.GOOGLE_CHROME_BIN].filter(Boolean)) {
+    if (existsSync(envPath)) return envPath;
+  }
+  const managed = chromium.executablePath();
+  if (managed && existsSync(managed)) return undefined;
+  const fallback = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
+  if (fallback) return fallback;
   throw new Error(
-    'Chrome is required for browser smoke checks. Set CHROME_PATH or GOOGLE_CHROME_BIN.',
+    'Chrome is required for browser smoke checks. Install Playwright Chromium or set CHROME_PATH.',
   );
 }
 
-async function availablePort() {
-  const server = createServer();
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
-  });
-  const address = server.address();
-  const port = typeof address === 'object' && address ? address.port : 0;
-  await new Promise((resolve) => server.close(resolve));
-  if (!port) throw new Error('Unable to allocate a Chrome debugging port.');
-  return port;
-}
-
-async function waitForJson(url, timeoutMs = 15_000) {
-  const deadline = Date.now() + timeoutMs;
-  let lastError;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(url);
-      if (response.ok) return await response.json();
-    } catch (error) {
-      lastError = error;
-    }
-    await delay(100);
+class CdpListenerRegistry extends Map {
+  constructor(subscribeSource) {
+    super();
+    this.subscribeSource = subscribeSource;
+    this.bridged = new Set();
   }
-  throw new Error(
-    `Chrome DevTools did not start within ${timeoutMs}ms${
-      lastError instanceof Error ? `: ${lastError.message}` : ''
-    }`,
-  );
-}
 
-export class CdpSession {
-  constructor(socket) {
-    this.socket = socket;
-    this.nextId = 1;
-    this.pending = new Map();
-    this.listeners = new Map();
-    socket.on('message', (raw) => {
-      const message = JSON.parse(String(raw));
-      if (message.id) {
-        const pending = this.pending.get(message.id);
-        if (!pending) return;
-        this.pending.delete(message.id);
-        clearTimeout(pending.timer);
-        if (message.error) pending.reject(new Error(message.error.message));
-        else pending.resolve(message.result ?? {});
-        return;
-      }
-      const listeners = this.listeners.get(message.method);
-      if (!listeners) return;
-      for (const listener of [...listeners]) listener(message.params ?? {});
-    });
-    socket.on('close', () => {
-      for (const pending of this.pending.values()) {
-        clearTimeout(pending.timer);
-        pending.reject(new Error('Chrome DevTools connection closed.'));
-      }
-      this.pending.clear();
+  ensureBridged(method) {
+    if (this.bridged.has(method)) return;
+    this.bridged.add(method);
+    this.subscribeSource(method, (params) => {
+      const set = super.get(method);
+      if (!set) return;
+      for (const listener of [...set]) listener(params ?? {});
     });
   }
 
-  send(method, params = {}, timeoutMs = 20_000) {
-    const id = this.nextId++;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error(`Timed out waiting for Chrome command ${method}.`));
-      }, timeoutMs);
-      this.pending.set(id, { resolve, reject, timer });
-      this.socket.send(JSON.stringify({ id, method, params }));
-    });
+  get(method) {
+    this.ensureBridged(method);
+    return super.get(method);
+  }
+
+  set(method, listeners) {
+    this.ensureBridged(method);
+    return super.set(method, listeners);
+  }
+}
+
+class BaseCdpSession {
+  constructor(listeners = new Map()) {
+    this.listeners = listeners;
+  }
+
+  dispatch(method, params = {}) {
+    const listeners = this.listeners.get(method);
+    if (!listeners) return;
+    for (const listener of [...listeners]) listener(params);
   }
 
   waitFor(method, timeoutMs = 20_000) {
@@ -132,6 +98,10 @@ export class CdpSession {
       listeners.delete(listener);
       if (listeners.size === 0) this.listeners.delete(method);
     };
+  }
+
+  send(_method, _params = {}, _timeoutMs = 20_000) {
+    return Promise.reject(new Error('CDP session transport does not implement send().'));
   }
 
   async navigate(url, timeoutMs = 25_000) {
@@ -162,23 +132,79 @@ export class CdpSession {
     }
     return result.result?.value;
   }
+}
+
+export class CdpSession extends BaseCdpSession {
+  constructor(socket) {
+    super();
+    this.socket = socket;
+    this.nextId = 1;
+    this.pending = new Map();
+    socket.on('message', (raw) => {
+      const message = JSON.parse(String(raw));
+      if (message.id) {
+        const pending = this.pending.get(message.id);
+        if (!pending) return;
+        this.pending.delete(message.id);
+        clearTimeout(pending.timer);
+        if (message.error) pending.reject(new Error(message.error.message));
+        else pending.resolve(message.result ?? {});
+        return;
+      }
+      this.dispatch(message.method, message.params ?? {});
+    });
+    socket.on('close', () => {
+      for (const pending of this.pending.values()) {
+        clearTimeout(pending.timer);
+        pending.reject(new Error('Chrome DevTools connection closed.'));
+      }
+      this.pending.clear();
+    });
+  }
+
+  send(method, params = {}, timeoutMs = 20_000) {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`Timed out waiting for Chrome command ${method}.`));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
 
   async close() {
-    if (this.socket.readyState === WebSocket.OPEN) this.socket.close();
+    this.socket.close?.();
   }
 }
 
-async function connectCdp(webSocketDebuggerUrl) {
-  const socket = new WebSocket(webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => {
-    socket.once('open', resolve);
-    socket.once('error', reject);
-  });
-  const session = new CdpSession(socket);
-  await session.send('Page.enable');
-  await session.send('Runtime.enable');
-  await session.send('Network.enable');
-  return session;
+export class PlaywrightCdpSession extends BaseCdpSession {
+  constructor(cdp) {
+    super(new CdpListenerRegistry((method, handler) => cdp.on(method, handler)));
+    this.cdp = cdp;
+  }
+
+  async send(method, params = {}, timeoutMs = 20_000) {
+    let timer;
+    try {
+      const result = await Promise.race([
+        this.cdp.send(method, params),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error(`Timed out waiting for Chrome command ${method}.`));
+          }, timeoutMs);
+        }),
+      ]);
+      return result ?? {};
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async close() {
+    await this.cdp.detach().catch(() => {});
+  }
 }
 
 /**
@@ -258,38 +284,25 @@ async function installNetworkPolicy(session) {
 }
 
 export async function withBrowser(run, { headless = true, enableGpu = false } = {}) {
-  const executable = chromeExecutable();
-  const port = await availablePort();
-  const profile = mkdtempSync(join(tmpdir(), 'linear-learn-smoke-chrome-'));
-  const chromeArgs = [
-    '--no-sandbox',
-    '--disable-dev-shm-usage',
-    '--no-first-run',
-    '--no-default-browser-check',
-    `--remote-debugging-port=${port}`,
-    `--user-data-dir=${profile}`,
-    'about:blank',
-  ];
+  const executablePath = resolveChromiumExecutable();
+  const chromeArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
   if (!enableGpu) chromeArgs.push('--disable-gpu');
-  if (headless) chromeArgs.unshift('--headless=new');
-  const process = spawn(executable, chromeArgs, { stdio: ['ignore', 'ignore', 'pipe'] });
-  let stderr = '';
-  process.stderr.on('data', (chunk) => {
-    if (stderr.length < 8_000) stderr += String(chunk);
+  const browser = await chromium.launch({
+    ...(executablePath ? { executablePath } : {}),
+    headless,
+    args: chromeArgs,
   });
+  let context;
   let session;
   let networkPolicy;
   try {
-    await waitForJson(`http://127.0.0.1:${port}/json/version`);
-    const targetResponse = await fetch(
-      `http://127.0.0.1:${port}/json/new?${encodeURIComponent('about:blank')}`,
-      { method: 'PUT' },
-    );
-    if (!targetResponse.ok) {
-      throw new Error(`Chrome target creation failed with HTTP ${targetResponse.status}.`);
-    }
-    const target = await targetResponse.json();
-    session = await connectCdp(target.webSocketDebuggerUrl);
+    context = await browser.newContext();
+    const page = await context.newPage();
+    const rawCdp = await context.newCDPSession(page);
+    session = new PlaywrightCdpSession(rawCdp);
+    await session.send('Page.enable');
+    await session.send('Runtime.enable');
+    await session.send('Network.enable');
     networkPolicy = await installNetworkPolicy(session);
     const result = await run(session);
     await delay(0);
@@ -301,9 +314,6 @@ export async function withBrowser(run, { headless = true, enableGpu = false } = 
     const detail = [error instanceof Error ? error.message : String(error), networkFailure]
       .filter(Boolean)
       .join(' ');
-    if (process.exitCode !== null && stderr.trim()) {
-      throw new Error(`${detail} Chrome: ${stderr.trim()}`);
-    }
     if (networkFailure && !(error instanceof Error && error.message === networkFailure)) {
       throw new Error(detail);
     }
@@ -311,17 +321,8 @@ export async function withBrowser(run, { headless = true, enableGpu = false } = 
   } finally {
     networkPolicy?.close();
     await session?.close();
-    if (process.exitCode === null && process.signalCode === null) {
-      const exited = new Promise((resolve) => process.once('exit', resolve));
-      process.kill('SIGTERM');
-      await Promise.race([exited, delay(2_000)]);
-      if (process.exitCode === null && process.signalCode === null) {
-        process.kill('SIGKILL');
-        await Promise.race([exited, delay(2_000)]);
-      }
-    }
-    process.stderr?.destroy();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    await context?.close().catch(() => {});
+    await browser.close().catch(() => {});
   }
 }
 

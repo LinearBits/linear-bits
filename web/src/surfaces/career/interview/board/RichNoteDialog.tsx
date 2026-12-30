@@ -4,7 +4,7 @@
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StickyNoteIcon } from 'lucide-react';
-import { draftRawFromPlainText, isDraftRawEmpty } from '@linearbits/draft-editor/raw';
+import { draftRawFromPlainText, isDraftRawEmpty } from '@/components/shared/draftRaw';
 import { ConsoleDialog } from '../console/overlays';
 import type { IdeaNote } from './ideaBoardDocument';
 import { RICH_FULL_NOTICE, richTooLong } from './IdeaRichInlineEditor';

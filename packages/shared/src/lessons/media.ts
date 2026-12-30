@@ -192,7 +192,7 @@ export function isLessonMediaUrl(value: string): boolean {
 }
 
 /**
- * Providers we will actually iframe. Matches the common @editorjs/embed defaults;
+ * Providers we will actually iframe. Matches supported embed services;
  * unknown services are dropped at save time so storage never holds opaque embeds.
  */
 export const LESSON_EMBED_PROVIDERS = [

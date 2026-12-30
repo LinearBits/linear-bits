@@ -15,7 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { draftRawFromPlainText, isDraftRawEmpty } from '@linearbits/draft-editor/raw';
+import { draftRawFromPlainText, isDraftRawEmpty } from '@/components/shared/draftRaw';
 import { IDEA_RICH_LIMIT } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
