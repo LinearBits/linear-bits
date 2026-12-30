@@ -402,10 +402,10 @@ test('the audit runs the full ML test target with disposable environments and ca
   assert.match(source, /make -C "\$ML_DIR" test$/m);
   const ml = await readFile(new URL('../../ml/Makefile', import.meta.url), 'utf8');
   assert.match(ml, /^sync:.*\n\s+\$\(UV\) sync --locked --all-packages/m);
-  assert.match(
-    ml,
-    /^test: sync.*\n\s+\$\(UV\) run --no-sync pytest packages\/core\/tests services\/\*\/tests/m,
-  );
+  const testRecipe = ml.match(/^test: sync\b[^\n]*\n((?:\t[^\n]*\n)+)/m)?.[1] ?? '';
+  assert.match(testRecipe, /for suite in packages\/core\/tests services\/\*\/tests; do/);
+  assert.match(testRecipe, /\$\(UV\) run --no-sync pytest -q "\$\$suite"/);
+  assert.match(testRecipe, /if ! wait "\$\$\{pids\[\$\$i\]\}"; then rc=1;/);
   assert.match(source, /make -C "\$ML_DIR" typecheck/);
   assert.match(source, /make -C "\$ML_DIR" lint/);
 });
