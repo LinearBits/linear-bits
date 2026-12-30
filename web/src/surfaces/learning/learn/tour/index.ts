@@ -15,7 +15,6 @@
  */
 
 export { TOUR_ANCHORS, tourAnchor } from './tourAnchors';
-export { isTourRoute } from './tourScript';
 export { hasSeenLearnTour, hasSeenPageTour, pageToursMuted } from './tourState';
 export {
   requestLearnTourReplay,
@@ -23,4 +22,4 @@ export {
   useLearnTourReplayRequests,
   usePageTourRequests,
 } from './tourStore';
-export { hasPageTour, tourSurfaceOf } from './tourSurface';
+export { hasPageTour, isTourRoute, tourSurfaceOf } from './tourSurface';

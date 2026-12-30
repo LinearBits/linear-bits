@@ -14,14 +14,7 @@ import { TOUR_ANCHORS, type TourAnchorId } from './tourAnchors';
 import type { TourSide } from './tourPlacement';
 import type { PageTourSurface, TourSurface } from './tourSurface';
 
-/** The routes the walkthrough visits, in the order it visits them. */
-export const TOUR_ROUTES = ['learn', 'learn-memory'] as const;
-
-export type TourRoute = (typeof TOUR_ROUTES)[number];
-
-export function isTourRoute(route: TourSurface): route is TourRoute {
-  return (TOUR_ROUTES as readonly string[]).includes(route);
-}
+export { isTourRoute, TOUR_ROUTES } from './tourSurface';
 
 export interface TourStep {
   /** Stable id — used as the React key and in any later analytics wiring. */

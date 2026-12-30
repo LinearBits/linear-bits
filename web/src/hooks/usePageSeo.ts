@@ -16,7 +16,7 @@ import {
   siteOperator,
 } from '@/lib/seo/site';
 import type { PageSeoOptions } from '@/lib/seo/pageSeoOptions';
-import { seoGraph, type JsonLdNode } from '@/lib/seo/structuredData';
+import { seoGraph, type JsonLdNode } from '@/lib/seo/structuredDataGraph';
 
 /** Re-exported from `@/lib/seo/site` — the app's canonical `<head>` defaults. */
 export const DEFAULT_DOCUMENT_TITLE = DEFAULT_TITLE;
