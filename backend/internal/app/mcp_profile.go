@@ -103,9 +103,6 @@ func (h platformMCP) profileTools(_ context.Context, p *jobcontract.Profile) []m
 						if full.IsAnonymous || full.AccountStatus == "suspended" {
 							return nil, mcp.UserError("Sign in required.")
 						}
-						if full.EmailVerifiedAt == nil {
-							full.EmailVerifiedAt = idProfile.EmailVerifiedAt
-						}
 						profileData = full
 					}
 				}
@@ -128,11 +125,11 @@ func (h platformMCP) profileTools(_ context.Context, p *jobcontract.Profile) []m
 				}
 				if h.entitlements != nil {
 					if resolved, err := h.entitlements.Resolve(rCtx, entitlementkit.ResolveOptions{
-						ProfileID:          idProfile.ID,
-						PlanID:             idProfile.PlanID,
-						SubscriptionStatus: idProfile.SubscriptionStatus,
-						CurrentPeriodEnd:   idProfile.CurrentPeriodEnd,
-						IsAdmin:            idProfile.IsAdmin,
+						ProfileID:          profileData.ID,
+						PlanID:             profileData.PlanID,
+						SubscriptionStatus: profileData.SubscriptionStatus,
+						CurrentPeriodEnd:   profileData.CurrentPeriodEnd,
+						IsAdmin:            profileData.IsAdmin,
 					}); err == nil && resolved != nil {
 						resp.EffectivePlan = resolved.EffectivePlan
 						for k, enabled := range resolved.Flags {

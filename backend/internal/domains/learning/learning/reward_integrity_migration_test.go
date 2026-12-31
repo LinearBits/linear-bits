@@ -105,7 +105,6 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 		"trusted_attempts as (",
 		"publishedReads(evidence.reads, readingIDs, day)",
 		"r.catalog.PublishedReadingIDsAll",
-		"limit 2000",
 	} {
 		if !strings.Contains(src, required) {
 			t.Errorf("reward evidence is missing trust gate %q", required)

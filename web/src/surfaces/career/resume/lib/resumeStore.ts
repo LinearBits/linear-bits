@@ -68,6 +68,11 @@ const snapshots = createKeyedStore<ResumeStudioPersistedState>({ notify: 'sync',
 
 onAccountStateCleared(() => {
   snapshots.clear();
+  try {
+    safeLocalStorage()?.removeItem(INTERVIEW_PREP_STORAGE_KEY);
+  } catch (error) {
+    console.warn('[resume] could not clear persisted interview prep draft:', error);
+  }
 });
 
 function normalizeScope(scope: string | null | undefined): string {

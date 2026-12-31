@@ -20,12 +20,10 @@ import { useOptionalPlatformHost, type EntityApi, type NotifyTone } from '../hos
 import type { EntityAction, EntityRecord, EntitySurface } from '../module';
 import type { EntityActionContext } from '../module';
 import { DataTable, type DataTableColumn, type SortValue } from './DataTable';
-import { EntityFormSheet } from './EntityFormSheet';
+import { EntityRecordFieldsGrid, EntityTableDialogs } from './entityTableDialogs';
 import { EntityRefPicker, useSdkRefLabels } from './EntityRefPicker';
-import { rowsSpec } from './entityRows';
 import { canDeleteRecord, canEditRecord, downloadCsv, renderFieldCell } from './entityTableHelpers';
 import { Callout, Tabs, type TabItem } from './primitives';
-import { ConfirmDialog } from './Sheet';
 import { moveReviewFocus, RecordInspector } from './RecordReview';
 
 export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
@@ -114,11 +112,13 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
   const lastRow = useRef<HTMLButtonElement | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<R | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const deleteInFlightRef = useRef(false);
   const [pendingAction, setPendingAction] = useState<{
     action: EntityAction;
     record: R;
   } | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+  const actionInFlightRef = useRef(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const newButtonRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -343,32 +343,45 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
   };
 
   const handleDeleteConfirm = async () => {
-    if (!effectiveApi || !deleteTarget?.id) return;
+    const targetId = deleteTarget?.id;
+    if (!effectiveApi || !targetId || deleteInFlightRef.current) return;
+    deleteInFlightRef.current = true;
     setDeleting(true);
     try {
-      await effectiveApi.remove(deleteTarget.id);
+      await effectiveApi.remove(targetId);
       notify(`Deleted ${surface.noun.toLowerCase()}.`, 'success');
-      setDeleteTarget(null);
-      setSheet({ kind: 'closed' });
+      setDeleteTarget((current) => (current?.id === targetId ? null : current));
+      setSheet((current) =>
+        current.kind === 'detail' && current.record.id === targetId ? { kind: 'closed' } : current,
+      );
       reload();
     } catch (err) {
       notify(err instanceof Error ? err.message : `Could not delete ${surface.noun}`, 'error');
     } finally {
+      deleteInFlightRef.current = false;
       setDeleting(false);
     }
   };
 
   const runAction = async (action: EntityAction, record: R) => {
+    if (actionInFlightRef.current) return;
+    const targetId = record.id;
+    actionInFlightRef.current = true;
     setActionBusy(true);
     try {
       await action.run(record, {});
       notify(action.done, 'success');
-      setPendingAction(null);
-      setSheet({ kind: 'closed' });
+      setPendingAction((current) =>
+        current?.action.id === action.id && current.record.id === targetId ? null : current,
+      );
+      setSheet((current) =>
+        current.kind === 'detail' && current.record.id === targetId ? { kind: 'closed' } : current,
+      );
       reload();
     } catch (err) {
       notify(err instanceof Error ? err.message : `${action.label} failed`, 'error');
     } finally {
+      actionInFlightRef.current = false;
       setActionBusy(false);
     }
   };
@@ -495,7 +508,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               onClick={() => downloadCsv(`${surface.id}.csv`, visibleFields, rows, refLabels)}
               disabled={rows.length === 0}
             >
-              Export CSV
+              Export page CSV
             </Btn>
           </div>
         </div>
@@ -616,7 +629,10 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
         >
           {activeRefFilters.map((field, index) => {
             const val = refFilters[field.key]!;
-            const labelText = refLabels.get(val) ?? val;
+            const labelText =
+              (field.refEntity ? refLabels.get(`${field.refEntity}:${val}`) : undefined) ??
+              refLabels.get(val) ??
+              val;
             return (
               <li key={field.key}>
                 <span
@@ -817,21 +833,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               </>
             }
           >
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4">
-              {surface.fields
-                .filter((field) => field.detail !== false)
-                .map((field) => (
-                  <div
-                    key={field.key}
-                    className={`min-w-0 space-y-1 break-words ${rowsSpec(field) ? 'col-span-full' : ''}`}
-                  >
-                    <dt className="text-xs font-medium text-ink3">{field.label}</dt>
-                    <dd className="text-sm text-ink">
-                      {renderFieldCell(field, detailRecord, refLabels, 'detail')}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
+            <EntityRecordFieldsGrid surface={surface} record={detailRecord} refLabels={refLabels} />
           </RecordInspector>
         )}
       </div>
@@ -849,45 +851,30 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
         </div>
       )}
 
-      {(sheet.kind === 'create' || sheet.kind === 'edit') && effectiveApi && (
-        <EntityFormSheet
-          mode={sheet.kind}
-          surface={surface}
-          record={sheet.kind === 'edit' ? sheet.record : undefined}
-          api={effectiveApi}
-          host={host}
-          restoreFocusTo={sheet.kind === 'create' ? newButtonRef : undefined}
-          onClose={() => setSheet({ kind: 'closed' })}
-          onSaved={(saved, verb) => {
-            notify(`${surface.noun} ${verb}.`, 'success');
-            setSheet({ kind: 'detail', record: saved });
-            reload();
-          }}
-          onError={(msg) => notify(msg, 'error')}
-        />
-      )}
-
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title={`Delete ${surface.noun}?`}
-        body={`This permanently removes ${deleteTarget ? recordLabel(deleteTarget) : surface.noun}.`}
-        confirmLabel="Delete"
-        busy={deleting}
-        onConfirm={() => void handleDeleteConfirm()}
-        onClose={() => setDeleteTarget(null)}
-      />
-
-      <ConfirmDialog
-        open={Boolean(pendingAction)}
-        title={pendingAction?.action.label ?? ''}
-        body={pendingAction?.action.confirm ?? ''}
-        confirmLabel={pendingAction?.action.label ?? 'Confirm'}
-        tone={pendingAction?.action.danger ? 'danger' : 'primary'}
-        busy={actionBusy}
-        onConfirm={() =>
+      <EntityTableDialogs
+        surface={surface}
+        sheet={sheet}
+        effectiveApi={effectiveApi}
+        host={host}
+        newButtonRef={newButtonRef}
+        deleteTarget={deleteTarget}
+        deleting={deleting}
+        pendingAction={pendingAction}
+        actionBusy={actionBusy}
+        recordLabel={recordLabel}
+        notify={notify}
+        onCloseSheet={() => setSheet({ kind: 'closed' })}
+        onSaved={(saved, verb) => {
+          notify(`${surface.noun} ${verb}.`, 'success');
+          setSheet({ kind: 'detail', record: saved });
+          reload();
+        }}
+        onConfirmDelete={() => void handleDeleteConfirm()}
+        onCloseDelete={() => setDeleteTarget(null)}
+        onConfirmAction={() =>
           pendingAction && void runAction(pendingAction.action, pendingAction.record)
         }
-        onClose={() => setPendingAction(null)}
+        onCloseAction={() => setPendingAction(null)}
       />
     </div>
   );

@@ -222,14 +222,16 @@ func Start(ctx context.Context, apiPort string, opts ...StartOption) (*Relay, er
 		return c, nil
 	}
 
-	first, err := launch(ctx)
-	if err != nil {
-		return nil, err
-	}
 	// ctx is cancelled at SIGTERM, before the HTTP drain that the relay keeps
 	// serving. Derive a dedicated restart context cancelled when Shutdown begins
-	// so restarts work during drain without hanging Shutdown if one is in flight.
+	// so neither the initial child nor restarts are killed during drain without
+	// hanging Shutdown if a launch is in flight.
 	restartCtx, cancelRestart := context.WithCancel(context.WithoutCancel(ctx))
+	first, err := launch(restartCtx)
+	if err != nil {
+		cancelRestart()
+		return nil, err
+	}
 	relay := newSupervised(func() (*child, error) { return launch(restartCtx) })
 	relay.cancelRestart = cancelRestart
 	for _, opt := range opts {

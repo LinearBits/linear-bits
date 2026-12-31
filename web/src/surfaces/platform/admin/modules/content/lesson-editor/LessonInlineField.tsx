@@ -24,17 +24,23 @@ export function LessonInlineField({
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    if (lastEmittedRef.current === value) return;
     const html = sanitizeLessonHtml(value);
+    if (lastEmittedRef.current === value && value === html) return;
     if (node.innerHTML !== html) node.innerHTML = html;
   }, [value]);
 
   const emitCurrent = () => {
     const node = ref.current;
     if (!node) return;
-    const html = node.innerHTML;
-    lastEmittedRef.current = html;
-    onChange(html);
+    const raw = node.innerHTML;
+    const cleaned = sanitizeLessonHtml(raw);
+    const next =
+      cleaned === raw.trim()
+        ? raw
+        : `${/^\s*/.exec(raw)?.[0] ?? ''}${cleaned}${/\s*$/.exec(raw)?.[0] ?? ''}`;
+    if (next !== raw) node.innerHTML = next;
+    lastEmittedRef.current = next;
+    onChange(next);
   };
 
   return (
@@ -48,6 +54,12 @@ export function LessonInlineField({
       className={className}
       data-placeholder={placeholder}
       onInput={emitCurrent}
+      onPaste={(event) => {
+        const html = event.clipboardData?.getData('text/html');
+        if (!html) return;
+        event.preventDefault();
+        document.execCommand('insertHTML', false, sanitizeLessonHtml(html));
+      }}
       onBlur={() => {
         const node = ref.current;
         if (!node) return;

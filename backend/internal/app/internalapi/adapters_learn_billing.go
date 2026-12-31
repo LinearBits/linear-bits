@@ -95,8 +95,31 @@ func toEntOpts(opts learncontract.EntitlementResolveOptions) entitlementkit.Reso
 	}
 }
 
+func (a learnBillingAdapter) hydrateEntOpts(ctx context.Context, opts learncontract.EntitlementResolveOptions) (entitlementkit.ResolveOptions, error) {
+	resolved := toEntOpts(opts)
+	if a.profileRepo == nil || resolved.ProfileID == "" || resolved.PlanID != "" || resolved.SubscriptionStatus != "" || resolved.IsAdmin {
+		return resolved, nil
+	}
+	prof, err := a.profileRepo.ProfileByID(ctx, resolved.ProfileID)
+	if err != nil {
+		return entitlementkit.ResolveOptions{}, err
+	}
+	if prof == nil {
+		return resolved, nil
+	}
+	resolved.PlanID = prof.PlanID
+	resolved.SubscriptionStatus = prof.SubscriptionStatus
+	resolved.CurrentPeriodEnd = prof.CurrentPeriodEnd
+	resolved.IsAdmin = prof.HasStaffEntitlements()
+	return resolved, nil
+}
+
 func (a learnBillingAdapter) ResolveEntitlement(ctx context.Context, opts learncontract.EntitlementResolveOptions) (*learncontract.EntitlementResolved, error) {
-	res, err := a.engine.Resolve(ctx, toEntOpts(opts))
+	entOpts, err := a.hydrateEntOpts(ctx, opts)
+	if err != nil {
+		return nil, err
+	}
+	res, err := a.engine.Resolve(ctx, entOpts)
 	if err != nil || res == nil {
 		return nil, err
 	}

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/crypto"
+	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 )
 
 func clearStudioAITestProfile(t *testing.T, profileID string) {
@@ -170,9 +172,19 @@ func TestStudioAIPromptBoundsFreeText(t *testing.T) {
 }
 
 type fakeStudioAIProfiles struct {
-	cred    aikit.AIProviderCredential
-	present bool
-	deleted int
+	cred        aikit.AIProviderCredential
+	present     bool
+	deleted     int
+	saveErr     error
+	disabled    []string
+	settingsErr error
+}
+
+func (f *fakeStudioAIProfiles) GetPlatformAISettings(context.Context) (aikit.PlatformAISettings, error) {
+	if f.settingsErr != nil {
+		return aikit.PlatformAISettings{}, f.settingsErr
+	}
+	return aikit.PlatformAISettings{DisabledProviders: f.disabled}, nil
 }
 
 func (f *fakeStudioAIProfiles) GetAIProviderForProfile(_ context.Context, _, provider string) (aikit.AIProviderCredential, bool, error) {
@@ -190,6 +202,9 @@ func (f *fakeStudioAIProfiles) GetActiveAIProviderForProfile(_ context.Context, 
 }
 
 func (f *fakeStudioAIProfiles) SaveAIProviderForProfile(_ context.Context, _, provider, rawKey, model string, _ bool) error {
+	if f.saveErr != nil {
+		return f.saveErr
+	}
 	if strings.TrimSpace(rawKey) == "" {
 		return errors.New("invalid api key")
 	}
@@ -253,5 +268,88 @@ func TestStudioSessionAIConfigDeletesClearedAndBoundsMap(t *testing.T) {
 	aiCfg.mu.RUnlock()
 	if count > youtubeStudioAIConfigMaxEntries {
 		t.Fatalf("byProfile exceeded cap: got %d, max %d", count, youtubeStudioAIConfigMaxEntries)
+	}
+}
+
+func TestStudioAICustomProviderUsesBaseURLAndNeverFallsBackToOpenAI(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "")
+	prevLocal := resumeopenai.LocalEndpointsAllowed()
+	resumeopenai.ConfigureLocalEndpoints(true)
+	t.Cleanup(func() { resumeopenai.ConfigureLocalEndpoints(prevLocal) })
+	const profileID = "52000000-0000-4000-8000-000000000301"
+	clearStudioAITestProfile(t, profileID)
+
+	hitCustom := false
+	customSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hitCustom = true
+		if got := r.Header.Get("Authorization"); got != "Bearer custom-secret-key" {
+			t.Errorf("unexpected auth header: %q", got)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"custom ok"}}]}`))
+	}))
+	defer customSrv.Close()
+
+	store := &fakeStudioAIProfiles{
+		present: true,
+		cred: aikit.AIProviderCredential{
+			Provider: "custom",
+			APIKey:   "custom-secret-key",
+			Model:    "local-model",
+			BaseURL:  customSrv.URL,
+		},
+	}
+	h := NewHandler(nil, store, bookAuth{profile: &identitykit.Profile{ID: profileID, AdminRole: "admin"}}, WithInMemoryStore())
+	client, status := h.resolveYouTubeStudioAIClient(context.Background(), &identitykit.Profile{ID: profileID}, "", "")
+	if client == nil || !status.Configured || status.Provider != "custom" {
+		t.Fatalf("expected custom client configured, got client=%v status=%+v", client, status)
+	}
+	if _, err := client.CompleteBounded(context.Background(), "sys", "user", 64); err != nil {
+		t.Fatalf("custom completion failed: %v", err)
+	}
+	if !hitCustom {
+		t.Fatal("expected request to hit custom BaseURL, not default OpenAI endpoint")
+	}
+
+	// Unsupported provider must fail closed (nil client) instead of sending the key to api.openai.com.
+	store.cred = aikit.AIProviderCredential{
+		Provider: "unsupported-provider",
+		APIKey:   "secret-do-not-exfil",
+		Model:    "m",
+	}
+	client, status = h.resolveYouTubeStudioAIClient(context.Background(), &identitykit.Profile{ID: profileID}, "", "")
+	if client != nil || status.Configured {
+		t.Fatalf("expected nil client and Configured=false for unsupported provider, got client=%v status=%+v", client, status)
+	}
+}
+
+func TestStudioAIEnforcesDisabledProvidersAndReturns400OnValidationError(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "")
+	const profileID = "52000000-0000-4000-8000-000000000302"
+	clearStudioAITestProfile(t, profileID)
+
+	store := &fakeStudioAIProfiles{disabled: []string{"openai"}}
+	h := NewHandler(nil, store, bookAuth{profile: &identitykit.Profile{ID: profileID, AdminRole: "admin"}}, WithInMemoryStore())
+	mux := http.NewServeMux()
+	h.registerYouTubeStudioDBRoutes(mux)
+
+	rec := studioDo(t, mux, http.MethodPost, "/api/admin/youtube/ai/config", `{"apiKey":"sk-test-1234567890","model":"gpt-4o"}`)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("disabled provider save status=%d body=%s, want 403", rec.Code, rec.Body.String())
+	}
+
+	store.disabled = nil
+	store.present = true
+	store.cred = aikit.AIProviderCredential{Provider: "openai", APIKey: "sk-test-1234567890", Model: "gpt-4o"}
+	store.disabled = []string{"openai"}
+	if client, st := h.resolveYouTubeStudioAIClient(context.Background(), &identitykit.Profile{ID: profileID}, "", ""); client != nil || st.Configured {
+		t.Fatalf("expected disabled provider blocked in resolver, got client=%v status=%+v", client, st)
+	}
+
+	store.disabled = nil
+	store.saveErr = errors.New("invalid API key format")
+	rec = studioDo(t, mux, http.MethodPost, "/api/admin/youtube/ai/config", `{"apiKey":"bad-key","model":"gpt-4o"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("validation error status=%d body=%s, want 400", rec.Code, rec.Body.String())
 	}
 }

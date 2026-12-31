@@ -151,6 +151,7 @@ export function StorageProvidersPanel({
   const [success, setSuccess] = useState('');
   const [returnNotice, setReturnNotice] = useState(oauthReturn);
   const mountedRef = useRef(true);
+  const inFlightEpochRef = useRef<number | null>(null);
   const identityEpochRef = useRef(currentAccountSession().identityEpoch);
   identityEpochRef.current = currentAccountSession().identityEpoch;
 
@@ -202,8 +203,11 @@ export function StorageProvidersPanel({
 
   const run = async (action: () => Promise<ProfileIntegrationsResult>, message: string) => {
     const startedEpoch = identityEpochRef.current;
+    if (inFlightEpochRef.current === startedEpoch) return;
+    inFlightEpochRef.current = startedEpoch;
     begin();
     const result = await action();
+    if (inFlightEpochRef.current === startedEpoch) inFlightEpochRef.current = null;
     if (!stillActive(startedEpoch)) return;
     setBusy(false);
     if (!result.ok) {
@@ -217,16 +221,23 @@ export function StorageProvidersPanel({
   const connectOAuth = async (id: StorageProviderId = selected.id) => {
     if (id === 's3') return;
     const startedEpoch = identityEpochRef.current;
+    if (inFlightEpochRef.current === startedEpoch) return;
+    inFlightEpochRef.current = startedEpoch;
     begin();
     const result = await startStorageOAuth(id, !activeId);
-    if (!stillActive(startedEpoch)) return;
+    if (!stillActive(startedEpoch)) {
+      if (inFlightEpochRef.current === startedEpoch) inFlightEpochRef.current = null;
+      return;
+    }
     if (!result.ok) {
+      if (inFlightEpochRef.current === startedEpoch) inFlightEpochRef.current = null;
       setBusy(false);
       setError(humanizeRequestError(result, SAVE_FAILED));
       return;
     }
     const safeUrl = safeStorageOAuthUrl(id, result.authorizationUrl);
     if (!safeUrl) {
+      if (inFlightEpochRef.current === startedEpoch) inFlightEpochRef.current = null;
       setBusy(false);
       setError(SAVE_FAILED);
       return;
@@ -236,8 +247,11 @@ export function StorageProvidersPanel({
 
   const test = async () => {
     const startedEpoch = identityEpochRef.current;
+    if (inFlightEpochRef.current === startedEpoch) return;
+    inFlightEpochRef.current = startedEpoch;
     begin();
     const result = await testStorageProvider(selected.id);
+    if (inFlightEpochRef.current === startedEpoch) inFlightEpochRef.current = null;
     if (!stillActive(startedEpoch)) return;
     setBusy(false);
     if (!result.ok) {
@@ -355,17 +369,20 @@ export function StorageProvidersPanel({
         aria-labelledby={`${ids}-provider`}
         onSubmit={(event) => {
           event.preventDefault();
+          if (busy || inFlightEpochRef.current === identityEpochRef.current) return;
           if (locked) {
             requirePro();
             return;
           }
+          if (!selected.available) return;
           if (selected.id === 's3') {
+            if (!s3Ready) return;
             void run(async () => {
               const result = await connectS3Storage({
                 ...s3,
                 activate: !activeId || current.active,
               });
-              if (result.ok) {
+              if (result.ok && stillActive(identityEpochRef.current)) {
                 setS3((draft) => ({
                   ...draft,
                   accessKeyId: '',

@@ -255,6 +255,10 @@ func (r *Repository) MarkProfileFailed(
 	return affected > 0, err
 }
 
+type profileDeleterReturningPath interface {
+	DeleteProfileReturningSamplePath(ctx context.Context, id, ownerKey string) (samplePath string, deleted bool, err error)
+}
+
 func (r *Repository) DeleteProfile(ctx context.Context, id, ownerKey string) (bool, error) {
 	uid, err := parseID(id)
 	if err != nil {
@@ -264,6 +268,27 @@ func (r *Repository) DeleteProfile(ctx context.Context, id, ownerKey string) (bo
 		ID: uid, OwnerKey: ownerKey,
 	})
 	return affected > 0, err
+}
+
+// DeleteProfileReturningSamplePath atomically deletes the profile row and
+// returns its stored sample_path so local file cleanup runs after DB commit.
+func (r *Repository) DeleteProfileReturningSamplePath(ctx context.Context, id, ownerKey string) (string, bool, error) {
+	uid, err := parseID(id)
+	if err != nil {
+		return "", false, err
+	}
+	var samplePath string
+	err = r.db.Pool().QueryRow(ctx, `
+		delete from video.voice_profiles
+		where id = $1 and owner_key = $2
+		returning sample_path`, uid, ownerKey).Scan(&samplePath)
+	if database.IsNoRows(err) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	return samplePath, true, nil
 }
 
 func (r *Repository) CountActiveJobsForProfile(ctx context.Context, profileID, ownerKey string) (int, error) {

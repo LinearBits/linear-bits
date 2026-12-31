@@ -103,7 +103,7 @@ export function usePromoCode({
   const intervalRef = useRef(interval);
   intervalRef.current = interval;
 
-  const check = useCallback(async (code: string) => {
+  const check = useCallback(async (code: string, audienceRetries = 0) => {
     const request = ++requestRef.current;
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -122,7 +122,11 @@ export function usePromoCode({
       // A sign-in landing mid-request cancels reads made for the old session;
       // ask again as the new one rather than reporting the code unreachable.
       if (result.reason === 'audience-changed') {
-        void check(code);
+        if (audienceRetries < 2) {
+          void check(code, audienceRetries + 1);
+          return;
+        }
+        setState({ status: 'invalid', code, message: UNREACHABLE_MESSAGE, reason: 'unreachable' });
         return;
       }
       if (result.status === 404) {
@@ -207,10 +211,10 @@ export function usePromoCode({
   stateRef.current = state;
   const lastAccountRef = useRef(accountKey);
   useEffect(() => {
+    if (!enabled) return;
     if (lastAccountRef.current === accountKey) return;
     lastAccountRef.current = accountKey;
     const current = stateRef.current;
-    if (!enabled) return;
     if (current.status === 'applied') void check(current.promo.code);
     else if (current.status === 'checking') void check(current.code);
     else if (current.status === 'invalid' && current.reason && normalizePromoCode(current.code)) {
@@ -242,7 +246,10 @@ export function usePromoCode({
   }, [interval, planId, enabled, check]);
 
   useEffect(() => {
-    if (!enabled && stateRef.current.status === 'checking') {
+    if (
+      !enabled &&
+      (stateRef.current.status === 'checking' || stateRef.current.status === 'applied')
+    ) {
       requestRef.current += 1;
       abortRef.current?.abort();
       setState({ status: 'idle' });

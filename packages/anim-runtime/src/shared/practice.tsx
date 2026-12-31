@@ -7,7 +7,7 @@
  * preview — panels render a lightweight stand-in that still honors
  * `QuizConfig.shuffle`.
  */
-import { useMemo, useState, type ComponentType } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import type {
   Frame,
   PanelProps,
@@ -94,13 +94,20 @@ export function makeQuizPanel(quiz: QuizQuestion[], config: QuizConfig = {}) {
   return function QuizPanel() {
     const [i, setI] = useState(0);
     const [picked, setPicked] = useState<number | null>(null);
-    // Drawn once per mount: re-shuffling on render would move a choice out from
-    // under the learner mid-question.
+    // Drawn once per quiz identity: re-shuffling on unrelated renders would move
+    // a choice out from under the learner mid-question.
     const questions = useMemo(
       () =>
         config.shuffle ? shuffled(quiz).map((q) => ({ ...q, choices: shuffled(q.choices) })) : quiz,
-      [],
+      [quiz, config.shuffle],
     );
+    const prevQuestionsRef = useRef(questions);
+    useEffect(() => {
+      if (prevQuestionsRef.current === questions) return;
+      prevQuestionsRef.current = questions;
+      setI(0);
+      setPicked(null);
+    }, [questions]);
     const q = questions[i];
     if (!q) return <div className={vizText.sm}>No quiz questions.</div>;
     const answered = picked !== null;

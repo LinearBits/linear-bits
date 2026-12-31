@@ -57,10 +57,10 @@ export function PlanTemplatesSidebar({
     <aside className="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_25%,transparent)] p-2">
       {canEdit ? (
         <button
-          tabIndex={saving ? -1 : 0}
+          tabIndex={saving || reordering ? -1 : 0}
           type="button"
           className={btnCls}
-          disabled={saving}
+          disabled={saving || reordering}
           onClick={onStartNew}
         >
           <PlusIcon className="h-3.5 w-3.5" /> New template
@@ -104,10 +104,10 @@ export function PlanTemplatesSidebar({
             <DownloadIcon className="h-3 w-3" aria-hidden="true" /> CSV
           </button>
           <button
-            tabIndex={loading ? -1 : 0}
+            tabIndex={loading || saving || reordering ? -1 : 0}
             type="button"
             className={btnCls}
-            disabled={loading}
+            disabled={loading || saving || reordering}
             onClick={onRefresh}
           >
             <RefreshCwIcon className={cn('h-3 w-3', loading && 'animate-spin')} /> Refresh
@@ -127,10 +127,11 @@ export function PlanTemplatesSidebar({
         {filteredTemplates.map((template, index) => (
           <li key={template.id} className="flex items-stretch gap-1">
             <button
-              tabIndex={0}
+              tabIndex={saving || reordering ? -1 : 0}
               type="button"
+              disabled={saving || reordering}
               className={cn(
-                'min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-left transition',
+                'min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-left transition disabled:opacity-50',
                 selectedId === template.id && !creating
                   ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]'
                   : 'border-edge bg-panel hover:border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)]',

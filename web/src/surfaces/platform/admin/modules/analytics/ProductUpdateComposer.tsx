@@ -169,6 +169,8 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
     null,
   );
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
+  const pendingRef = useRef<{ id: string; subject: string; body: string } | null>(null);
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
@@ -231,6 +233,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
 
   const queue = async () => {
     if (
+      submittingRef.current ||
       !view?.deliveryAvailable ||
       busy ||
       !reviewed ||
@@ -240,20 +243,28 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
       body.trim().length < 10
     )
       return;
-    const campaign = pending ?? {
-      id: crypto.randomUUID(),
-      subject: subject.trim(),
-      body: body.trim(),
-    };
+    const campaign = pendingRef.current ??
+      pending ?? {
+        id: crypto.randomUUID(),
+        subject: subject.trim(),
+        body: body.trim(),
+      };
+    submittingRef.current = true;
+    pendingRef.current = campaign;
     setPending(campaign);
     setBusy(true);
     setError('');
     setNotice('');
-    const result = await platformFetchStatus<Campaign>('/api/admin/engagement/product-updates', {
-      method: 'POST',
-      body: JSON.stringify(campaign),
-    });
-    setBusy(false);
+    let result;
+    try {
+      result = await platformFetchStatus<Campaign>('/api/admin/engagement/product-updates', {
+        method: 'POST',
+        body: JSON.stringify(campaign),
+      });
+    } finally {
+      submittingRef.current = false;
+      setBusy(false);
+    }
     if (!result.ok) {
       // A 4xx (other than timeout/rate limit) means nothing was stored, so the
       // campaign is released for editing. Holding it re-sent the same rejected
@@ -264,6 +275,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
         result.status !== 408 &&
         result.status !== 429;
       if (rejected) {
+        pendingRef.current = null;
         setPending(null);
         setError(result.error);
       } else {
@@ -271,6 +283,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
       }
       return;
     }
+    pendingRef.current = null;
     setPending(null);
     setSubject('');
     setBody('');

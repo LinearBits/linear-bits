@@ -218,3 +218,35 @@ func TestAccountHoldsProblemEnforcesLockedPaywall(t *testing.T) {
 		t.Fatal("locked paywall was bypassed when no content grant could satisfy it")
 	}
 }
+
+func TestAccountHoldsProblemEnforcesDualPlanAndOfferPaywall(t *testing.T) {
+	engine := entitlement.NewMemoryEngine(
+		[]entitlement.Paywall{{
+			RefType:             "problem",
+			RefID:               "dual-prob",
+			RequiredEntitlement: entitlementkit.FlagPremiumContent,
+			RequiredOfferID:     "offer-bundle-1",
+		}},
+		nil,
+		map[string]entitlement.EntitlementDef{
+			entitlementkit.FlagPremiumContent: {Key: entitlementkit.FlagPremiumContent, Kind: "flag", Active: true},
+		},
+	)
+	h := &Handler{engine: engine}
+	opts := entitlementkit.ResolveOptions{ProfileID: "profile-1", PlanID: "free"}
+	res := &entitlementkit.Resolved{EffectivePlan: "free"}
+	if h.accountHoldsProblem(context.Background(), opts, res, map[string]bool{}, "dual-prob") {
+		t.Fatal("dual plan+offer paywall must deny viewer holding neither plan nor offer")
+	}
+	entitled := &entitlementkit.Resolved{
+		EffectivePlan: "pro",
+		Flags:         map[string]bool{entitlementkit.FlagPremiumContent: true},
+	}
+	if !h.accountHoldsProblem(context.Background(), opts, entitled, map[string]bool{}, "dual-prob") {
+		t.Fatal("dual plan+offer paywall must allow viewer holding the required entitlement")
+	}
+	offerCache := map[string]bool{"offer-bundle-1": true}
+	if !h.accountHoldsProblem(context.Background(), opts, res, offerCache, "dual-prob") {
+		t.Fatal("dual plan+offer paywall must allow viewer holding the required offer")
+	}
+}

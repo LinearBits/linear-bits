@@ -12,6 +12,8 @@ import {
 } from '../../net/nestedRoomState';
 import { useReportOnce, useRematch } from '../../engine';
 import {
+  MAX_NUMBER,
+  MIN_NUMBER,
   clampNumber,
   decideWinner,
   evaluateGuess,
@@ -27,9 +29,10 @@ export type Attempt = { value: number; result: GuessResult; heat: HeatLevel; fra
 
 export type NdMsg =
   | { kind: 'ready' }
-  | { kind: 'guess'; value: number }
+  | { kind: 'guess'; round: number; value: number }
   | {
       kind: 'feedback';
+      round: number;
       value: number;
       result: GuessResult;
       heat: HeatLevel;
@@ -69,10 +72,47 @@ function isNdSharedState(v: unknown): v is NdSharedState {
   );
 }
 
+function isValidGuessValue(v: unknown): v is number {
+  return (
+    typeof v === 'number' &&
+    Number.isFinite(v) &&
+    Number.isInteger(v) &&
+    v >= MIN_NUMBER &&
+    v <= MAX_NUMBER
+  );
+}
+
 function isNdMsg(v: unknown): v is NdMsg {
   if (!v || typeof v !== 'object' || !('kind' in v)) return false;
-  const k = (v as { kind: unknown }).kind;
-  return k === 'ready' || k === 'guess' || k === 'feedback' || k === 'rematch';
+  const o = v as Record<string, unknown>;
+  switch (o.kind) {
+    case 'ready':
+    case 'rematch':
+      return true;
+    case 'guess':
+      return (
+        typeof o.round === 'number' &&
+        Number.isInteger(o.round) &&
+        o.round >= 1 &&
+        isValidGuessValue(o.value)
+      );
+    case 'feedback':
+      return (
+        typeof o.round === 'number' &&
+        Number.isInteger(o.round) &&
+        o.round >= 1 &&
+        isValidGuessValue(o.value) &&
+        (o.result === 'higher' || o.result === 'lower' || o.result === 'correct') &&
+        typeof o.heat === 'string' &&
+        typeof o.frac === 'number' &&
+        Number.isFinite(o.frac) &&
+        typeof o.count === 'number' &&
+        Number.isInteger(o.count) &&
+        o.count >= 1
+      );
+    default:
+      return false;
+  }
 }
 
 function namesForRound(round: number, amHost: boolean, meName: string, peerName: string) {
@@ -142,9 +182,18 @@ export function useNumberDuelGame() {
       setPhase(role === 'guest' ? guestPhase(remote.phase) : remote.phase);
       setAttempts(remote.attempts);
       setCounts(remote.counts);
+      setPending(false);
     },
     [role],
   );
+
+  useEffect(() => {
+    if (!connected) setPending(false);
+  }, [connected]);
+
+  useEffect(() => {
+    setPending(false);
+  }, [round]);
 
   const startRound = useCallback(
     (r: number) => {
@@ -189,7 +238,15 @@ export function useNumberDuelGame() {
           }
           break;
         case 'guess': {
-          if (isSpectator || !amKeeper || secret == null) return;
+          if (
+            isSpectator ||
+            !amKeeper ||
+            secret == null ||
+            msg.round !== round ||
+            !isValidGuessValue(msg.value)
+          ) {
+            return;
+          }
           const result = evaluateGuess(secret, msg.value);
           const heat = proximityBand(secret, msg.value);
           const frac = proximityFraction(secret, msg.value);
@@ -197,7 +254,15 @@ export function useNumberDuelGame() {
           const attempt: Attempt = { value: msg.value, result, heat, frac };
           const nextAttempts = [...attempts, attempt];
           setAttempts(nextAttempts);
-          sendRef.current({ kind: 'feedback', value: msg.value, result, heat, frac, count });
+          sendRef.current({
+            kind: 'feedback',
+            round,
+            value: msg.value,
+            result,
+            heat,
+            frac,
+            count,
+          });
           const nextPhase: NdPhase = result === 'correct' ? 'roundResult' : phase;
           const nextCounts = result === 'correct' ? { ...counts, [round]: count } : counts;
           if (result === 'correct') {
@@ -217,7 +282,9 @@ export function useNumberDuelGame() {
           break;
         }
         case 'feedback': {
-          if (isSpectator || amKeeper) return;
+          if (isSpectator || amKeeper || msg.round !== round || !isValidGuessValue(msg.value)) {
+            return;
+          }
           setAttempts((a) => [
             ...a,
             { value: msg.value, result: msg.result, heat: msg.heat, frac: msg.frac },
@@ -302,8 +369,8 @@ export function useNumberDuelGame() {
     if (pending || phase !== 'guessing') return;
     setPending(true);
     playCue('click');
-    send({ kind: 'guess', value: clampNumber(num) });
-  }, [pending, phase, num, playCue, send]);
+    send({ kind: 'guess', round, value: clampNumber(num) });
+  }, [pending, phase, round, num, playCue, send]);
 
   const rematch = useRematch(resetMatch, send);
 

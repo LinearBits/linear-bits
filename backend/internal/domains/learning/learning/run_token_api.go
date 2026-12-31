@@ -223,14 +223,7 @@ func (h *Handler) meteredRunTokenExpiry(ctx context.Context, viewer *identitykit
 	}
 	meter, reason, ref := entitlementkit.MeterSandboxRuns, reasonSandboxRun, "run:"+nonce
 	if action == "debug" {
-		period := "day"
-		if h.engine != nil && h.engine.HasRegistry() {
-			if def, ok := h.engine.Entitlement(ctx, entitlementkit.MeterDebugTraces); ok && strings.TrimSpace(def.ResetPeriod) != "" {
-				period = entitlementkit.NormalizeAllowancePeriod(def.ResetPeriod)
-			}
-		}
-		periodRef, _ := entitlementkit.AllowancePeriodRef(period, now)
-		meter, reason, ref = entitlementkit.MeterDebugTraces, reasonDebugTrace, "debug:"+nonce+"@"+periodRef
+		meter, reason, ref = entitlementkit.MeterDebugTraces, reasonDebugTrace, debugTraceSpendRef(nonce)
 	}
 	chargedAt, ok, err := h.engine.MeterChargedAt(ctx, viewer.ID, meter, reason, ref)
 	if err != nil {

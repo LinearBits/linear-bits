@@ -35,21 +35,27 @@ func (h *Handler) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	rtStatus := h.Status(r.Context())
 	tenants := []erp.TenantOverview{}
 	tenantSummary := erpTenantSummary{}
+	tenantsAvailable := false
+	tenantsError := ""
 	if mounted {
 		list, err := h.runtime.ListAllTenants(r.Context(), 100)
 		if err != nil {
 			slog.WarnContext(r.Context(), "erpbridge: list admin tenants failed", "error", err)
-		} else if list != nil {
-			tenants = list
-			tenantSummary.Total = len(list)
-			for _, t := range list {
-				switch t.TenantType {
-				case "system":
-					tenantSummary.System++
-				case "personal":
-					tenantSummary.Personal++
-				default:
-					tenantSummary.Organization++
+			tenantsError = "tenant list temporarily unavailable"
+		} else {
+			tenantsAvailable = true
+			if list != nil {
+				tenants = list
+				tenantSummary.Total = len(list)
+				for _, t := range list {
+					switch t.TenantType {
+					case "system":
+						tenantSummary.System++
+					case "personal":
+						tenantSummary.Personal++
+					default:
+						tenantSummary.Organization++
+					}
 				}
 			}
 		}
@@ -65,5 +71,7 @@ func (h *Handler) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 		Runtime:             rtStatus,
 		Tenants:             tenants,
 		TenantSummary:       tenantSummary,
+		TenantsAvailable:    tenantsAvailable,
+		TenantsError:        tenantsError,
 	})
 }

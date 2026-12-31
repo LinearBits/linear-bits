@@ -46,7 +46,10 @@ import { PromoCodeField } from '../promo/PromoCodeField';
 import { promoCtaLabel } from '../promo/promoCode';
 import { UpgradeFeatureDetail } from './UpgradeFeatureDetail';
 import { useParkedPromoCode, usePromoCode } from '../promo/usePromoCode';
-import { STAFF_ACCESS_LEDE, STAFF_ACCESS_NAME } from '@/store/billing/staffAccess';
+import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
+import { effectivePlanId, planHeldDuringOutage } from '@/platform';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { STAFF_ACCESS_LEDE, STAFF_ACCESS_NAME, useStaffAccess } from '@/store/billing/staffAccess';
 import type { PremiumUpgradeRequest } from '@/store/billing/premiumUpgradeContext';
 import { premiumActionReturnUrls } from './pendingPremiumAction';
 import './PremiumUpgradeDialog.css';
@@ -133,9 +136,28 @@ export function PremiumUpgradeDialog({
   const [cycle, setCycle] = useState<BillingInterval | null>(null);
   const [showCompare, setShowCompare] = useState(false);
   const activeCycle = cycle && cycles.includes(cycle) ? cycle : initialCycle;
+  const auth = useAuthOptional();
+  const entitlements = useOptionalEntitlements();
+  const isStaff = useStaffAccess();
+  const signedIn = !!auth?.profile && !auth.isAnonymous;
+  const profilePlan = effectivePlanId(
+    auth?.profile?.plan_id,
+    auth?.profile?.subscription_status,
+    auth?.profile?.current_period_end,
+  );
+  const preCheckoutPlan =
+    !signedIn || entitlements?.accountMismatch || isStaff
+      ? 'free'
+      : planHeldDuringOutage(
+          entitlements?.meError === true,
+          entitlements?.effectivePlanId,
+          profilePlan,
+        );
+  const onPaidPlan = signedIn && !isStaff && preCheckoutPlan !== 'free';
   const promo = usePromoCode({
     planId: paidPlan?.priceConfirmed ? paidPlan.id : null,
     interval: activeCycle,
+    enabled: !isStaff && !onPaidPlan,
   });
   const checkout = usePlanCheckout({
     onFree: onClose,
@@ -146,7 +168,8 @@ export function PremiumUpgradeDialog({
   const price = paidPlan?.cyclePriceCents[activeCycle] ?? null;
   const currency = paidPlan ? planCurrencyForCycle(paidPlan, activeCycle) : 'usd';
   const monthlyPrice = paidPlan?.cyclePriceCents.month ?? paidPlan?.priceCents ?? 0;
-  const trialDays = paidPlan?.cycleTrialDays[activeCycle] ?? 0;
+  const trialEligible = entitlements?.me?.trial_eligible !== false;
+  const trialDays = trialEligible ? (paidPlan?.cycleTrialDays[activeCycle] ?? 0) : 0;
   const livePriceConfirmed = Boolean(
     paidPlan?.priceConfirmed && price !== null && price > 0 && cycles.includes(activeCycle),
   );

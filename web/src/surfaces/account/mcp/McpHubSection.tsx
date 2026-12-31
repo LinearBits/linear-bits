@@ -1,5 +1,5 @@
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIcon,
   BotIcon,
@@ -77,12 +77,26 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const [busyConnectId, setBusyConnectId] = useState<string | null>(null);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const overviewSeqRef = useRef(0);
+  const auditSeqRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      overviewSeqRef.current += 1;
+      auditSeqRef.current += 1;
+    };
+  }, []);
 
   const loadOverview = useCallback(() => {
+    const seq = ++overviewSeqRef.current;
     setLoading(true);
     setError(null);
     getMcpOverview()
       .then((res) => {
+        if (!mountedRef.current || seq !== overviewSeqRef.current) return;
         setOverview(res);
         if (res.supportedScopes.length) {
           setPatScopes((prev) => {
@@ -91,17 +105,34 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
           });
         }
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load MCP Hub.'))
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (!mountedRef.current || seq !== overviewSeqRef.current) return;
+        setError(e instanceof Error ? e.message : 'Could not load MCP Hub.');
+      })
+      .finally(() => {
+        if (!mountedRef.current || seq !== overviewSeqRef.current) return;
+        setLoading(false);
+      });
   }, []);
 
   const loadAudit = useCallback(() => {
+    const seq = ++auditSeqRef.current;
     setAuditError(null);
     setAuditLoading(true);
     listMcpAuditLogs(50)
-      .then((res) => setAuditEntries(res.entries ?? []))
-      .finally(() => setAuditLoading(false))
-      .catch((e) => setAuditError(e instanceof Error ? e.message : 'Could not load audit log.'));
+      .then((res) => {
+        if (!mountedRef.current || seq !== auditSeqRef.current) return;
+        setAuditEntries(res.entries ?? []);
+      })
+      .catch((e) => {
+        if (!mountedRef.current || seq !== auditSeqRef.current) return;
+        setAuditEntries([]);
+        setAuditError(e instanceof Error ? e.message : 'Could not load audit log.');
+      })
+      .finally(() => {
+        if (!mountedRef.current || seq !== auditSeqRef.current) return;
+        setAuditLoading(false);
+      });
   }, []);
 
   useEffect(() => {
@@ -115,22 +146,33 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const handleCreatePat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (readOnly || patSaving) return;
+    const trimmedName = patName.trim();
+    if (!trimmedName) {
+      setPatError('Enter a token name.');
+      return;
+    }
+    if (patScopes.length === 0) {
+      setPatError('Select at least one permission scope.');
+      return;
+    }
     setPatError(null);
     setNewPlaintextPat(null);
     setPatSaving(true);
     try {
       const res = await createMcpPersonalToken({
-        name: patName.trim(),
+        name: trimmedName,
         scopes: patScopes,
         expiresInDays: patDays,
       });
+      if (!mountedRef.current) return;
       setNewPlaintextPat(res.plaintext);
       setPatName('');
       loadOverview();
     } catch (err) {
+      if (!mountedRef.current) return;
       setPatError(err instanceof Error ? err.message : 'Could not create token.');
     } finally {
-      setPatSaving(false);
+      if (mountedRef.current) setPatSaving(false);
     }
   };
 

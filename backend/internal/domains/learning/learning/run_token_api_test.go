@@ -295,3 +295,9 @@ func TestRunTokenUnpricedDebugActionIncludesActionFieldAndOpensGate(t *testing.T
 		t.Fatalf("status=%d body=%s, want 200 with action field", rec.Code, rec.Body.String())
 	}
 }
+
+func TestDebugTraceSpendRefIsConsistentAcrossSpendAndExpiry(t *testing.T) {
+	if got := debugTraceSpendRef("abcd1234"); got != "debug:abcd1234" {
+		t.Fatalf("debugTraceSpendRef = %q, want debug:abcd1234", got)
+	}
+}

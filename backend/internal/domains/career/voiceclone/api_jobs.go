@@ -230,7 +230,9 @@ func (h *Handler) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 	) {
 		message := "Voice processing is busy. Try again shortly."
 		h.failJob(r.Context(), job.ID, caller.ID, voiceProfile.SamplePath, publicWorkerMessage(message))
-		job.Status, job.Error = "failed", message
+		w.Header().Set("Retry-After", "10")
+		httputil.WriteErr(w, http.StatusServiceUnavailable, message)
+		return
 	}
 	httputil.WriteJSON(w, http.StatusAccepted, toJobResponse(*job))
 }

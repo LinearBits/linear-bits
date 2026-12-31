@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useToast } from '@linearbits/design';
 import type { PlatformResult } from '@/platform/api/platformClient';
 import { refreshCompanyPage } from '@/platform/api/queries/enterpriseQueries';
@@ -17,6 +17,7 @@ export function useCompanyAction() {
   const refreshOwnAccess = useRefreshOwnAccess();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const run = useCallback(
     async <T>(
@@ -24,6 +25,8 @@ export function useCompanyAction() {
       request: () => Promise<PlatformResult<T>>,
       options: CompanyActionOptions<T>,
     ): Promise<boolean> => {
+      if (inFlightRef.current) return false;
+      inFlightRef.current = true;
       setBusy(key);
       setError(null);
       try {
@@ -47,6 +50,7 @@ export function useCompanyAction() {
         setError(humanizeThrownError(err, options.failure));
         return false;
       } finally {
+        inFlightRef.current = false;
         setBusy(null);
       }
     },

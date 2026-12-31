@@ -41,9 +41,15 @@ export function createSortRecorder(initial: number[]) {
   return {
     values,
     n,
-    comparisons,
-    swaps,
-    sortedFrom,
+    get comparisons() {
+      return comparisons;
+    },
+    get swaps() {
+      return swaps;
+    },
+    get sortedFrom() {
+      return sortedFrom;
+    },
     frames,
     emit,
     incCompare: () => {

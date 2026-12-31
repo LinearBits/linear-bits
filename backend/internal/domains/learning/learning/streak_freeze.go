@@ -132,7 +132,8 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	loc := h.learnerZone(r.Context(), p.ID, r)
+	reqLoc, hasReqLoc := requestLocation(r)
+	loc := readLearnerZone(r.Context(), h, p.ID, r)
 	now := h.clock()
 	today := civilDay(now, loc)
 	var body struct {
@@ -174,13 +175,17 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err := store.UseStreakFreeze(r.Context(), p.ID, target, source, allowance, now, loc); err != nil {
+	// Enforce the monthly quota on fixed UTC rather than caller-supplied ?tz=.
+	if err := store.UseStreakFreeze(r.Context(), p.ID, target, source, allowance, now, time.UTC); err != nil {
 		if errors.Is(err, errStreakFreezeLimit) {
 			httputil.WriteErr(w, http.StatusTooManyRequests, err.Error())
 			return
 		}
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to record streak freeze")
 		return
+	}
+	if hasReqLoc {
+		saveLearnerZone(r.Context(), h, p.ID, reqLoc)
 	}
 	summary, err := h.freezeSummaryForUser(r.Context(), p.ID, allowance, now, loc)
 	if err != nil {

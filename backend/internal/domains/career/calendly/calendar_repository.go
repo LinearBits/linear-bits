@@ -180,13 +180,13 @@ on conflict (profile_id, provider) do update set
   updated_at = now(),
   availability_sync_due_at = now(),
   availability_sync_attempts = 0,
-  check_conflicts = cur.account_email <> excluded.account_email or cur.check_conflicts,
-  conflict_calendar_ids = case when cur.account_email = excluded.account_email then cur.conflict_calendar_ids else '{primary}' end,
-  add_bookings = cur.account_email <> excluded.account_email or cur.add_bookings,
-  write_calendar_id = case when cur.account_email = excluded.account_email then cur.write_calendar_id else 'primary' end,
-  sync_availability = cur.account_email <> excluded.account_email or cur.sync_availability,
-  availability_calendar_id = case when cur.account_email = excluded.account_email then cur.availability_calendar_id else 'primary' end,
-  availability_synced_at = case when cur.account_email = excluded.account_email then cur.availability_synced_at end,
+  check_conflicts = (lower(cur.account_email) is distinct from lower(excluded.account_email)) or cur.check_conflicts,
+  conflict_calendar_ids = case when lower(cur.account_email) is not distinct from lower(excluded.account_email) then cur.conflict_calendar_ids else '{primary}' end,
+  add_bookings = (lower(cur.account_email) is distinct from lower(excluded.account_email)) or cur.add_bookings,
+  write_calendar_id = case when lower(cur.account_email) is not distinct from lower(excluded.account_email) then cur.write_calendar_id else 'primary' end,
+  sync_availability = (lower(cur.account_email) is distinct from lower(excluded.account_email)) or cur.sync_availability,
+  availability_calendar_id = case when lower(cur.account_email) is not distinct from lower(excluded.account_email) then cur.availability_calendar_id else 'primary' end,
+  availability_synced_at = case when lower(cur.account_email) is not distinct from lower(excluded.account_email) then cur.availability_synced_at end,
   account_email = excluded.account_email`,
 		c.ProfileID, c.Provider, c.AccountEmail, c.CredentialsEnc, c.Scopes)
 	return err
@@ -332,26 +332,64 @@ where profile_id = $1::uuid and provider = $2 and kind = $3 and source_key = $4`
 	return err
 }
 
-// EnqueueUpcomingCalendarSync queues the owner's upcoming meetings after a
-// connect, and canceled ones that still have an event somewhere.
+const calendarSyncEnqueueBatch = 500
+
+// EnqueueUpcomingCalendarSync queues all of the owner's upcoming meetings after
+// a connect, and canceled ones that still have an event somewhere, using keyset
+// pagination so owners with more than 500 bookings are fully synced.
 func (r *Repository) EnqueueUpcomingCalendarSync(ctx context.Context, profileID string, connectedAt time.Time) (int64, error) {
-	tag, err := r.db.Pool().Exec(ctx, `
-insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
-select b.id, 'calendar_sync',
-       jsonb_build_object('booking', jsonb_build_object('id', b.id::text, 'ownerProfileId', b.owner_profile_id::text)),
-       b.id::text || ':calendar_sync:connect:' || $2
-from collab.appointments b
-where b.owner_profile_id = $1::uuid and b.event_type_id is not null and b.appointment_end > now()
-  and (b.status = 'confirmed'
-       or exists (select 1 from collab.calendly_calendar_links l
-                  where l.profile_id = b.owner_profile_id and l.kind = 'booking' and l.source_key = b.id))
-order by b.appointment_start
-limit 500
-on conflict (dedupe_key) do nothing`, profileID, connectedAt.UTC().Format(time.RFC3339Nano))
-	if err != nil {
-		return 0, err
+	stamp := connectedAt.UTC().Format(time.RFC3339Nano)
+	var (
+		total       int64
+		cursorStart *time.Time
+		cursorID    string
+	)
+	for {
+		if err := ctx.Err(); err != nil {
+			return total, err
+		}
+		var (
+			pageCount int
+			inserted  int64
+			nextStart *time.Time
+			nextID    *string
+		)
+		if err := r.db.Pool().QueryRow(ctx, `
+with page as (
+  select b.id, b.owner_profile_id, b.appointment_start
+  from collab.appointments b
+  where b.owner_profile_id = $1::uuid and b.event_type_id is not null and b.appointment_end > now()
+    and (b.status = 'confirmed'
+         or exists (select 1 from collab.calendly_calendar_links l
+                    where l.profile_id = b.owner_profile_id and l.kind = 'booking' and l.source_key = b.id))
+    and ($3::timestamptz is null or (b.appointment_start, b.id) > ($3::timestamptz, $4::text))
+  order by b.appointment_start asc, b.id asc
+  limit $5
+), ins as (
+  insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+  select p.id, 'calendar_sync',
+         jsonb_build_object('booking', jsonb_build_object('id', p.id::text, 'ownerProfileId', p.owner_profile_id::text)),
+         p.id::text || ':calendar_sync:connect:' || $2
+  from page p
+  on conflict (dedupe_key) do nothing
+  returning 1
+)
+select (select count(*)::int from page),
+       (select count(*)::bigint from ins),
+       (select p.appointment_start from page p order by p.appointment_start desc, p.id desc limit 1),
+       (select p.id::text from page p order by p.appointment_start desc, p.id desc limit 1)`,
+			profileID, stamp, cursorStart, cursorID, calendarSyncEnqueueBatch).
+			Scan(&pageCount, &inserted, &nextStart, &nextID); err != nil {
+			return total, err
+		}
+		total += inserted
+		if pageCount < calendarSyncEnqueueBatch || nextStart == nil || nextID == nil {
+			break
+		}
+		cursorStart = nextStart
+		cursorID = *nextID
 	}
-	return tag.RowsAffected(), nil
+	return total, nil
 }
 
 // queueEventTypeCalendarSync queues what an event type change alters in the
@@ -360,19 +398,51 @@ on conflict (dedupe_key) do nothing`, profileID, connectedAt.UTC().Format(time.R
 // owner with nothing connected.
 func queueEventTypeCalendarSync(ctx context.Context, q sqlcgen.DBTX, ownerID, eventTypeID string, updatedAt time.Time, p EventTypePatch) error {
 	if p.Title != nil || p.Location != nil {
-		if _, err := q.Exec(ctx, `
-insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
-select b.id, 'calendar_sync',
-       jsonb_build_object('booking', jsonb_build_object('id', b.id::text, 'ownerProfileId', b.owner_profile_id::text)),
-       b.id::text || ':calendar_sync:event_type:' || $3
-from collab.appointments b
-where b.owner_profile_id = $1::uuid and b.event_type_id = $2::uuid
-  and b.status = 'confirmed' and b.appointment_end > now()
-  and exists (select 1 from collab.calendly_calendar_connections c where c.profile_id = b.owner_profile_id)
-order by b.appointment_start
-limit 500
-on conflict (dedupe_key) do nothing`, ownerID, eventTypeID, updatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
-			return err
+		stamp := updatedAt.UTC().Format(time.RFC3339Nano)
+		var (
+			cursorStart *time.Time
+			cursorID    string
+		)
+		for {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			var (
+				pageCount int
+				nextStart *time.Time
+				nextID    *string
+			)
+			if err := q.QueryRow(ctx, `
+with page as (
+  select b.id, b.owner_profile_id, b.appointment_start
+  from collab.appointments b
+  where b.owner_profile_id = $1::uuid and b.event_type_id = $2::uuid
+    and b.status = 'confirmed' and b.appointment_end > now()
+    and exists (select 1 from collab.calendly_calendar_connections c where c.profile_id = b.owner_profile_id)
+    and ($4::timestamptz is null or (b.appointment_start, b.id) > ($4::timestamptz, $5::text))
+  order by b.appointment_start asc, b.id asc
+  limit $6
+), ins as (
+  insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+  select p.id, 'calendar_sync',
+         jsonb_build_object('booking', jsonb_build_object('id', p.id::text, 'ownerProfileId', p.owner_profile_id::text)),
+         p.id::text || ':calendar_sync:event_type:' || $3
+  from page p
+  on conflict (dedupe_key) do nothing
+  returning 1
+)
+select (select count(*)::int from page),
+       (select p.appointment_start from page p order by p.appointment_start desc, p.id desc limit 1),
+       (select p.id::text from page p order by p.appointment_start desc, p.id desc limit 1)`,
+				ownerID, eventTypeID, stamp, cursorStart, cursorID, calendarSyncEnqueueBatch).
+				Scan(&pageCount, &nextStart, &nextID); err != nil {
+				return err
+			}
+			if pageCount < calendarSyncEnqueueBatch || nextStart == nil || nextID == nil {
+				break
+			}
+			cursorStart = nextStart
+			cursorID = *nextID
 		}
 	}
 	if p.Timezone != nil || p.Status != nil {

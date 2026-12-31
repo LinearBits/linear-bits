@@ -48,11 +48,6 @@ const PERSON_EVENTS = new Set([
   'input',
 ]);
 
-function personActs(): boolean {
-  const { event } = window as { readonly event?: Event | undefined };
-  return event !== undefined && PERSON_EVENTS.has(event.type);
-}
-
 const BACK_FORWARD_EVENT = 'linearbits:back-forward';
 
 function historyIndex(): number | null {
@@ -83,7 +78,45 @@ export function LeaveGuard({ children }: { readonly children: ReactNode }) {
   }, [pathname]);
   const held = useRef(0);
   const allowed = useRef(false);
+  const personActingRef = useRef(false);
   const [pending, setPending] = useState<{ readonly run: () => void } | null>(null);
+
+  useEffect(() => {
+    let token = 0;
+    let clearTimer: number | null = null;
+    const cancelTimer = () => {
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+        clearTimer = null;
+      }
+    };
+    const onPersonStart = () => {
+      const current = ++token;
+      cancelTimer();
+      personActingRef.current = true;
+      // Fallback if a target listener stops propagation before bubble phase.
+      clearTimer = window.setTimeout(() => {
+        clearTimer = null;
+        if (token === current) personActingRef.current = false;
+      }, 0);
+    };
+    const onPersonEnd = () => {
+      cancelTimer();
+      personActingRef.current = false;
+    };
+    for (const type of PERSON_EVENTS) {
+      window.addEventListener(type, onPersonStart, true);
+      window.addEventListener(type, onPersonEnd, false);
+    }
+    return () => {
+      cancelTimer();
+      personActingRef.current = false;
+      for (const type of PERSON_EVENTS) {
+        window.removeEventListener(type, onPersonStart, true);
+        window.removeEventListener(type, onPersonEnd, false);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     let revertingTo: number | null = null;
@@ -151,7 +184,8 @@ export function LeaveGuard({ children }: { readonly children: ReactNode }) {
         const run = () => go.call(navigator, to, state, opts);
         const target = typeof to === 'string' ? to.split(/[?#]/)[0] : to.pathname;
         const leaves = Boolean(target) && target !== pathRef.current;
-        if (leaves && held.current > 0 && !allowed.current && personActs()) setPending({ run });
+        if (leaves && held.current > 0 && !allowed.current && personActingRef.current)
+          setPending({ run });
         else run();
       };
     return {
@@ -170,8 +204,9 @@ export function LeaveGuard({ children }: { readonly children: ReactNode }) {
         confirmLabel="Discard changes"
         cancelLabel="Keep editing"
         onConfirm={() => {
+          const next = pending;
           setPending(null);
-          pending?.run();
+          if (next) leaving.allow(next.run);
         }}
         onClose={() => setPending(null)}
       />

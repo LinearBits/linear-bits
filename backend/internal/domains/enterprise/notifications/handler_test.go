@@ -384,3 +384,27 @@ func TestARedeliveredBookingChangeKeepsItsDedupeKey(t *testing.T) {
 		t.Fatalf("keys = %q; want the redelivery to match the first and the next change to differ", store.keys)
 	}
 }
+
+func TestHandleListRejectsOutOfRangeOffset(t *testing.T) {
+	const uid = "11111111-1111-4111-8111-111111111111"
+	h := NewHandler(&memStore{}, stubAuth{p: &identitykit.Profile{ID: uid}})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	for _, tc := range []struct {
+		query string
+		want  int
+	}{
+		{"offset=0", http.StatusOK},
+		{"offset=10000", http.StatusOK},
+		{"offset=10001", http.StatusBadRequest},
+		{"offset=-1", http.StatusBadRequest},
+		{"offset=abc", http.StatusBadRequest},
+	} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/notifications?"+tc.query, nil))
+		if rec.Code != tc.want {
+			t.Fatalf("%s status = %d body=%s, want %d", tc.query, rec.Code, rec.Body.String(), tc.want)
+		}
+	}
+}

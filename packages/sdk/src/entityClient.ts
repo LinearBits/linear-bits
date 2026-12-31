@@ -233,7 +233,9 @@ export function createStateEntityApi<R extends EntityRecord = EntityRecord>(
               return state.getLocal<R[]>(storageKey, []);
             }
             const localNow = state.getLocal<R[]>(storageKey, []);
-            hydrated = true;
+            if (Array.isArray(remote)) {
+              hydrated = true;
+            }
             if (dirtyLocal) {
               if (Array.isArray(remote)) {
                 const merged = mergeHydratedRecords(remote, localNow, deletedLocally);

@@ -1,12 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from '@dnd-kit/core';
-import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { type DragEndEvent } from '@dnd-kit/core';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { useLatestRequest } from '@admin/lib/latestRequest';
@@ -51,7 +44,7 @@ import {
   ContentEditorShell,
   editorFailureMessage,
 } from '../contentEditorChrome';
-import { ProblemRoomsCard } from './MemoryRoomCards';
+import { NO_ROOMS, ProblemRoomsCard, useRoomSensors } from './MemoryRoomCards';
 import {
   MemoryRoomsDialogs,
   type PendingDotPlacement,
@@ -60,21 +53,6 @@ import {
 import { MemoryRoomsToolbar } from './MemoryRoomsToolbar';
 
 const PAGE_SIZE = 8;
-
-// A stable fallback, so a card without rooms does not defeat its memo.
-const NO_ROOMS: readonly ProblemMemoryRoom[] = [];
-
-// dnd-kit memoizes a sensor on its options' identity, so inline literals
-// handed every card a fresh `sensors` array per render.
-const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } };
-const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
-
-function useRoomSensors() {
-  return useSensors(
-    useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
-    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
-  );
-}
 
 export function MemoryRoomsPanel() {
   const runtime = useAppRuntime();
@@ -100,7 +78,10 @@ export function MemoryRoomsPanel() {
   const [topic, setTopic] = useState('');
   const [page, setPage] = useState(0);
   const [status, setStatus] = useState<MemoryRoomPublishStatus | ''>('');
-  const [savingItem, setSavingItem] = useState('');
+  const [savingItems, setSavingItems] = useState<ReadonlySet<string>>(() => new Set());
+  const savingItemsRef = useRef<Set<string>>(new Set());
+  const statusSavingRef = useRef(false);
+  const resetSavingRef = useRef(false);
   const [pendingReset, setPendingReset] = useState<AdminRoomProblem | null>(null);
   const [pendingRefresh, setPendingRefresh] = useState(false);
   const [pendingStatus, setPendingStatus] = useState<PendingStatusChange | null>(null);
@@ -254,39 +235,41 @@ export function MemoryRoomsPanel() {
   }, []);
 
   const confirmStatusChange = useCallback(async () => {
-    if (!pendingStatus) return;
+    if (!pendingStatus || statusSavingRef.current) return;
     const reasonIssue = validateMemoryRoomReason(statusReason);
     if (reasonIssue) {
       setStatusError(reasonIssue);
       return;
     }
+    const target = pendingStatus;
+    statusSavingRef.current = true;
     setStatusSaving(true);
     setStatusError('');
     try {
-      const note = pendingStatus.statusNote.trim();
-      const res = await setAdminMemoryRoomPublishStatus(
-        pendingStatus.problem.itemId,
-        pendingStatus.roomId,
-        {
-          publishStatus: pendingStatus.to,
-          statusNote: note ? note : null,
-          reason: statusReason.trim(),
-          expectedVersion: pendingStatus.expectedVersion,
-        },
-      );
+      const note = target.statusNote.trim();
+      const res = await setAdminMemoryRoomPublishStatus(target.problem.itemId, target.roomId, {
+        publishStatus: target.to,
+        statusNote: note ? note : null,
+        reason: statusReason.trim(),
+        expectedVersion: target.expectedVersion,
+      });
       if (!res.ok) {
         setStatusError(mutationErrorMessage(res));
         return;
       }
-      absorbStatusChange(pendingStatus.problem.itemId, res.data.override);
-      toast(
-        `${pendingStatus.roomLabel} — ${MEMORY_ROOM_STATUS_LABEL[pendingStatus.to].toLowerCase()}`,
-        'good',
+      absorbStatusChange(target.problem.itemId, res.data.override);
+      toast(`${target.roomLabel} — ${MEMORY_ROOM_STATUS_LABEL[target.to].toLowerCase()}`, 'good');
+      setPendingStatus((current) =>
+        current &&
+        current.problem.itemId === target.problem.itemId &&
+        current.roomId === target.roomId
+          ? null
+          : current,
       );
-      setPendingStatus(null);
     } catch (changeError) {
       setStatusError(editorFailureMessage(changeError, 'Status change failed'));
     } finally {
+      statusSavingRef.current = false;
       setStatusSaving(false);
     }
   }, [pendingStatus, statusReason, absorbStatusChange, toast]);
@@ -373,7 +356,9 @@ export function MemoryRoomsPanel() {
         return;
       }
 
-      setSavingItem(problem.itemId);
+      if (savingItemsRef.current.has(problem.itemId)) return;
+      savingItemsRef.current.add(problem.itemId);
+      setSavingItems(new Set(savingItemsRef.current));
       try {
         const res = await saveAdminMemoryRoomOverrides(problem.itemId, writes, draft.reason.trim());
         applyMutationResult(res, toast, {
@@ -396,7 +381,8 @@ export function MemoryRoomsPanel() {
       } catch (saveError) {
         toast(editorFailureMessage(saveError, 'Memory rooms could not be saved'), 'bad');
       } finally {
-        setSavingItem((current) => (current === problem.itemId ? '' : current));
+        savingItemsRef.current.delete(problem.itemId);
+        setSavingItems(new Set(savingItemsRef.current));
       }
     },
     [savedByItem, roomsByItem, toast],
@@ -424,7 +410,7 @@ export function MemoryRoomsPanel() {
   }, []);
 
   const confirmReset = useCallback(async () => {
-    if (!pendingReset) return;
+    if (!pendingReset || resetSavingRef.current) return;
     const reasonIssue = validateMemoryRoomReason(resetReason);
     if (reasonIssue) {
       setResetError(reasonIssue);
@@ -436,6 +422,7 @@ export function MemoryRoomsPanel() {
     for (const [roomId, row] of Object.entries(saved?.rooms ?? {})) {
       if (row.version > 0) expectedVersions[roomId] = row.version;
     }
+    resetSavingRef.current = true;
     setResetSaving(true);
     setResetError('');
     try {
@@ -467,10 +454,11 @@ export function MemoryRoomsPanel() {
       setSavedByItem((prev) => new Map(prev).set(problem.itemId, nextSaved));
       setDraftByItem((prev) => ({ ...prev, [problem.itemId]: cloneDraft(nextSaved) }));
       toast(`${problem.title} memory rooms reset to defaults`, 'good');
-      setPendingReset(null);
+      setPendingReset((current) => (current?.itemId === problem.itemId ? null : current));
     } catch (resetFailure) {
       setResetError(editorFailureMessage(resetFailure, 'Reset failed'));
     } finally {
+      resetSavingRef.current = false;
       setResetSaving(false);
     }
   }, [pendingReset, resetReason, savedByItem, roomsByItem, toast]);
@@ -566,7 +554,7 @@ export function MemoryRoomsPanel() {
                 dirty={dirty}
                 canEdit={canEdit}
                 canDelete={canDelete}
-                saving={savingItem === problem.itemId}
+                saving={savingItems.has(problem.itemId)}
                 sensors={sensors}
                 onStatusChange={requestStatusChange}
                 onPlaceDots={placeDots}

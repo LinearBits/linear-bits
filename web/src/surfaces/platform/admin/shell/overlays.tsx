@@ -453,7 +453,19 @@ export function ConfirmDialog(props: {
   const locked = asksTyping && readableText(typed) !== phrase;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const mountedRef = useRef(true);
+  const runSeqRef = useRef(0);
+  const busyRef = useRef(false);
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      runSeqRef.current += 1;
+    };
+  }, []);
+  useEffect(() => {
+    runSeqRef.current += 1;
+    busyRef.current = false;
     if (open) {
       setBusy(false);
       setError('');
@@ -464,15 +476,22 @@ export function ConfirmDialog(props: {
     if (open) setTyped('');
   }, [open, phrase, title, description]);
   const run = () => {
-    if (busy || locked) return;
+    if (busyRef.current || busy || locked) return;
+    busyRef.current = true;
+    const seq = ++runSeqRef.current;
     setBusy(true);
     setError('');
+    const isCurrent = () => mountedRef.current && runSeqRef.current === seq;
     const fail = (err: unknown) => {
+      if (!isCurrent()) return;
+      busyRef.current = false;
       setBusy(false);
       setError(err instanceof Error ? err.message : 'Action failed');
     };
     try {
       void Promise.resolve(onConfirm()).then(() => {
+        if (!isCurrent()) return;
+        busyRef.current = false;
         setBusy(false);
         onClose();
       }, fail);

@@ -84,6 +84,7 @@ export function LearningReminderPreferencesSection({
   const timezoneId = useId();
   const loadRequestId = useRef(0);
   const saveRequestId = useRef(0);
+  const savingRef = useRef(false);
   const [preferences, setPreferences] = useState<LearningReminderPreferences>(defaultPreferences);
   const [savedPreferences, setSavedPreferences] = useState<LearningReminderPreferences | null>(
     null,
@@ -134,11 +135,13 @@ export function LearningReminderPreferencesSection({
 
   useEffect(() => {
     if (authLoading) return;
+    savingRef.current = false;
     setSaving(false);
     void load();
     return () => {
       loadRequestId.current += 1;
       saveRequestId.current += 1;
+      savingRef.current = false;
     };
   }, [authLoading, load]);
 
@@ -163,7 +166,8 @@ export function LearningReminderPreferencesSection({
 
   const save = async () => {
     const actionAudience = audienceKey;
-    if (!remindersAvailable || !actionAudience || readOnly) return;
+    if (!remindersAvailable || !actionAudience || readOnly || savingRef.current || saving || !dirty)
+      return;
     const next = normalizePreferences(preferences);
     if (!validTimeZone(next.timezone)) {
       setSaveError('Enter a valid IANA time zone, such as America/Chicago or UTC.');
@@ -171,10 +175,12 @@ export function LearningReminderPreferencesSection({
       return;
     }
     const requestId = ++saveRequestId.current;
+    savingRef.current = true;
     setSaving(true);
     setSaveError('');
     setSavedMessage('');
     const result = await putLearningReminderPreferences(next);
+    if (requestId === saveRequestId.current) savingRef.current = false;
     if (requestId !== saveRequestId.current || audienceKeyRef.current !== actionAudience) return;
     setSaving(false);
     if (!result.ok || !result.data) {

@@ -67,32 +67,27 @@ function SavedCanvasesBody() {
   const [items, setItems] = useState<SavedCanvasSummary[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  // The canvas currently loaded into the workspace, so Save overwrites it
-  // instead of leaving a fresh duplicate row behind on every press.
+  // Loaded canvas id so Save overwrites it instead of creating duplicates.
   const [openCanvas, setOpenCanvas] = useState<OpenCanvas | null>(null);
   const openId = openCanvas?.id ?? null;
-  // A save refused because the open canvas was saved elsewhere since it was
-  // opened: the learner picks reload or keep mine instead of silently losing one.
+  // Save conflict when the open canvas changed elsewhere since opening.
   const [conflict, setConflict] = useState<OpenCanvas | null>(null);
   const [busy, setBusy] = useState(false);
-  // Row-level in-flight guard: open/delete are one click each, and a double
-  // click used to fire the second request against a row already being deleted.
+  const savingRef = useRef<number | null>(null);
+  // Row-level in-flight guard against double-clicked open/delete.
   const [pendingId, setPendingId] = useState<string | null>(null);
   const pendingIdRef = useRef<string | null>(null);
   pendingIdRef.current = pendingId;
-  // Delete is a permanent server-side delete with no undo, so it takes two clicks.
+  // Delete is permanent with no undo, so it takes two clicks.
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Archived canvases leave the working list but stay openable under Archived.
-  const [showArchived, setShowArchived] = useState(false);
+  const [showArchived, setShowArchived] = useState(false); // Archived rows stay openable under Archived.
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('recent');
   const searchRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
-  /** Voids list reads: a newer read, a gated list, another account, unmount. */
-  const listGenRef = useRef(0);
-  /** Voids open/save/delete/archive: another account or unmount only, never a refresh. */
-  const ownerGenRef = useRef(0);
+  const listGenRef = useRef(0); // Voids list reads: newer read, gated list, other account, unmount.
+  const ownerGenRef = useRef(0); // Voids open/save/delete/archive: other account or unmount only.
   const prevUserIdRef = useRef(userId);
   if (prevUserIdRef.current !== userId) {
     prevUserIdRef.current = userId;
@@ -118,6 +113,7 @@ function SavedCanvasesBody() {
     setPendingId(null);
     pendingIdRef.current = null;
     setLoadingMore(false);
+    savingRef.current = null;
     setBusy(false);
     setShowArchived(false);
     setItems([]);
@@ -193,8 +189,10 @@ function SavedCanvasesBody() {
   const save = useCallback(
     async (opts?: { overwrite?: boolean }) => {
       if (!canvasProject) return;
-      if (!requireAccount()) return;
       const gen = ownerGenRef.current;
+      if (savingRef.current === gen) return;
+      if (!requireAccount()) return;
+      savingRef.current = gen;
       setBusy(true);
       setError(null);
       setConflict(null);
@@ -257,7 +255,8 @@ function SavedCanvasesBody() {
         setTitle('');
         await refresh();
       } finally {
-        if (mountedRef.current) setBusy(false);
+        if (savingRef.current === gen) savingRef.current = null;
+        if (mountedRef.current && gen === ownerGenRef.current) setBusy(false);
       }
     },
     [canvasProject, requireAccount, ensureSignedInAccount, title, refresh, openCanvas],

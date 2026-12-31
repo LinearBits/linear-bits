@@ -407,6 +407,19 @@ func (h *Handler) handleManageCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
+		current, err := h.repo.GetBookingByToken(ctx, token)
+		if err != nil {
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
+			return
+		}
+		if current != nil {
+			if current.Status != "confirmed" {
+				writeBookingNotConfirmed(w, current.Status)
+				return
+			}
+			httputil.WriteErr(w, http.StatusConflict, "booking changed while canceling; reload and try again")
+			return
+		}
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}
@@ -503,6 +516,19 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if nb == nil {
+		current, err := h.repo.GetBookingByToken(ctx, token)
+		if err != nil {
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
+			return
+		}
+		if current != nil {
+			if current.Status != "confirmed" {
+				writeBookingNotConfirmed(w, current.Status)
+				return
+			}
+			httputil.WriteErr(w, http.StatusConflict, "booking changed while rescheduling; reload and try again")
+			return
+		}
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
 	}

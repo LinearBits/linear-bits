@@ -40,7 +40,7 @@ func (s *storageTestRouteStore) SaveStorageOAuthState(context.Context, []byte, s
 	return nil
 }
 
-func (s *storageTestRouteStore) ConsumeStorageOAuthState(context.Context, []byte, string) (storageOAuthState, bool, error) {
+func (s *storageTestRouteStore) ConsumeStorageOAuthState(context.Context, []byte, string, string) (storageOAuthState, bool, error) {
 	return storageOAuthState{}, false, nil
 }
 

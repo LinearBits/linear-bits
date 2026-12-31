@@ -328,3 +328,59 @@ func TestReminderPassDropsABookingChangedSinceItWasRead(t *testing.T) {
 		t.Fatalf("unchanged booking: sent %d, released %v; want one send kept", len(notifier.keys), store.released)
 	}
 }
+
+type ownerLookupBookingStore struct {
+	*reminderClaimStore
+	current *Booking
+	calls   int
+}
+
+func (s *ownerLookupBookingStore) GetBooking(_ context.Context, id, ownerID string) (*Booking, error) {
+	s.calls++
+	if id == s.booking.ID && ownerID == s.booking.OwnerProfileID {
+		return s.current, nil
+	}
+	return nil, nil
+}
+
+func TestReminderStaleFallsBackToGetBookingWithoutManageToken(t *testing.T) {
+	now := time.Now().UTC()
+	queued := Booking{
+		ID:             "booking-1",
+		OwnerProfileID: "owner-1",
+		EventTypeID:    "et-1",
+		Status:         "confirmed",
+		ManageToken:    "",
+		StartsAt:       now.Add(50 * time.Minute),
+		UpdatedAt:      now.Add(-48 * time.Hour),
+		InviteeEmail:   "invitee@example.com",
+	}
+	canceled := queued
+	canceled.Status = "canceled"
+	moved := queued
+	moved.StartsAt = now.Add(3 * time.Hour)
+	for name, current := range map[string]*Booking{"canceled": &canceled, "moved": &moved, "gone": nil} {
+		t.Run(name, func(t *testing.T) {
+			store := &ownerLookupBookingStore{reminderClaimStore: &reminderClaimStore{booking: queued}, current: current}
+			notifier := &keyRecordingNotifier{}
+			h := &Handler{repo: store, notifier: notifier}
+
+			h.runReminderPass(context.Background(), []int{60}, 60)
+
+			if store.calls != 1 {
+				t.Fatalf("GetBooking calls = %d, want 1", store.calls)
+			}
+			if len(notifier.keys) != 0 || len(store.released) != 1 {
+				t.Fatalf("%s: sent %d, released %v; want dropped and rolled back", name, len(notifier.keys), store.released)
+			}
+		})
+	}
+	unchanged := queued
+	store := &ownerLookupBookingStore{reminderClaimStore: &reminderClaimStore{booking: queued}, current: &unchanged}
+	notifier := &keyRecordingNotifier{}
+	h := &Handler{repo: store, notifier: notifier}
+	h.runReminderPass(context.Background(), []int{60}, 60)
+	if store.calls != 1 || len(notifier.keys) != 1 || len(store.released) != 0 {
+		t.Fatalf("unchanged: calls=%d sent=%d released=%v", store.calls, len(notifier.keys), store.released)
+	}
+}

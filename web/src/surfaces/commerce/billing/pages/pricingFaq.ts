@@ -107,3 +107,17 @@ export function yearOfferFromUrl(): boolean {
   if (typeof window === 'undefined') return false;
   return new URLSearchParams(window.location.search).get('offer') === 'year';
 }
+
+/** ISO 8601 period per cycle, for schema.org `billingDuration`. */
+export const BILLING_DURATION: Record<BillingCycle, string> = {
+  week: 'P1W',
+  month: 'P1M',
+  year: 'P1Y',
+};
+
+/** Cycle noun used in the structured-data offer name ("Pro (yearly)"). */
+export const CYCLE_NOUN: Record<BillingCycle, string> = {
+  week: 'weekly',
+  month: 'monthly',
+  year: 'yearly',
+};

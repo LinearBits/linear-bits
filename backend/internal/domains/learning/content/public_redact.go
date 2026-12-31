@@ -75,7 +75,7 @@ func redactItemLessonBodyForPublic(item *ContentItem, viewerID string) {
 			if !ok {
 				continue
 			}
-			deleteJSONFields(question, "correctChoiceId", "correctIndex", "answer")
+			deleteJSONFields(question, "correctChoiceId", "correctIndex", "answer", "explain", "explanation", "explanations")
 			questionID, _ := jsonField(question, "id").(string)
 			for _, choicesKey := range jsonFieldKeys(question, "choices") {
 				if listed, ok := publicChoiceList(item.ID, version, strings.TrimSpace(questionID), question[choicesKey]); ok {

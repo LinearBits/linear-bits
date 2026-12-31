@@ -12,7 +12,7 @@ import {
 import { isTrustedBillingRedirect } from '../checkout/billingRedirectUrl';
 import { formatAmount } from '../catalog/pricingCatalog';
 import { companyStanding, longDate } from './companyPlan';
-import { clampSeats, companyTotalLabel, perInterval, seatQuote } from './seatQuote';
+import { companyTotalLabel, perInterval, seatQuote } from './seatQuote';
 import { useCompanyAction } from './useCompanyAction';
 
 const PANEL = 'rounded-lg border border-border-default bg-surface-100 p-4 sm:p-5';
@@ -187,11 +187,11 @@ export function CompanyPlanSummary({ company, isOwner }: { company: Company; isO
         loading={busy === 'discard'}
         onCancel={() => setDiscarding(false)}
         onConfirm={async () => {
-          await run('discard', discardCompany, {
+          const ok = await run('discard', discardCompany, {
             failure: 'Could not delete the company',
             success: 'Company deleted',
           });
-          setDiscarding(false);
+          if (ok) setDiscarding(false);
         }}
       />
     </section>
@@ -203,13 +203,24 @@ function SeatChange({ company }: { company: Company }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(String(company.seats));
   const [confirming, setConfirming] = useState(false);
-  const entered = draft.trim() ? clampSeats(Number(draft), company.min_seats) : company.seats;
-  const next = Math.min(entered, company.price_cap_seats);
-  const changed = next !== company.seats;
+  const trimmedDraft = draft.trim();
+  const parsed = trimmedDraft === '' ? NaN : Number(trimmedDraft);
+  const seatsInvalid = !Number.isInteger(parsed) || parsed < 1 || parsed > 100_000;
+  const tooFew = !seatsInvalid && parsed < company.price_cap_seats && parsed < company.seats_used;
+  const belowMin = !seatsInvalid && !tooFew && parsed < company.min_seats;
+  const seatsValid = !seatsInvalid && !tooFew && !belowMin;
+  const next = seatsValid ? Math.min(parsed, company.price_cap_seats) : company.seats;
+  const changed = seatsValid && next !== company.seats;
   const growing = next > company.seats;
   const quote = seatQuote(company, next);
   const nextTotal = `${formatAmount(quote.totalCents, company.currency)} ${perInterval(company.interval)}`;
-  const tooFew = next < company.price_cap_seats && next < company.seats_used;
+  const seatsError = seatsInvalid
+    ? 'Enter a whole number of seats.'
+    : tooFew
+      ? `${company.seats_used.toLocaleString()} seats are in use. Remove people first.`
+      : belowMin
+        ? `Enter at least ${company.min_seats.toLocaleString()} seats.`
+        : undefined;
 
   if (!open) {
     return (
@@ -217,7 +228,11 @@ function SeatChange({ company }: { company: Company }) {
         variant="default"
         size="sm"
         className="mt-4 pointer-coarse:min-h-11"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setDraft(String(company.seats));
+          clearError();
+          setOpen(true);
+        }}
       >
         Change seats
       </Button>
@@ -229,17 +244,13 @@ function SeatChange({ company }: { company: Company }) {
       className="mt-4 grid gap-3 border-t border-border-muted pt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (changed && !tooFew) setConfirming(true);
+        if (changed && seatsValid) setConfirming(true);
       }}
     >
       <Field
         label="Seats"
         hint={`From ${company.price_cap_seats.toLocaleString()} seats on, the price stays the same and you can add anyone.`}
-        error={
-          tooFew
-            ? `${company.seats_used.toLocaleString()} seats are in use. Remove people first.`
-            : undefined
-        }
+        error={seatsError}
       >
         <TextInput
           type="number"
@@ -254,14 +265,18 @@ function SeatChange({ company }: { company: Company }) {
         />
       </Field>
       <p className="text-sm text-ink2" aria-live="polite">
-        {changed ? `New price: ${nextTotal}` : 'This is what you have now.'}
+        {!seatsValid
+          ? 'Enter a valid seat count to preview the new price.'
+          : changed
+            ? `New price: ${nextTotal}`
+            : 'This is what you have now.'}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
           type="submit"
           variant="primary"
           size="sm"
-          disabled={!changed || tooFew}
+          disabled={!changed || !seatsValid}
           className="pointer-coarse:min-h-11"
         >
           Review change
@@ -294,12 +309,17 @@ function SeatChange({ company }: { company: Company }) {
           clearError();
           setConfirming(false);
         }}
-        onConfirm={() =>
-          run('seats', () => changeCompanySeats(next), {
+        onConfirm={async () => {
+          if (!seatsValid || !changed) return;
+          const ok = await run('seats', () => changeCompanySeats(next), {
             failure: 'Could not change the seats',
             success: 'Seats changed',
-          })
-        }
+          });
+          if (ok) {
+            setConfirming(false);
+            setOpen(false);
+          }
+        }}
       />
     </form>
   );

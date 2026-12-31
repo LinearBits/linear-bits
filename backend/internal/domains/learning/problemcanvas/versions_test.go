@@ -2,6 +2,7 @@ package problemcanvas
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
@@ -77,5 +79,26 @@ func TestStudyCanvasHistoryOwnerReadsAndPilotGatesWrites(t *testing.T) {
 	}
 	if r := req(free, false, http.MethodDelete, version); r.Code != 204 {
 		t.Fatalf("downgraded deletion: %d %s", r.Code, r.Body)
+	}
+}
+
+type failingCaptureEngine struct {
+	*entitlement.Engine
+}
+
+func (failingCaptureEngine) Resolve(context.Context, entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error) {
+	return nil, errors.New("plan service down")
+}
+
+func TestStudyCanvasListVersionsReturns503OnPlanOutage(t *testing.T) {
+	repo := &versionFixture{memStore: newMemStore(), ownerID: signedInID}
+	h := NewHandler(repo, stubAuth{p: &identitykit.Profile{ID: signedInID, PlanID: "pro", SubscriptionStatus: "active"}})
+	h.ConfigureVersionHistory(failingCaptureEngine{Engine: entitlement.NewMemoryEngine(nil, nil, nil)}, true)
+	mux := http.NewServeMux()
+	h.Register(mux)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/problem-canvases/two-sum/versions", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d body=%s, want 503", rec.Code, rec.Body.String())
 	}
 }

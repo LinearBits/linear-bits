@@ -1,6 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
+import DOMPurify from 'dompurify';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { apiUrl } from '@linearbits/shared/api/request';
@@ -142,81 +143,92 @@ describe('LessonEditor (Tiptap)', () => {
   });
 
   it('inserts and serializes Callout, Steps (preserving angle brackets), and KeyPoints blocks', async () => {
-    const onChange = vi.fn();
-    render(<LessonEditor value="" onChange={onChange} problems={[]} />);
+    // happy-dom breaks DOMPurify element parsing; see packages/shared/src/lessons/media.dom.test.ts.
+    const purify = vi.spyOn(DOMPurify, 'sanitize').mockImplementation((raw) => String(raw));
+    try {
+      const onChange = vi.fn();
+      render(<LessonEditor value="" onChange={onChange} problems={[]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Callout' }));
-    fireEvent.change(await screen.findByLabelText('Callout tone'), { target: { value: 'warn' } });
-    fireEvent.change(screen.getByLabelText('Callout title'), { target: { value: 'Map<K, V>' } });
-    await setInlineField('Callout text', 'Watch <b>bounds</b> now');
+      fireEvent.click(screen.getByRole('button', { name: '+ Callout' }));
+      fireEvent.change(await screen.findByLabelText('Callout tone'), { target: { value: 'warn' } });
+      fireEvent.change(screen.getByLabelText('Callout title'), { target: { value: 'Map<K, V>' } });
+      await setInlineField('Callout text', 'Watch <b>bounds</b> now');
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Steps' }));
-    fireEvent.change(await screen.findByLabelText('Step 1 title'), {
-      target: { value: 'Init<T>' },
-    });
-    await setInlineField('Step 1 caption', 'Set <code>i = 0</code>');
-    fireEvent.click(screen.getByRole('button', { name: 'Add step' }));
-    await setInlineField('Step 2 caption', 'Advance');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove step 1' }));
+      fireEvent.click(screen.getByRole('button', { name: '+ Steps' }));
+      fireEvent.change(await screen.findByLabelText('Step 1 title'), {
+        target: { value: 'Init<T>' },
+      });
+      await setInlineField('Step 1 caption', 'Set <code>i = 0</code>');
+      fireEvent.click(screen.getByRole('button', { name: 'Add step' }));
+      await setInlineField('Step 2 caption', 'Advance');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove step 1' }));
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Key points' }));
-    await setInlineField('Key point 1', 'First takeaway');
-    fireEvent.click(screen.getByRole('button', { name: 'Add point' }));
-    await setInlineField('Key point 2', 'Keep <mark class="cdx-marker">O(1)</mark>');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove point 1' }));
+      fireEvent.click(screen.getByRole('button', { name: '+ Key points' }));
+      await setInlineField('Key point 1', 'First takeaway');
+      fireEvent.click(screen.getByRole('button', { name: 'Add point' }));
+      await setInlineField('Key point 2', 'Keep <mark class="cdx-marker">O(1)</mark>');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove point 1' }));
 
-    await waitFor(() => {
-      const latest = JSON.parse(onChange.mock.calls.at(-1)?.[0] as string);
-      expect(latest.blocks).toEqual([
-        { kind: 'callout', tone: 'warn', title: 'Map<K, V>', text: 'Watch **bounds** now' },
-        { kind: 'steps', steps: [{ caption: 'Advance' }] },
-        { kind: 'keyPoints', points: ['Keep ==O(1)=='] },
-      ]);
-    });
+      await waitFor(() => {
+        const latest = JSON.parse(onChange.mock.calls.at(-1)?.[0] as string);
+        expect(latest.blocks).toEqual([
+          { kind: 'callout', tone: 'warn', title: 'Map<K, V>', text: 'Watch **bounds** now' },
+          { kind: 'steps', steps: [{ caption: 'Advance' }] },
+          { kind: 'keyPoints', points: ['Keep ==O(1)=='] },
+        ]);
+      });
+    } finally {
+      purify.mockRestore();
+    }
   });
 
   it('supports ProblemRef datalist suggestions and Table row/column/header editing', async () => {
-    const onChange = vi.fn();
-    const { container } = render(
-      <LessonEditor
-        value=""
-        onChange={onChange}
-        problems={[{ id: 'two-sum', title: 'Two Sum' }]}
-      />,
-    );
+    const purify = vi.spyOn(DOMPurify, 'sanitize').mockImplementation((raw) => String(raw));
+    try {
+      const onChange = vi.fn();
+      const { container } = render(
+        <LessonEditor
+          value=""
+          onChange={onChange}
+          problems={[{ id: 'two-sum', title: 'Two Sum' }]}
+        />,
+      );
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Problem link' }));
-    const itemInput = (await screen.findByLabelText('Problem item id')) as HTMLInputElement;
-    const datalist = itemInput.getAttribute('list');
-    expect(datalist).toBeTruthy();
-    expect(container.querySelector(`datalist#${datalist} option[value="two-sum"]`)).toBeTruthy();
-    fireEvent.change(itemInput, { target: { value: 'two-sum' } });
-    fireEvent.change(screen.getByLabelText('Problem link note'), {
-      target: { value: 'Uses HashMap<K, V>' },
-    });
+      fireEvent.click(screen.getByRole('button', { name: '+ Problem link' }));
+      const itemInput = (await screen.findByLabelText('Problem item id')) as HTMLInputElement;
+      const datalist = itemInput.getAttribute('list');
+      expect(datalist).toBeTruthy();
+      expect(container.querySelector(`datalist#${datalist} option[value="two-sum"]`)).toBeTruthy();
+      fireEvent.change(itemInput, { target: { value: 'two-sum' } });
+      fireEvent.change(screen.getByLabelText('Problem link note'), {
+        target: { value: 'Uses HashMap<K, V>' },
+      });
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Table' }));
-    const headerCheckbox = (await screen.findByRole('checkbox', {
-      name: 'Header row',
-    })) as HTMLInputElement;
-    expect(headerCheckbox.checked).toBe(true);
-    fireEvent.click(headerCheckbox);
-    await waitFor(() => expect(headerCheckbox.checked).toBe(false));
+      fireEvent.click(screen.getByRole('button', { name: '+ Table' }));
+      const headerCheckbox = (await screen.findByRole('checkbox', {
+        name: 'Header row',
+      })) as HTMLInputElement;
+      expect(headerCheckbox.checked).toBe(true);
+      fireEvent.click(headerCheckbox);
+      await waitFor(() => expect(headerCheckbox.checked).toBe(false));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add column' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Drop column' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
-    await setInlineField('Row 2 column 1', '<b>bfs</b>');
-    await setInlineField('Row 2 column 2', 'O(V + E)');
-    fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add column' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Drop column' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add row' }));
+      await setInlineField('Row 2 column 1', '<b>bfs</b>');
+      await setInlineField('Row 2 column 2', 'O(V + E)');
+      fireEvent.click(screen.getByRole('button', { name: 'Remove row 1' }));
 
-    await waitFor(() => {
-      const latest = JSON.parse(onChange.mock.calls.at(-1)?.[0] as string);
-      expect(latest.blocks).toEqual([
-        { kind: 'problemRef', itemId: 'two-sum', note: 'Uses HashMap<K, V>' },
-        { kind: 'table', rows: [['**bfs**', 'O(V + E)']] },
-      ]);
-    });
+      await waitFor(() => {
+        const latest = JSON.parse(onChange.mock.calls.at(-1)?.[0] as string);
+        expect(latest.blocks).toEqual([
+          { kind: 'problemRef', itemId: 'two-sum', note: 'Uses HashMap<K, V>' },
+          { kind: 'table', rows: [['**bfs**', 'O(V + E)']] },
+        ]);
+      });
+    } finally {
+      purify.mockRestore();
+    }
   });
 
   it('derives YouTube embed URLs, sanitizes HTML blocks, validates toolbar links, and supports undo/redo', async () => {

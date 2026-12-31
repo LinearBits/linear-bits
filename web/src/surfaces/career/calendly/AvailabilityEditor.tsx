@@ -156,6 +156,7 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
   };
 
   const applyPreset = (preset: SchedulePreset) => {
+    if (mutationRef.current) return;
     setDays(preset.createDays());
     setStatus(`Applied "${preset.label}" schedule preset. Click "Save weekly hours" to publish.`);
   };
@@ -337,9 +338,10 @@ export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
                 tabIndex={0}
                 key={preset.id}
                 type="button"
+                disabled={!canWrite || mutating}
                 onClick={() => applyPreset(preset)}
                 title={preset.description}
-                className="rounded-md border border-edge bg-bg px-2.5 py-1 text-xs font-medium text-ink2 transition hover:border-accent hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                className="rounded-md border border-edge bg-bg px-2.5 py-1 text-xs font-medium text-ink2 transition hover:border-accent hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {preset.label}
               </button>

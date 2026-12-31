@@ -72,26 +72,33 @@ func downloadFeedbackScreenshot(
 	return data, nil
 }
 
-func deleteFeedbackScreenshot(ctx context.Context, store ScreenshotStorage, key string) {
+func deleteFeedbackScreenshotErr(ctx context.Context, store ScreenshotStorage, key string) error {
 	if store == nil || key == "" {
-		return
+		return nil
 	}
 	delCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), feedbackScreenshotDeleteTimeout)
 	defer cancel()
 	if err := store.Delete(delCtx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
+		return fmt.Errorf("delete screenshot object %q: %w", key, err)
+	}
+	return nil
+}
+
+func deleteFeedbackScreenshot(ctx context.Context, store ScreenshotStorage, key string) {
+	if err := deleteFeedbackScreenshotErr(ctx, store, key); err != nil {
 		slog.WarnContext(ctx, "feedback: failed to delete screenshot object", "key", key, "error", err)
 	}
 }
 
 // PurgeScreenshotsForProfile deletes every bucket-backed screenshot belonging
 // to profileID's feedback reports before account erasure removes the rows.
-func (r *Repository) PurgeScreenshotsForProfile(ctx context.Context, profileID string) {
+func (r *Repository) PurgeScreenshotsForProfile(ctx context.Context, profileID string) error {
 	if r == nil || r.screenshots == nil {
-		return
+		return nil
 	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
-		return
+		return fmt.Errorf("feedback: parse profile id for screenshot purge: %w", err)
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select s.storage_key
@@ -102,20 +109,32 @@ where f.reporter_profile_id = $1::uuid
   and s.storage_key <> ''`, database.PgUUIDString(uid))
 	if err != nil {
 		slog.WarnContext(ctx, "feedback: list screenshots for profile purge failed", "profile", profileID, "error", err)
-		return
+		return fmt.Errorf("feedback: list screenshots for profile purge: %w", err)
 	}
 	defer rows.Close()
-	var keys []string
+	var (
+		keys []string
+		errs []error
+	)
 	for rows.Next() {
 		var key string
-		if scanErr := rows.Scan(&key); scanErr == nil && key != "" {
+		if scanErr := rows.Scan(&key); scanErr != nil {
+			errs = append(errs, fmt.Errorf("feedback: scan screenshot key for profile purge: %w", scanErr))
+			continue
+		}
+		if key != "" {
 			keys = append(keys, key)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		slog.WarnContext(ctx, "feedback: iterate screenshots for profile purge failed", "profile", profileID, "error", err)
+		errs = append(errs, fmt.Errorf("feedback: iterate screenshots for profile purge: %w", err))
 	}
 	for _, key := range keys {
-		deleteFeedbackScreenshot(ctx, r.screenshots, key)
+		if delErr := deleteFeedbackScreenshotErr(ctx, r.screenshots, key); delErr != nil {
+			slog.WarnContext(ctx, "feedback: failed to delete screenshot object", "profile", profileID, "key", key, "error", delErr)
+			errs = append(errs, delErr)
+		}
 	}
+	return errors.Join(errs...)
 }

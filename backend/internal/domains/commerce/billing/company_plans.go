@@ -102,6 +102,9 @@ func (c *CompanyPlans) Checkout(r *http.Request, buyer *identitykit.Profile, in 
 	// One request at a time: two checkouts open together, or one opened after
 	// another was paid, would bill the company twice.
 	err = c.store.WithCheckoutLock(ctx, company.ID, func(company *CompanyAccount, seated int) error {
+		if company.BillingMode == companyBilledByInvoice {
+			return ErrCompanyInvoiced
+		}
 		if company.Billing() {
 			return ErrCompanyHasPlan
 		}
@@ -112,6 +115,12 @@ func (c *CompanyPlans) Checkout(r *http.Request, buyer *identitykit.Profile, in 
 			if err := c.settleCheckouts(ctx, company); err != nil {
 				return err
 			}
+		}
+		if company.Name != name {
+			if err := c.store.Rename(ctx, company.ID, name); err != nil {
+				return err
+			}
+			company.Name = name
 		}
 		checkoutURL, sessionID, err = c.openCheckout(ctx, company, buyer, price, in)
 		return err
@@ -193,12 +202,6 @@ func (c *CompanyPlans) companyToBuyFor(ctx context.Context, buyer *identitykit.P
 	switch company.Status {
 	case "active", "trialing", "past_due", "unpaid", "paused":
 		return nil, ErrCompanyHasPlan
-	}
-	if company.Name != name {
-		if err := c.store.Rename(ctx, company.ID, name); err != nil {
-			return nil, err
-		}
-		company.Name = name
 	}
 	return company, nil
 }

@@ -565,7 +565,7 @@ func TestMatchMetadataIsMadeStorable(t *testing.T) {
 	store := &fakeStore{games: map[string]map[string]any{"duel-arena": {"id": "duel-arena", "active": true}}}
 	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: me}})
 	rec := serveGames(t, h, "POST", "/api/matches",
-		`{"gameId":"duel-arena","mode":"duel","participants":[{"profile_id":"`+me+`"}],"metadata":{"note":"gg\u0000 \ud83d"}}`)
+		`{"gameId":"duel-arena","mode":"duel","participants":[{"profile_id":"`+me+`"},{"display_name":"Bot"}],"metadata":{"note":"gg\u0000 \ud83d"}}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
 	}

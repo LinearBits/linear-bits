@@ -9,13 +9,16 @@ import (
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 )
 
+const unifiedRevenueMaxPadRows = 5000
+
 func (h *Handler) queryPadRevenueLedger(
 	ctx context.Context,
 	f ledgerFilter,
 	searchQuery string,
-) ([]unifiedRevenueRow, error) {
+) (rowsOut []unifiedRevenueRow, totalsOut []unifiedRevenueTotal, totalCount int, truncated bool, err error) {
 	out := make([]unifiedRevenueRow, 0, 32)
-	err := database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
+	totals := make([]unifiedRevenueTotal, 0, 4)
+	err = database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, "SET LOCAL search_path = erp, public"); err != nil {
 			return err
 		}
@@ -33,6 +36,28 @@ func (h *Handler) queryPadRevenueLedger(
 			}
 		}
 
+		whereSQL := f.sql()
+		aggRows, err := tx.Query(ctx, `
+			select u.source, u.currency, count(*)::int, coalesce(sum(u.amount_minor), 0)::bigint
+			from billing.unified_revenue_ledger u
+			where `+whereSQL+`
+			group by u.source, u.currency`, f.args...)
+		if err != nil {
+			return err
+		}
+		defer aggRows.Close()
+		for aggRows.Next() {
+			var tot unifiedRevenueTotal
+			if err := aggRows.Scan(&tot.Source, &tot.Currency, &tot.Count, &tot.AmountMinor); err != nil {
+				return err
+			}
+			totalCount += tot.Count
+			totals = append(totals, tot)
+		}
+		if err := aggRows.Err(); err != nil {
+			return err
+		}
+
 		rows, err := tx.Query(ctx, `
 			select u.source,
 			       coalesce(u.external_id, ''),
@@ -46,9 +71,9 @@ func (h *Handler) queryPadRevenueLedger(
 			       to_char(u.occurred_at at time zone 'UTC', `+ledgerTimestamp+`),
 			       to_char(u.posted_at at time zone 'UTC', `+ledgerTimestamp+`)
 			from billing.unified_revenue_ledger u
-			where `+f.sql()+`
+			where `+whereSQL+`
 			order by u.occurred_at desc, u.external_id desc
-			limit 5000`, f.args...)
+			limit 5001`, f.args...)
 		if err != nil {
 			return err
 		}
@@ -71,6 +96,10 @@ func (h *Handler) queryPadRevenueLedger(
 		if err := rows.Err(); err != nil {
 			return err
 		}
+		if len(out) > unifiedRevenueMaxPadRows {
+			truncated = true
+			out = out[:unifiedRevenueMaxPadRows]
+		}
 		if len(tenantIDSet) > 0 {
 			ids := make([]string, 0, len(tenantIDSet))
 			for id := range tenantIDSet {
@@ -85,7 +114,7 @@ func (h *Handler) queryPadRevenueLedger(
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, 0, false, err
 	}
-	return out, nil
+	return out, totals, totalCount, truncated, nil
 }

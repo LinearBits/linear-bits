@@ -327,18 +327,20 @@ func (c *CompanyPlans) handleUpdateCompany(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
+	var (
+		cleanedName string
+		domain      string
+	)
 	if body.Name != nil {
 		name, err := cleanCompanyName(*body.Name)
-		if err == nil {
-			err = c.store.Rename(r.Context(), company.ID, name)
-		}
 		if err != nil {
 			writeCompanyErr(w, err, "could not save the company")
 			return
 		}
+		cleanedName = name
 	}
 	if body.AutoJoinDomain != nil {
-		domain := strings.ToLower(strings.TrimSpace(*body.AutoJoinDomain))
+		domain = strings.ToLower(strings.TrimSpace(*body.AutoJoinDomain))
 		if domain != "" && domain != companyEmailDomain(p.Email, p.EmailVerifiedAt != nil) {
 			writeCompanyErr(w, ErrCompanyDomain, "could not save the company")
 			return
@@ -347,6 +349,14 @@ func (c *CompanyPlans) handleUpdateCompany(w http.ResponseWriter, r *http.Reques
 			writeCompanyErr(w, ErrCompanyNotActive, "could not save the company")
 			return
 		}
+	}
+	if body.Name != nil {
+		if err := c.store.Rename(r.Context(), company.ID, cleanedName); err != nil {
+			writeCompanyErr(w, err, "could not save the company")
+			return
+		}
+	}
+	if body.AutoJoinDomain != nil {
 		if err := c.store.ChangeAutoJoinDomain(r.Context(), company.ID, domain); err != nil {
 			writeCompanyErr(w, err, "could not save the company")
 			return

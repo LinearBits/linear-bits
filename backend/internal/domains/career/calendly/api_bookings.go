@@ -284,6 +284,19 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !ok {
+			current, err := h.repo.GetBooking(ctx, id, p.ID)
+			if err != nil {
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
+				return
+			}
+			if current != nil {
+				if current.Status != "confirmed" {
+					writeBookingNotConfirmed(w, current.Status)
+					return
+				}
+				httputil.WriteErr(w, http.StatusConflict, "booking changed while canceling; reload and try again")
+				return
+			}
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 			return
 		}

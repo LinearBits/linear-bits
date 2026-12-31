@@ -33,7 +33,7 @@ type storageIntegrationStore interface {
 	RefreshStorageOAuthCredential(ctx context.Context, profileID, provider string, force bool) (storedStorageIntegration, oauthCredentialPayload, error)
 	SaveActiveStorageIntegration(ctx context.Context, profileID, provider string) error
 	SaveStorageOAuthState(ctx context.Context, stateHash []byte, state storageOAuthState) error
-	ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider string) (storageOAuthState, bool, error)
+	ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider, profileID string) (storageOAuthState, bool, error)
 }
 
 type secureStorageIntegrationDeleter interface {
@@ -129,26 +129,26 @@ func (h *Handler) handleStorageOAuthCallback(w http.ResponseWriter, r *http.Requ
 		h.redirectStorageOAuthResult(w, r, provider, "unavailable")
 		return
 	}
-	stateValue := strings.TrimSpace(r.URL.Query().Get("state"))
-	if len(stateValue) != 43 || !storageOAuthStatePattern.MatchString(stateValue) {
-		h.redirectStorageOAuthResult(w, r, provider, "invalid_state")
-		return
-	}
-	state, found, err := store.ConsumeStorageOAuthState(r.Context(), storageStateHash(stateValue), provider)
-	if err != nil {
-		slog.ErrorContext(r.Context(), "profile: consume storage OAuth state failed", "provider", provider, "error", err)
-	}
-	if err != nil || !found {
-		h.redirectStorageOAuthResult(w, r, provider, "invalid_state")
-		return
-	}
 	callbackProfile, authCode, _ := h.auth.ProfileFromRequest(r.Context(), r)
-	if authCode != 0 || callbackProfile == nil || callbackProfile.IsAnonymous || callbackProfile.ID != state.ProfileID {
+	if authCode != 0 || callbackProfile == nil || callbackProfile.IsAnonymous {
 		h.redirectStorageOAuthResult(w, r, provider, "invalid_session")
 		return
 	}
 	if imp, ok := h.auth.(interface{ IsImpersonating(context.Context) bool }); ok && imp.IsImpersonating(r.Context()) {
 		h.redirectStorageOAuthResult(w, r, provider, "invalid_session")
+		return
+	}
+	stateValue := strings.TrimSpace(r.URL.Query().Get("state"))
+	if len(stateValue) != 43 || !storageOAuthStatePattern.MatchString(stateValue) {
+		h.redirectStorageOAuthResult(w, r, provider, "invalid_state")
+		return
+	}
+	state, found, err := store.ConsumeStorageOAuthState(r.Context(), storageStateHash(stateValue), provider, callbackProfile.ID)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "profile: consume storage OAuth state failed", "provider", provider, "error", err)
+	}
+	if err != nil || !found {
+		h.redirectStorageOAuthResult(w, r, provider, "invalid_state")
 		return
 	}
 	if r.URL.Query().Get("error") != "" {

@@ -78,12 +78,18 @@ export function useSpacedRepetitionDeck(topic: Topic): {
   const memorizationAllowedRef = useRef(memorizationAllowed);
   memorizationAllowedRef.current = memorizationAllowed;
 
-  const baseKey = `${topic.id}\0${programmingLanguage}\0${signedIn ? '1' : '0'}`;
-  // Once built for a topic+language, entitlement flips must NOT rebuild — except
+  const baseKey = `${identity}\0${topic.id}\0${programmingLanguage}\0${signedIn ? '1' : '0'}`;
+  // Once built for an identity+topic+language, entitlement flips must NOT rebuild — except
   // when a deck dealt while the plan read was failing gets its plan answer.
   const planPhase = resolved ? 'resolved' : 'fallback';
+  const lastIdentityRef = useRef(identity);
   const lastBuiltRef = useRef<BuiltDeckResult | null>(null);
   const settledResolvedKeyRef = useRef<string | null>(null);
+  if (lastIdentityRef.current !== identity) {
+    lastIdentityRef.current = identity;
+    lastBuiltRef.current = null;
+    settledResolvedKeyRef.current = null;
+  }
   const alreadyResolved = settledResolvedKeyRef.current === baseKey;
 
   const query = useQuery<BuiltDeckResult>(
@@ -155,23 +161,29 @@ export function useSpacedRepetitionDeck(topic: Topic): {
                   withheldCount: strippedIds.length,
                   withheldReason: withheldLockReason(strippedIds, verdictForRef.current),
                 };
-                lastBuiltRef.current = next;
-                if (planPhase === 'resolved') settledResolvedKeyRef.current = baseKey;
+                if (lastIdentityRef.current === identity) {
+                  lastBuiltRef.current = next;
+                  if (planPhase === 'resolved') settledResolvedKeyRef.current = baseKey;
+                }
                 return next;
               } catch (err) {
                 if (signal.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
                   throw err;
                 }
                 console.warn('[mobile-deck] failed to build deck', err);
-                if (planArrived && lastBuiltRef.current) return lastBuiltRef.current;
+                if (planArrived && lastBuiltRef.current?.key === baseKey) {
+                  return lastBuiltRef.current;
+                }
                 const empty: BuiltDeckResult = {
                   key: baseKey,
                   deck: { topic, blocks: [], assembly: [], totalQuiz: 0 },
                   withheldCount: 0,
                   withheldReason: null,
                 };
-                lastBuiltRef.current = empty;
-                if (planPhase === 'resolved') settledResolvedKeyRef.current = baseKey;
+                if (lastIdentityRef.current === identity) {
+                  lastBuiltRef.current = empty;
+                  if (planPhase === 'resolved') settledResolvedKeyRef.current = baseKey;
+                }
                 return empty;
               }
             }

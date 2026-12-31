@@ -10,7 +10,9 @@ import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
+import { currentAccountSession } from '@/lib/session/accountSession';
 import { cn } from '@/lib/utils/cn';
+import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   fetchNotifications,
   markAllNotificationsRead,
@@ -91,6 +93,9 @@ export function NotificationCenter({
   const pathname = useAppPathname();
   const search = useAppSearch();
   const productMode = productModeForPathname(pathname, search);
+  const productModeRef = useRef(productMode);
+  productModeRef.current = productMode;
+  const markRequestRef = useRef(0);
   const extraNotifications = useAppHeaderExtraNotifications();
   const extraCount = productMode === 'jobs' ? extraNotifications.count : 0;
   const activityId = useId();
@@ -304,7 +309,9 @@ export function NotificationCenter({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || isImeComposing(event)) return;
+      event.preventDefault();
+      triggerRef.current?.focus({ preventScroll: true });
       setOpen(false);
     };
     const onPointerDown = (event: PointerEvent) => {
@@ -332,9 +339,18 @@ export function NotificationCenter({
       onNavigate(item.actionUrl);
     }
     if (!item.isRead) {
+      const startIdentity = currentAccountSession().identity;
+      const startMode = productModeRef.current;
+      const requestId = ++markRequestRef.current;
       setMarkingId(item.id);
       const res = await markNotificationRead(item.id).catch(() => null);
-      setMarkingId(undefined);
+      if (requestId === markRequestRef.current) setMarkingId(undefined);
+      if (
+        currentAccountSession().identity !== startIdentity ||
+        productModeRef.current !== startMode
+      ) {
+        return;
+      }
       if (res?.ok && res.data?.ok) {
         readVersion.current += 1;
         if (
@@ -370,6 +386,9 @@ export function NotificationCenter({
 
   const handleMarkAllRead = async () => {
     if (busyAll || markingId) return;
+    const startIdentity = currentAccountSession().identity;
+    const startMode = productModeRef.current;
+    const requestId = ++markRequestRef.current;
     setBusyAll(true);
     setReadError(undefined);
     const res = await markAllNotificationsRead(
@@ -379,6 +398,13 @@ export function NotificationCenter({
           : 'erp'
         : moduleFilter,
     ).catch(() => null);
+    if (
+      currentAccountSession().identity !== startIdentity ||
+      productModeRef.current !== startMode
+    ) {
+      if (requestId === markRequestRef.current) setBusyAll(false);
+      return;
+    }
     if (res?.ok && res.data?.ok) {
       const remaining = res.data.unreadCount;
       readVersion.current += 1;
@@ -414,7 +440,7 @@ export function NotificationCenter({
     } else {
       setReadError({ scope, message: 'Notifications couldn’t be marked as read. Try again.' });
     }
-    setBusyAll(false);
+    if (requestId === markRequestRef.current) setBusyAll(false);
   };
 
   useEffect(() => {
@@ -464,7 +490,8 @@ export function NotificationCenter({
               tabIndex={-1}
               style={position}
               onKeyDown={(event) => {
-                if (event.key !== 'Escape' || event.defaultPrevented) return;
+                if (event.key !== 'Escape' || event.defaultPrevented || isImeComposing(event))
+                  return;
                 event.preventDefault();
                 triggerRef.current?.focus({ preventScroll: true });
                 setOpen(false);

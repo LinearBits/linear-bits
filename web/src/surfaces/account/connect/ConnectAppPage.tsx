@@ -55,11 +55,29 @@ function readRequest(search: string): ConnectRequest | null {
   };
 }
 
-function denialUrl(redirectUri: string, state: string): string {
-  const url = new URL(redirectUri);
-  url.searchParams.set('error', 'access_denied');
-  if (state) url.searchParams.set('state', state);
-  return url.toString();
+function safeOAuthRedirectUrl(raw: string): string | null {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password) return null;
+    if (parsed.protocol === 'https:') return parsed.toString();
+    const host = parsed.hostname;
+    const loopback = host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
+    if (parsed.protocol === 'http:' && loopback) return parsed.toString();
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function denialUrl(redirectUri: string, state: string): string | null {
+  try {
+    const url = new URL(redirectUri);
+    url.searchParams.set('error', 'access_denied');
+    if (state) url.searchParams.set('state', state);
+    return safeOAuthRedirectUrl(url.toString());
+  } catch {
+    return null;
+  }
 }
 
 function redirectUriMatches(registered: readonly string[], requested: string): boolean {
@@ -187,7 +205,7 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       { staleTime: 0 },
     ),
   );
-  const client = verification.isFetching ? undefined : verification.data?.client;
+  const client = verification.data?.client;
   const [approvalError, setApprovalError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'allow' | 'deny' | null>(null);
   const submitting = useRef(false);
@@ -301,7 +319,14 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
         ...(request.resource ? { resource: request.resource } : {}),
         state: request.state,
       });
-      if (submitting.current) window.location.assign(redirect);
+      const safeRedirect = safeOAuthRedirectUrl(redirect);
+      if (!safeRedirect) {
+        submitting.current = false;
+        setBusy(null);
+        setApprovalError('Could not complete approval. Try again.');
+        return;
+      }
+      if (submitting.current) window.location.assign(safeRedirect);
     } catch {
       submitting.current = false;
       setBusy(null);
@@ -311,9 +336,14 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
 
   const deny = () => {
     if (submitting.current) return;
+    const safeDenial = denialUrl(request.redirectUri, request.state);
+    if (!safeDenial) {
+      setApprovalError('Could not return to this app.');
+      return;
+    }
     submitting.current = true;
     setBusy('deny');
-    window.location.assign(denialUrl(request.redirectUri, request.state));
+    window.location.assign(safeDenial);
   };
 
   return (

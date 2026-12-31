@@ -69,6 +69,10 @@ export function useFeedbackModel() {
   const listReq = useLatestRequest();
   const linkReq = useLatestRequest();
   const statsReq = useLatestRequest();
+  const tagsReq = useLatestRequest();
+  const mutatingRef = useRef(false);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
   const draftDirtyRef = useRef(false);
   const setDraftDirty = useCallback((dirty: boolean) => {
     draftDirtyRef.current = dirty;
@@ -154,11 +158,19 @@ export function useFeedbackModel() {
   }, [load]);
 
   const refreshTags = useCallback(() => {
-    void listFeedbackTags().then(setTagCatalog);
-  }, []);
+    const reqId = tagsReq.begin();
+    void listFeedbackTags()
+      .then((tags) => {
+        if (tagsReq.isLatest(reqId)) setTagCatalog(tags);
+      })
+      .catch(() => {});
+  }, [tagsReq]);
   useEffect(() => {
     refreshTags();
-  }, [refreshTags]);
+    return () => {
+      tagsReq.begin();
+    };
+  }, [refreshTags, tagsReq]);
 
   // Best effort: a roster that fails to load costs the picker its names, not
   // the panel its triage controls — "Assign to me" works from `myId` alone.
@@ -340,6 +352,7 @@ export function useFeedbackModel() {
     (record: AdminFeedbackRecord) => {
       const id = record.id;
       const keep = matchesActiveFilters(record);
+      const wasInRows = rowsRef.current.some((row) => row.id === id);
       setRows((prev) =>
         keep
           ? prev.map((row) => (row.id === id ? record : row))
@@ -347,7 +360,7 @@ export function useFeedbackModel() {
       );
       setLinkedRecord((prev) => (prev && prev.id === id ? record : prev));
       if (!keep) {
-        setTotal((current) => Math.max(0, current - 1));
+        if (wasInRows) setTotal((current) => Math.max(0, current - 1));
         const pinned = selectedRef.current?.id === id && keepOpenDraft(record);
         if (!pinned) setSelectedId((current) => (current === id ? null : current));
         setSelection((current) => {
@@ -364,6 +377,8 @@ export function useFeedbackModel() {
 
   const applyPatch = useCallback(
     async (id: string, patch: AdminFeedbackPatch) => {
+      if (mutatingRef.current) return;
+      mutatingRef.current = true;
       setSaving(true);
       try {
         const res = await patchAdminFeedback(id, patch);
@@ -378,6 +393,7 @@ export function useFeedbackModel() {
       } catch (err) {
         toast(err instanceof Error ? err.message : 'Failed to update feedback', 'bad');
       } finally {
+        mutatingRef.current = false;
         setSaving(false);
       }
     },
@@ -386,6 +402,8 @@ export function useFeedbackModel() {
 
   const mergeReport = useCallback(
     async (id: string, into: string, notifyReporter: boolean): Promise<string> => {
+      if (mutatingRef.current) return 'Another action is already in progress';
+      mutatingRef.current = true;
       setSaving(true);
       try {
         const res = await mergeAdminFeedback(id, into, notifyReporter);
@@ -398,6 +416,7 @@ export function useFeedbackModel() {
       } catch (err) {
         return err instanceof Error ? err.message : 'Merge failed';
       } finally {
+        mutatingRef.current = false;
         setSaving(false);
       }
     },
@@ -425,6 +444,8 @@ export function useFeedbackModel() {
 
   const remove = useCallback(
     async (id: string) => {
+      if (mutatingRef.current) return;
+      mutatingRef.current = true;
       setSaving(true);
       try {
         const res = await deleteAdminFeedback(id);
@@ -432,6 +453,7 @@ export function useFeedbackModel() {
           toast(res.error, 'bad');
           return;
         }
+        const wasInRows = rowsRef.current.some((row) => row.id === id);
         setRows((prev) => prev.filter((row) => row.id !== id));
         setSelectedId((current) => (current === id ? null : current));
         setLinkedRecord((current) => (current?.id === id ? null : current));
@@ -441,13 +463,14 @@ export function useFeedbackModel() {
           next.delete(id);
           return next;
         });
-        setTotal((t) => Math.max(0, t - 1));
+        if (wasInRows) setTotal((t) => Math.max(0, t - 1));
         void refreshStats();
         void load();
         toast('Feedback deleted', 'good');
       } catch (err) {
         toast(err instanceof Error ? err.message : 'Failed to delete feedback', 'bad');
       } finally {
+        mutatingRef.current = false;
         setSaving(false);
       }
     },
@@ -478,14 +501,16 @@ export function useFeedbackModel() {
 
   const noteReplySent = useCallback(
     (record: AdminFeedbackRecord) => {
-      const replied: AdminFeedbackRecord = {
-        ...record,
-        lastReplyRole: 'operator',
-        replyCount: (record.replyCount ?? 0) + 1,
-      };
-      setLinkedRecord(replied);
+      setLinkedRecord((current) => {
+        const base = current && current.id === record.id ? current : record;
+        return {
+          ...base,
+          lastReplyRole: 'operator',
+          replyCount: (base.replyCount ?? 0) + 1,
+        };
+      });
       void load().then((list) => {
-        if (list && !list.some((row) => row.id === replied.id)) {
+        if (list && !list.some((row) => row.id === record.id)) {
           toast('Replied — this thread left your current queue', 'good');
         }
       });

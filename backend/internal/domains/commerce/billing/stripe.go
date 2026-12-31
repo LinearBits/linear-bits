@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -231,7 +232,12 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 	sess, err := h.stripe.client.V1CheckoutSessions.Create(cctx, params)
 	cancel()
 	if err != nil {
-		h.releasePromoReservation(r.Context(), promoRedemptionID)
+		if isDefinitiveStripeRejection(err) {
+			h.releasePromoReservation(r.Context(), promoRedemptionID)
+		} else {
+			slog.WarnContext(r.Context(), "billing: keeping promo reservation after ambiguous Stripe checkout error",
+				"redemption", promoRedemptionID, "error", err)
+		}
 		return "", "", "", err
 	}
 	h.attachPromoSession(r.Context(), promoRedemptionID, sess.ID)
@@ -242,6 +248,20 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		return "", sess.ClientSecret, sess.ID, nil
 	}
 	return sess.URL, "", sess.ID, nil
+}
+
+// isDefinitiveStripeRejection reports whether Stripe explicitly rejected a
+// request with a non-conflict 4xx response (so no session was created).
+// Ambiguous errors (5xx, 409 idempotency/lock conflicts, timeouts, network)
+// return false so callers keep reservations safe against in-flight creation.
+func isDefinitiveStripeRejection(err error) bool {
+	var stripeErr *stripe.Error
+	if !errors.As(err, &stripeErr) {
+		return false
+	}
+	return stripeErr.HTTPStatusCode >= 400 &&
+		stripeErr.HTTPStatusCode < 500 &&
+		stripeErr.HTTPStatusCode != http.StatusConflict
 }
 
 // detachedStripeSweeps tracks best-effort Stripe clean-up that runs after a

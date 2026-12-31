@@ -31,9 +31,12 @@ func (f fakeProfileSettings) ProfileByID(context.Context, string) (*identitykit.
 
 type fakeEntitlements struct {
 	resolved *entitlementkit.Resolved
+	lastOpts *entitlementkit.ResolveOptions
 }
 
-func (f fakeEntitlements) Resolve(context.Context, entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error) {
+func (f *fakeEntitlements) Resolve(_ context.Context, opts entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error) {
+	cp := opts
+	f.lastOpts = &cp
 	return f.resolved, nil
 }
 
@@ -94,7 +97,7 @@ func TestPlatformMCPProfileAndERPEntities(t *testing.T) {
 				XP: 420, Level: 4,
 			},
 		},
-		entitlements: fakeEntitlements{resolved: &entitlementkit.Resolved{EffectivePlan: "pro", Flags: map[string]bool{"ai_apply": true, "disabled_flag": false}, Limits: map[string]int{"job_applies": 200}}},
+		entitlements: &fakeEntitlements{resolved: &entitlementkit.Resolved{EffectivePlan: "pro", Flags: map[string]bool{"ai_apply": true, "disabled_flag": false}, Limits: map[string]int{"job_applies": 200}}},
 		erp:          erpFake,
 	}
 	call := func(scopes []string, tool, args string) string {
@@ -154,5 +157,45 @@ func TestPlatformMCPProfileAndERPEntities(t *testing.T) {
 	p.EmailVerifiedAt = nil
 	if out := call([]string{erpRead, erpWrite}, "list_erp_entities", `{"tenantId":"`+testTenant+`"}`); !strings.Contains(out, "-32602") {
 		t.Fatalf("unverified email must not expose ERP entity tools: %s", out)
+	}
+}
+
+func TestPlatformMCPProfileUsesFreshProfileAndEmailVerification(t *testing.T) {
+	ctx := context.Background()
+	verifiedAt := time.Now().UTC()
+	stale := &jobcontract.Profile{
+		ID:                 "profile-fresh",
+		DisplayName:        "Ada",
+		Email:              "ada@example.test",
+		EmailVerifiedAt:    &verifiedAt,
+		PlanID:             "pro",
+		SubscriptionStatus: "active",
+		AccountStatus:      "active",
+	}
+	ent := &fakeEntitlements{resolved: &entitlementkit.Resolved{EffectivePlan: "free"}}
+	host := platformMCP{
+		flags: featureflags.StaticGate{},
+		profileSettings: fakeProfileSettings{
+			profile: &identitykit.Profile{
+				ID:                 "profile-fresh",
+				DisplayName:        "Ada",
+				Email:              "ada@example.test",
+				EmailVerifiedAt:    nil,
+				PlanID:             "free",
+				SubscriptionStatus: "canceled",
+				AccountStatus:      "active",
+				IsAdmin:            false,
+			},
+		},
+		entitlements: ent,
+	}
+	s := mcp.Server{Scopes: []string{profileRead}, Tools: host.tools(ctx, stale)}
+	rec := httptest.NewRecorder()
+	s.ServeHTTP(rec, httptest.NewRequest("POST", "/api/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_my_profile","arguments":{}}}`)))
+	if ent.lastOpts == nil || ent.lastOpts.PlanID != "free" || ent.lastOpts.SubscriptionStatus != "canceled" {
+		t.Fatalf("entitlements.Resolve received stale opts: %+v", ent.lastOpts)
+	}
+	if !strings.Contains(rec.Body.String(), `"emailVerified":false`) {
+		t.Fatalf("stale EmailVerifiedAt leaked onto fresh profile: %s", rec.Body.String())
 	}
 }

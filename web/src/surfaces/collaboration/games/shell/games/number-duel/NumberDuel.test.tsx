@@ -107,7 +107,7 @@ describe('Number Duel guest snapshots', () => {
     expect(button('Guess 50')).toBeTruthy();
     expect(container.textContent).not.toContain('Your secret');
     await act(async () => button('Guess 50')?.click());
-    expect(send).toHaveBeenCalledWith({ kind: 'guess', value: 50 });
+    expect(send).toHaveBeenCalledWith({ kind: 'guess', round: 1, value: 50 });
   });
 
   it('guesses with Enter from the slider, which holds focus', async () => {
@@ -119,7 +119,7 @@ describe('Number Duel guest snapshots', () => {
       slider?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     });
 
-    expect(send).toHaveBeenCalledWith({ kind: 'guess', value: 50 });
+    expect(send).toHaveBeenCalledWith({ kind: 'guess', round: 1, value: 50 });
   });
 
   it("reads the keeper's answer to the guesser", async () => {
@@ -128,7 +128,15 @@ describe('Number Duel guest snapshots', () => {
 
     await act(async () =>
       receive(
-        { kind: 'feedback', value: 50, result: 'higher', heat: 'warm', frac: 0.6, count: 1 },
+        {
+          kind: 'feedback',
+          round: 1,
+          value: 50,
+          result: 'higher',
+          heat: 'warm',
+          frac: 0.6,
+          count: 1,
+        },
         'host',
       ),
     );
@@ -148,7 +156,15 @@ describe('Number Duel guest snapshots', () => {
 
     await act(async () =>
       receive(
-        { kind: 'feedback', value: 50, result: 'lower', heat: 'cold', frac: 0.2, count: 1 },
+        {
+          kind: 'feedback',
+          round: 1,
+          value: 50,
+          result: 'lower',
+          heat: 'cold',
+          frac: 0.2,
+          count: 1,
+        },
         'host',
       ),
     );
@@ -171,9 +187,15 @@ describe('Number Duel guest snapshots', () => {
 
     expect(container.textContent).toContain('Your secret');
     expect(button('Guess 50')).toBeUndefined();
-    await act(async () => receive({ kind: 'guess', value: 50 }, 'host'));
+    await act(async () => receive({ kind: 'guess', round: 2, value: 50 }, 'host'));
     expect(send).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'feedback', value: 50, result: 'correct', count: 1 }),
+      expect.objectContaining({
+        kind: 'feedback',
+        round: 2,
+        value: 50,
+        result: 'correct',
+        count: 1,
+      }),
     );
   });
 

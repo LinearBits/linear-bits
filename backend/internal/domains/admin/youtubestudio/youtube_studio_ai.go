@@ -94,12 +94,14 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 
 	chosenKey := strings.TrimSpace(inlineKey)
 	chosenProvider := "openai"
+	chosenBaseURL := ""
 	serverPaid := false
 	if chosenKey == "" {
 		if sessKey != "" {
 			chosenKey = sessKey
 		} else if profConfigured {
 			chosenKey = profCred.APIKey
+			chosenBaseURL = profCred.BaseURL
 			if profCred.Provider != "" {
 				chosenProvider = profCred.Provider
 			}
@@ -136,15 +138,32 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	if chosenKey == "" {
 		return nil, status
 	}
+	if disabled, err := studioDisabledProviders(ctx, h); err != nil {
+		slog.WarnContext(ctx, "admin: platform AI settings unreadable; failing closed", "provider", chosenProvider, "error", err)
+		status.Configured = false
+		return nil, status
+	} else if slices.Contains(disabled, strings.ToLower(strings.TrimSpace(chosenProvider))) {
+		slog.InfoContext(ctx, "admin: studio AI provider disabled by platform kill switch", "provider", chosenProvider)
+		status.Configured = false
+		return nil, status
+	}
 	var client *resumeopenai.Client
 	if serverPaid {
 		// The platform's key goes where the operator routes it (OPENAI_BASE_URL);
 		// fixed provider endpoints are for keys a user stored.
 		client = resumeopenai.NewServerClientWithModel(chosenKey, chosenModel)
-	} else if byok, err := resumeopenai.NewClientForProvider(chosenProvider, chosenKey, chosenModel); err == nil {
+	} else if byok, err := resumeopenai.NewClientForProviderWithConfig(resumeopenai.ProviderConfig{
+		Provider:   chosenProvider,
+		APIKey:     chosenKey,
+		Model:      chosenModel,
+		BaseURL:    chosenBaseURL,
+		AllowLocal: resumeopenai.LocalEndpointsAllowed(),
+	}); err == nil {
 		client = byok
 	} else {
-		client = resumeopenai.NewPersonalOpenAIClientWithKey(chosenKey)
+		slog.WarnContext(ctx, "admin: failed to build BYOK AI client", "provider", chosenProvider, "error", err)
+		status.Configured = false
+		return nil, status
 	}
 	if serverPaid {
 		// The platform's own key pays for this call, so it is metered and
@@ -224,6 +243,18 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		profileID = strings.TrimSpace(p.ID)
 	}
 
+	if !input.Clear {
+		disabled, err := studioDisabledProviders(r.Context(), h)
+		if err != nil {
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "platform AI settings are unavailable")
+			return
+		}
+		if slices.Contains(disabled, "openai") {
+			httputil.WriteErr(w, http.StatusForbidden, "this AI provider has been disabled by the platform administrator")
+			return
+		}
+	}
+
 	// A failed save must not answer 200 with the change held only in this
 	// process, so the session copy follows the write. Clearing a key is the
 	// exception: the old key stops being used even if the row keeps it.
@@ -246,26 +277,37 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		encrypted = false
 		legacyKey := strings.TrimSpace(pref.AIAPIKey)
 		if aiProfiles := h.studioProfileAIStore(); aiProfiles != nil && profileID != "" {
-			store := func(key string, enabled bool) {
+			store := func(key string, enabled bool) error {
 				if err := aiProfiles.SaveAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
-					slog.WarnContext(r.Context(), "admin: youtube studio AI key not stored encrypted", "error", err)
-					return
+					if strings.Contains(strings.ToLower(err.Error()), "secret encryption") {
+						slog.WarnContext(r.Context(), "admin: youtube studio AI key not stored encrypted", "error", err)
+						return errStudioAIKeyNotEncrypted
+					}
+					if isStudioAIValidationError(err) {
+						return &studioAIValidationError{err: err}
+					}
+					return err
 				}
 				encrypted = key != ""
+				return nil
 			}
 			if input.Clear {
 				if err := aiProfiles.DeleteAIProviderForProfile(r.Context(), profileID, "openai"); err != nil {
 					return err
 				}
 			} else if strings.TrimSpace(input.APIKey) != "" {
-				store(strings.TrimSpace(input.APIKey), true)
+				if err := store(strings.TrimSpace(input.APIKey), true); err != nil {
+					return err
+				}
 			} else if existingCred, okCred, errCred := aiProfiles.GetAIProviderForProfile(r.Context(), profileID, "openai"); errCred == nil && okCred && strings.TrimSpace(existingCred.APIKey) != "" {
 				// Learn's tutor reads this same integration: a model picked in
 				// the studio stays the studio's (pref.AIModel below) instead of
 				// being written over the tutor's.
 				encrypted = true
 			} else if legacyKey != "" {
-				store(legacyKey, true)
+				if err := store(legacyKey, true); err != nil {
+					return err
+				}
 			}
 		}
 		pref.AIProvider = "openai"
@@ -282,6 +324,11 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		}
 		return h.saveStudioPreferencesIn(r.Context(), q, pref)
 	})
+	var validationErr *studioAIValidationError
+	if errors.As(err, &validationErr) {
+		httputil.WriteClientErr(w, validationErr.err, http.StatusBadRequest, validationErr.err.Error())
+		return
+	}
 	if errors.Is(err, errStudioAIKeyNotEncrypted) {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "the API key could not be stored encrypted, so it was not saved; try again")
 		return

@@ -114,6 +114,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
   };
 
   const requestLoad = () => {
+    if (saving) return;
     const id = ownerId.trim();
     if (!id) {
       toast('Enter an owner profile ID.', 'bad');
@@ -279,7 +280,12 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
             />
             <datalist id={OWNER_LIST_ID}>{ownerOptions(knownOwners)}</datalist>
           </Field>
-          <button tabIndex={loading ? -1 : 0} type="submit" className={btnCls} disabled={loading}>
+          <button
+            tabIndex={loading || saving ? -1 : 0}
+            type="submit"
+            className={btnCls}
+            disabled={loading || saving}
+          >
             {loading ? (
               <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
             ) : (

@@ -215,3 +215,24 @@ func TestGenerateWithoutGeneratorIs503(t *testing.T) {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
+
+type draftWithItemsGenerator struct{}
+
+func (draftWithItemsGenerator) GenerateDraft(context.Context, string, GenerateSessionRequest) (*learning.SessionDraft, error) {
+	return &learning.SessionDraft{
+		BudgetMinutes: 30,
+		PolicyVersion: "v1",
+		Items:         []learning.SessionDraftItem{{ItemID: "two-sum"}},
+	}, nil
+}
+
+func TestGenerateReturns503OnCatalogOutage(t *testing.T) {
+	p := &identitykit.Profile{ID: "learner-1", IsAnonymous: false}
+	h := NewHandler(&prepTestStore{}, prepTestAuth{profile: p}, WithItemAccessGate(outagePrepGate{}), WithSessionGenerator(draftWithItemsGenerator{}))
+	mux := http.NewServeMux()
+	h.Register(mux)
+	rec := postGenerate(mux, `{"budgetMinutes":30,"seed":"s1"}`)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status=%d body=%s, want 503", rec.Code, rec.Body.String())
+	}
+}

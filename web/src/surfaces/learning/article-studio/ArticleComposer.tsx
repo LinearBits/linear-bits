@@ -5,6 +5,7 @@ import { blocksFromJson, type Block } from '@/hooks/blockEditor';
 import { replaceAppUrl } from '@/hooks/appRoute';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { bundledArticleQuery, localArticle } from './catalog';
+import { formatLocalIsoDate } from './articleDraftTemplates';
 import {
   createStarterArticleDraft,
   editorJsonToDoc,
@@ -128,7 +129,7 @@ export function ArticleComposer({
         scenes: extractedScenes,
         readingMinutes,
         fallbackSlug,
-        today: new Date().toISOString().slice(0, 10),
+        today: formatLocalIsoDate(),
       }),
     [fields, doc, extractedScenes, readingMinutes, fallbackSlug],
   );

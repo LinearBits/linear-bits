@@ -98,6 +98,7 @@ func (h *Handler) handleGeneratePrepPlan(w http.ResponseWriter, r *http.Request)
 	}
 
 	generatedAt := time.Now().UTC()
+	var accessErr error
 	draft, err := h.generator.GenerateDraft(ctx, p.ID, GenerateSessionRequest{
 		BudgetMinutes:     body.BudgetMinutes,
 		FocusCategories:   body.FocusCategories,
@@ -107,9 +108,27 @@ func (h *Handler) handleGeneratePrepPlan(w http.ResponseWriter, r *http.Request)
 		IncludeDueReviews: h.reviewContinuityEnabled(ctx),
 		Now:               generatedAt,
 		ItemsLocked: func(itemIDs []string) map[string]bool {
+			if checked, ok := h.itemGate.(checkedItemAccessGate); ok {
+				locked, lErr := checked.ItemsLockedForProfileIDsChecked(ctx, p, itemIDs)
+				if lErr != nil {
+					if accessErr == nil {
+						accessErr = lErr
+					}
+					closed := make(map[string]bool, len(itemIDs))
+					for _, id := range itemIDs {
+						closed[id] = true
+					}
+					return closed
+				}
+				return locked
+			}
 			return h.itemGate.ItemsLockedForProfileIDs(ctx, p, itemIDs)
 		},
 	})
+	if accessErr != nil {
+		httputil.LogAndWriteErr(w, accessErr, http.StatusServiceUnavailable, "item access unavailable")
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "generation failed")
 		return
@@ -122,7 +141,8 @@ func (h *Handler) handleGeneratePrepPlan(w http.ResponseWriter, r *http.Request)
 	for i := range draft.Items {
 		draftItemIDs[i] = draft.Items[i].ItemID
 	}
-	if rejectLockedPrepItems(w, draftItemIDs, h.itemGate.ItemsLockedForProfileIDs(ctx, p, draftItemIDs)) {
+	locked, accessOK := h.lockedItems(w, ctx, p, draftItemIDs)
+	if !accessOK || rejectLockedPrepItems(w, draftItemIDs, locked) {
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, struct {

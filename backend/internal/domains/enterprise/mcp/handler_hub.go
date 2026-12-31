@@ -87,6 +87,10 @@ func (h *Handler) handleCreatePersonalToken(w http.ResponseWriter, r *http.Reque
 	}
 	scopes := strings.Fields(normalized)
 	var expiresAt *time.Time
+	if body.ExpiresInDays < 0 {
+		httputil.WriteErr(w, http.StatusBadRequest, "expiration cannot be negative")
+		return
+	}
 	if body.ExpiresInDays > 0 {
 		if body.ExpiresInDays > 365 {
 			httputil.WriteErr(w, http.StatusBadRequest, "expiration cannot exceed 365 days")

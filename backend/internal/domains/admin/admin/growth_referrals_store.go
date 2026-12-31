@@ -273,23 +273,71 @@ func (h *Handler) listGrowthReferralClaims(
 	search, status string,
 	start, end int,
 ) ([]referralClaimRow, int, error) {
+	if start < 0 {
+		start = 0
+	}
+	limit := end - start
+	if limit < 0 {
+		limit = 0
+	}
+	var f ledgerFilter
+	status = strings.TrimSpace(strings.ToLower(status))
+	if status != "" && status != "all" {
+		f.add("x.status = " + f.arg(status))
+	}
+	q := strings.TrimSpace(search)
+	if q != "" {
+		like := likeContains(q)
+		matchedIDs, err := h.h1.Profiles.SearchProfileIDs(ctx, like)
+		if err != nil {
+			return nil, 0, err
+		}
+		lph := f.arg(like)
+		clause := "(x.fallback_email ilike " + lph + ` escape '\' or x.code ilike ` + lph + ` escape '\'`
+		if len(matchedIDs) > 0 {
+			iph := f.arg(matchedIDs)
+			clause += " or x.claimant_profile_id = any(" + iph + "::text[]) or x.referrer_profile_id = any(" + iph + "::text[])"
+		}
+		clause += ")"
+		f.add(clause)
+	}
+	limitPH := f.arg(limit)
+	offsetPH := f.arg(start)
+	whereSQL := f.sql()
+
 	rows, err := h.db.Pool().Query(ctx, `
-select c.id::text, coalesce(rc.code, ''), coalesce(c.redeemed_by_profile_id::text, ''), coalesce(c.email, ''),
-       coalesce(c.referrer_profile_id::text, ''), c.redeemed_at, c.granted_until,
-       c.referrer_rewarded_at, c.revoked_at,
-       case
-         when c.revoked_at is not null then 'revoked'
-         when c.referrer_rewarded_at is not null then 'activated'
-         else 'pending'
-       end as status,
-       (select count(*)::int from platform.comp_invitations b
-         where b.source = 'referral' and b.referrer_profile_id = c.referrer_profile_id
-           and b.redeemed_at between c.redeemed_at - interval '24 hours'
-                                 and c.redeemed_at + interval '24 hours')
-from platform.comp_invitations c
-left join platform.referral_codes rc on rc.profile_id = c.referrer_profile_id
-where `+referralClaimsSQL+`
-order by c.redeemed_at desc, c.id desc`)
+with scored as (
+  select c.id::text as id,
+         coalesce(rc.code, '') as code,
+         coalesce(c.redeemed_by_profile_id::text, '') as claimant_profile_id,
+         coalesce(c.email, '') as fallback_email,
+         coalesce(c.referrer_profile_id::text, '') as referrer_profile_id,
+         c.redeemed_at,
+         c.granted_until,
+         c.referrer_rewarded_at,
+         c.revoked_at,
+         case
+           when c.revoked_at is not null then 'revoked'
+           when c.referrer_rewarded_at is not null then 'activated'
+           else 'pending'
+         end as status,
+         count(*) over (
+           partition by c.referrer_profile_id
+           order by c.redeemed_at
+           range between interval '24 hours' preceding and interval '24 hours' following
+         )::int as burst
+  from platform.comp_invitations c
+  left join platform.referral_codes rc on rc.profile_id = c.referrer_profile_id
+  where `+referralClaimsSQL+`
+)
+select x.id, x.code, x.claimant_profile_id, x.fallback_email,
+       x.referrer_profile_id, x.redeemed_at, x.granted_until,
+       x.referrer_rewarded_at, x.revoked_at, x.status, x.burst,
+       count(*) over ()::int as total_count
+from scored x
+where `+whereSQL+`
+order by x.redeemed_at desc, x.id desc
+limit `+limitPH+` offset `+offsetPH, f.args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -299,14 +347,15 @@ order by c.redeemed_at desc, c.id desc`)
 		fallbackEmail string
 		burst         int
 	}
-	var all []rawClaim
+	var page []rawClaim
+	total := 0
 	idSet := map[string]struct{}{}
 	for rows.Next() {
 		var rc rawClaim
 		var claimedAt time.Time
 		var grantedUntil, rewardedAt, revokedAt *time.Time
 		if err := rows.Scan(&rc.row.ID, &rc.row.Code, &rc.row.ClaimantProfileID, &rc.fallbackEmail,
-			&rc.row.ReferrerProfileID, &claimedAt, &grantedUntil, &rewardedAt, &revokedAt, &rc.row.Status, &rc.burst); err != nil {
+			&rc.row.ReferrerProfileID, &claimedAt, &grantedUntil, &rewardedAt, &revokedAt, &rc.row.Status, &rc.burst, &total); err != nil {
 			return nil, 0, errors.Join(errReferralScanFailed, err)
 		}
 		rc.row.ClaimedAt = claimedAt.UTC().Format(time.RFC3339)
@@ -318,10 +367,37 @@ order by c.redeemed_at desc, c.id desc`)
 		if rc.row.ReferrerProfileID != nil && *rc.row.ReferrerProfileID != "" {
 			idSet[*rc.row.ReferrerProfileID] = struct{}{}
 		}
-		all = append(all, rc)
+		page = append(page, rc)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
+	}
+	if len(page) == 0 {
+		// OFFSET past the end yields zero rows so window count(*) over() is absent;
+		// fetch the exact total in that case.
+		if start > 0 {
+			countArgs := f.args[:len(f.args)-2]
+			if err := h.db.Pool().QueryRow(ctx, `
+with scored as (
+  select c.id::text as id,
+         coalesce(rc.code, '') as code,
+         coalesce(c.redeemed_by_profile_id::text, '') as claimant_profile_id,
+         coalesce(c.email, '') as fallback_email,
+         coalesce(c.referrer_profile_id::text, '') as referrer_profile_id,
+         case
+           when c.revoked_at is not null then 'revoked'
+           when c.referrer_rewarded_at is not null then 'activated'
+           else 'pending'
+         end as status
+  from platform.comp_invitations c
+  left join platform.referral_codes rc on rc.profile_id = c.referrer_profile_id
+  where `+referralClaimsSQL+`
+)
+select count(*)::int from scored x where `+whereSQL, countArgs...).Scan(&total); err != nil {
+				return nil, 0, err
+			}
+		}
+		return []referralClaimRow{}, total, nil
 	}
 	ids := make([]string, 0, len(idSet))
 	for id := range idSet {
@@ -331,13 +407,8 @@ order by c.redeemed_at desc, c.id desc`)
 	if err != nil {
 		return nil, 0, err
 	}
-	qLower := strings.ToLower(strings.TrimSpace(search))
-	status = strings.TrimSpace(strings.ToLower(status))
-	filtered := make([]referralClaimRow, 0, len(all))
-	for _, rc := range all {
-		if status != "" && status != "all" && rc.row.Status != status {
-			continue
-		}
+	out := make([]referralClaimRow, 0, len(page))
+	for _, rc := range page {
 		if rc.row.ClaimantProfileID != nil {
 			if s, ok := summaries[*rc.row.ClaimantProfileID]; ok && s.Email != "" {
 				rc.row.ClaimantEmail = s.Email
@@ -352,22 +423,8 @@ order by c.redeemed_at desc, c.id desc`)
 				rc.row.ReferrerEmail = s.Email
 			}
 		}
-		if qLower != "" {
-			if !strings.Contains(strings.ToLower(rc.row.ClaimantEmail), qLower) &&
-				!strings.Contains(strings.ToLower(rc.row.ReferrerEmail), qLower) &&
-				!strings.Contains(strings.ToLower(rc.row.Code), qLower) {
-				continue
-			}
-		}
 		rc.row.Flags = referralClaimFlags(rc.row.ClaimantEmail, rc.row.ReferrerEmail, rc.burst)
-		filtered = append(filtered, rc.row)
+		out = append(out, rc.row)
 	}
-	total := len(filtered)
-	if start >= total {
-		return []referralClaimRow{}, total, nil
-	}
-	if end > total {
-		end = total
-	}
-	return filtered[start:end], total, nil
+	return out, total, nil
 }

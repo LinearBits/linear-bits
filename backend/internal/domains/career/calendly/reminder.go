@@ -262,10 +262,18 @@ var errReminderStale = errors.New("calendly: booking changed since the reminder 
 // had just canceled, or the old time for one just moved, and committing that
 // claim suppressed the moved booking's own reminder for the lead.
 func (h *Handler) reminderStale(ctx context.Context, queued Booking) (bool, error) {
-	if queued.ManageToken == "" {
-		return false, nil
+	var (
+		current *Booking
+		err     error
+	)
+	if queued.ManageToken != "" {
+		current, err = h.repo.GetBookingByToken(ctx, queued.ManageToken)
+	} else {
+		if queued.OwnerProfileID == "" {
+			return false, nil
+		}
+		current, err = h.repo.GetBooking(ctx, queued.ID, queued.OwnerProfileID)
 	}
-	current, err := h.repo.GetBookingByToken(ctx, queued.ManageToken)
 	if err != nil {
 		return false, err
 	}

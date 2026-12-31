@@ -336,3 +336,13 @@ func TestCompGiftUnusedUsesTheRecordedWindowStart(t *testing.T) {
 		t.Fatalf("stacked unused = %v, want %v", got, want)
 	}
 }
+
+func TestFormatCompExpiresIn(t *testing.T) {
+	t.Parallel()
+	if got := formatCompExpiresIn(1); got != "1 day" {
+		t.Fatalf("got %q, want %q", got, "1 day")
+	}
+	if got := formatCompExpiresIn(14); got != "14 days" {
+		t.Fatalf("got %q, want %q", got, "14 days")
+	}
+}

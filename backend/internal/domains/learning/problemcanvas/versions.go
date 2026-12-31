@@ -115,7 +115,11 @@ func (h *Handler) handleListVersions(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "version history unavailable")
 		return
 	}
-	canCapture, _ := h.canCaptureVersion(r.Context(), p)
+	canCapture, err := h.canCaptureVersion(r.Context(), p)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "plan service unavailable")
+		return
+	}
 	httputil.WriteJSON(w, http.StatusOK, canvasVersionsResponse{
 		Available:  h.versionCaptureAvailable(r.Context()),
 		CanCapture: canCapture,

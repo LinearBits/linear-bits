@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -319,5 +320,23 @@ values ($1::uuid, 'two-sum', true, '1', $2)`,
 	if evidence.StudyDayStreak != 4 || evidence.BestStudyDayStreak != 4 {
 		t.Fatalf("study-day streak=%d best=%d, want 4 and 4",
 			evidence.StudyDayStreak, evidence.BestStudyDayStreak)
+	}
+}
+
+func TestMasteredTopicsExcludesAssistedRunsAndRewardCountersQueryDedupsScheduler(t *testing.T) {
+	topics := []RewardTopicProblemsMeta{{
+		Items: []RewardTopicProblemMeta{{ItemID: "two-sum", ProblemKey: "two-sum", ContentVersion: "v1"}},
+	}}
+	if got := masteredTopics([]runEvidence{{problemID: "two-sum", version: "v1", passed: true, assisted: true}}, topics); got != 0 {
+		t.Fatalf("assisted run mastered topic: got %d, want 0", got)
+	}
+	if got := masteredTopics([]runEvidence{{problemID: "two-sum", version: "v1", passed: true, assisted: false}}, topics); got != 1 {
+		t.Fatalf("unassisted run should master topic: got %d, want 1", got)
+	}
+	if strings.Contains(rewardCountersQuery, "limit 2000") {
+		t.Fatal("rewardCountersQuery must not truncate trusted_attempts with limit 2000")
+	}
+	if !strings.Contains(rewardCountersQuery, "select distinct a.problem_id, (a.created_at at time zone 'utc')::date\n          from trusted_attempts a\n          where not a.detail ? 'fsrsGrade'") {
+		t.Fatal("rewardCountersQuery must deduplicate scheduler rows per (problem_id, utc_date)")
 	}
 }

@@ -132,6 +132,22 @@ func (s *memoryStore) DeleteProfile(_ context.Context, id, owner string) (bool, 
 	return true, nil
 }
 
+func (s *memoryStore) DeleteProfileReturningSamplePath(_ context.Context, id, owner string) (string, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	value, ok := s.profiles[id]
+	if !ok || value.OwnerKey != owner {
+		return "", false, nil
+	}
+	delete(s.profiles, id)
+	for jobID, job := range s.jobs {
+		if job.ProfileID == id {
+			delete(s.jobs, jobID)
+		}
+	}
+	return value.SamplePath, true, nil
+}
+
 func (s *memoryStore) CountActiveJobsForProfile(
 	_ context.Context,
 	profileID, owner string,
@@ -1010,7 +1026,7 @@ func TestJobConcurrencyCapAndOwnerIsolation(t *testing.T) {
 	}
 }
 
-func TestDeleteCleanupFailureKeepsProfileForRetry(t *testing.T) {
+func TestDeleteRemovesProfileEvenWhenLocalCleanupFails(t *testing.T) {
 	harness := newAPIHarness(t, "guest-1", fakeML{})
 	voiceProfile := readyProfile(t, harness)
 	harness.store.mu.Lock()
@@ -1023,13 +1039,65 @@ func TestDeleteCleanupFailureKeepsProfileForRetry(t *testing.T) {
 		harness.mux,
 		httptest.NewRequest(http.MethodDelete, "/api/voice/profiles/"+voiceProfile.ID, nil),
 	)
-	if response.Code != http.StatusInternalServerError {
-		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("status=%d body=%s, want 204", response.Code, response.Body.String())
 	}
 	remaining, err := harness.store.GetProfile(context.Background(), voiceProfile.ID, "guest-1")
-	if err != nil || remaining == nil {
-		t.Fatalf("profile was removed after cleanup failure: value=%+v err=%v", remaining, err)
+	if err != nil || remaining != nil {
+		t.Fatalf("profile remained after DB-first delete: value=%+v err=%v", remaining, err)
 	}
+}
+
+func TestQueueSaturationReturns503WithRetryAfter(t *testing.T) {
+	t.Run("create job", func(t *testing.T) {
+		harness := newAPIHarness(t, "guest-1", fakeML{})
+		voiceProfile := readyProfile(t, harness)
+		harness.handler.processor.Close()
+
+		req := httptest.NewRequest(
+			http.MethodPost,
+			"/api/voice/jobs",
+			strings.NewReader(`{"profileId":"`+voiceProfile.ID+`","mode":"text","text":"hello"}`),
+		)
+		req.Header.Set("Content-Type", "application/json")
+		rec := serve(harness.mux, req)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("status=%d body=%s, want 503", rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Retry-After") == "" {
+			t.Fatal("expected Retry-After header on 503")
+		}
+		harness.store.mu.Lock()
+		defer harness.store.mu.Unlock()
+		for _, j := range harness.store.jobs {
+			if j.Status != "failed" {
+				t.Fatalf("expected rejected job marked failed, got %+v", j)
+			}
+		}
+	})
+
+	t.Run("create profile", func(t *testing.T) {
+		harness := newAPIHarness(t, "guest-1", fakeML{})
+		harness.handler.processor.Close()
+
+		rec := serve(harness.mux, multipartFileRequest(
+			t, "/api/voice/profiles", "file", "sample.wav", "audio/wav",
+			testWAV(6_000), consented(nil),
+		))
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("status=%d body=%s, want 503", rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Retry-After") == "" {
+			t.Fatal("expected Retry-After header on 503")
+		}
+		harness.store.mu.Lock()
+		defer harness.store.mu.Unlock()
+		for _, p := range harness.store.profiles {
+			if p.Status != "failed" {
+				t.Fatalf("expected rejected profile marked failed, got %+v", p)
+			}
+		}
+	})
 }
 
 func TestDeleteReturnsConflictInsteadOfWaitingForActiveWork(t *testing.T) {

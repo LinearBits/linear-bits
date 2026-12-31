@@ -235,12 +235,25 @@ func snapshotProbe(snapshot *catalogSnapshot, ref catalogItemRef) ContentItem {
 func (h *Handler) lockedForProbes(
 	ctx context.Context, p *identitykit.Profile, probes map[string]ContentItem,
 ) map[string]bool {
+	if h == nil || h.engine == nil || len(probes) == 0 {
+		return make(map[string]bool, len(probes))
+	}
+	opts := resolveOpts(p)
+	res := h.resolveAccount(ctx, opts)
+	return lockedForProbesResolved(ctx, h, opts, res, probes)
+}
+
+func lockedForProbesResolved(
+	ctx context.Context,
+	h *Handler,
+	opts entitlementkit.ResolveOptions,
+	res *entitlementkit.Resolved,
+	probes map[string]ContentItem,
+) map[string]bool {
 	out := make(map[string]bool, len(probes))
 	if h == nil || h.engine == nil || len(probes) == 0 {
 		return out
 	}
-	opts := resolveOpts(p)
-	res := h.resolveAccount(ctx, opts)
 	offerCache := map[string]bool{}
 	for id, item := range probes {
 		probe := item
@@ -317,6 +330,13 @@ func (h *Handler) ItemsLockedForProfile(
 func (h *Handler) ItemsLockedForProfileIDs(
 	ctx context.Context, p *identitykit.Profile, ids []string,
 ) map[string]bool {
+	locked, _ := itemsLockedForProfileIDs(ctx, h, p, ids, false)
+	return locked
+}
+
+func itemsLockedForProfileIDs(
+	ctx context.Context, h *Handler, p *identitykit.Profile, ids []string, checked bool,
+) (map[string]bool, error) {
 	locked := make(map[string]bool, len(ids))
 	unique := make([]string, 0, len(ids))
 	seen := make(map[string]bool, len(ids))
@@ -329,11 +349,22 @@ func (h *Handler) ItemsLockedForProfileIDs(
 		unique = append(unique, id)
 	}
 	if h == nil || h.repo == nil || len(unique) == 0 {
-		return locked
+		return locked, nil
 	}
 	snapshot, err := h.publicCatalogSnapshot(ctx)
-	if err != nil || snapshot == nil {
-		return locked
+	if err != nil {
+		return locked, err
+	}
+	if snapshot == nil {
+		return locked, errCatalogSnapshotUnavailable
+	}
+	var res *entitlementkit.Resolved
+	opts := resolveOpts(p)
+	if h.engine != nil {
+		res = h.resolveAccount(ctx, opts)
+		if checked && !entitlementkit.Bypass(opts) && res == nil {
+			return nil, fmt.Errorf("%w: account entitlements unresolved", ErrProblemAccessUnavailable)
+		}
 	}
 	items := make(map[string]ContentItem, len(unique))
 	for _, id := range unique {
@@ -344,26 +375,27 @@ func (h *Handler) ItemsLockedForProfileIDs(
 		items[id] = snapshotProbe(snapshot, ref)
 	}
 	if len(items) == 0 {
-		return locked
+		return locked, nil
 	}
-	for id, isLocked := range h.lockedForProbes(ctx, p, items) {
+	for id, isLocked := range lockedForProbesResolved(ctx, h, opts, res, items) {
 		locked[id] = isLocked
 	}
-	return locked
+	return locked, nil
 }
 
 var errCatalogSnapshotUnavailable = errors.New("catalog snapshot unavailable")
 
 // ItemsLockedForProfileIDsChecked is ItemsLockedForProfileIDs for sync writes:
-// a failed catalog read is an error the caller can answer 503 to, instead of
-// every id coming back locked and the learner's rows being dropped as paywalled.
+// a failed catalog or account entitlement read is an error the caller can
+// answer 503 to, instead of every id coming back locked and the learner's rows
+// being dropped as paywalled.
 func (h *Handler) ItemsLockedForProfileIDsChecked(
 	ctx context.Context, p *identitykit.Profile, ids []string,
 ) (map[string]bool, error) {
 	if err := h.catalogSnapshotErr(ctx, ids); err != nil {
 		return nil, err
 	}
-	return h.ItemsLockedForProfileIDs(ctx, p, ids), nil
+	return itemsLockedForProfileIDs(ctx, h, p, ids, true)
 }
 
 // ItemsBarredForProfileIDsChecked is ItemsBarredForProfileIDs for sync writes,

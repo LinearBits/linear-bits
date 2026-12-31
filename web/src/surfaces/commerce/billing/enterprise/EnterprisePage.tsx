@@ -163,13 +163,23 @@ function EnterpriseOrder({
   const [nameMissing, setNameMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const seatsTrimmed = seats.trim();
+  const parsedSeats = seatsTrimmed === '' ? NaN : Number(seatsTrimmed);
+  const seatsError =
+    !Number.isInteger(parsedSeats) || parsedSeats < price.min_seats
+      ? `Enter at least ${price.min_seats.toLocaleString()} seats.`
+      : parsedSeats > 100_000
+        ? 'Enter at most 100,000 seats.'
+        : undefined;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const companyName = name.trim();
     setNameMissing(!companyName);
-    if (!companyName || busy) return;
-    saveOrderDraft({ interval: price.interval, seats, name: companyName });
+    if (!companyName || seatsError || busy) return;
+    const validSeats = clampSeats(parsedSeats, price.min_seats);
+    setSeats(String(validSeats));
+    saveOrderDraft({ interval: price.interval, seats: String(validSeats), name: companyName });
     if (!signedIn) {
       openAuthDialog({ tab: 'login', source: 'enterprise' });
       return;
@@ -179,7 +189,7 @@ function EnterpriseOrder({
     try {
       const res = await startCompanyCheckout({
         companyName,
-        seats: clampSeats(Number(seats), price.min_seats),
+        seats: validSeats,
         price,
       });
       if (res.ok && res.data && isTrustedBillingRedirect(res.data.url)) {
@@ -203,6 +213,7 @@ function EnterpriseOrder({
         prices={prices}
         price={price}
         seats={seats}
+        error={seatsError}
         onInterval={setInterval}
         onSeats={setSeats}
       />

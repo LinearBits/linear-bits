@@ -95,6 +95,7 @@ export function pageNodesToBlockEditorJson(root: readonly BlockNode[]): string {
       createBlock(BLOCK_TYPES.CALLOUT, escapeHtml(preservedNodeSummary(node)), {
         pagePluginId: node.pluginId,
         pageNodeId: node.id,
+        preservedSummary: preservedNodeSummary(node),
         preservedPageNode: node,
       }),
     );
@@ -157,7 +158,7 @@ export function blockEditorJsonToPageNodes(
       id: claimId(nodeIdOf(owner ?? textBuffer[0], 'text'), 'text'),
       pluginId: 'text',
       data: {
-        body: body || 'Content section',
+        body,
         blocksJson: serialized,
       },
     });
@@ -192,9 +193,14 @@ export function blockEditorJsonToPageNodes(
       flushTextBuffer();
       const preserved = block.props.preservedPageNode as BlockNode;
       const pluginId = preserved.pluginId || String(block.props.pagePluginId ?? 'custom');
+      const parsedContent = stripInlineTags(block.content || '');
+      const initialSummary =
+        typeof block.props.preservedSummary === 'string'
+          ? block.props.preservedSummary
+          : preservedNodeSummary(preserved);
       const nextData =
-        pluginId === 'cta' && stripInlineTags(block.content || '')
-          ? { ...preserved.data, heading: stripInlineTags(block.content || '') }
+        pluginId === 'cta' && parsedContent !== initialSummary
+          ? { ...preserved.data, heading: parsedContent }
           : { ...preserved.data };
       nodes.push(withUniqueIds({ ...preserved, pluginId, data: nextData }));
       continue;

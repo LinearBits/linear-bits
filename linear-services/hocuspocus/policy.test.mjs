@@ -2521,6 +2521,28 @@ test('hasUnsafeClientBlocksV1 rejects duplicate client blocks including empty tr
   assert.deepEqual([...writtenDeniedRoots(relayDoc('room'), forged, new Set(['nodes']))], ['*']);
 });
 
+test('hasUnsafeClientBlocksV1 advances clock by actual struct length and catches overflow', () => {
+  const doc = new Y.Doc();
+  doc.getText('t').insert(0, 'aé😀');
+  assert.equal(hasUnsafeClientBlocksV1(Y.encodeStateAsUpdate(doc)), false);
+
+  // ContentString "ab" has len=2, starting near MAX_SAFE_INTEGER overflows clock.
+  // start clock = 2^53 - 2 (9007199254740990) -> varUint encoding:
+  const overflowStart = varUintBytes(Number.MAX_SAFE_INTEGER - 1);
+  const forged = new Uint8Array([
+    1, // numStateUpdates
+    1, // numStructs
+    7, // client
+    ...overflowStart, // clock = MAX_SAFE_INTEGER - 1
+    4, // info = ContentString (cantCopyParentInfo = 0, wait let's set parentYKey)
+    1, // hasParentYKey = true
+    1, 116, // "t"
+    2, 97, 98, // "ab" (len = 2 -> clock becomes MAX_SAFE_INTEGER + 1)
+    0, // delete set length = 0
+  ]);
+  assert.equal(hasUnsafeClientBlocksV1(forged), true);
+});
+
 test('recordAwareness blocks clock poisoning, read-only null tombstones, and prunes stale meta', () => {
   const ownership = createClientOwnership({ maxClientsPerOwner: 2 });
   const doc = relayDoc('room');

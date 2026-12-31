@@ -29,6 +29,8 @@ type erpAdminOverviewResponse struct {
 	Runtime             erp.RuntimeStatus    `json:"runtime"`
 	Tenants             []erp.TenantOverview `json:"tenants"`
 	TenantSummary       erpTenantSummary     `json:"tenantSummary"`
+	TenantsAvailable    bool                 `json:"tenantsAvailable"`
+	TenantsError        string               `json:"tenantsError,omitempty"`
 }
 
 type adminUserWorkspacesResponse struct {

@@ -161,7 +161,9 @@ where feedback_id = $1`, item.ID).Scan(&dbData, &dbStorageKey); err != nil {
 	if err := pool.QueryRow(ctx, `select storage_key from platform.product_feedback_screenshots where feedback_id = $1`, item3.ID).Scan(&key3); err != nil {
 		t.Fatal(err)
 	}
-	repo.PurgeScreenshotsForProfile(ctx, reporterID)
+	if err := repo.PurgeScreenshotsForProfile(ctx, reporterID); err != nil {
+		t.Fatalf("PurgeScreenshotsForProfile failed: %v", err)
+	}
 	if _, stillInBucket := store.objects[key3]; stillInBucket {
 		t.Fatalf("expected bucket object %q to be deleted by PurgeScreenshotsForProfile", key3)
 	}

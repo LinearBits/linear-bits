@@ -182,6 +182,14 @@ func TestProgressPushSplitIgnoresMalformedIncrements(t *testing.T) {
 	if len(increments) != 1 || increments["d"] != (progressIncrement{ID: incB1, Attempts: 2, Correct: 1}) {
 		t.Fatalf("increments = %+v", increments)
 	}
+	dup := progressPushRequest{Problems: []progressPushRow{
+		{ProblemProgressDTO: ProblemProgressDTO{ProblemID: "p1"}, AttemptsDelta: 1, IncrementID: incA1},
+		{ProblemProgressDTO: ProblemProgressDTO{ProblemID: "p2"}, AttemptsDelta: 1, IncrementID: strings.ToUpper(incA1)},
+	}}
+	_, dupInc := dup.split()
+	if len(dupInc) != 1 || dupInc["p1"].ID != incA1 {
+		t.Fatalf("duplicate incrementId across problems must keep first only: %+v", dupInc)
+	}
 }
 
 func TestLatchProgressIncrement(t *testing.T) {

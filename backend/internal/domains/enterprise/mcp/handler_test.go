@@ -1312,3 +1312,61 @@ func TestRefreshTransientProfileFailurePreservesTokenAndRevokeChecksClient(t *te
 		t.Fatalf("unexpected CallResult unwrap in ExecuteCoachTool: %+v err=%v", inv, err)
 	}
 }
+
+func TestCreatePersonalTokenRejectsNegativeExpiry(t *testing.T) {
+	profile := &identitykit.Profile{
+		ID:            "44444444-4444-4444-8444-444444444444",
+		Email:         "pat@example.test",
+		AccountStatus: "active",
+	}
+	store := newMemStore()
+	h := New(Deps{
+		Store:        store,
+		Auth:         fakeAuth{profile},
+		Profiles:     fakeProfiles{profile},
+		AppURL:       "https://app.example.test",
+		APIPublicURL: "https://api.example.test",
+	})
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	req := httptest.NewRequest(http.MethodPost, "/api/mcp/tokens", strings.NewReader(`{"name":"Bad Expiry","scopes":["learn:read"],"expiresInDays":-1}`))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("negative expiresInDays status = %d %s, want 400", rec.Code, rec.Body.String())
+	}
+	if len(store.pats) != 0 {
+		t.Fatalf("expected no PAT stored on negative expiry, got %d", len(store.pats))
+	}
+}
+
+func TestShouldGraceConcurrentRefreshBoundaries(t *testing.T) {
+	now := time.Now()
+	within := now.Add(-15 * time.Second)
+	exact := now.Add(-refreshReuseGrace)
+	past := now.Add(-refreshReuseGrace - time.Second)
+	future := now.Add(time.Second)
+	futureExp := now.Add(time.Hour)
+	expired := now.Add(-time.Second)
+
+	if shouldGraceConcurrentRefresh(nil, &futureExp, true, now) {
+		t.Fatal("nil revoked must not grace")
+	}
+	if shouldGraceConcurrentRefresh(&within, &futureExp, false, now) {
+		t.Fatal("used/missing sibling must not grace")
+	}
+	if shouldGraceConcurrentRefresh(&within, &expired, true, now) {
+		t.Fatal("expired refresh token must not grace")
+	}
+	if shouldGraceConcurrentRefresh(&future, &futureExp, true, now) {
+		t.Fatal("negative elapsed must not grace")
+	}
+	if !shouldGraceConcurrentRefresh(&exact, &futureExp, true, now) {
+		t.Fatal("exact 20s boundary should grace")
+	}
+	if shouldGraceConcurrentRefresh(&past, &futureExp, true, now) {
+		t.Fatal("past 20s boundary must not grace")
+	}
+}

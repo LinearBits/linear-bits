@@ -57,6 +57,8 @@ export function TicTacToe() {
   const myMark: Mark = self?.role === 'host' ? 'X' : 'O';
 
   const [board, setBoard] = useState<Board>(emptyBoard);
+  const boardRef = useRef(board);
+  boardRef.current = board;
   const [tally, setTally] = useState({ me: 0, peer: 0, draws: 0 });
   const [gen, setGen] = useState(0);
   // Index most recently placed (for the pop-in animation) and whether it was auto-played.
@@ -90,41 +92,45 @@ export function TicTacToe() {
     [role, publishState, sharedStateRef],
   );
 
-  const send = useGameChannel<TttMsg>((msg) => {
+  const send = useGameChannel<TttMsg>((msg, fromId) => {
+    if (!players.some((p) => p.id === fromId)) return;
     if (msg.kind === 'rematch') {
+      if (!Number.isInteger(msg.gen)) return;
+      const fresh = emptyBoard();
       setGen(msg.gen);
-      setBoard(emptyBoard());
+      boardRef.current = fresh;
+      setBoard(fresh);
       setLastPlaced(null);
       return;
     }
     // Drop moves from a previous match generation (e.g. one in flight at rematch).
     if (msg.gen !== gen) return;
-    setBoard((prev) => {
-      const peerMark: Mark = myMark === 'X' ? 'O' : 'X';
-      // Validate the relayed move is well-formed and legal for the peer to make:
-      // in range, on an empty cell, game not over, and actually the peer's turn.
-      if (!Number.isInteger(msg.index) || msg.index < 0 || msg.index > 8) return prev;
-      if (prev[msg.index] || winner(prev)) return prev;
-      if (currentMark(prev) !== peerMark) return prev;
-      const next = [...prev];
-      next[msg.index] = peerMark;
-      scoreBoard(next, myMark);
-      setLastPlaced(msg.index);
-      playCue('select');
-      return next;
-    });
+    const prev = boardRef.current;
+    const peerMark: Mark = myMark === 'X' ? 'O' : 'X';
+    // Validate the relayed move is well-formed and legal for the peer to make:
+    // in range, on an empty cell, game not over, and actually the peer's turn.
+    if (!Number.isInteger(msg.index) || msg.index < 0 || msg.index > 8) return;
+    if (prev[msg.index] || winner(prev)) return;
+    if (currentMark(prev) !== peerMark) return;
+    const next = [...prev];
+    next[msg.index] = peerMark;
+    boardRef.current = next;
+    setBoard(next);
+    scoreBoard(next, myMark);
+    setLastPlaced(msg.index);
+    playCue('select');
   });
 
   const commitMove = useCallback(
     (index: number) => {
-      setBoard((prev) => {
-        if (winner(prev) || prev[index] || currentMark(prev) !== myMark) return prev;
-        const next = [...prev];
-        next[index] = myMark;
-        scoreBoard(next, myMark);
-        setLastPlaced(index);
-        return next;
-      });
+      const prev = boardRef.current;
+      if (winner(prev) || prev[index] || currentMark(prev) !== myMark) return;
+      const next = [...prev];
+      next[index] = myMark;
+      boardRef.current = next;
+      setBoard(next);
+      scoreBoard(next, myMark);
+      setLastPlaced(index);
       playCue('select');
       hapticSuccess();
       send({ kind: 'move', index, gen });
@@ -139,11 +145,13 @@ export function TicTacToe() {
 
   const rematch = () => {
     const nextGen = gen + 1;
+    const fresh = emptyBoard();
     setGen(nextGen);
-    setBoard(emptyBoard());
+    boardRef.current = fresh;
+    setBoard(fresh);
     setLastPlaced(null);
     playCue('click');
-    publishBoard(emptyBoard(), nextGen);
+    publishBoard(fresh, nextGen);
     send({ kind: 'rematch', gen: nextGen });
   };
 
@@ -166,8 +174,6 @@ export function TicTacToe() {
   const [remaining, setRemaining] = useState(TURN_SECONDS);
   const commitRef = useRef(commitMove);
   commitRef.current = commitMove;
-  const boardRef = useRef(board);
-  boardRef.current = board;
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 

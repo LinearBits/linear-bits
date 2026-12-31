@@ -233,9 +233,16 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 	offset := 0
 	if raw := strings.TrimSpace(q.Get("offset")); raw != "" {
-		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
-			offset = n
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 0 {
+			httputil.WriteErr(w, http.StatusBadRequest, "invalid offset")
+			return
 		}
+		if n > maxNotificationOffset {
+			httputil.WriteErr(w, http.StatusBadRequest, "offset exceeds maximum of 10000")
+			return
+		}
+		offset = n
 	}
 
 	res, err := h.store.List(r.Context(), p.ID, ListFilter{

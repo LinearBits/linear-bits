@@ -71,3 +71,76 @@ test('RedisSyncExtension replicates Yjs updates and control messages across repl
   await a.onDestroy();
   await b.onDestroy();
 });
+
+test('RedisSyncExtension gates incoming remote updates through documentSize before applying', async () => {
+  const bus = createFakeBus();
+  let admitted = 0;
+  const a = new RedisSyncExtension({ instanceId: 'a', prefix: 'test:sz', clientFactory: bus });
+  const b = new RedisSyncExtension({
+    instanceId: 'b',
+    prefix: 'test:sz',
+    clientFactory: bus,
+    log: { error() {} },
+    documentSize: {
+      maxDocumentBytes: 8,
+      admitUpdate(_doc, bytes) {
+        admitted += 1;
+        if (bytes > 8) throw new Error('document-too-large');
+      },
+    },
+  });
+  await a.onConfigure();
+  await b.onConfigure();
+  const docA = new Y.Doc();
+  const docB = new Y.Doc();
+  await a.onLoadDocument({ documentName: 'room-sz', document: docA });
+  await b.onLoadDocument({ documentName: 'room-sz', document: docB });
+
+  docA.getText('content').insert(0, 'way larger than eight bytes');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(docB.getText('content').toString(), '');
+  assert.equal(admitted, 0); // rejected pre-decode when base64 exceeds cap
+
+  await a.onDestroy();
+  await b.onDestroy();
+});
+
+test('RedisSyncExtension unsubscribes and skips listener when unloaded during subscribe', async () => {
+  const events = [];
+  let resolveSub;
+  const fakeSub = new EventEmitter();
+  fakeSub.subscribe = () =>
+    new Promise((resolve) => {
+      resolveSub = resolve;
+    });
+  fakeSub.unsubscribe = async (ch) => {
+    events.push(`unsub:${ch}`);
+  };
+  fakeSub.quit = async () => {};
+  const fakePub = new EventEmitter();
+  fakePub.publish = async () => {
+    events.push('pub');
+  };
+  fakePub.quit = async () => {};
+  let idx = 0;
+  const ext = new RedisSyncExtension({
+    instanceId: 'r',
+    prefix: 'test:race',
+    clientFactory: () => (idx++ === 0 ? fakePub : fakeSub),
+  });
+  const cfg = ext.onConfigure();
+  resolveSub();
+  await cfg;
+
+  const doc = new Y.Doc();
+  const loadPromise = ext.onLoadDocument({ documentName: 'room-race', document: doc });
+  await ext.afterUnloadDocument({ documentName: 'room-race' });
+  resolveSub();
+  await loadPromise;
+
+  assert.equal(ext.updateHandlers.has('room-race'), false);
+  assert.ok(events.includes('unsub:test:race:doc:room-race'));
+  doc.getText('content').insert(0, 'after unload');
+  assert.equal(events.includes('pub'), false);
+  await ext.onDestroy();
+});

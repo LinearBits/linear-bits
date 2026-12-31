@@ -23,21 +23,28 @@ import { MESSAGE_AWARENESS, documentUpdateBytes, messageTypeOf, refusal } from '
 export function createDocumentSizeGuard({ maxDocumentBytes, measure }) {
   /** @type {Map<string, number>} */
   const estimates = new Map();
+  function admitBytes(document, bytes, documentName = document?.name) {
+    if (bytes === 0) return;
+    if (bytes > maxDocumentBytes) throw refusal('document-too-large');
+    let estimate = estimates.get(documentName);
+    if (estimate === undefined || estimate + bytes > maxDocumentBytes) {
+      estimate = measure(document);
+    }
+    if (estimate + bytes > maxDocumentBytes) {
+      estimates.set(documentName, estimate);
+      throw refusal('document-too-large');
+    }
+    estimates.set(documentName, estimate + bytes);
+  }
   return {
+    maxDocumentBytes,
     /** @param {{ name: string }} document @param {Uint8Array} frame */
     admit(document, frame) {
-      const bytes = documentUpdateBytes(frame);
-      if (bytes === 0) return;
-      if (bytes > maxDocumentBytes) throw refusal('document-too-large');
-      let estimate = estimates.get(document.name);
-      if (estimate === undefined || estimate + bytes > maxDocumentBytes) {
-        estimate = measure(document);
-      }
-      if (estimate + bytes > maxDocumentBytes) {
-        estimates.set(document.name, estimate);
-        throw refusal('document-too-large');
-      }
-      estimates.set(document.name, estimate + bytes);
+      admitBytes(document, documentUpdateBytes(frame));
+    },
+    /** @param {object} document @param {number} bytes @param {string} [documentName] */
+    admitUpdate(document, bytes, documentName = document?.name) {
+      admitBytes(document, bytes, documentName);
     },
     /** The encoded size a store just produced, which replaces the estimate. */
     measured(documentName, bytes) {

@@ -73,6 +73,7 @@ export function useBillingCatalogModel() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [focusedKind, setFocusedKind] = useState('');
   const [dirtyKinds, setDirtyKinds] = useState<Record<string, boolean>>({});
   const [pendingDraftSwitch, setPendingDraftSwitch] = useState<PendingDraftSwitch | null>(null);
@@ -139,6 +140,8 @@ export function useBillingCatalogModel() {
       okMsg: string,
       failureMsg: string,
     ): Promise<CatalogMutation> => {
+      if (busyRef.current) return { ok: false };
+      busyRef.current = true;
       setBusy(true);
       try {
         const res = await action();
@@ -154,6 +157,7 @@ export function useBillingCatalogModel() {
         toast(err instanceof Error ? err.message : failureMsg, 'bad');
         return { ok: false };
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     },

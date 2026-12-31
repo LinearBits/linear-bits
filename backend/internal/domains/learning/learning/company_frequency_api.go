@@ -95,7 +95,12 @@ func (h *Handler) registerCompanyFrequencyRoutes(mux httproute.Router) {
 func (h *Handler) handleGetCompanyFrequency(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Add("Vary", "Cookie")
-	hasPro, code, msg := h.viewerHasCompanyLoops(r.Context(), h.optionalViewer(r))
+	viewer := h.optionalViewer(r)
+	if viewer == nil || viewer.IsAnonymous {
+		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
+		return
+	}
+	hasPro, code, msg := h.viewerHasCompanyLoops(r.Context(), viewer)
 	if code != 0 {
 		httputil.WriteErr(w, code, msg)
 		return

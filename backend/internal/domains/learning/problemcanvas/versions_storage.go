@@ -136,15 +136,26 @@ where profile_id = $1::uuid
 
 // HydrateExportedVersions populates the doc field for bucket-backed rows in a
 // GDPR Art. 20 portability export so callers receive the same shape as legacy
-// bytea rows.
+// bytea rows. Callers that can return an error should prefer
+// HydrateExportedVersionsErr.
 func (r *Repository) HydrateExportedVersions(ctx context.Context, profileID string, raw any) {
+	if err := r.HydrateExportedVersionsErr(ctx, profileID, raw); err != nil {
+		slog.ErrorContext(ctx, "problemcanvas: exported drawing hydration failed", "profile", profileID, "error", err)
+	}
+}
+
+// HydrateExportedVersionsErr populates the doc field for bucket-backed rows in
+// a GDPR Art. 20 portability export and returns an error instead of shipping
+// doc: nil when a snapshot cannot be loaded.
+func (r *Repository) HydrateExportedVersionsErr(ctx context.Context, profileID string, raw any) error {
 	if r == nil || r.versions == nil || raw == nil {
-		return
+		return nil
 	}
 	rows, ok := raw.([]map[string]any)
 	if !ok || len(rows) == 0 {
-		return
+		return nil
 	}
+	var errs []error
 	for _, row := range rows {
 		if row["doc"] != nil {
 			continue
@@ -152,18 +163,22 @@ func (r *Repository) HydrateExportedVersions(ctx context.Context, profileID stri
 		itemID, _ := row["item_id"].(string)
 		when, ok := exportTimestamp(row["canvas_updated_at"])
 		if itemID == "" || !ok {
+			errs = append(errs, fmt.Errorf("problemcanvas: invalid export metadata for item %q", itemID))
 			continue
 		}
 		version, err := r.getVersion(ctx, profileID, itemID, when)
 		if err != nil {
 			slog.ErrorContext(ctx, "problemcanvas: exported drawing is missing its content", "profile", profileID, "item", itemID, "error", err)
+			errs = append(errs, fmt.Errorf("load exported canvas version for item %q: %w", itemID, err))
 			continue
 		}
 		if version == nil || len(version.Doc) == 0 {
+			errs = append(errs, fmt.Errorf("load exported canvas version for item %q: %w", itemID, storage.ErrNotFound))
 			continue
 		}
 		row["doc"] = version.Doc
 	}
+	return errors.Join(errs...)
 }
 
 func exportTimestamp(value any) (time.Time, bool) {

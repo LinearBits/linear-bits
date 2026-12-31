@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AlertTriangleIcon, DownloadIcon, Loader2Icon, Trash2Icon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -204,6 +204,17 @@ export function AccountClosureSection() {
     completeAccountClosure(accountId);
     window.location.assign('/');
   };
+
+  useEffect(() => {
+    if (reauthAt === null) return;
+    const remaining = reauthAt + REAUTH_WINDOW_MS - Date.now();
+    if (remaining <= 0) {
+      setReauthAt(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setReauthAt(null), remaining);
+    return () => window.clearTimeout(timer);
+  }, [reauthAt]);
 
   const reauthFresh = reauthAt !== null && Date.now() - reauthAt < REAUTH_WINDOW_MS;
   const confirmMatches = emailless

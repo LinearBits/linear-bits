@@ -2,26 +2,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LeaveGuard, useUnsavedChanges } from './UnsavedChanges';
 
-/** happy-dom has no `window.event`, which browsers set while a listener runs. */
-const target = Object.getPrototypeOf(Node.prototype) as EventTarget;
-const dispatch = target.dispatchEvent;
-const holder = window as unknown as { event: Event | undefined };
-beforeEach(() => {
-  target.dispatchEvent = function (event: Event) {
-    const outer = holder.event;
-    holder.event = event;
-    try {
-      return dispatch.call(this, event);
-    } finally {
-      holder.event = outer;
-    }
-  };
-});
 afterEach(() => {
-  target.dispatchEvent = dispatch;
   cleanup();
 });
 

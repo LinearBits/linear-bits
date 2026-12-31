@@ -119,6 +119,8 @@ export function useContentSaveActions(args: UseContentSaveActionsArgs) {
     requestConflict,
   } = args;
 
+  const savingRef = useRef(false);
+
   const blockExternalDirty = (message: string) => {
     if (!hasExternalDirty()) return false;
     setError(message);
@@ -166,76 +168,86 @@ export function useContentSaveActions(args: UseContentSaveActionsArgs) {
   };
 
   const saveCourse = async () => {
-    if (!canEditContent || !selection || selection.kind !== 'course') return;
+    if (savingRef.current || !canEditContent || !selection || selection.kind !== 'course') return;
     if (!courseDraft.title.trim()) {
       setError(TITLE_REQUIRED);
       toast(TITLE_REQUIRED, 'bad');
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     const submitted = courseSnapshot;
     const courseId = selection.course.id;
-    const res = await updateCourse(courseId, {
-      title: courseDraft.title,
-      summary: courseDraft.summary,
-      icon: courseDraft.icon,
-      group: courseDraft.group,
-      family: courseDraft.family,
-      sortOrder: courseDraft.sortOrder,
-      ...expectedVersion(baseVersion.current.course),
-    });
-    applyMutationResult(res, toast, {
-      successMessage: 'Course saved',
-      onSuccess: (data) => {
-        baseVersion.current.course = data?.updatedAt;
-        setCourseSavedSnapshot(JSON.stringify(courseDraft));
-        // Typed again during the write: still dirty, so the refresh keeps it.
-        if (snapshotRef.current.course === submitted) dirtyRef.current.course = false;
-      },
-    });
-    // The refresh is part of the save: releasing `saving` before it lands leaves
-    // the editor live over a draft the refetch is about to overwrite.
-    if (res.ok) await afterMutate({ preserveDirty: true });
-    setSaving(false);
-    if (!res.ok) setError(res.error);
-    if (isStaleWrite(res)) {
-      offerConflict('course', async () => {
-        const tree = await load();
-        return tree ? (tree.find((c) => c.id === courseId) ?? null) : null;
+    try {
+      const res = await updateCourse(courseId, {
+        title: courseDraft.title,
+        summary: courseDraft.summary,
+        icon: courseDraft.icon,
+        group: courseDraft.group,
+        family: courseDraft.family,
+        sortOrder: courseDraft.sortOrder,
+        ...expectedVersion(baseVersion.current.course),
       });
+      applyMutationResult(res, toast, {
+        successMessage: 'Course saved',
+        onSuccess: (data) => {
+          baseVersion.current.course = data?.updatedAt;
+          setCourseSavedSnapshot(JSON.stringify(courseDraft));
+          // Typed again during the write: still dirty, so the refresh keeps it.
+          if (snapshotRef.current.course === submitted) dirtyRef.current.course = false;
+        },
+      });
+      // The refresh is part of the save: releasing `saving` before it lands leaves
+      // the editor live over a draft the refetch is about to overwrite.
+      if (res.ok) await afterMutate({ preserveDirty: true });
+      if (!res.ok) setError(res.error);
+      if (isStaleWrite(res)) {
+        offerConflict('course', async () => {
+          const tree = await load();
+          return tree ? (tree.find((c) => c.id === courseId) ?? null) : null;
+        });
+      }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
   const saveTopic = async () => {
-    if (!canEditContent || !selection || selection.kind !== 'topic') return;
+    if (savingRef.current || !canEditContent || !selection || selection.kind !== 'topic') return;
     if (!topicDraft.title.trim()) {
       setError(TITLE_REQUIRED);
       toast(TITLE_REQUIRED, 'bad');
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     const submitted = topicSnapshot;
-    const res = await updateTopic(selection.topic.id, {
-      title: topicDraft.title,
-      summary: topicDraft.summary,
-      sortOrder: topicDraft.sortOrder,
-      courseId: selection.course.id,
-    });
-    applyMutationResult(res, toast, {
-      successMessage: 'Topic saved',
-      onSuccess: () => {
-        setTopicSavedSnapshot(JSON.stringify(topicDraft));
-        if (snapshotRef.current.topic === submitted) dirtyRef.current.topic = false;
-      },
-    });
-    if (res.ok) await afterMutate({ preserveDirty: true });
-    setSaving(false);
-    if (!res.ok) setError(res.error);
+    try {
+      const res = await updateTopic(selection.topic.id, {
+        title: topicDraft.title,
+        summary: topicDraft.summary,
+        sortOrder: topicDraft.sortOrder,
+        courseId: selection.course.id,
+      });
+      applyMutationResult(res, toast, {
+        successMessage: 'Topic saved',
+        onSuccess: () => {
+          setTopicSavedSnapshot(JSON.stringify(topicDraft));
+          if (snapshotRef.current.topic === submitted) dirtyRef.current.topic = false;
+        },
+      });
+      if (res.ok) await afterMutate({ preserveDirty: true });
+      if (!res.ok) setError(res.error);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
-  const saveItem = async ({ refresh = true }: { refresh?: boolean } = {}): Promise<boolean> => {
+  const runSaveItem = async ({ refresh = true }: { refresh?: boolean } = {}): Promise<boolean> => {
     if (!canEditContent || !selection || selection.kind !== 'item') return false;
     if (lessonEditorSaveBlocked.current) {
       const message = 'Finish or correct the lesson media upload before saving.';
@@ -361,13 +373,25 @@ export function useContentSaveActions(args: UseContentSaveActionsArgs) {
       },
     });
     if (res.ok && refresh) await afterMutate({ preserveDirty: true });
-    setSaving(false);
     if (!res.ok) setError(res.error);
     if (isStaleWrite(res)) offerConflict('item', () => pullAdminContentItem(itemId));
     return res.ok;
   };
 
-  const saveProblem = async ({ refresh = true }: { refresh?: boolean } = {}): Promise<boolean> => {
+  const saveItem = async (opts: { refresh?: boolean } = {}): Promise<boolean> => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    try {
+      return await runSaveItem(opts);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const runSaveProblem = async ({
+    refresh = true,
+  }: { refresh?: boolean } = {}): Promise<boolean> => {
     if (!canEditContent || !problemDetail) return false;
     if (blockExternalDirty('Save or discard the open quiz question before saving.')) return false;
     // The Save button's disabled state is not the guard: ⌘S routes straight here
@@ -458,10 +482,20 @@ export function useContentSaveActions(args: UseContentSaveActionsArgs) {
       },
     });
     if (res.ok && refresh) await afterMutate({ preserveDirty: true });
-    setSaving(false);
     if (!res.ok) setError(res.error);
     if (isStaleWrite(res)) offerConflict('problem', () => pullAdminContentProblem(problemId));
     return res.ok;
+  };
+
+  const saveProblem = async (opts: { refresh?: boolean } = {}): Promise<boolean> => {
+    if (savingRef.current) return false;
+    savingRef.current = true;
+    try {
+      return await runSaveProblem(opts);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   retrySave.current = {
@@ -471,12 +505,17 @@ export function useContentSaveActions(args: UseContentSaveActionsArgs) {
   };
 
   const saveLinkedEdits = async () => {
-    if (!canEditContent || !selection || selection.kind !== 'item') return;
-    if (itemDirty && !(await saveItem({ refresh: false }))) return;
-    if (problemDirty && !(await saveProblem({ refresh: false }))) return;
-    setSaving(true);
-    await afterMutate({ preserveDirty: true });
-    setSaving(false);
+    if (savingRef.current || !canEditContent || !selection || selection.kind !== 'item') return;
+    savingRef.current = true;
+    try {
+      if (itemDirty && !(await runSaveItem({ refresh: false }))) return;
+      if (problemDirty && !(await runSaveProblem({ refresh: false }))) return;
+      setSaving(true);
+      await afterMutate({ preserveDirty: true });
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   return {

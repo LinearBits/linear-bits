@@ -65,6 +65,7 @@ type AICoachThreadStore interface {
 	UpdateAICoachThread(ctx context.Context, profileID, threadID string, title, contextKind *string, contextItemID *string, clearContextItem bool, contextMeta json.RawMessage) (*AICoachThread, error)
 	DeleteAICoachThread(ctx context.Context, profileID, threadID string) (bool, error)
 	AppendAICoachMessages(ctx context.Context, profileID, threadID string, msgs []AICoachMessageInput, pending *LearningAIPendingToolConfirmation, setPending bool, autoTitle string) ([]AICoachMessage, *AICoachThread, error)
+	ClaimAICoachPendingConfirmation(ctx context.Context, profileID, threadID, toolCallID string) (thread *AICoachThread, pending *LearningAIPendingToolConfirmation, mismatch bool, err error)
 }
 
 func normalizeCoachThreadJSONObject(raw json.RawMessage) []byte {
@@ -327,6 +328,58 @@ func (r *Repository) DeleteAICoachThread(ctx context.Context, profileID, threadI
 		return false, err
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+func (r *Repository) ClaimAICoachPendingConfirmation(
+	ctx context.Context,
+	profileID, threadID, toolCallID string,
+) (*AICoachThread, *LearningAIPendingToolConfirmation, bool, error) {
+	uid, err := database.ParseUUID(profileID)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	tid, err := database.ParseUUID(threadID)
+	if err != nil {
+		return nil, nil, false, nil
+	}
+	tx, err := r.db.Pool().Begin(ctx)
+	if err != nil {
+		return nil, nil, false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	cur, err := scanAICoachThread(tx.QueryRow(ctx, `
+		select id::text, title, context_kind, context_item_id, context_meta, pending_confirmation, created_at, updated_at
+		from learn.ai_coach_threads
+		where id = $1 and profile_id = $2
+		for update
+	`, tid, uid))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, false, nil
+	}
+	if err != nil {
+		return nil, nil, false, err
+	}
+	pending := cur.PendingConfirmation
+	if pending == nil {
+		return &cur, nil, false, nil
+	}
+	if pending.ToolCallID != "" && strings.TrimSpace(toolCallID) != pending.ToolCallID {
+		return &cur, nil, true, nil
+	}
+	updated, err := scanAICoachThread(tx.QueryRow(ctx, `
+		update learn.ai_coach_threads
+		set pending_confirmation = null, updated_at = now()
+		where id = $1 and profile_id = $2
+		returning id::text, title, context_kind, context_item_id, context_meta, pending_confirmation, created_at, updated_at
+	`, tid, uid))
+	if err != nil {
+		return nil, nil, false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, nil, false, err
+	}
+	return &updated, pending, false, nil
 }
 
 func (r *Repository) AppendAICoachMessages(

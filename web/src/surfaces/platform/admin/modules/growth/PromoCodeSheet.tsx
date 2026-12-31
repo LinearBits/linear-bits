@@ -84,6 +84,7 @@ export function PromoCodeSheet({
   const [draft, setDraft] = useState<PromoDraft>(initial);
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [serverError, setServerError] = useState('');
   const [codeTaken, setCodeTaken] = useState('');
   const intentKey = useRef(createOperatorIntentKey());
@@ -128,10 +129,12 @@ export function PromoCodeSheet({
     setDraft((current) => promoDraftForPreset(id, current));
 
   const submit = async () => {
+    if (savingRef.current || saving) return;
     setAttempted(true);
     setServerError('');
     if (Object.keys(errors).length > 0) return;
     const input = promoInputFromDraft(draft);
+    savingRef.current = true;
     setSaving(true);
     try {
       if (editing) {
@@ -159,6 +162,7 @@ export function PromoCodeSheet({
       toast(`Created ${res.data.code}`, 'good');
       onSaved(res.data, true);
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };

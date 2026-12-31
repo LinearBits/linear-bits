@@ -74,19 +74,17 @@ type learnerZoneStore interface {
 	SaveActivityTimeZone(ctx context.Context, profileID, zone string) error
 }
 
-// learnerZone is the calendar a streak request is counted on: the request's
-// ?tz= (remembered as the learner's zone when it changed), else the stored
-// zone, else UTC.
-func (h *Handler) learnerZone(ctx context.Context, profileID string, r *http.Request) *time.Location {
-	zones, _ := h.activityDays.(learnerZoneStore)
+// readLearnerZone resolves the request's ?tz= (without persisting it), else
+// the stored zone, else UTC.
+func readLearnerZone(ctx context.Context, h *Handler, profileID string, r *http.Request) *time.Location {
 	if loc, ok := requestLocation(r); ok {
-		if zones != nil {
-			if err := zones.SaveActivityTimeZone(ctx, profileID, loc.String()); err != nil {
-				slog.WarnContext(ctx, "learning: learner time zone not saved", "error", err)
-			}
-		}
 		return loc
 	}
+	return storedLearnerZone(ctx, h, profileID)
+}
+
+func storedLearnerZone(ctx context.Context, h *Handler, profileID string) *time.Location {
+	zones, _ := h.activityDays.(learnerZoneStore)
 	if zones != nil {
 		zone, err := zones.ActivityTimeZone(ctx, profileID)
 		if err != nil {
@@ -96,6 +94,27 @@ func (h *Handler) learnerZone(ctx context.Context, profileID string, r *http.Req
 		}
 	}
 	return time.UTC
+}
+
+func saveLearnerZone(ctx context.Context, h *Handler, profileID string, loc *time.Location) {
+	zones, _ := h.activityDays.(learnerZoneStore)
+	if zones == nil || loc == nil {
+		return
+	}
+	if err := zones.SaveActivityTimeZone(ctx, profileID, loc.String()); err != nil {
+		slog.WarnContext(ctx, "learning: learner time zone not saved", "error", err)
+	}
+}
+
+// learnerZone is the calendar a streak request is counted on: the request's
+// ?tz= (remembered as the learner's zone when it changed), else the stored
+// zone, else UTC.
+func (h *Handler) learnerZone(ctx context.Context, profileID string, r *http.Request) *time.Location {
+	if loc, ok := requestLocation(r); ok {
+		saveLearnerZone(ctx, h, profileID, loc)
+		return loc
+	}
+	return storedLearnerZone(ctx, h, profileID)
 }
 
 // streakFreezeAllowance is the learner's monthly freeze allowance and the
@@ -156,7 +175,7 @@ func (h *Handler) learningStreak(
 		if freezes, err = store.ListStreakFreezes(ctx, profileID, since); err != nil {
 			return LearningStreakResponse{}, err
 		}
-		if used, err = store.CountStreakFreezesSpent(ctx, profileID, now, loc); err != nil {
+		if used, err = store.CountStreakFreezesSpent(ctx, profileID, now, time.UTC); err != nil {
 			return LearningStreakResponse{}, err
 		}
 	}

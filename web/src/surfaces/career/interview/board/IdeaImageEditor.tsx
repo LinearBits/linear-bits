@@ -167,8 +167,10 @@ export function ImageEditor({
   const stop = (event: SyntheticEvent) => event.stopPropagation();
   const onKeyDown = (event: ReactKeyboardEvent<HTMLFormElement>) => {
     if (event.key === 'Escape') {
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return;
       event.preventDefault();
       event.stopPropagation();
+      typed.current = false;
       onDone();
     }
   };

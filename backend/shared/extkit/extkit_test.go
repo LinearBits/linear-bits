@@ -183,6 +183,9 @@ func TestPGKVStoreBuildListSQL(t *testing.T) {
 	if _, _, ok := s.buildListSQL("uid-1", ListParams{Sort: "bad;drop"}); ok {
 		t.Fatal("expected unsafe sort field rejected")
 	}
+	if _, _, ok := s.buildListSQL("uid-1", ListParams{Page: 50_000, Size: 25}); ok {
+		t.Fatal("expected offset past 1,000,000 rejected instead of wrapping to 0")
+	}
 }
 
 func TestQueryDocumentsHugePageIsEmptyNotAPanic(t *testing.T) {

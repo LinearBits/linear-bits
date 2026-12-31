@@ -212,3 +212,68 @@ func TestRevenuePosterBooksPartialRefundsWithRecordedTimestamp(t *testing.T) {
 		t.Fatalf("OccurredAt = %v, want %v", ev.OccurredAt, recordedAt)
 	}
 }
+
+func TestDedupeRefundPostingsDropsSyntheticDuplicate(t *testing.T) {
+	due := []RevenuePosting{
+		{StripeObjectID: "cs_1", Kind: "charge", AmountMinor: 1000, Currency: "usd"},
+		{StripeObjectID: "cs_1", Kind: "refund", ChargeObjectID: "cs_1", AmountMinor: 1000, Currency: "usd"},
+		{StripeObjectID: "re_1", Kind: "refund", ChargeObjectID: "cs_1", AmountMinor: 600, Currency: "usd"},
+		{StripeObjectID: "re_2", Kind: "refund", ChargeObjectID: "cs_1", AmountMinor: 400, Currency: "usd"},
+		{StripeObjectID: "cs_2", Kind: "refund", ChargeObjectID: "cs_2", AmountMinor: 500, Currency: "usd"},
+	}
+	got := dedupeRefundPostings(due)
+	if len(got) != 4 {
+		t.Fatalf("dedupeRefundPostings len = %d, want 4: %+v", len(got), got)
+	}
+	for _, row := range got {
+		if row.Kind == "refund" && row.StripeObjectID == "cs_1" {
+			t.Fatalf("synthetic duplicate cs_1 refund was not dropped: %+v", got)
+		}
+	}
+	hasCS2, hasRE1, hasRE2 := false, false, false
+	for _, row := range got {
+		switch row.StripeObjectID + "/" + row.Kind {
+		case "cs_2/refund":
+			hasCS2 = true
+		case "re_1/refund":
+			hasRE1 = true
+		case "re_2/refund":
+			hasRE2 = true
+		}
+	}
+	if !hasCS2 || !hasRE1 || !hasRE2 {
+		t.Fatalf("expected cs_2, re_1, re_2 retained, got %+v", got)
+	}
+}
+
+type alreadyPostedRevenueStore struct {
+	*fakeRevenueStore
+	alreadyPostedKey string
+}
+
+func (s *alreadyPostedRevenueStore) MarkRevenuePosted(ctx context.Context, p RevenuePosting, invoiceID, invoiceNumber string) error {
+	if p.StripeObjectID+"/"+p.Kind == s.alreadyPostedKey {
+		return ErrRevenuePostingNotPending
+	}
+	return s.fakeRevenueStore.MarkRevenuePosted(ctx, p, invoiceID, invoiceNumber)
+}
+
+func TestRevenuePosterSkipsAlreadyPostedRowWithoutAbortingBatch(t *testing.T) {
+	base := newFakeRevenueStore(
+		RevenuePosting{StripeObjectID: "cs_a", Kind: "charge", AmountMinor: 1000, Currency: "usd"},
+		RevenuePosting{StripeObjectID: "cs_b", Kind: "charge", AmountMinor: 2000, Currency: "usd"},
+	)
+	store := &alreadyPostedRevenueStore{fakeRevenueStore: base, alreadyPostedKey: "cs_a/charge"}
+	p := newRevenuePoster(&stubRuntime{}, store, revenueCfg)
+
+	n, err := p.tick(context.Background())
+	if err != nil {
+		t.Fatalf("tick returned unexpected error: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("tick posted = %d, want 1 (cs_b only)", n)
+	}
+	if base.posted["cs_b/charge"] != "inv-cs_b" {
+		t.Fatalf("expected cs_b to be marked posted, got %+v", base.posted)
+	}
+}

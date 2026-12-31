@@ -62,9 +62,13 @@ export function SavedRepliesManager({
 }) {
   const { toast } = useToast();
   const [editing, setEditing] = useState<FeedbackSavedReply | null>(null);
+  const editingRef = useRef<FeedbackSavedReply | null>(null);
+  editingRef.current = editing;
   const [serverError, setServerError] = useState('');
   // Inline confirm: a second modal stacked on this one would fight its focus trap.
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(() => new Set());
+  const deletingIdsRef = useRef<Set<string>>(new Set());
   const form = useZodForm(savedReplySchema, {
     defaultValues: { title: '', body: '' },
   });
@@ -125,9 +129,10 @@ export function SavedRepliesManager({
   };
 
   const save = form.handleSubmit(async (values) => {
+    const editingAtStart = editing;
     setServerError('');
     const res = await saveFeedbackSavedReply({
-      ...(editing ? { id: editing.id } : {}),
+      ...(editingAtStart ? { id: editingAtStart.id } : {}),
       title: values.title,
       body: values.body,
     });
@@ -137,24 +142,40 @@ export function SavedRepliesManager({
     }
     onRowsChange((current) => {
       const list = current ?? [];
-      return editing
+      return editingAtStart
         ? list.map((row) => (row.id === res.data.id ? res.data : row))
         : [...list, res.data];
     });
-    toast(editing ? 'Saved reply updated' : 'Saved reply added', 'good');
-    edit(null);
+    toast(editingAtStart ? 'Saved reply updated' : 'Saved reply added', 'good');
+    const stillSameEditing =
+      editingRef.current?.id === editingAtStart?.id &&
+      editingRef.current?.updatedAt === editingAtStart?.updatedAt;
+    if (stillSameEditing) edit(null);
   });
 
   const remove = async (reply: FeedbackSavedReply) => {
-    setDeleting(null);
-    const res = await deleteFeedbackSavedReply(reply.id);
-    if (!res.ok) {
-      toast(res.error, 'bad');
-      return;
+    if (deletingIdsRef.current.has(reply.id)) return;
+    deletingIdsRef.current.add(reply.id);
+    setDeletingIds(new Set(deletingIdsRef.current));
+    setDeleting((current) => (current === reply.id ? null : current));
+    try {
+      const res = await deleteFeedbackSavedReply(reply.id);
+      if (!res.ok) {
+        toast(res.error, 'bad');
+        return;
+      }
+      onRowsChange((current) => current?.filter((row) => row.id !== reply.id) ?? null);
+      if (
+        editingRef.current?.id === reply.id &&
+        editingRef.current?.updatedAt === reply.updatedAt
+      ) {
+        edit(null);
+      }
+      toast('Saved reply deleted', 'good');
+    } finally {
+      deletingIdsRef.current.delete(reply.id);
+      setDeletingIds(new Set(deletingIdsRef.current));
     }
-    onRowsChange((current) => current?.filter((row) => row.id !== reply.id) ?? null);
-    if (editing?.id === reply.id) edit(null);
-    toast('Saved reply deleted', 'good');
   };
 
   return (
@@ -207,17 +228,19 @@ export function SavedRepliesManager({
                 {deleting === reply.id ? (
                   <>
                     <button
-                      tabIndex={0}
+                      tabIndex={deletingIds.has(reply.id) ? -1 : 0}
                       type="button"
                       className={dangerCls}
+                      disabled={deletingIds.has(reply.id)}
                       onClick={() => void remove(reply)}
                     >
                       Delete “{reply.title}”
                     </button>
                     <button
-                      tabIndex={0}
+                      tabIndex={deletingIds.has(reply.id) ? -1 : 0}
                       type="button"
                       className={btnCls}
+                      disabled={deletingIds.has(reply.id)}
                       onClick={() => setDeleting(null)}
                     >
                       Keep
@@ -226,18 +249,20 @@ export function SavedRepliesManager({
                 ) : (
                   <>
                     <button
-                      tabIndex={0}
+                      tabIndex={deletingIds.has(reply.id) ? -1 : 0}
                       type="button"
                       className={btnCls}
+                      disabled={deletingIds.has(reply.id)}
                       aria-label={`Edit ${reply.title}`}
                       onClick={() => edit(reply)}
                     >
                       <PencilIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                     <button
-                      tabIndex={0}
+                      tabIndex={deletingIds.has(reply.id) ? -1 : 0}
                       type="button"
                       className={dangerCls}
+                      disabled={deletingIds.has(reply.id)}
                       aria-label={`Delete ${reply.title}`}
                       onClick={() => setDeleting(reply.id)}
                     >

@@ -236,6 +236,25 @@ describe('createStateEntityApi (F035 race & durability guarantees)', () => {
     expect((await api.list()).items[0]?.title).toBe('Account B');
     expect(reads).toBe(2);
   });
+
+  it('retries hydration when cloud read returns null instead of locking onto empty local state', async () => {
+    let remote: Note[] | null = null;
+    let reads = 0;
+    const { store } = createMockStore({
+      readCloud: async () => {
+        reads += 1;
+        return remote as unknown as never;
+      },
+    });
+    const api = createStateEntityApi<Note>(store, 'Note');
+
+    expect((await api.list()).total).toBe(0);
+    expect(reads).toBe(1);
+
+    remote = [{ id: 'c1', title: 'Recovered' }];
+    expect((await api.list()).items.map((n) => n.id)).toEqual(['c1']);
+    expect(reads).toBe(2);
+  });
 });
 
 describe('createRestEntityApi response schema', () => {

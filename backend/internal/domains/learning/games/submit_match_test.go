@@ -150,7 +150,6 @@ func TestSubmitMatchAcceptsEveryPlacementAMatchCanProduce(t *testing.T) {
 		{"tied for first", match(me(`,"placement":1`), them(`,"placement":1`))},
 		{"unplaced rows keep the function's default", match(me(``), them(``))},
 		{"last of four", match(me(`,"placement":4`), them(`,"placement":1`), them(`,"placement":2`), them(`,"placement":3`))},
-		{"alone", match(me(`,"placement":1`))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			store := arcadeStore()
@@ -158,6 +157,9 @@ func TestSubmitMatchAcceptsEveryPlacementAMatchCanProduce(t *testing.T) {
 			expectAccepted(t, store, postMatch(h, tc.body))
 		})
 	}
+	store := arcadeStore()
+	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
+	expectRefused(t, store, postMatch(h, match(me(`,"placement":1`))))
 }
 
 func TestSubmitMatchBoundsScoresParticipantsAndNames(t *testing.T) {
@@ -201,7 +203,7 @@ func TestSubmitMatchOnlyCountsKnownGames(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store := arcadeStore()
 			h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
-			body := `{"gameId":"` + tc.game + `","mode":"duel","participants":[` + me(`,"placement":1`) + `]}`
+			body := `{"gameId":"` + tc.game + `","mode":"duel","participants":[` + me(`,"placement":1`) + `,` + them(`,"placement":2`) + `]}`
 			expectRefused(t, store, postMatch(h, body))
 		})
 	}
@@ -209,7 +211,7 @@ func TestSubmitMatchOnlyCountsKnownGames(t *testing.T) {
 	// An oversize id is refused before the catalog is asked about it.
 	store := arcadeStore()
 	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
-	body := `{"gameId":"` + strings.Repeat("g", maxGameIDLen+1) + `","mode":"duel","participants":[` + me(`,"placement":1`) + `]}`
+	body := `{"gameId":"` + strings.Repeat("g", maxGameIDLen+1) + `","mode":"duel","participants":[` + me(`,"placement":1`) + `,` + them(`,"placement":2`) + `]}`
 	expectRefused(t, store, postMatch(h, body))
 	if store.gameLookups != 0 {
 		t.Fatalf("catalog queried %d times for an oversize id", store.gameLookups)
@@ -225,7 +227,7 @@ func TestSubmitMatchCapsMetadata(t *testing.T) {
 	post := func(meta string) (*fakeStore, *httptest.ResponseRecorder) {
 		store := arcadeStore()
 		h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
-		body := `{"gameId":"number-duel","mode":"duel","metadata":` + meta + `,"participants":[` + me(`,"placement":1`) + `]}`
+		body := `{"gameId":"number-duel","mode":"duel","metadata":` + meta + `,"participants":[` + me(`,"placement":1`) + `,` + them(`,"placement":2`) + `]}`
 		return store, postMatch(h, body)
 	}
 
@@ -241,7 +243,7 @@ func TestSubmitMatchValidatesModeAndRoom(t *testing.T) {
 	post := func(mode, room string) (*fakeStore, *httptest.ResponseRecorder) {
 		store := arcadeStore()
 		h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
-		body := `{"gameId":"number-duel","mode":"` + mode + `","roomCode":"` + room + `","participants":[` + me(`,"placement":1`) + `]}`
+		body := `{"gameId":"number-duel","mode":"` + mode + `","roomCode":"` + room + `","participants":[` + me(`,"placement":1`) + `,` + them(`,"placement":2`) + `]}`
 		return store, postMatch(h, body)
 	}
 	for _, mode := range []string{"duel", "ffa", "tournament"} {
@@ -264,7 +266,8 @@ func TestSubmitMatchIsRateLimitedPerProfile(t *testing.T) {
 	store := arcadeStore()
 	h := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "me"}})
 	body := `{"gameId": "number-duel", "mode": "duel", "participants": [
-		{"profile_id": "me", "placement": 1, "score": 10}
+		{"profile_id": "me", "placement": 1, "score": 10},
+		{"display_name": "Bot", "placement": 2}
 	]}`
 	for i := 0; i < matchSubmitsPerHour; i++ {
 		if rec := postMatch(h, body); rec.Code != http.StatusOK {
@@ -277,7 +280,8 @@ func TestSubmitMatchIsRateLimitedPerProfile(t *testing.T) {
 	other := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "someone-else"}})
 	other.matchLimit = h.matchLimit
 	if rec := postMatch(other, `{"gameId": "number-duel", "mode": "duel", "participants": [
-		{"profile_id": "someone-else", "placement": 1}
+		{"profile_id": "someone-else", "placement": 1},
+		{"display_name": "Bot", "placement": 2}
 	]}`); rec.Code != http.StatusOK {
 		t.Fatalf("another profile shares the budget: status = %d", rec.Code)
 	}
@@ -312,7 +316,8 @@ func TestSubmitMatchCapsRatedResultsPerDay(t *testing.T) {
 	other := NewHandler(store, fakeAuth{profile: &identitykit.Profile{ID: "fresh"}})
 	for i := 0; i < 3; i++ {
 		if rec := postMatch(other, `{"gameId": "number-duel", "mode": "bogus", "participants": [
-			{"profile_id": "fresh", "placement": 1}
+			{"profile_id": "fresh", "placement": 1},
+			{"display_name": "Bot", "placement": 2}
 		]}`); rec.Code != http.StatusBadRequest {
 			t.Fatalf("invalid mode: status = %d", rec.Code)
 		}

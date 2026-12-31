@@ -13,6 +13,9 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 )
 
+// maxNotificationOffset bounds OFFSET pagination to prevent unbounded scans.
+const maxNotificationOffset = 10_000
+
 // Store abstracts persistence for handler unit testing.
 type Store interface {
 	List(ctx context.Context, profileID string, filter ListFilter) (ListResult, error)
@@ -84,6 +87,9 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 	offset := filter.Offset
 	if offset < 0 {
 		offset = 0
+	}
+	if offset > maxNotificationOffset {
+		offset = maxNotificationOffset
 	}
 	source := strings.ToLower(strings.TrimSpace(filter.SourceModule))
 	scope := strings.ToLower(strings.TrimSpace(filter.Scope))

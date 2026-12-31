@@ -58,6 +58,7 @@ export function RedeemGiftPage() {
   const [claimed, setClaimed] = useState<Claimed | null>(null);
   const [accessSync, setAccessSync] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const claimRequestRef = useRef(0);
+  const claimInFlightRef = useRef(false);
 
   const signedIn = Boolean(profile && !profile.is_anonymous);
   const accountId = signedIn && profile ? profile.id : null;
@@ -109,6 +110,7 @@ export function RedeemGiftPage() {
 
   useEffect(() => {
     claimRequestRef.current += 1;
+    claimInFlightRef.current = false;
     setClaiming(false);
     setClaimError(null);
     setClaimed(null);
@@ -117,11 +119,13 @@ export function RedeemGiftPage() {
 
   useEffect(() => {
     claimRequestRef.current += 1;
+    claimInFlightRef.current = false;
     setClaiming(false);
     setClaimError(null);
   }, [claimAudience]);
 
   const syncAccess = useCallback(async () => {
+    const actionAudience = claimAudienceRef.current;
     setAccessSync('loading');
     try {
       await Promise.all([
@@ -129,15 +133,18 @@ export function RedeemGiftPage() {
         refreshEntitlements?.() ?? Promise.resolve(),
         refreshTokens(undefined, runtime),
       ]);
+      if (claimAudienceRef.current !== actionAudience) return;
       setAccessSync('ready');
     } catch {
+      if (claimAudienceRef.current !== actionAudience) return;
       setAccessSync('error');
     }
   }, [refreshEntitlements, refreshProfile, runtime]);
 
   const claim = useCallback(async () => {
     const actionAudience = claimAudience;
-    if (!actionAudience) return;
+    if (!actionAudience || claimInFlightRef.current) return;
+    claimInFlightRef.current = true;
     const request = ++claimRequestRef.current;
     setClaiming(true);
     setClaimError(null);
@@ -169,6 +176,7 @@ export function RedeemGiftPage() {
       setClaimError(humanizeThrownError(err, 'Could not claim this gift.'));
     } finally {
       if (request === claimRequestRef.current && claimAudienceRef.current === actionAudience) {
+        claimInFlightRef.current = false;
         setClaiming(false);
       }
     }

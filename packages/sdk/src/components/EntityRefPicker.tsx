@@ -77,6 +77,8 @@ export function EntityRefPicker({
   // The query the shown options answer, and an Enter pressed before they caught up.
   const [resultsFor, setResultsFor] = useState<string | null>(null);
   const [pendingEnter, setPendingEnter] = useState(false);
+  const pendingEnterRef = useRef(false);
+  pendingEnterRef.current = pendingEnter;
 
   const labelKey = useCallback((id: string) => `${entity}:${id}`, [entity]);
 
@@ -218,12 +220,17 @@ export function EntityRefPicker({
   useEffect(() => {
     if (!pendingEnter) return;
     if (!open) {
+      pendingEnterRef.current = false;
       setPendingEnter(false);
       return;
     }
     if (!settled) return;
+    pendingEnterRef.current = false;
     setPendingEnter(false);
     choose(options[0]);
+    if (!options[0] && document.activeElement !== inputRef.current) {
+      setOpen(false);
+    }
   }, [choose, open, options, pendingEnter, settled]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -238,11 +245,14 @@ export function EntityRefPicker({
       event.preventDefault();
       if (settled) choose(options[active] ?? options[0]);
       else {
+        pendingEnterRef.current = true;
         setPendingEnter(true);
         setQuery(text.trim());
       }
     } else if (event.key === 'Escape' && open) {
       event.stopPropagation();
+      pendingEnterRef.current = false;
+      setPendingEnter(false);
       setOpen(false);
     }
   };
@@ -285,7 +295,9 @@ export function EntityRefPicker({
           setOpen(true);
         }}
         onBlur={() => {
-          blurTimer.current = setTimeout(() => setOpen(false), 120);
+          blurTimer.current = setTimeout(() => {
+            if (!pendingEnterRef.current) setOpen(false);
+          }, 120);
         }}
         onChange={(e) => {
           setText(e.target.value);
@@ -433,9 +445,9 @@ export function useSdkRefLabels(
             size: Math.max(ids.length, 1),
             signal: controller.signal,
           });
-          return res.items;
+          return [entity, res.items] as const;
         } catch {
-          return [] as readonly EntityRecord[];
+          return [entity, [] as readonly EntityRecord[]] as const;
         }
       }),
     ).then((groups) => {
@@ -443,12 +455,13 @@ export function useSdkRefLabels(
       setLabels((prev) => {
         let changed = false;
         const next = new Map(prev);
-        for (const items of groups) {
+        for (const [entity, items] of groups) {
           for (const item of items) {
             if (typeof item.id === 'string' && item.id) {
+              const key = `${entity}:${item.id}`;
               const lbl = pickRecordLabel(item) || item.id;
-              if (next.get(item.id) !== lbl) {
-                next.set(item.id, lbl);
+              if (next.get(key) !== lbl) {
+                next.set(key, lbl);
                 changed = true;
               }
             }

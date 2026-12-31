@@ -102,6 +102,7 @@ func TestRefundRejectsBadRequestsBeforeCallingStripe(t *testing.T) {
 	}{
 		{"missing charge id", `{"reason":"duplicate"}`, http.StatusBadRequest},
 		{"unknown reason", `{"charge_id":"ch_1","reason":"because"}`, http.StatusBadRequest},
+		{"negative amount", `{"charge_id":"ch_1","amount_cents":-500}`, http.StatusBadRequest},
 		{"malformed json", `{`, http.StatusBadRequest},
 	}
 	for _, tc := range cases {

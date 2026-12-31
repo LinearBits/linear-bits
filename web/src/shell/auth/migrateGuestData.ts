@@ -1,5 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { currentAccountSession } from '@/lib/session/accountSession';
 import { claimGuestTemplates } from '@/lib/templates/templateLocalCopies';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import {
@@ -13,6 +14,7 @@ import {
 import { planActivePointer } from '@/store/study/planActivePointer';
 import { isLocalId } from '@/store/guestPersistence/localId';
 import {
+  claimGuestPrepPlan,
   claimGuestPrepPlans,
   clearGuestPrepPlans,
   deleteGuestPrepPlan,
@@ -123,13 +125,20 @@ async function migratePrepPlans(userId: string): Promise<{ migrated: number; fai
     return { migrated: 0, failed: local.length };
   }
   const isStillOwner = (): boolean => getPlatformFetchAudience() === initialAudience;
+  const migratedIds: string[] = [];
+  const stampedIds: string[] = [];
   const abortMidMigration = (): { migrated: number; failed: number } => {
     for (const id of migratedIds) deleteGuestPrepPlan(id);
+    const deleted = new Set(migratedIds);
+    // Any plan stamped with this account's cloudPlanId must stay claimed by this
+    // account so the next signer cannot merge into or mutate this account's cloud copy.
+    for (const id of stampedIds) {
+      if (!deleted.has(id)) claimGuestPrepPlan(id, userId);
+    }
     return { migrated, failed: local.length - migrated };
   };
 
   const existingTemplates = await existingTemplatePlans();
-  const migratedIds: string[] = [];
   const localToCloud = new Map<string, string>();
   let migrated = 0;
   let failed = 0;
@@ -203,7 +212,10 @@ async function migratePrepPlans(userId: string): Promise<{ migrated: number; fai
         ...(plan.generationParams ? { generationParams: plan.generationParams } : {}),
       });
       if (!isStillOwner()) return abortMidMigration();
-      if (created.ok && created.data) markGuestPrepPlanUploaded(plan.id, created.data.id);
+      if (created.ok && created.data) {
+        markGuestPrepPlanUploaded(plan.id, created.data.id);
+        stampedIds.push(plan.id);
+      }
     } else {
       failed++;
       continue;
@@ -265,7 +277,15 @@ export function resetGuestConversionReportForTests(
 
 export async function migrateGuestData(opts: MigrateGuestOptions): Promise<MigrationResult> {
   // Now, and not when a page with templates opens: by then someone else may be signed in.
-  claimGuestTemplates();
+  const expectedAudience = `user:${opts.userId}`;
+  const activeAudience = getPlatformFetchAudience();
+  const sessionAccountId = currentAccountSession().accountId;
+  const audienceMatches =
+    (!activeAudience.startsWith('user:') || activeAudience === expectedAudience) &&
+    (!sessionAccountId || sessionAccountId === opts.userId);
+  if (audienceMatches) {
+    claimGuestTemplates();
+  }
   const skippedPlans = !opts.canPlans && listMigratableGuestPrepPlans(opts.userId).length > 0;
   const plans = opts.canPlans ? await migratePrepPlans(opts.userId) : { migrated: 0, failed: 0 };
 

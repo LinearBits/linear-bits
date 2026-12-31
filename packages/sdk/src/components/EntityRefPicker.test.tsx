@@ -130,7 +130,7 @@ describe('EntityRefPicker & useSdkRefLabels (F041 perf & isolation)', () => {
 
     function Probe({ records }: { records: readonly EntityRecord[] }) {
       const labels = useSdkRefLabels(host, [...fields], [...records]);
-      return <div data-testid="lbl">{labels.get('c1') ?? ''}</div>;
+      return <div data-testid="lbl">{labels.get('Customer:c1') ?? ''}</div>;
     }
 
     const { rerender } = render(<Probe records={[{ id: 'r1', customerId: 'c1' }]} />);
@@ -141,5 +141,91 @@ describe('EntityRefPicker & useSdkRefLabels (F041 perf & isolation)', () => {
     rerender(<Probe records={[{ id: 'r1', customerId: 'c1', title: 'Updated' }]} />);
     await Promise.resolve();
     expect(listCalls).toHaveLength(1);
+  });
+
+  it('namespaces useSdkRefLabels keys by entity so identical ids never collide', async () => {
+    const { host } = makeSpyHost({
+      Customer: [{ id: '1', name: 'Customer One' }],
+      Vendor: [{ id: '1', name: 'Vendor One' }],
+    });
+    const fields: EntityField[] = [
+      { key: 'customerId', label: 'Customer', type: 'ref', refEntity: 'Customer' },
+      { key: 'vendorId', label: 'Vendor', type: 'ref', refEntity: 'Vendor' },
+    ];
+    function Probe() {
+      const labels = useSdkRefLabels(host, fields, [{ id: 'r1', customerId: '1', vendorId: '1' }]);
+      return (
+        <>
+          <div data-testid="customer">{labels.get('Customer:1') ?? ''}</div>
+          <div data-testid="vendor">{labels.get('Vendor:1') ?? ''}</div>
+          <div data-testid="bare">{labels.get('1') ?? ''}</div>
+        </>
+      );
+    }
+    render(<Probe />);
+    await waitFor(() => {
+      expect(screen.getByTestId('customer').textContent).toBe('Customer One');
+      expect(screen.getByTestId('vendor').textContent).toBe('Vendor One');
+      expect(screen.getByTestId('bare').textContent).toBe('');
+    });
+  });
+
+  it('keeps pendingEnter active across blur while search results are still loading', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const base = createTestPlatformHost({
+        entities: {
+          Customer: [{ id: 'c1', name: 'Acme Corp' }],
+        },
+      });
+      let resolveList!: (res: {
+        items: EntityRecord[];
+        total: number;
+        page: number;
+        size: number;
+        hasMore: boolean;
+      }) => void;
+      const host: PlatformHost = {
+        ...base.host,
+        entityApi<R extends EntityRecord = EntityRecord>(entity: string): EntityApi<R> {
+          const inner = base.host.entityApi<R>(entity);
+          return {
+            ...inner,
+            list: vi.fn(
+              () =>
+                new Promise((resolve) => {
+                  resolveList = resolve;
+                }),
+            ) as EntityApi<R>['list'],
+          };
+        },
+      };
+      const onChange = vi.fn();
+      render(
+        <EntityRefPicker
+          host={host}
+          entity="Customer"
+          name="customerId"
+          value=""
+          onChange={onChange}
+        />,
+      );
+      const input = screen.getByRole('combobox');
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: 'Ac' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      fireEvent.blur(input);
+      await vi.advanceTimersByTimeAsync(150);
+      resolveList({
+        items: [{ id: 'c1', name: 'Acme Corp' }],
+        total: 1,
+        page: 1,
+        size: 8,
+        hasMore: false,
+      });
+      await waitFor(() => expect(onChange).toHaveBeenCalledWith('c1'));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

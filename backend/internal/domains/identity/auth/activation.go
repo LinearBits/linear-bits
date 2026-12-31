@@ -228,7 +228,7 @@ func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request)
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
-	if p == nil || s.sessionRevokedWithEpoch(r.Context(), epoch) {
+	if p == nil || sessionRevokedWithEpoch(r.Context(), s, epoch) {
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}

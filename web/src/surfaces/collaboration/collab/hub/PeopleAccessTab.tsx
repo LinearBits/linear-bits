@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   CompassIcon,
   EyeIcon,
@@ -131,24 +131,52 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
   const followed = others.find((peer) => peer.id === followId);
   const forcedFollow = Boolean(summonedBy && !collab.isHost);
 
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const lockContextRef = useRef({
+    room: collab.room,
+    sessionId: collab.session.sessionId,
+    isHost: collab.isHost,
+  });
+  lockContextRef.current = {
+    room: collab.room,
+    sessionId: collab.session.sessionId,
+    isHost: collab.isHost,
+  };
+
   const toggleLock = async () => {
+    if (!collab.isHost) return;
+    const targetRoom = collab.room;
+    const targetSessionId = collab.session.sessionId;
+    const isSameHostContext = () =>
+      mountedRef.current &&
+      lockContextRef.current.room === targetRoom &&
+      lockContextRef.current.sessionId === targetSessionId &&
+      lockContextRef.current.isHost;
     const next = !locked;
     setLockError(null);
-    if (collab.session.kind === 'interview' && collab.session.sessionId) {
+    if (collab.session.kind === 'interview' && targetSessionId) {
       setLockBusy(true);
       try {
-        const res = await updateInterviewSession(collab.session.sessionId, { canvasLocked: next });
+        const res = await updateInterviewSession(targetSessionId, { canvasLocked: next });
+        if (!isSameHostContext()) return;
         if (!res.ok) {
           setLockError(res.error || 'Could not update server lock state.');
           return;
         }
       } catch {
-        setLockError('Could not update server lock state.');
+        if (isSameHostContext()) setLockError('Could not update server lock state.');
         return;
       } finally {
-        setLockBusy(false);
+        if (mountedRef.current) setLockBusy(false);
       }
     }
+    if (!isSameHostContext()) return;
     collab.setLocked(next);
   };
 

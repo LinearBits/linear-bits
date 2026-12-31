@@ -226,9 +226,7 @@ describe('audio recorder', () => {
     expect(getRecording(runtime)).toBe(false);
   });
 
-  it('finalizes an in-flight stop when the owner disposes before the stop event lands', async () => {
-    // Ending the interview stops the take and unmounts the transport in the
-    // same tick; the recorder's stop event arrives after the cleanup.
+  it('discards an in-flight stop and resets to idle when the owner disposes before the stop event lands', async () => {
     FakeMediaRecorder.deferStop = true;
     expect(await startAudioRecording(runtime)).toBe(true);
     stopAudioRecording(runtime);
@@ -239,8 +237,8 @@ describe('audio recorder', () => {
 
     const s = getRecorderState(runtime);
     expect(s.status).toBe('idle');
-    expect(s.take?.sizeBytes).toBe(64);
-    expect(s.take?.url).toBe('blob:take');
+    expect(s.take).toBeNull();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(getRecording(runtime)).toBe(false);
     expect(fakeTrack.stop).toHaveBeenCalled();
   });

@@ -125,6 +125,9 @@ func (e matchRefusal) Error() string { return string(e) }
 // score or name was stored as sent. Placements are bounded by the number of
 // rows (ties allowed), so a claim can still be wrong but no longer absurd.
 func validateMatchParticipants(rows []matchParticipant) error {
+	if len(rows) < 2 {
+		return matchRefusal("a match requires at least 2 participants")
+	}
 	if len(rows) > maxMatchParticipants {
 		return matchRefusal(fmt.Sprintf("a match has at most %d participants", maxMatchParticipants))
 	}

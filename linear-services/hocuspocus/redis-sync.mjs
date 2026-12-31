@@ -31,6 +31,8 @@ export class RedisSyncExtension {
     prefix = 'lb:hocuspocus',
     instanceId = randomUUID(),
     clientFactory = createRedisClientFactory(redisUrl),
+    documentSize = null,
+    maxDocumentBytes = documentSize?.maxDocumentBytes ?? 0,
     onEvict = () => {},
     onRecheck = () => {},
     log = console,
@@ -43,6 +45,8 @@ export class RedisSyncExtension {
     this.controlChannel = `${prefix}:control`;
     this.docChannelPrefix = `${prefix}:doc:`;
     this.clientFactory = clientFactory;
+    this.documentSize = documentSize;
+    this.maxDocumentBytes = maxDocumentBytes;
     this.onEvict = onEvict;
     this.onRecheck = onRecheck;
     this.log = log;
@@ -93,7 +97,22 @@ export class RedisSyncExtension {
     const doc = this.documents.get(documentName);
     if (!doc || typeof msg.update !== 'string') return;
     try {
+      if (
+        this.maxDocumentBytes > 0 &&
+        Math.floor((msg.update.length * 3) / 4) > this.maxDocumentBytes + 3
+      ) {
+        throw new Error('document-too-large');
+      }
       const update = new Uint8Array(Buffer.from(msg.update, 'base64'));
+      if (this.documentSize) {
+        if (typeof this.documentSize.admitUpdate === 'function') {
+          this.documentSize.admitUpdate(doc, update.byteLength, documentName);
+        } else {
+          this.documentSize.admit(doc, update);
+        }
+      } else if (this.maxDocumentBytes > 0 && update.byteLength > this.maxDocumentBytes) {
+        throw new Error('document-too-large');
+      }
       Y.applyUpdate(doc, update, REMOTE_ORIGIN);
     } catch (err) {
       this.log.error?.('redis-sync applyUpdate failed', err?.message || err);
@@ -119,6 +138,16 @@ export class RedisSyncExtension {
       } catch (err) {
         this.log.error?.('redis-sync subscribe failed', err?.message || err);
       }
+    }
+    if (this.closed || this.documents.get(documentName) !== document) {
+      if (this.sub && !this.closed && !this.documents.has(documentName)) {
+        try {
+          await this.sub.unsubscribe(this.docChannel(documentName));
+        } catch {
+          // Ignore teardown unsubscribe errors.
+        }
+      }
+      return;
     }
     if (!this.updateHandlers.has(documentName)) {
       const handler = (update, origin) => {

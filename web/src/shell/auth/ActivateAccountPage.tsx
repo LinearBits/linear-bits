@@ -57,6 +57,7 @@ export function ActivateAccountPage() {
   const [attempt, setAttempt] = useState(0);
   const requestIdRef = useRef(0);
   const resendRequestIdRef = useRef(0);
+  const resendInFlightRef = useRef(false);
   // The activation token is single-use, so what starts the request must be the
   // token and the route alone. `refreshProfile` is a no-op until the session
   // settles and a different function whenever the account changes; as an effect
@@ -81,6 +82,7 @@ export function ActivateAccountPage() {
     startedTokenRef.current = active ? token : null;
     const requestId = ++requestIdRef.current;
     resendRequestIdRef.current += 1;
+    resendInFlightRef.current = false;
     setState({ kind: 'idle' });
     setResent(false);
     setResending(false);
@@ -114,13 +116,15 @@ export function ActivateAccountPage() {
 
   useEffect(() => {
     resendRequestIdRef.current += 1;
+    resendInFlightRef.current = false;
     setResent(false);
     setResending(false);
   }, [resendAudience]);
 
   const resend = useCallback(async () => {
     const actionAudience = resendAudience;
-    if (!actionAudience) return;
+    if (!actionAudience || resendInFlightRef.current) return;
+    resendInFlightRef.current = true;
     const requestId = ++resendRequestIdRef.current;
     setResending(true);
     try {
@@ -144,8 +148,13 @@ export function ActivateAccountPage() {
         return;
       setState(thrownState(err, 'Could not resend the activation email.'));
     } finally {
-      if (requestId === resendRequestIdRef.current && resendAudienceRef.current === actionAudience)
+      if (
+        requestId === resendRequestIdRef.current &&
+        resendAudienceRef.current === actionAudience
+      ) {
+        resendInFlightRef.current = false;
         setResending(false);
+      }
     }
   }, [resendAudience]);
 

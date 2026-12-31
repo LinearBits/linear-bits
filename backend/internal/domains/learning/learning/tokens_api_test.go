@@ -199,6 +199,7 @@ func TestTokenSpendRejectsWhatItCannotPrice(t *testing.T) {
 		// cost would charge for something no operator priced.
 		{name: "unpriced action", auth: freeAuth(), body: `{"action_key":"dojo_session","target_id":"vim"}`, want: http.StatusNotFound},
 		{name: "unknown action", auth: freeAuth(), body: `{"action_key":"mine_bitcoin","target_id":"vim"}`, want: http.StatusNotFound},
+		{name: "invalid dojo target", auth: freeAuth(), body: `{"action_key":"dojo_session","target_id":"../evil!"}`, want: http.StatusBadRequest},
 		{name: "overlong target", auth: freeAuth(), body: `{"action_key":"dojo_session","target_id":"` + strings.Repeat("x", maxLearningID+1) + `"}`, want: http.StatusBadRequest},
 		// A body over the cap is refused rather than read into memory.
 		{name: "oversized body", auth: freeAuth(), body: `{"action_key":"dojo_session","target_id":"` + strings.Repeat("x", 1<<13) + `"}`, want: http.StatusRequestEntityTooLarge},

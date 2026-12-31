@@ -465,7 +465,7 @@ func TestEveryProfileReferenceIsClassified(t *testing.T) {
 	classified := classifiedColumns(t)
 	var missing []string
 	for key := range refs {
-		if !classified[key] && !jobsSchemaCovers(key, true) && !erpCovers(key) {
+		if !classified[key] && !jobsSchemaCovers(key, true) && !erpCovers(key) && !learnCovers(key) {
 			missing = append(missing, key.table+"."+key.column)
 		}
 	}
@@ -529,7 +529,7 @@ func TestProfileColumnsWithoutForeignKeysAreEnumerated(t *testing.T) {
 	// And everything enumerated must actually be classified.
 	classified := classifiedColumns(t)
 	for key := range unreferencedProfileColumns {
-		if !classified[key] && !jobsSchemaCovers(key, refs[key]) && !erpCovers(key) {
+		if !classified[key] && !jobsSchemaCovers(key, refs[key]) && !erpCovers(key) && !learnCovers(key) {
 			t.Errorf("%s.%s is enumerated as an FK-less profile column but has no erasure rule",
 				key.table, key.column)
 		}
@@ -609,20 +609,28 @@ func TestEraseProfileDataReachesTheDataThatWasBeingLeftBehind(t *testing.T) {
 	for _, want := range append(vault,
 		"delete from jobs.resumes",                          // the CV itself
 		"delete from video.voice_profiles",                  // the voice sample
-		"delete from learn.learning_ai_audit",               // every prompt they sent
 		"delete from collab.yjs_documents",                  // the bodies of their boards
 		"delete from collab.collab_boards",                  // their canvases and rooms
 		"delete from collab.interview_sessions",             // notes and recommendations
-		"delete from learn.code_drafts",                     // their unsaved code
-		"delete from learn.problem_submissions",             // their solutions
 		"delete from platform.product_feedback_screenshots", // a picture of their screen
 		"set contact_email = '', allow_contact = false",     // the address they typed
 		"invitee_name = '', invitee_email = ''",             // their details on another calendar
 		"client_ip = '', user_agent = ''",                   // their IP on a crash report
-		"deleted_at = coalesce(deleted_at, now())",          // their public comments
 	) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("erasure did not run %q", want)
+		}
+	}
+	if learnEmbedded {
+		for _, want := range []string{
+			"delete from learn.learning_ai_audit",      // every prompt they sent
+			"delete from learn.code_drafts",            // their unsaved code
+			"delete from learn.problem_submissions",    // their solutions
+			"deleted_at = coalesce(deleted_at, now())", // their public comments
+		} {
+			if !strings.Contains(joined, want) {
+				t.Errorf("erasure did not run %q", want)
+			}
 		}
 	}
 	// The support report itself is kept: the bug it describes is still real.
@@ -761,6 +769,7 @@ func TestEraseProfileDataDeletesBookingNoticesBeforeUnlinkingTheBooker(t *testin
 // erasing one must not blank the other.
 func TestEraseProfileDataClearsOperatorBylineAddressesOnTheirOwnRowsOnly(t *testing.T) {
 	t.Parallel()
+	requireLearnPlan(t)
 	rec := &erasureRecorder{}
 	if err := testPrivacyPlan(t).Erase(context.Background(), rec, "profile-1"); err != nil {
 		t.Fatalf("erase: %v", err)
@@ -811,6 +820,7 @@ func TestEraseProfileDataClearsOperatorBylineAddressesOnTheirOwnRowsOnly(t *test
 // audit scrub never reached.
 func TestEraseProfileDataOverwritesCommentWordsAndTheirModerationCopies(t *testing.T) {
 	t.Parallel()
+	requireLearnPlan(t)
 	rec := &erasureRecorder{}
 	if err := testPrivacyPlan(t).Erase(context.Background(), rec, "profile-1"); err != nil {
 		t.Fatalf("erase: %v", err)

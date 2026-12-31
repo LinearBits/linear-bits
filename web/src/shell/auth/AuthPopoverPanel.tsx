@@ -282,6 +282,7 @@ export function AuthPopoverPanel({
                     phoneChannels={providers.phone.channels}
                     onClearOtpTimer={clearOtpTimer}
                     onScheduleOtpSubmit={() => {
+                      clearOtpTimer();
                       otpTimerRef.current = window.setTimeout(() => {
                         otpTimerRef.current = null;
                         void submit();
