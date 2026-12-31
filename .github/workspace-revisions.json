@@ -1,10 +1,10 @@
 {
-  "linear-browser-extension": "97c49b54ef913ac08d1b795b0ae8df99b29346d3",
+  "linear-browser-extension": "cda81b095100986fa3cbe95849b7ffcde39f5a96",
   "linear-courses": "14cfc40291ac4635677aec86fd1636b598bb2931",
   "linear-encyclopedia": "ab6a8c241bc1851ff699229814442821f1a0d922",
-  "linear-erp": "a3a5374938d76946fb832366955f07a9d0f29721",
-  "linear-job": "418a49116879e71cbbc9b2758f14aeb711428519",
-  "linear-memory-language": "f706a5dab975e2104b16048d47edf64e1286c252",
-  "linear-mobile": "fd3fa3da77e75999f8d80f7f1cdd812f4245b050",
-  "linear-private": "5d6ea35b2c3c60602cf18dd3fa13c2deff65ff27"
+  "linear-erp": "ab4408877b4dcc3d43e577e7cda1bca7f26fe510",
+  "linear-job": "cfbca918bbb3ab9c27b2e9b5ce473244b0aa6703",
+  "linear-memory-language": "298fe5400b8569b8afc5e1a0173d1fb72f8984cb",
+  "linear-mobile": "1f1085a255bf7d6d1e92816e307b1d88fd0c1670",
+  "linear-private": "26ea34f63306cbeda181295817a9831b654b153b"
 }
