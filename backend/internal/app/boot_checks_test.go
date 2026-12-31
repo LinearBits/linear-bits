@@ -3,7 +3,6 @@ package app
 import (
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
@@ -25,16 +24,5 @@ func TestRequireRunCeilingRefusesProductionWithoutStore(t *testing.T) {
 	t.Setenv("APP_ENV", "development")
 	if err := requireRunCeiling(config.Load(), runCeilingState(false)); err != nil {
 		t.Fatalf("development boot refused: %v", err)
-	}
-}
-
-func TestRunCeilingArmedFollowsTheStore(t *testing.T) {
-	h := &learning.Handler{}
-	if h.RunCeilingArmed() {
-		t.Fatal("a handler with no store reports armed")
-	}
-	h.ConfigureRunCeiling(learning.NewRunMintStore(nil), 0, 0)
-	if !h.RunCeilingArmed() {
-		t.Fatal("a configured store reports unarmed")
 	}
 }

@@ -14,10 +14,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -84,18 +80,16 @@ func (w *statusCaptureWriter) WriteHeader(code int) {
 }
 
 type internalAPIConfig struct {
-	Core         config.Config
-	Database     *database.DB
-	AuthSvc      *auth.Handler
-	ProfileRepo  *profile.Repository
-	LearningRepo *learning.Repository
-	CredRepo     *credential.Repository
-	EntEngine    *entitlement.Engine
-	TechSkills   *techskills.Handler
-	Events       *domainevents.Bus
-	Flags        *featureflags.Service
-	BillingRepo  *billing.Repository
-	ContentRepo  *content.Repository
+	Core        config.Config
+	Database    *database.DB
+	AuthSvc     *auth.Handler
+	ProfileRepo *profile.Repository
+	EntEngine   *entitlement.Engine
+	Events      *domainevents.Bus
+	Flags       *featureflags.Service
+	BillingRepo *billing.Repository
+	Learn       *serviceLearnFields
+	Fed         *internalapi.Federation
 }
 
 type internalResolvedSession struct {
@@ -186,10 +180,6 @@ func openInternalAPIHandler(cfg internalAPIConfig) (*internalAPIHandler, error) 
 			return nil
 		}
 	}
-	var studyEvents studyEventCounter
-	if cfg.LearningRepo != nil {
-		studyEvents = cfg.LearningRepo
-	}
 	var (
 		userFiles   jobcontract.UserFileStorePort
 		aiPlatform  internalAIPlatformPort
@@ -208,33 +198,33 @@ func openInternalAPIHandler(cfg internalAPIConfig) (*internalAPIHandler, error) 
 		refundFeed = billingRefundFeedAdapter{repo: cfg.BillingRepo}
 	}
 	erpPorts := newERPBridgeOwnershipPorts(cfg.Database)
-	extra := internalapi.NewServer(internalapi.BuildDeps(internalapi.BuildConfig{
+	buildCfg := internalapi.BuildConfig{
 		Core:        cfg.Core,
 		Database:    cfg.Database,
 		Flags:       cfg.Flags,
 		ProfileRepo: cfg.ProfileRepo,
-		ContentRepo: cfg.ContentRepo,
 		BillingRepo: cfg.BillingRepo,
+		EntEngine:   cfg.EntEngine,
 		ERPPorts:    erpPorts,
 		AIProviders: aiProviders,
 		StoragePort: storagePort,
 		RefundFeed:  refundFeed,
-	}))
-	return newInternalAPIHandler(InternalCoreDeps{
+	}
+	coreDeps := InternalCoreDeps{
 		Verifier:           verifier,
 		Profiles:           newJobsProfileLookupAdapter(cfg.ProfileRepo),
 		ProfileSnapshots:   newJobsProfileStoreAdapter(cfg.ProfileRepo),
 		AIPlatform:         aiPlatform,
 		UserFiles:          userFiles,
-		LearningEvidence:   newJobsLearningEvidenceAdapter(studyEvents, cfg.LearningRepo, cfg.CredRepo),
-		SkillPrep:          newJobsTechSkillsAdapter(cfg.TechSkills),
 		Entitlements:       newJobsEntitlementAdapter(cfg.EntEngine),
-		Extra:              extra,
 		ResolveSession:     resolver,
 		ResolveFullSession: fullResolver,
 		PublishERPEvent:    publish,
 		RevenuePostings:    internalapi.RevenuePostingsList(cfg.Database, erpPorts),
-	}), nil
+	}
+	wireLearnInternalAPI(cfg.Learn, cfg.Fed, &buildCfg, &coreDeps)
+	coreDeps.Extra = internalapi.NewServer(internalapi.BuildDeps(buildCfg))
+	return newInternalAPIHandler(coreDeps), nil
 }
 
 type internalAIPlatformPort interface {

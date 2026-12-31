@@ -23,7 +23,6 @@ _READYZ_CACHE_TTL_SECONDS = 2.0
 
 _SERVICE_FACTORIES = {
     "pad": "linearml_pad.serving.app:create_app",
-    "resume": "linearml_resume.api:create_app",
     "hub": "linearml_hub.app:create_app",
     "news": "linearml_news.serving.app:create_app",
     "voice": "linearml_voice.api:create_app",
@@ -41,7 +40,7 @@ def _effective_environment() -> str:
 
 class _GatewaySettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="LINEAR_ML_GATEWAY_", extra="ignore")
-    services: str = "pad,resume"
+    services: str = "pad"
 
 
 def create_app() -> FastAPI:

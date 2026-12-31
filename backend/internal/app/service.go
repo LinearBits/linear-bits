@@ -34,17 +34,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/certifications"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learndrip"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/orbit"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -63,6 +52,13 @@ import (
 	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
+// lateContentHooks breaks the startup cycle between contentHandler (built in
+// openLearnForService) and platformHandler.FreeSolutionLanguages (built in
+// openEngagementAndAdmin).
+type lateContentHooks struct {
+	freeSolutionLanguages func(context.Context) []string
+}
+
 // Service is the composition root for core domain subsystems and isolated
 // /api/ext/* extension modules.
 type Service struct {
@@ -71,58 +67,44 @@ type Service struct {
 	// statusCounter counts the 5xx answers the ops alert worker reads.
 	statusCounter *observability.StatusCounter
 
-	db              *database.DB
-	mediaStore      storage.Storage
-	jobsPrivacy     *profile.LegacyJobsPrivacy
-	privacyPlan     *privacy.Registry
-	flags           *featureflags.Service
-	entEngine       *entitlement.Engine
-	auth            *auth.Handler
-	profiles        *profile.Handler
-	games           *games.Handler
-	interview       *interview.Handler
-	content         *content.Handler
-	credential      *credential.Handler
-	canvas          *canvas.Handler
-	prep            *prep.Handler
-	learning        *learning.Handler
-	voiceclone      *voiceclone.Handler
-	resume          *resume.Handler
-	search          *search.Handler
-	techskills      *techskills.Handler
-	certifications  *certifications.Handler
-	billing         *billing.Handler
-	enterprise      *billing.CompanyPlans
-	calendly        *calendly.Handler
-	company         *company.Handler
-	feedback        *feedback.Handler
-	collab          *collab.Handler
-	platform        *admin.Handler
-	engagement      *engagement.Handler
-	youtubeStudio   *youtubestudio.Handler
-	opsAlerts       *opsalert.Worker
-	opsNotifier     *opsalert.Notifier
-	aiGuard         *aispend.Guard
-	clientError     *clienterror.Handler
-	backendErrors   *clienterror.BackendReporter
-	reminders       *reminders.ReminderHandler
-	orbit           *orbit.Handler
-	problemCanvases *problemcanvas.Handler
-	jobs            *jobsBridge
-	erp             *erpbridge.Handler
-	erpRequired     bool
-	people          *people.Handler
-	notifications   *notifications.Handler
-	mcpHandler      *hostmcp.Handler
-	internalAPI     *internalAPIHandler
+	db          *database.DB
+	mediaStore  storage.Storage
+	jobsPrivacy *profile.LegacyJobsPrivacy
+	privacyPlan *privacy.Registry
+	flags       *featureflags.Service
+	entEngine   *entitlement.Engine
+	auth        *auth.Handler
+	profiles    *profile.Handler
+	serviceLearnFields
+	interview      *interview.Handler
+	canvas         *canvas.Handler
+	voiceclone     *voiceclone.Handler
+	resume         *resume.Handler
+	search         *search.Handler
+	billing        *billing.Handler
+	enterprise     *billing.CompanyPlans
+	calendly       *calendly.Handler
+	company        *company.Handler
+	feedback       *feedback.Handler
+	collab         *collab.Handler
+	platform       *admin.Handler
+	engagement     *engagement.Handler
+	youtubeStudio  *youtubestudio.Handler
+	opsAlerts      *opsalert.Worker
+	opsNotifier    *opsalert.Notifier
+	aiGuard        *aispend.Guard
+	clientError    *clienterror.Handler
+	backendErrors  *clienterror.BackendReporter
+	jobs           *jobsBridge
+	erp            *erpbridge.Handler
+	erpRequired    bool
+	people         *people.Handler
+	notifications  *notifications.Handler
+	mcpHandler     *hostmcp.Handler
+	internalAPI    *internalAPIHandler
 
 	notifyEmail     *notificationemail.Worker
-	reviewDigest    *reminders.ReviewDigestWorker
-	onboardingDrip  *learndrip.Worker
-	progressSummary *reminders.ProgressSummaryWorker
-	engagementEmail *reminders.EngagementEmailHandler
 	referralRewards *admin.ReferralRewardWorker
-	dripUnsubscribe *reminders.DripUnsubscribeHandler
 
 	stopBackground   context.CancelFunc
 	backgroundCtx    context.Context
@@ -254,16 +236,6 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	cleanup = append(cleanup, identity.unwind)
 
-	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
-	learnBundle, err := openLearningAndContent(
-		backgroundCtx, db, cfg, identity.authSvc, identity.entEngine, identity.aiGuard,
-		mailSvc, events, identity.profileRepo, padClient, flagService, lateContent, limitsReader, openCfg.mediaStore,
-	)
-	if err != nil {
-		return nil, err
-	}
-	lateValueSummary.source = learningValueSummaryAdapter{repo: learnBundle.learningRepo}
-
 	erpHandler, erpRequired, err := openERPSubsystem(backgroundCtx, db, cfg, identity.authSvc, identity.billingRepo, mailSvc, events, flagService)
 	if err != nil {
 		return nil, err
@@ -277,11 +249,20 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	internalapi.LogFederationSummary(ctx, cfg.Federation)
 	outboxWebhooks := internalapi.OpenOutboxWebhooks(db, cfg.Core(), fedClients)
+	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
+	learnFields, err := openLearnForService(
+		backgroundCtx, db, cfg, identity.authSvc, identity.entEngine, identity.aiGuard,
+		mailSvc, events, identity.profileRepo, padClient, flagService, lateContent, limitsReader,
+		openCfg.mediaStore, lateValueSummary, fedClients,
+	)
+	if err != nil {
+		return nil, err
+	}
 	careerBundle, err := openCollabAndCareer(
 		backgroundCtx, db, cfg, identity.authSvc, identity.profileRepo,
-		learnBundle.learningRepo, learnBundle.credRepo, identity.entEngine,
+		&learnFields, identity.entEngine,
 		mailSvc, identity.aiGuard, identity.hostedDraftSpendGuard,
-		learnBundle.techskillsHandler, identity.billingHandler, lateProfile,
+		identity.billingHandler, lateProfile,
 		lateHub, callbacks, events, flagService, limitsReader,
 		openCfg.mediaStore, jobsERPHiring{bridge: erpHandler}, fedClients,
 	)
@@ -302,7 +283,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 
 	remotePrivacy := privacy.NewRemoteCoordinator(internalapi.RemotePrivacyParticipants(fedClients, careerBundle.jobsHub.Mounted())...)
 	storedFiles := newAccountStoredFileWiring(
-		identity.profileRepo, careerBundle.jobsHub, identity.feedbackRepo, learnBundle.problemCanvasRepo, lateProfile, remotePrivacy,
+		identity.profileRepo, careerBundle.jobsHub, identity.feedbackRepo, learnFields.ProblemCanvasPrivacy(), lateProfile, remotePrivacy,
 	)
 	adminInspectors := &lateAdminInspectors{}
 	adminOpts := []admin.HandlerOption{
@@ -320,63 +301,44 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	erpDetach := wireERPFederationHooks(erpHandler, fedClients, lateProfile, &adminOpts, careerBundle.jobsHub.Mounted())
 	adminOpts = append(adminOpts, admin.WithAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach)))
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
-		origins:         cfg.Origins,
-		erpOperations:   erpHandler.OperationsPort(),
-		db:              db,
-		authSvc:         identity.authSvc,
-		lateAuth:        lateAuth,
-		profileRepo:     identity.profileRepo,
-		billingRepo:     identity.billingRepo,
-		billingHandler:  identity.billingHandler,
-		jobsHub:         careerBundle.jobsHub,
-		prepRepo:        learnBundle.prepRepo,
-		prepHandler:     learnBundle.prepHandler,
-		flagService:     flagService,
-		entEngine:       identity.entEngine,
-		freeAccessSvc:   learnBundle.freeAccessSvc,
-		contentRepo:     learnBundle.contentRepo,
-		contentHandler:  learnBundle.contentHandler,
-		lateContent:     lateContent,
-		learningHandler: learnBundle.learningHandler,
-		learningRepo:    learnBundle.learningRepo,
-		padClient:       learnBundle.padClient,
-		aiGuard:         identity.aiGuard,
-		opsNotifier:     identity.opsNotifier,
-		mailSvc:         mailSvc,
-		mediaStore:      openCfg.mediaStore,
-		storedFiles:     storedFiles,
-		adminOpts:       adminOpts,
+		origins:        cfg.Origins,
+		erpOperations:  erpHandler.OperationsPort(),
+		db:             db,
+		authSvc:        identity.authSvc,
+		lateAuth:       lateAuth,
+		profileRepo:    identity.profileRepo,
+		billingRepo:    identity.billingRepo,
+		billingHandler: identity.billingHandler,
+		jobsHub:        careerBundle.jobsHub,
+		flagService:    flagService,
+		entEngine:      identity.entEngine,
+		learn:          &learnFields,
+		lateContent:    lateContent,
+		padClient:      padClient,
+		aiGuard:        identity.aiGuard,
+		opsNotifier:    identity.opsNotifier,
+		mailSvc:        mailSvc,
+		mediaStore:     openCfg.mediaStore,
+		storedFiles:    storedFiles,
+		adminOpts:      adminOpts,
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
 	flagService.UpdateCapability(featureflags.Erp, erpHandler.Mounted())
 	flagService.UpdateCapability(featureflags.Jobs, careerBundle.jobsHub.Mounted())
 	notificationsHandler := notifications.NewHandler(notifications.NewRepository(db), identity.authSvc)
 	notificationsHandler.Subscribe(events)
-	searchRepo := newWiredSearchRepository(db, learnBundle.prepRepo, learnBundle.gamesRepo)
-	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, learnBundle.credRepo,
+	searchRepo := newWiredSearchRepoForService(db, &learnFields)
+	peopleHandler, searchHandler := wireCrossModuleForService(db, identity.authSvc, searchRepo, identity.authSvc, flagService, &learnFields,
 		careerBundle.jobsHub, erpHandler, events, fedClients)
-	var mcpContent interface {
-		ContentCatalog(context.Context) ([]content.ContentCourse, error)
-		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
-		ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error)
-	} = learnBundle.contentRepo
-	if learnBundle.contentHandler != nil && learnBundle.contentRepo != nil {
-		mcpContent = cachedMCPContent{Repository: learnBundle.contentRepo, cache: learnBundle.contentHandler}
-	}
 	hostMCP := platformMCP{
 		appURL:          cfg.AppURL,
 		flags:           flagService,
 		search:          searchRepo,
-		learning:        learnBundle.learningRepo,
-		learningExtra:   learnBundle.learningRepo,
-		content:         mcpContent,
-		contentGate:     learnBundle.contentHandler,
-		prep:            prep.NewRepository(db),
+		mcpLearnFields:  newMCPLearnFields(db, &learnFields, fedClients),
 		canvas:          NewCanvasRepository(db),
 		calendly:        newCalendlyRepository(db),
 		openTimes:       careerBundle.calendlyHandler,
 		feedback:        identity.feedbackRepo,
-		credentials:     learnBundle.credRepo,
 		profileSettings: identity.profileRepo,
 		entitlements:    identity.entEngine,
 		erp:             erpHandler,
@@ -393,20 +355,18 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		APIPublicURL: cfg.Origins.APIPublicURL,
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
-	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
+	configureLearnAIMCP(&learnFields, mcpHandler.Service())
 	internalAPI, err := openInternalAPIHandler(internalAPIConfig{
-		Core:         cfg,
-		Database:     db,
-		AuthSvc:      identity.authSvc,
-		ProfileRepo:  identity.profileRepo,
-		LearningRepo: learnBundle.learningRepo,
-		CredRepo:     learnBundle.credRepo,
-		EntEngine:    identity.entEngine,
-		TechSkills:   learnBundle.techskillsHandler,
-		Events:       events,
-		Flags:        flagService,
-		BillingRepo:  identity.billingRepo,
-		ContentRepo:  learnBundle.contentRepo,
+		Core:        cfg,
+		Database:    db,
+		AuthSvc:     identity.authSvc,
+		ProfileRepo: identity.profileRepo,
+		EntEngine:   identity.entEngine,
+		Events:      events,
+		Flags:       flagService,
+		BillingRepo: identity.billingRepo,
+		Learn:       &learnFields,
+		Fed:         fedClients,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("internal API: %w", err)
@@ -420,59 +380,45 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	svc := &Service{
 		allowCustomFreePractice: cfg.AllowCustomFreePractice,
 
-		db:              db,
-		mediaStore:      openCfg.mediaStore,
-		jobsPrivacy:     legacyJobsPrivacy,
-		privacyPlan:     privacyPlan,
-		flags:           flagService,
-		entEngine:       identity.entEngine,
-		auth:            identity.authSvc,
-		profiles:        identity.profileHandler,
-		games:           learnBundle.gamesHandler,
-		interview:       careerBundle.interviewHandler,
-		content:         learnBundle.contentHandler,
-		credential:      learnBundle.credentialHandler,
-		canvas:          careerBundle.canvasHandler,
-		problemCanvases: learnBundle.problemCanvasHandler,
-		jobs:            careerBundle.jobsHub,
-		erp:             erpHandler,
-		erpRequired:     erpRequired,
-		people:          peopleHandler,
-		notifications:   notificationsHandler,
-		mcpHandler:      mcpHandler,
-		internalAPI:     internalAPI,
-		prep:            learnBundle.prepHandler,
-		learning:        learnBundle.learningHandler,
-		voiceclone:      careerBundle.voicecloneHandler,
-		resume:          careerBundle.resumeHandler,
-		search:          searchHandler,
-		techskills:      learnBundle.techskillsHandler,
-		certifications:  learnBundle.certHandler,
-		billing:         identity.billingHandler,
-		enterprise:      identity.companyPlans,
-		calendly:        careerBundle.calendlyHandler,
-		company:         careerBundle.companyHandler,
-		feedback:        identity.feedbackHandler,
-		orbit:           learnBundle.orbitHandler,
-		collab:          careerBundle.collabHandler,
-		platform:        engageBundle.platformHandler,
-		engagement:      engageBundle.engagementHandler,
-		youtubeStudio:   engageBundle.youtubeStudioHandler,
-		opsAlerts:       engageBundle.opsWorker,
-		statusCounter:   engageBundle.statusCounter,
-		opsNotifier:     identity.opsNotifier,
-		aiGuard:         identity.aiGuard,
-		backendErrors:   engageBundle.backendErrors,
-		clientError:     engageBundle.clientErrorHandler,
-		reminders:       engageBundle.reminderHandler,
-		engagementEmail: engageBundle.engagementEmailHandler,
+		db:                 db,
+		mediaStore:         openCfg.mediaStore,
+		jobsPrivacy:        legacyJobsPrivacy,
+		privacyPlan:        privacyPlan,
+		flags:              flagService,
+		entEngine:          identity.entEngine,
+		auth:               identity.authSvc,
+		profiles:           identity.profileHandler,
+		serviceLearnFields: learnFields,
+		interview:          careerBundle.interviewHandler,
+		canvas:             careerBundle.canvasHandler,
+		jobs:               careerBundle.jobsHub,
+		erp:                erpHandler,
+		erpRequired:        erpRequired,
+		people:             peopleHandler,
+		notifications:      notificationsHandler,
+		mcpHandler:         mcpHandler,
+		internalAPI:        internalAPI,
+		voiceclone:         careerBundle.voicecloneHandler,
+		resume:             careerBundle.resumeHandler,
+		search:             searchHandler,
+		billing:            identity.billingHandler,
+		enterprise:         identity.companyPlans,
+		calendly:           careerBundle.calendlyHandler,
+		company:            careerBundle.companyHandler,
+		feedback:           identity.feedbackHandler,
+		collab:             careerBundle.collabHandler,
+		platform:           engageBundle.platformHandler,
+		engagement:         engageBundle.engagementHandler,
+		youtubeStudio:      engageBundle.youtubeStudioHandler,
+		opsAlerts:          engageBundle.opsWorker,
+		statusCounter:      engageBundle.statusCounter,
+		opsNotifier:        identity.opsNotifier,
+		aiGuard:            identity.aiGuard,
+		backendErrors:      engageBundle.backendErrors,
+		clientError:        engageBundle.clientErrorHandler,
 
 		notifyEmail:     engageBundle.notificationEmailWorker,
-		reviewDigest:    engageBundle.reviewDigestWorker,
-		onboardingDrip:  engageBundle.onboardingDripWorker,
-		progressSummary: engageBundle.progressSummaryWorker,
 		referralRewards: engageBundle.referralRewardWorker,
-		dripUnsubscribe: engageBundle.dripUnsubscribeHandler,
 
 		stopBackground:   stopBackground,
 		backgroundCtx:    backgroundCtx,
@@ -563,13 +509,4 @@ func timeWithin(ctx context.Context, limit time.Duration) time.Duration {
 		return limit
 	}
 	return max(0, min(limit, time.Until(deadline)))
-}
-
-type cachedMCPContent struct {
-	*content.Repository
-	cache *content.Handler
-}
-
-func (c cachedMCPContent) ContentCatalog(ctx context.Context) ([]content.ContentCourse, error) {
-	return c.cache.CachedPublicCatalog(ctx)
 }

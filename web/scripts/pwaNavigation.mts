@@ -28,7 +28,9 @@ export function isIsolatedCoreSpaNavigation({
   url: URL;
 }): boolean {
   if (!isPwaSpaNavigation({ request, url })) return false;
-  return !/^\/(?:learn|jobs|erp)(?:\/|$)/.test(url.pathname);
+  return !/^\/(?:learn|courses|workspace|dojo|experiments|articles|games|erp|accept-invite|jobs|r|__runner)(?:\/|$)/.test(
+    url.pathname,
+  );
 }
 
 /**

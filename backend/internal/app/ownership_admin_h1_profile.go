@@ -11,7 +11,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -34,7 +33,7 @@ func (a adminProfileAdapter) ListAdminUsers(ctx context.Context, whereSQL, order
 	if err != nil {
 		return nil, 0, err
 	}
-	rewardMap, err := learning.RewardBalancesByIDs(ctx, a.db.Pool(), ids)
+	rewardMap, err := adminH1RewardBalancesByIDs(ctx, a.db, ids)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -57,7 +56,7 @@ func (a adminProfileAdapter) LockProfileForXP(ctx context.Context, tx pgx.Tx, ui
 	if err != nil || !found {
 		return 0, false, "", false, err
 	}
-	xp, err := learning.LockLearnerForXP(ctx, tx, uid)
+	xp, err := adminH1LockLearnerXP(ctx, tx, uid)
 	if err != nil {
 		return 0, false, "", false, err
 	}
@@ -65,7 +64,7 @@ func (a adminProfileAdapter) LockProfileForXP(ctx context.Context, tx pgx.Tx, ui
 }
 
 func (a adminProfileAdapter) AdjustProfileXPTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, delta int) (int, error) {
-	return learning.AdjustLearnerXPTx(ctx, tx, uid, delta)
+	return adminH1AdjustLearnerXPTx(ctx, tx, uid, delta)
 }
 
 func (a adminProfileAdapter) GetProfileXPAndTerms(ctx context.Context, uid pgtype.UUID) (int, *string, bool, error) {
@@ -73,7 +72,7 @@ func (a adminProfileAdapter) GetProfileXPAndTerms(ctx context.Context, uid pgtyp
 	if err != nil || !found {
 		return 0, nil, false, err
 	}
-	xp, _, err := learning.LearnerRewardBalance(ctx, a.db.Pool(), database.PgUUIDString(uid))
+	xp, err := adminH1LearnerRewardBalance(ctx, a.db, uid)
 	if err != nil {
 		return 0, nil, false, err
 	}

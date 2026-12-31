@@ -19,7 +19,6 @@ COPY pyproject.toml uv.lock ./
 COPY packages/core/pyproject.toml packages/core/pyproject.toml
 COPY services/gateway/pyproject.toml services/gateway/pyproject.toml
 COPY services/pad/pyproject.toml services/pad/pyproject.toml
-COPY services/resume/pyproject.toml services/resume/pyproject.toml
 COPY services/hub/pyproject.toml services/hub/pyproject.toml
 COPY services/news/pyproject.toml services/news/pyproject.toml
 COPY services/voice/pyproject.toml services/voice/pyproject.toml
@@ -27,7 +26,6 @@ RUN uv sync --frozen --no-dev --no-editable --package linearml-gateway --no-inst
 COPY packages/core packages/core
 COPY services/gateway services/gateway
 COPY services/pad services/pad
-COPY services/resume services/resume
 RUN uv sync --frozen --no-dev --no-editable --package linearml-gateway
 
 FROM base AS runtime
@@ -37,15 +35,11 @@ ENV HOME=/home/linearml \
     HOST=0.0.0.0 \
     PORT=8088 \
     LINEAR_ML_ENVIRONMENT=production \
-    RESUME_PARSER_ENVIRONMENT=production \
-    RESUME_PARSER_LLM_CONFIG_PATH=/app/services/resume/.runtime/llm-configs.json \
-    LINEAR_ML_GATEWAY_SERVICES=pad,resume
+    LINEAR_ML_GATEWAY_SERVICES=pad
 
 RUN groupadd --gid 10001 linearml \
     && useradd --uid 10001 --gid 10001 --create-home \
-         --home-dir /home/linearml --shell /usr/sbin/nologin linearml \
-    && mkdir -p /app/services/resume/.runtime \
-    && chown 10001:10001 /app/services/resume/.runtime
+         --home-dir /home/linearml --shell /usr/sbin/nologin linearml
 COPY --from=builder /app/.venv /app/.venv
 RUN printf '%s\n' "$SHIP_BUILD_ID" > /app/release-id && chmod 0444 /app/release-id
 

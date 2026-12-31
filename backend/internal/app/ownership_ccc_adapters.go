@@ -16,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
@@ -132,28 +131,6 @@ func NewEntitlementEngine(db *database.DB) *entitlement.Engine {
 		entitlement.WithCatalogSource(billing.NewCatalogStore(db)),
 		entitlement.WithProfileLocker(profile.NewBillingProfileStore()),
 	)
-}
-
-type learningValueSummaryAdapter struct {
-	repo *learning.Repository
-}
-
-func (a learningValueSummaryAdapter) QueryBillingValueMetrics(ctx context.Context, profileID string) (billing.BillingValueMetrics, error) {
-	if a.repo == nil {
-		return billing.BillingValueMetrics{}, nil
-	}
-	v, err := a.repo.ValueProgress(ctx, profileID)
-	if err != nil {
-		return billing.BillingValueMetrics{}, err
-	}
-	return billing.BillingValueMetrics{
-		SolvedProblems:      v.Solved,
-		MasteredProblems:    v.Mastered,
-		BestStreakDays:      v.BestStreakDays,
-		DueReviews:          v.DueReviews,
-		ActiveDays30:        v.ActiveDays30,
-		MistakeJournalCount: v.OpenMistakes,
-	}, nil
 }
 
 type lateBillingValueSummary struct {

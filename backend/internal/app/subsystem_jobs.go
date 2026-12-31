@@ -16,9 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -210,13 +207,12 @@ func openJobsSubsystem(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
-	learningRepo *learning.Repository,
-	credentialRepo *credential.Repository,
+	learningEvidence jobcontract.LearningEvidenceReader,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiClient *llm.Client,
 	hostedDraftSpendGuard *aispend.AccountGuard,
-	techskillsHandler *techskills.Handler,
+	techSkills jobcontract.SkillPrepProvider,
 	flags featureflags.Gate,
 	opts ...jobsBridgeOption,
 ) (*jobsBridge, error) {
@@ -260,10 +256,6 @@ func openJobsSubsystem(
 		dedicatedPool = opened
 		pool = opened
 	}
-	var studyEvents studyEventCounter
-	if db.Pool() != nil && learningRepo != nil {
-		studyEvents = learningRepo
-	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
 	var profileLookup jobcontract.ProfileLookup
 	var profileLookupPort jobcontract.ProfileLookupPort
@@ -287,12 +279,12 @@ func openJobsSubsystem(
 		ProfileLookupPort:     profileLookupPort,
 		UserFiles:             userFiles,
 		UserFileStorePort:     userFileStorePort,
-		LearningEvidence:      newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
+		LearningEvidence:      learningEvidence,
 		Entitlements:          newJobsEntitlementAdapter(entEngine),
 		Mail:                  mailSvc,
 		AI:                    aiClient,
 		HostedDraftSpendGuard: hostedDraftSpendGuard,
-		TechSkills:            newJobsTechSkillsAdapter(techskillsHandler),
+		TechSkills:            techSkills,
 		AdminAudit: func(ctx context.Context, actor *jobcontract.Profile, r *http.Request, action, recordID, summary string) {
 			if db.Pool() == nil {
 				return

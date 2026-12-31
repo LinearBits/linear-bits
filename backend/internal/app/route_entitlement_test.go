@@ -63,7 +63,14 @@ func TestEveryLearnerDataRouteDeclaresItsEntitlement(t *testing.T) {
 			modules[route.Module]++
 		}
 	}
+	learnOnlyLearnerModules := map[string]bool{
+		"learning": true, "games": true, "prep": true,
+		"problem-canvases": true, "credentials": true, "certifications": true,
+	}
 	for module := range learnerDataModules {
+		if !learnBuilt && learnOnlyLearnerModules[module] {
+			continue
+		}
 		if modules[module] == 0 {
 			t.Errorf("learner-data module %q declares no entitlement on any route; is it still registered?", module)
 		}
@@ -132,71 +139,75 @@ func TestRoutesSeparateSavedStateFromFreePractice(t *testing.T) {
 	for _, tc := range []struct {
 		method, path string
 		pro          bool
+		learnOnly    bool
 	}{
-		{http.MethodGet, "/api/progress", false},
-		{http.MethodGet, "/api/bookmarks", false},
-		{http.MethodPatch, "/api/bookmarks", false},
-		{http.MethodGet, "/api/problem-tags", false},
-		{http.MethodPatch, "/api/problem-tags", false},
-		{http.MethodPut, "/api/notes", true},
-		{http.MethodDelete, "/api/notes/problem", false},
-		{http.MethodPost, "/api/learning/mistake-journal", true},
-		{http.MethodGet, "/api/learning/scratch-pads", true},
-		{http.MethodPut, "/api/learning/scratch-pads", true},
-		{http.MethodGet, "/api/learning/run-history", true},
-		{http.MethodPut, "/api/learning/run-history", true},
-		{http.MethodGet, "/api/learning/typealong-records", true},
-		{http.MethodPut, "/api/learning/typealong-records", true},
-		{http.MethodDelete, "/api/learning/mistake-journal/1", false},
-		{http.MethodPost, "/api/enrollments/course/complete", true},
-		{http.MethodPut, "/api/memory-room-choices", true},
-		{http.MethodGet, "/api/learning/recommendations", true},
-		{http.MethodGet, "/api/learning/daily", false},
-		{http.MethodPost, "/api/learning/daily/complete", true},
-		{http.MethodGet, "/api/learning/rewards", true},
-		{http.MethodPost, "/api/learning/rewards/recompute", true},
-		{http.MethodPost, "/api/learning/ai", false}, // metered by ai_requests instead
-		{http.MethodPost, "/api/learning/run-challenges", false},
-		{http.MethodPost, "/api/learning/verify-run-v2", false},
-		{http.MethodPost, "/api/certifications/cert/claim", true},
-		{http.MethodPost, "/api/credentials", true},
-		{http.MethodGet, "/api/credentials", false},
-		{http.MethodPost, "/api/interviews/interview/attest", true},
-		{http.MethodGet, "/api/credentials/public/slug", false},
-		{http.MethodPost, "/api/credentials/id/revoke", false},
-		{http.MethodGet, "/api/content/catalog", false},
-		{http.MethodGet, "/api/learning/similar", false},
-		{http.MethodPost, "/api/learning/ml/insights/knowledge_trace", true},
-		{http.MethodPost, "/api/learning/ml/tools/codelang", false},
-		{http.MethodPost, "/api/learning/grade-checkpoint", false},
-		{http.MethodPost, "/api/learning/recall-dojo/problem/grade", false},
-		{http.MethodPost, "/api/learning/run-token", false},
-		{http.MethodPut, "/api/memory-scene-preferences", true},
-		{http.MethodGet, "/api/problem-canvases", true},
-		{http.MethodGet, "/api/problem-canvases/two-sum", true},
-		{http.MethodPut, "/api/problem-canvases/two-sum", true},
-		{http.MethodDelete, "/api/problem-canvases/two-sum", false},
-		{http.MethodGet, "/api/memory-scene-preferences", true},
-		{http.MethodPut, "/api/content-reactions/scene/two-sum:s1", false},
-		{http.MethodGet, "/api/prep-plans/templates", false},
-		{http.MethodGet, "/api/prep-plans", true},
-		{http.MethodGet, "/api/coaching/educators", false},
-		{http.MethodPut, "/api/coaching/sharing/educator", true},
-		{http.MethodGet, "/api/coaching/sharing", false},
-		{http.MethodDelete, "/api/coaching/sharing/educator", false},
-		{http.MethodGet, "/api/assignments", true},
-		{http.MethodPatch, "/api/assignments/id", true},
-		{http.MethodGet, "/api/educator/learners/id", true},
-		{http.MethodPost, "/api/educator/learners/id/notes", true},
-		{http.MethodPut, "/api/educator/notes/id", true},
-		{http.MethodDelete, "/api/educator/notes/id", false},
-		{http.MethodGet, "/api/profiles/me/integrations", false},
-		{http.MethodPut, "/api/profiles/me/integrations/ai/openai", false},
-		{http.MethodPatch, "/api/profiles/me/integrations/ai/runtime", false},
-		{http.MethodPatch, "/api/profiles/me/integrations/storage/runtime", true},
-		{http.MethodGet, "/api/profiles/me/settings", false},
-		{http.MethodPut, "/api/profiles/me/settings", true},
+		{http.MethodGet, "/api/progress", false, true},
+		{http.MethodGet, "/api/bookmarks", false, true},
+		{http.MethodPatch, "/api/bookmarks", false, true},
+		{http.MethodGet, "/api/problem-tags", false, true},
+		{http.MethodPatch, "/api/problem-tags", false, true},
+		{http.MethodPut, "/api/notes", true, true},
+		{http.MethodDelete, "/api/notes/problem", false, true},
+		{http.MethodPost, "/api/learning/mistake-journal", true, true},
+		{http.MethodGet, "/api/learning/scratch-pads", true, true},
+		{http.MethodPut, "/api/learning/scratch-pads", true, true},
+		{http.MethodGet, "/api/learning/run-history", true, true},
+		{http.MethodPut, "/api/learning/run-history", true, true},
+		{http.MethodGet, "/api/learning/typealong-records", true, true},
+		{http.MethodPut, "/api/learning/typealong-records", true, true},
+		{http.MethodDelete, "/api/learning/mistake-journal/1", false, true},
+		{http.MethodPost, "/api/enrollments/course/complete", true, true},
+		{http.MethodPut, "/api/memory-room-choices", true, true},
+		{http.MethodGet, "/api/learning/recommendations", true, true},
+		{http.MethodGet, "/api/learning/daily", false, true},
+		{http.MethodPost, "/api/learning/daily/complete", true, true},
+		{http.MethodGet, "/api/learning/rewards", true, true},
+		{http.MethodPost, "/api/learning/rewards/recompute", true, true},
+		{http.MethodPost, "/api/learning/ai", false, true}, // metered by ai_requests instead
+		{http.MethodPost, "/api/learning/run-challenges", false, true},
+		{http.MethodPost, "/api/learning/verify-run-v2", false, true},
+		{http.MethodPost, "/api/certifications/cert/claim", true, true},
+		{http.MethodPost, "/api/credentials", true, true},
+		{http.MethodGet, "/api/credentials", false, true},
+		{http.MethodPost, "/api/interviews/interview/attest", true, true},
+		{http.MethodGet, "/api/credentials/public/slug", false, true},
+		{http.MethodPost, "/api/credentials/id/revoke", false, true},
+		{http.MethodGet, "/api/content/catalog", false, true},
+		{http.MethodGet, "/api/learning/similar", false, true},
+		{http.MethodPost, "/api/learning/ml/insights/knowledge_trace", true, true},
+		{http.MethodPost, "/api/learning/ml/tools/codelang", false, true},
+		{http.MethodPost, "/api/learning/grade-checkpoint", false, true},
+		{http.MethodPost, "/api/learning/recall-dojo/problem/grade", false, true},
+		{http.MethodPost, "/api/learning/run-token", false, true},
+		{http.MethodPut, "/api/memory-scene-preferences", true, true},
+		{http.MethodGet, "/api/problem-canvases", true, true},
+		{http.MethodGet, "/api/problem-canvases/two-sum", true, true},
+		{http.MethodPut, "/api/problem-canvases/two-sum", true, true},
+		{http.MethodDelete, "/api/problem-canvases/two-sum", false, true},
+		{http.MethodGet, "/api/memory-scene-preferences", true, true},
+		{http.MethodPut, "/api/content-reactions/scene/two-sum:s1", false, true},
+		{http.MethodGet, "/api/prep-plans/templates", false, true},
+		{http.MethodGet, "/api/prep-plans", true, true},
+		{http.MethodGet, "/api/coaching/educators", false, true},
+		{http.MethodPut, "/api/coaching/sharing/educator", true, true},
+		{http.MethodGet, "/api/coaching/sharing", false, true},
+		{http.MethodDelete, "/api/coaching/sharing/educator", false, true},
+		{http.MethodGet, "/api/assignments", true, true},
+		{http.MethodPatch, "/api/assignments/id", true, true},
+		{http.MethodGet, "/api/educator/learners/id", true, true},
+		{http.MethodPost, "/api/educator/learners/id/notes", true, true},
+		{http.MethodPut, "/api/educator/notes/id", true, true},
+		{http.MethodDelete, "/api/educator/notes/id", false, true},
+		{http.MethodGet, "/api/profiles/me/integrations", false, false},
+		{http.MethodPut, "/api/profiles/me/integrations/ai/openai", false, false},
+		{http.MethodPatch, "/api/profiles/me/integrations/ai/runtime", false, false},
+		{http.MethodPatch, "/api/profiles/me/integrations/storage/runtime", true, false},
+		{http.MethodGet, "/api/profiles/me/settings", false, false},
+		{http.MethodPut, "/api/profiles/me/settings", true, false},
 	} {
+		if !learnBuilt && tc.learnOnly {
+			continue
+		}
 		route := routeServing(t, routes, mux, tc.method, tc.path)
 		if got := route.Options.RequiresEntitlement(); got != tc.pro {
 			t.Errorf("%s %s (%s): needs an entitlement=%t, want %t", tc.method, tc.path, route.Pattern, got, tc.pro)
@@ -207,20 +218,24 @@ func TestRoutesSeparateSavedStateFromFreePractice(t *testing.T) {
 	for _, tc := range []struct {
 		method, path string
 		want         httproute.Options
+		learnOnly    bool
 	}{
 		{http.MethodPost, "/api/credentials", httproute.Options{
-			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "verified credential issuance requires Pro"}},
+			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "verified credential issuance requires Pro"}, true},
 		{http.MethodPost, "/api/interviews/interview/attest", httproute.Options{
-			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "verified credential issuance requires Pro"}},
+			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "verified credential issuance requires Pro"}, true},
 		{http.MethodPost, "/api/certifications/cert/claim", httproute.Options{
 			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "verified credential issuance requires Pro",
-			Allowance: entitlementkit.MeterCertificateClaims}},
+			Allowance: entitlementkit.MeterCertificateClaims}, true},
 		{http.MethodPost, "/api/learning/ml/insights/knowledge_trace", httproute.Options{
-			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "hosted model insights require Pro"}},
+			Entitlement: entitlementkit.FlagPersonalization, PaidOperation: "hosted model insights require Pro"}, true},
 		{http.MethodPut, "/api/profiles/me/settings", httproute.Options{
-			Entitlement: entitlementkit.FlagPersonalization, Waiver: profile.FreeSettingsWaiver}},
-		{http.MethodPut, "/api/notes", httproute.Options{Entitlement: entitlementkit.FlagPersonalization}},
+			Entitlement: entitlementkit.FlagPersonalization, Waiver: profile.FreeSettingsWaiver}, false},
+		{http.MethodPut, "/api/notes", httproute.Options{Entitlement: entitlementkit.FlagPersonalization}, true},
 	} {
+		if !learnBuilt && tc.learnOnly {
+			continue
+		}
 		got := routeServing(t, routes, mux, tc.method, tc.path).Options
 		// Who may call the route is the access rule's to check, not this test's.
 		got.Access = httproute.AccessUndeclared

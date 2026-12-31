@@ -114,6 +114,7 @@ type Deps struct {
 	LearnAuth          LearnAuthPort
 	LearnProfiles      LearnProfilesPort
 	BillingCore        BillingCorePort
+	LearnBilling       learncontract.BillingEntitlementPort
 	FeedbackMetrics    FeedbackMetricsPort
 	ClientErrorMetrics ClientErrorMetricsPort
 	InterviewEvidence  InterviewEvidencePort
@@ -152,6 +153,7 @@ func (s *Server) Mount(mux *http.ServeMux, g Guards) {
 	}
 	s.mountPlatformRoutes(mux, g)
 	s.mountLearnRoutes(mux, g)
+	s.mountLearnBillingRoutes(mux, g)
 }
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64, invalidMsg string) bool {

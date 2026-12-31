@@ -1,3 +1,5 @@
+//go:build !no_learn
+
 package app
 
 import (
@@ -14,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
-	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
@@ -22,29 +23,10 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/mcp"
 )
 
-const testTenant = "395b4dbc-2574-4014-a18c-d82178f1344a"
-
-type mcpSources struct {
-	member, email, tenant, query string
-	kinds                        []string
-	limit                        int
-	disabled                     bool
-}
-
-func (s *mcpSources) SearchKinds(_ context.Context, member, q string, limit int, kinds []string) ([]search.Hit, error) {
-	s.member, s.query, s.limit, s.kinds = member, q, limit, kinds
-	return []search.Hit{
-		{Kind: "course", Title: "Data structures", URL: "/learn/map/data", Subtitle: "private"},
-		{Kind: "room", Title: "Workshop", URL: "/room/private", Subtitle: "private"},
-		{Kind: "interview", Title: "Hidden interview"},
-		{Kind: "person", Title: "private"},
-	}, nil
-}
 func (s *mcpSources) ListEnrollments(_ context.Context, member string, limit int) ([]learning.EnrollmentDTO, error) {
 	s.member, s.limit = member, limit
 	return []learning.EnrollmentDTO{{CourseID: "data", Progress: 0.5}}, nil
@@ -63,18 +45,6 @@ func (s *mcpSources) List(_ context.Context, member string) ([]credential.Creden
 		{ProfileID: member, Status: credential.StatusIssued, SubjectID: "earned", SigningKeyID: "private"},
 	}, nil
 }
-func (s *mcpSources) Available(context.Context) bool { return !s.disabled }
-func (s *mcpSources) MemberWorkspaces(_ context.Context, member, email string) ([]erp.WorkspaceSummary, error) {
-	s.member, s.email = member, email
-	return []erp.WorkspaceSummary{{TenantID: testTenant, TenantName: "Engineering", Email: "private", ERPUserID: "private"}}, nil
-}
-func (s *mcpSources) SearchWorkspaceEntities(_ context.Context, member, email, tenant, q string, limit int) ([]erp.ERPSearchHit, error) {
-	s.member, s.email, s.tenant, s.query, s.limit = member, email, tenant, q, limit
-	return []erp.ERPSearchHit{
-		{TenantID: "another", Title: "private"},
-		{TenantID: tenant, Title: "Invoice", URL: "//private", Subtitle: "private"},
-	}, nil
-}
 
 func TestPlatformMCPAccess(t *testing.T) {
 	ctx := context.Background()
@@ -82,7 +52,12 @@ func TestPlatformMCPAccess(t *testing.T) {
 	p := &jobcontract.Profile{ID: "caller", Email: "verified@example.test", EmailVerifiedAt: &now}
 	fake := &mcpSources{}
 	flags := featureflags.StaticGate{featureflags.GlobalSearch: true, featureflags.Learn: true, featureflags.StudyCanvas: true, featureflags.Credentials: true, featureflags.Interview: false}
-	host := platformMCP{flags: flags, learning: fake, credentials: fake, erp: fake, search: fake}
+	host := platformMCP{
+		flags:          flags,
+		mcpLearnFields: mcpLearnFields{learning: fake, credentials: fake},
+		erp:            fake,
+		search:         fake,
+	}
 	call := func(scope, tool, args, want string) {
 		t.Helper()
 		s := mcp.Server{Scopes: []string{scope}, Tools: host.tools(ctx, p)}
@@ -250,9 +225,10 @@ func TestPlatformMCPExtendedCatalogResourcesAndPrompts(t *testing.T) {
 		featureflags.Interview: true, featureflags.Feedback: true, featureflags.GlobalSearch: true,
 	}
 	host := platformMCP{
-		flags: flags, search: base, learning: base, learningExtra: ext,
-		content: ext, prep: ext, canvas: ext, calendly: ext, openTimes: ext, feedback: ext, credentials: base,
-		appURL: "https://app.example.test",
+		flags: flags, search: base,
+		mcpLearnFields: mcpLearnFields{learning: base, learningExtra: ext, content: ext, prep: ext, credentials: base},
+		canvas:         ext, calendly: ext, openTimes: ext, feedback: ext,
+		appURL:         "https://app.example.test",
 	}
 	cat := host.catalog(ctx, p)
 	s := mcp.Server{
@@ -360,7 +336,8 @@ func TestPlatformMCPWithholdsProSolutionLanguagesFromFree(t *testing.T) {
 		})),
 	)
 	host := platformMCP{
-		flags: featureflags.StaticGate{featureflags.Learn: true}, content: ext, contentGate: openProblemGate{handler},
+		flags:          featureflags.StaticGate{featureflags.Learn: true},
+		mcpLearnFields: mcpLearnFields{content: ext, contentGate: openProblemGate{handler}},
 	}
 	call := func(plan, tool, args string) string {
 		t.Helper()
@@ -390,12 +367,14 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	ext := &mcpExtendedFake{canvasDoc: json.RawMessage(`{"notes":[]}`), canvasUpdated: time.Now()}
 	flags := featureflags.StaticGate{featureflags.Learn: true, featureflags.Plans: true, featureflags.StudyCanvas: true}
 	host := platformMCP{
-		flags:         flags,
-		content:       ext,
-		contentGate:   stubMCPContentGate{},
-		learningExtra: ext,
-		prep:          ext,
-		canvas:        ext,
+		flags: flags,
+		mcpLearnFields: mcpLearnFields{
+			content:       ext,
+			contentGate:   stubMCPContentGate{},
+			learningExtra: ext,
+			prep:          ext,
+		},
+		canvas: ext,
 	}
 
 	pro := &identitykit.Profile{
@@ -548,7 +527,10 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 	}
 
 	// Credentials resource filters revoked/foreign credentials and omits internal signing fields.
-	credHost := platformMCP{flags: featureflags.StaticGate{featureflags.Learn: true, featureflags.Credentials: true}, learning: &mcpSources{}, credentials: &mcpSources{}}
+	credHost := platformMCP{
+		flags:          featureflags.StaticGate{featureflags.Learn: true, featureflags.Credentials: true},
+		mcpLearnFields: mcpLearnFields{learning: &mcpSources{}, credentials: &mcpSources{}},
+	}
 	credCat := credHost.catalog(ctx, pro)
 	credServer := mcp.Server{Scopes: []string{learnRead}, Resources: credCat.Resources}
 	credOut := callTool(credServer, `{"jsonrpc":"2.0","id":12,"method":"resources/read","params":{"uri":"linearbits://learn/credentials"}}`)

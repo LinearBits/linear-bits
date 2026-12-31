@@ -16,6 +16,7 @@ const (
 	erpImportRoot          = "github.com/LinearBits/linear-erp"
 	jobsImportRoot         = "github.com/LinearBits/linear-job"
 	studyJournalImportRoot = "github.com/LinearBits/linear-extensions/modules/study-journal"
+	learnImportRoot        = "github.com/LinearBits/linear-bits/internal/domains/learning"
 )
 
 // allowedERPProductionWiring lists the ONLY non-test Go files under backend/internal
@@ -71,6 +72,95 @@ func TestOpenSourceBackendJobsIsolation(t *testing.T) {
 		"jobs_embedded",
 		"github.com/LinearBits/linear-bits/shared/jobcontract",
 	)
+}
+
+var allowedLearnProductionWiring = map[string]bool{
+	"internal/app/adapters_learn.go":                 true,
+	"internal/app/crossmodule_adapters.go":           true,
+	"internal/app/jobs_adapters_skills.go":           true,
+	"internal/app/learn_boot_adapters.go":            true,
+	"internal/app/learn_service_embedded.go":         true,
+	"internal/app/mcp_coach_adapter.go":              true,
+	"internal/app/mcp_connector_search.go":           true,
+	"internal/app/mcp_learn_embedded.go":             true,
+	"internal/app/mcp_learn_workspace.go":            true,
+	"internal/app/mcp_prompts.go":                    true,
+	"internal/app/ownership_admin_h2_adapters.go":    true,
+	"internal/app/ownership_e_learn.go":              true,
+	"internal/app/ownership_eng_ret_learn.go":        true,
+	"internal/app/ownership_learning_adapters.go":    true,
+	"internal/app/ownership_profile_learn_embedded.go": true,
+	"internal/app/prep_session_generator.go":         true,
+	"internal/app/privacyplan/privacyplan.go":        true,
+	"internal/app/subsystem_jobs_learn.go":           true,
+	"internal/app/subsystem_learning.go":             true,
+}
+
+func TestOpenSourceBackendLearnIsolation(t *testing.T) {
+	t.Parallel()
+	backendRoot := filepath.Clean(filepath.Join("..", ".."))
+	scanRoots := []string{"internal", "cmd"}
+	fset := token.NewFileSet()
+	for _, root := range scanRoots {
+		absRoot := filepath.Join(backendRoot, root)
+		err := filepath.WalkDir(absRoot, func(path string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return walkErr
+			}
+			if d.IsDir() {
+				if d.Name() == "testdata" || strings.HasPrefix(d.Name(), ".") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if !strings.HasSuffix(d.Name(), ".go") {
+				return nil
+			}
+			rel, err := filepath.Rel(backendRoot, path)
+			if err != nil {
+				return err
+			}
+			relSlash := filepath.ToSlash(rel)
+			if strings.HasPrefix(relSlash, "internal/domains/learning/") {
+				return nil
+			}
+			raw, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			file, err := parser.ParseFile(fset, path, raw, parser.ImportsOnly|parser.ParseComments)
+			if err != nil {
+				return err
+			}
+			matches := false
+			for _, spec := range file.Imports {
+				imp, unqErr := strconv.Unquote(spec.Path.Value)
+				if unqErr != nil {
+					continue
+				}
+				if imp == learnImportRoot || strings.HasPrefix(imp, learnImportRoot+"/") {
+					matches = true
+					break
+				}
+			}
+			if !matches {
+				return nil
+			}
+			isTest := strings.HasSuffix(relSlash, "_test.go")
+			if !isTest && !allowedLearnProductionWiring[relSlash] {
+				t.Errorf("%s imports %s directly; use shared/learncontract or internal/app wiring instead",
+					relSlash, learnImportRoot)
+			}
+			if !excludedByTag(string(raw), "no_learn") {
+				t.Errorf("%s imports %s without a !no_learn build constraint, breaking `-tags no_learn` builds",
+					relSlash, learnImportRoot)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("walk %s: %v", root, err)
+		}
+	}
 }
 
 func checkGuardedExtensionImports(t *testing.T, importRoot string, allowedNonTest map[string]bool, negativeTag, optInTag, contractPkg string) {

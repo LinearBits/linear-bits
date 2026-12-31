@@ -1,3 +1,5 @@
+//go:build !no_learn
+
 // Package privacyplan composes the account-data plan: every domain's
 // privacy.Plan, registered in the order erasure runs them.
 package privacyplan

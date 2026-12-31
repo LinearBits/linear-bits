@@ -13,8 +13,14 @@ import (
 func TestRouteInventoryAttributesEveryRouteToACoreModule(t *testing.T) {
 	routes := RouteInventory()
 	minRoutes := 400
+	if !learnBuilt {
+		minRoutes = 100
+	}
 	if jobcontract.HasProvider() {
 		minRoutes = 1000
+		if !learnBuilt {
+			minRoutes = 500
+		}
 	}
 	if len(routes) < minRoutes {
 		t.Fatalf("inventory holds %d routes; expected at least %d", len(routes), minRoutes)
@@ -30,7 +36,10 @@ func TestRouteInventoryAttributesEveryRouteToACoreModule(t *testing.T) {
 		}
 		owned[route.Module]++
 	}
-	expected := []string{"profiles", "learning", "admin", "resume", "voice-clone", "feedback", "erp", "extension-storage"}
+	expected := []string{"profiles", "admin", "resume", "voice-clone", "feedback", "erp", "extension-storage"}
+	if learnBuilt {
+		expected = append(expected, "learning")
+	}
 	if jobcontract.HasProvider() {
 		expected = append(expected, "jobs")
 	}

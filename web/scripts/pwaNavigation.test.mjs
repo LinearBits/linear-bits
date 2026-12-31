@@ -80,6 +80,39 @@ describe('PWA navigation offline fallback', () => {
       }),
       false,
     );
+    for (const isolatedPath of [
+      '/learn',
+      '/courses/algorithms',
+      '/workspace',
+      '/dojo',
+      '/experiments/trees',
+      '/articles',
+      '/games',
+      '/erp/finance',
+      '/accept-invite/tok-123',
+      '/jobs',
+      '/r/abc',
+      '/__runner/py',
+    ]) {
+      assert.equal(
+        isIsolatedCoreSpaNavigation({
+          request: { mode: 'navigate' },
+          url: new URL(isolatedPath, 'https://linearbits.com'),
+        }),
+        false,
+        `isolatedPath=${isolatedPath}`,
+      );
+    }
+    for (const corePath of ['/', '/pricing', '/interviews', '/profile', '/ext']) {
+      assert.equal(
+        isIsolatedCoreSpaNavigation({
+          request: { mode: 'navigate' },
+          url: new URL(corePath, 'https://linearbits.com'),
+        }),
+        true,
+        `corePath=${corePath}`,
+      );
+    }
   });
 });
 

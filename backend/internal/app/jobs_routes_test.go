@@ -1,4 +1,4 @@
-//go:build jobs_embedded && !no_jobs
+//go:build jobs_embedded && !no_jobs && !no_learn
 
 package app
 
@@ -12,7 +12,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/career/resume"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 )
 
 // jobsMux registers every Learn route and the whole Jobs surface on one mux.
@@ -21,18 +20,17 @@ import (
 func jobsMux(t *testing.T) *http.ServeMux {
 	t.Helper()
 	mux := http.NewServeMux()
-	(&Service{
-		clientError:     clienterror.NewHandler(nil, nil),
-		reminders:       reminders.NewReminderHandler(nil, nil),
-		engagementEmail: &reminders.EngagementEmailHandler{},
-		dripUnsubscribe: &reminders.DripUnsubscribeHandler{},
-		collab:          &collab.Handler{},
-		platform:        &admin.Handler{},
-		engagement:      &engagement.Handler{},
-		youtubeStudio:   &youtubestudio.Handler{},
-		resume:          &resume.Handler{},
-		jobs:            newInventoryJobsBridge(),
-	}).Register(mux)
+	s := &Service{
+		clientError:   clienterror.NewHandler(nil, nil),
+		collab:        &collab.Handler{},
+		platform:      &admin.Handler{},
+		engagement:    &engagement.Handler{},
+		youtubeStudio: &youtubestudio.Handler{},
+		resume:        &resume.Handler{},
+		jobs:          newInventoryJobsBridge(),
+	}
+	s.initInventoryLearn()
+	s.Register(mux)
 	return mux
 }
 

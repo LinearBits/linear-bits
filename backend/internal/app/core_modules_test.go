@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"unsafe"
-
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 )
 
 var routeRegistrarType = reflect.TypeOf((*routeRegistrar)(nil)).Elem()
@@ -17,19 +15,26 @@ var routeRegistrarType = reflect.TypeOf((*routeRegistrar)(nil)).Elem()
 func serviceWithEveryRouteHandler(t *testing.T) (*Service, map[uintptr]string) {
 	t.Helper()
 	svc := &Service{}
-	value := reflect.ValueOf(svc).Elem()
-	fields := value.Type()
 	byPointer := map[uintptr]string{}
-	for i := 0; i < fields.NumField(); i++ {
-		field := fields.Field(i)
-		if field.Type.Kind() != reflect.Pointer || !field.Type.Implements(routeRegistrarType) {
-			continue
+	var walk func(reflect.Value)
+	walk = func(value reflect.Value) {
+		fields := value.Type()
+		for i := 0; i < fields.NumField(); i++ {
+			field := fields.Field(i)
+			slot := value.Field(i)
+			if field.Anonymous && field.Type.Kind() == reflect.Struct {
+				walk(slot)
+				continue
+			}
+			if field.Type.Kind() != reflect.Pointer || !field.Type.Implements(routeRegistrarType) {
+				continue
+			}
+			handler := reflect.New(field.Type.Elem())
+			reflect.NewAt(slot.Type(), unsafe.Pointer(slot.UnsafeAddr())).Elem().Set(handler)
+			byPointer[handler.Pointer()] = field.Name
 		}
-		handler := reflect.New(field.Type.Elem())
-		slot := value.Field(i)
-		reflect.NewAt(slot.Type(), unsafe.Pointer(slot.UnsafeAddr())).Elem().Set(handler)
-		byPointer[handler.Pointer()] = field.Name
 	}
+	walk(reflect.ValueOf(svc).Elem())
 	if len(byPointer) == 0 {
 		t.Fatal("no route-capable fields found on Service — the reflection walk is broken")
 	}
@@ -74,12 +79,12 @@ func TestCoreModuleCatalogNamesAreValidUniqueAndCategorized(t *testing.T) {
 
 func TestMountedCoreModulesReportsAbsentOptionalSubsystems(t *testing.T) {
 	svc, _ := serviceWithEveryRouteHandler(t)
-	svc.reminders = nil
+	svc.collab = nil
 	mounted := svc.mountedCoreModules()
-	if !mounted["billing"] || mounted["reminders"] {
+	if !mounted["billing"] || mounted["collab"] {
 		t.Fatalf("mounted = %v", mounted)
 	}
-	if _, listed := mounted["reminders"]; !listed {
+	if _, listed := mounted["collab"]; !listed {
 		t.Fatal("an absent core module must still be listed, so extensions can require it by name")
 	}
 }
@@ -89,13 +94,13 @@ func TestExtensionModulesCanRequireCoreModules(t *testing.T) {
 	var calls []string
 	registerStub(&calls, "invoices", "billing")
 	registerStub(&calls, "reports", "invoices")
-	registerStub(&calls, "digest", "reminders")
-	mods, err := buildRegisteredModules(ModuleDeps{}, map[string]bool{"billing": true, "reminders": false})
+	registerStub(&calls, "digest", "collab")
+	mods, err := buildRegisteredModules(ModuleDeps{}, map[string]bool{"billing": true, "collab": false})
 	if err != nil {
 		t.Fatalf("buildRegisteredModules: %v", err)
 	}
 	if got := moduleNames(mods); got != "invoices,reports" {
-		t.Fatalf("mounted = %s, want invoices,reports (digest needs the unmounted reminders module)", got)
+		t.Fatalf("mounted = %s, want invoices,reports (digest needs the unmounted collab module)", got)
 	}
 	if got := strings.Join(calls, ","); got != "invoices,reports" {
 		t.Fatalf("factories run = %s; a factory whose core requirement is unmounted must not run", got)
@@ -120,7 +125,7 @@ func TestInspectCoreModulesReportsMountStateGatesAndDependents(t *testing.T) {
 	var calls []string
 	invoices := registerStub(&calls, "invoices", "billing")
 	svc, _ := serviceWithEveryRouteHandler(t)
-	svc.reminders = (*reminders.ReminderHandler)(nil)
+	svc.collab = nil
 	svc.modules = []Module{invoices}
 
 	byName := map[string]CoreModuleStatus{}
@@ -131,12 +136,12 @@ func TestInspectCoreModulesReportsMountStateGatesAndDependents(t *testing.T) {
 	if !billing.Mounted || !billing.FeatureGated || strings.Join(billing.RequiredBy, ",") != "invoices" {
 		t.Fatalf("billing = %+v", billing)
 	}
-	reminders := byName["reminders"]
-	if reminders.Mounted || !reminders.Optional || reminders.FeatureGated {
-		t.Fatalf("reminders = %+v", reminders)
+	collab := byName["collab"]
+	if collab.Mounted || !collab.Optional || collab.FeatureGated {
+		t.Fatalf("collab = %+v", collab)
 	}
-	if games := byName["games"]; games.Category != CategoryLearning || games.RequiredBy == nil {
-		t.Fatalf("games = %+v", games)
+	if billing.Category != CategoryCommerce || billing.RequiredBy == nil {
+		t.Fatalf("billing = %+v", billing)
 	}
 }
 

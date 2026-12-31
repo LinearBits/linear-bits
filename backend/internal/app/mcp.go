@@ -13,16 +13,11 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/mcp"
@@ -38,12 +33,6 @@ const (
 	erpWrite       = hostmcp.ScopeERPWrite
 )
 
-type mcpContentGate interface {
-	ItemLockedForProfile(ctx context.Context, p *identitykit.Profile, item *content.ContentItem) bool
-	ProblemLockedForProfile(ctx context.Context, p *identitykit.Profile, problemID string) bool
-	GateProblemForProfile(ctx context.Context, p *identitykit.Profile, prob *content.ContentProblem) *content.ContentProblem
-}
-
 // Keep host tools on the same authenticated transport without giving a
 // product access to another product's database or a caller's HTTP session.
 type platformMCP struct {
@@ -52,25 +41,7 @@ type platformMCP struct {
 	search interface {
 		SearchKinds(context.Context, string, string, int, []string) ([]search.Hit, error)
 	}
-	learning interface {
-		ListEnrollments(context.Context, string, int) ([]learning.EnrollmentDTO, error)
-		CourseEvidence(context.Context, string, string) (learning.CourseEvidence, error)
-	}
-	learningExtra interface {
-		SkillMastery(context.Context, string, int) ([]learning.SkillMasteryStat, error)
-		ApplyBookmarkDelta(context.Context, string, []string, []string) ([]string, error)
-	}
-	content interface {
-		ContentCatalog(context.Context) ([]content.ContentCourse, error)
-		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
-		ContentProblemByIDWithSecrets(context.Context, string, bool) (*content.ContentProblem, error)
-	}
-	contentGate mcpContentGate
-	prep        interface {
-		ListPrepPlans(context.Context, string) ([]prep.PrepPlanSummary, error)
-		GetPrepPlan(context.Context, string, string) (*prep.PrepPlan, error)
-		CreatePrepPlan(context.Context, string, string, string, *string, json.RawMessage, []string) (*prep.PrepPlan, error)
-	}
+	mcpLearnFields
 	canvas interface {
 		ListCanvases(context.Context, string, *canvas.CanvasCursor) ([]map[string]any, error)
 		GetCanvas(context.Context, string) (*canvas.Canvas, error)
@@ -85,9 +56,6 @@ type platformMCP struct {
 	}
 	feedback interface {
 		ListForProfile(context.Context, string, int) ([]feedback.Item, error)
-	}
-	credentials interface {
-		List(context.Context, string) ([]credential.Credential, error)
 	}
 	profileSettings interface {
 		GetProfileSettings(context.Context, string) (json.RawMessage, error)
@@ -218,73 +186,6 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 	query := mcp.Text("Search terms.", 200)
 	query.MinLength = 2
 	page := mcp.Input(mcp.Fields{"limit": limit})
-	if h.learning != nil && on(featureflags.Learn) {
-		add(learnRead, "get_learning_progress", "Review course progress",
-			"List recent course enrollments, recorded progress from 0 to 1 and last items. Use get_course_evidence to check remaining requirements.",
-			page, func(ctx context.Context, args map[string]any) (any, error) {
-				if !mcpSignedInJob(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				rows, err := h.learning.ListEnrollments(ctx, p.ID, mcpLimit(args))
-				return struct {
-					Courses []learning.EnrollmentDTO `json:"courses"`
-				}{rows}, err
-			})
-		add(learnRead, "get_course_evidence", "Check course requirements",
-			"Check server-verified course completion and the first remaining lessons, checkpoints and problems. Use an ID from get_learning_progress or search_learning.",
-			mcp.Input(mcp.Fields{"courseId": mcp.Text("LinearBits course ID.", 200), "limit": limit}, "courseId"),
-			func(ctx context.Context, args map[string]any) (any, error) {
-				if !mcpSignedInJob(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				id := itemalias.CanonicalCourse(mcpStringArg(args, "courseId"))
-				if id == "" {
-					return nil, mcp.UserError("Provide a course ID.")
-				}
-				ev, err := h.learning.CourseEvidence(ctx, p.ID, id)
-				if err != nil {
-					return nil, err
-				}
-				if len(ev.Items) == 0 {
-					return nil, mcp.UserError("No requirements found. Check the course ID.")
-				}
-				out := courseChecklist{CourseID: ev.CourseID, Complete: ev.Complete, Required: len(ev.Items), Next: []learning.CourseEvidenceItem{}}
-				for _, item := range ev.Items {
-					if item.Complete {
-						out.Completed++
-					} else if len(out.Next) < mcpLimit(args) {
-						out.Next = append(out.Next, item)
-					}
-				}
-				return out, nil
-			})
-		if h.credentials != nil && on(featureflags.Credentials) {
-			add(learnRead, "list_credentials", "List earned credentials",
-				"Find issued, unrevoked credentials and their verification links, newest first.", page,
-				func(ctx context.Context, args map[string]any) (any, error) {
-					if !mcpSignedInJob(p) {
-						return nil, mcp.UserError("Sign in required.")
-					}
-					rows, err := h.credentials.List(ctx, p.ID)
-					if err != nil {
-						return nil, err
-					}
-					items := []earnedCredential{}
-					for _, c := range rows {
-						if c.Status != credential.StatusIssued || c.RevokedAt != nil || c.ProfileID != p.ID {
-							continue
-						}
-						items = append(items, earnedCredential{c.SubjectKind, c.SubjectID, c.IssuedAt, c.VerifyPath})
-						if len(items) == mcpLimit(args) {
-							break
-						}
-					}
-					return struct {
-						Credentials []earnedCredential `json:"credentials"`
-					}{items}, nil
-				})
-		}
-	}
 
 	if h.search != nil && on(featureflags.GlobalSearch) {
 		// Filter in SQL before ranking and again at the result boundary. Never
@@ -293,11 +194,6 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 			scope, name, title string
 			sources            []searchSource
 		}{
-			{learnRead, "search_learning", "Search learning materials", []searchSource{
-				{featureflags.Learn, []string{"course", "lesson", "problem"}},
-				{featureflags.Articles, []string{"article"}},
-				{featureflags.Plans, []string{"plan"}},
-			}},
 			{workspaceRead, "search_workspace", "Search my workspace", []searchSource{
 				{featureflags.StudyCanvas, []string{"canvas", "room"}},
 				{featureflags.Interview, []string{"interview", "booking"}},
@@ -416,8 +312,8 @@ func (h platformMCP) tools(ctx context.Context, p *jobcontract.Profile) []mcp.To
 
 	tools = append(tools, h.profileTools(ctx, p)...)
 	tools = append(tools, h.erpEntityTools(ctx, p)...)
-	tools = append(tools, h.extendedLearnAndWorkspaceTools(ctx, p)...)
-	tools = append(tools, h.connectorSearchAndFetchTools(ctx, p)...)
+	tools = append(tools, h.workspaceTools(ctx, p)...)
+	tools = append(tools, h.learnTools(ctx, p)...)
 	return tools
 }
 
@@ -478,17 +374,4 @@ type mcpWorkspace struct {
 	Path             string       `json:"path,omitempty"`
 	DefaultCompanyID string       `json:"defaultCompanyId,omitempty"`
 	Companies        []mcpCompany `json:"companies,omitempty"`
-}
-type courseChecklist struct {
-	CourseID  string                        `json:"courseId"`
-	Complete  bool                          `json:"complete"`
-	Required  int                           `json:"required"`
-	Completed int                           `json:"completed"`
-	Next      []learning.CourseEvidenceItem `json:"next"`
-}
-type earnedCredential struct {
-	Kind       string    `json:"kind"`
-	SubjectID  string    `json:"subjectId"`
-	IssuedAt   time.Time `json:"issuedAt"`
-	VerifyPath string    `json:"verifyPath"`
 }

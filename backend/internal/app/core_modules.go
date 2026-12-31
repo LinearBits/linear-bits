@@ -3,7 +3,6 @@ package app
 import (
 	"reflect"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/authoring"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 )
@@ -107,59 +106,43 @@ func (m coreModule) workerSources() []WorkerSource {
 // loops it declares, extension modules can require it by name, and the admin
 // console lists it next to the extension modules.
 func (s *Service) coreModules() []coreModule {
-	return []coreModule{
-		{name: "profiles", category: CategoryPlatform, routes: s.profiles},
-		{name: "games", category: CategoryLearning, routes: s.games},
-		{name: "canvas", category: CategoryCollaboration, routes: s.canvas},
-		{name: "problem-canvases", category: CategoryLearning, routes: s.problemCanvases},
-		{name: "interview", category: CategoryCareer, routes: s.interview, flag: featureflags.Interview},
-		{name: "content", category: CategoryLearning, routes: s.content},
-		{name: "credentials", category: CategoryLearning, routes: s.credential, flag: featureflags.Credentials},
-		{name: "prep", category: CategoryLearning, routes: s.prep},
-		{name: "learning", category: CategoryLearning, routes: s.learning, flag: featureflags.Learn},
-		{name: "ai-coach", category: CategoryPlatform, routes: s.aiCoachRoutes(), flag: featureflags.AICoach, optional: true},
-		{name: "voice-clone", category: CategoryCareer, routes: s.voiceclone},
-		{name: "resume", category: CategoryCareer, routes: s.resume, optional: true},
-		{name: "search", category: CategoryPlatform, routes: s.search},
-		{name: "tech-skills", category: CategoryLearning, routes: s.techskills, flag: featureflags.Tech},
-		{name: "certifications", category: CategoryLearning, routes: s.certifications, flag: featureflags.Certifications},
-		{name: "auth", category: CategoryPlatform, routes: s.auth},
-		{name: "billing", category: CategoryCommerce, routes: s.billing, flag: featureflags.Billing},
-		{name: "enterprise", category: CategoryCommerce, routes: s.enterprise},
-		{name: "scheduling", category: CategoryCareer, routes: s.calendly, flag: featureflags.Interview},
-		{name: "company", category: CategoryCareer, routes: s.company},
-		{name: "feedback", category: CategoryPlatform, routes: s.feedback, flag: featureflags.Feedback},
-		{name: "orbit", category: CategoryLearning, routes: s.orbit, flag: featureflags.Orbit},
-		{name: "authoring", category: CategoryPlatform, routes: s.authoringRoutes(), optional: true},
-		{name: "client-errors", category: CategoryPlatform, routes: s.clientError, optional: true},
-		{name: "reminders", category: CategoryEngagement, routes: s.reminders, optional: true, workers: []WorkerSource{s.reviewDigest}},
-		{name: "engagement-email", category: CategoryEngagement, routes: s.engagementEmail, optional: true, workers: []WorkerSource{s.progressSummary}},
-		{name: "drip-unsubscribe", category: CategoryEngagement, routes: s.dripUnsubscribe, optional: true, workers: []WorkerSource{s.onboardingDrip}},
-		{name: "collab", category: CategoryCollaboration, routes: s.collab, optional: true},
-		{name: "admin", category: CategoryPlatform, routes: s.platform, optional: true, workers: []WorkerSource{s.referralRewards}},
-		{name: "engagement", category: CategoryEngagement, routes: s.engagement, optional: true},
-		{name: "youtube-studio", category: CategoryPlatform, routes: s.youtubeStudio, optional: true},
-		{name: "jobs", category: CategoryCareer, routes: s.jobs, flag: featureflags.Jobs, optional: true},
-		{name: "erp", category: CategoryOperations, routes: s.erp, flag: featureflags.Erp, optional: true},
-		{name: "people", category: CategoryPlatform, routes: s.people},
-		{name: "notifications", category: CategoryEngagement, routes: s.notifications},
-		{name: "mcp", category: CategoryPlatform, routes: s.mcpHandler},
-		{name: "extension-storage", category: CategoryPlatform, routes: s.extStorage, optional: true},
-	}
-}
-
-func (s *Service) authoringRoutes() routeRegistrar {
-	if !authoring.Enabled() {
-		return nil
-	}
-	return registerFunc(func(mux httproute.Router) { authoring.Register(mux, s) })
-}
-
-func (s *Service) aiCoachRoutes() routeRegistrar {
-	if s.learning == nil {
-		return nil
-	}
-	return registerFunc(func(mux httproute.Router) { s.learning.RegisterCoachChat(mux) })
+	var mods []coreModule
+	mods = append(mods, coreModule{name: "profiles", category: CategoryPlatform, routes: s.profiles})
+	mods = append(mods, s.learnCoreModules("games")...)
+	mods = append(mods, coreModule{name: "canvas", category: CategoryCollaboration, routes: s.canvas})
+	mods = append(mods, s.learnCoreModules("problem-canvases")...)
+	mods = append(mods, coreModule{name: "interview", category: CategoryCareer, routes: s.interview, flag: featureflags.Interview})
+	mods = append(mods, s.learnCoreModules("content")...)
+	mods = append(mods,
+		coreModule{name: "voice-clone", category: CategoryCareer, routes: s.voiceclone},
+		coreModule{name: "resume", category: CategoryCareer, routes: s.resume, optional: true},
+		coreModule{name: "search", category: CategoryPlatform, routes: s.search},
+	)
+	mods = append(mods, s.learnCoreModules("tech")...)
+	mods = append(mods,
+		coreModule{name: "auth", category: CategoryPlatform, routes: s.auth},
+		coreModule{name: "billing", category: CategoryCommerce, routes: s.billing, flag: featureflags.Billing},
+		coreModule{name: "enterprise", category: CategoryCommerce, routes: s.enterprise},
+		coreModule{name: "scheduling", category: CategoryCareer, routes: s.calendly, flag: featureflags.Interview},
+		coreModule{name: "company", category: CategoryCareer, routes: s.company},
+		coreModule{name: "feedback", category: CategoryPlatform, routes: s.feedback, flag: featureflags.Feedback},
+	)
+	mods = append(mods, s.learnCoreModules("orbit")...)
+	mods = append(mods, coreModule{name: "client-errors", category: CategoryPlatform, routes: s.clientError, optional: true})
+	mods = append(mods, s.learnCoreModules("reminders")...)
+	mods = append(mods,
+		coreModule{name: "collab", category: CategoryCollaboration, routes: s.collab, optional: true},
+		coreModule{name: "admin", category: CategoryPlatform, routes: s.platform, optional: true, workers: []WorkerSource{s.referralRewards}},
+		coreModule{name: "engagement", category: CategoryEngagement, routes: s.engagement, optional: true},
+		coreModule{name: "youtube-studio", category: CategoryPlatform, routes: s.youtubeStudio, optional: true},
+		coreModule{name: "jobs", category: CategoryCareer, routes: s.jobs, flag: featureflags.Jobs, optional: true},
+		coreModule{name: "erp", category: CategoryOperations, routes: s.erp, flag: featureflags.Erp, optional: true},
+		coreModule{name: "people", category: CategoryPlatform, routes: s.people},
+		coreModule{name: "notifications", category: CategoryEngagement, routes: s.notifications},
+		coreModule{name: "mcp", category: CategoryPlatform, routes: s.mcpHandler},
+		coreModule{name: "extension-storage", category: CategoryPlatform, routes: s.extStorage, optional: true},
+	)
+	return mods
 }
 
 // mountedCoreModules maps every core module name to whether it is mounted on

@@ -1,3 +1,5 @@
+//go:build !no_learn
+
 package app
 
 import (
@@ -47,13 +49,6 @@ type learningContentBundle struct {
 	credentialHandler    *credential.Handler
 	certHandler          *certifications.Handler
 	orbitHandler         *orbit.Handler
-}
-
-// lateContentHooks breaks the startup cycle between contentHandler (built in
-// openLearningAndContent) and platformHandler.FreeSolutionLanguages (built in
-// openEngagementAndAdmin).
-type lateContentHooks struct {
-	freeSolutionLanguages func(context.Context) []string
 }
 
 func openLearningAndContent(

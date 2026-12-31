@@ -1,4 +1,4 @@
-//go:build integration && jobs_embedded && !no_jobs
+//go:build integration && jobs_embedded && !no_jobs && !no_learn
 
 package app
 

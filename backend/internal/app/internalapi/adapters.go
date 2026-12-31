@@ -8,12 +8,12 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -29,9 +29,10 @@ type BuildConfig struct {
 	Core        config.Config
 	Database    *database.DB
 	Flags       *featureflags.Service
-	ProfileRepo *profile.Repository
-	ContentRepo *content.Repository
-	BillingRepo *billing.Repository
+	ProfileRepo    *profile.Repository
+	CatalogCourses CatalogCoursesPort
+	BillingRepo    *billing.Repository
+	EntEngine   *entitlement.Engine
 	ERPPorts    erpbridge.OwnershipPorts
 	AIProviders AIProvidersPort
 	StoragePort ActiveStoragePort
@@ -49,16 +50,25 @@ func BuildDeps(cfg BuildConfig) Deps {
 		Since:       cfg.Core.ERPPlatformRevenueSince,
 		RefundFeed:  cfg.RefundFeed,
 	}
+	var learnBilling learncontract.BillingEntitlementPort
+	if cfg.EntEngine != nil {
+		learnBilling = learnBillingAdapter{
+			database:    cfg.Database,
+			engine:      cfg.EntEngine,
+			profileRepo: cfg.ProfileRepo,
+		}
+	}
 	return Deps{
 		Flags:              flagsAdapter{flags: cfg.Flags},
 		LearnAuth:          authAdapter{database: cfg.Database},
 		LearnProfiles:      profileAdapter{repo: cfg.ProfileRepo, database: cfg.Database},
 		BillingCore:        billingAdapter{database: cfg.Database},
+		LearnBilling:       learnBilling,
 		FeedbackMetrics:    feedback.NewRepository(cfg.Database),
 		ClientErrorMetrics: clienterror.NewRepository(cfg.Database),
 		InterviewEvidence:  interviewAdapter{repo: interview.NewRepository(cfg.Database)},
 		RevenueLease:       revenueLeaseAdapter{repo: erpRepo, cfg: revCfg},
-		CatalogCourses:     catalogAdapter{repo: cfg.ContentRepo},
+		CatalogCourses:     cfg.CatalogCourses,
 		Notifications:      notifAdapter{repo: notifications.NewRepository(cfg.Database)},
 		Audit:              auditAdapter{database: cfg.Database},
 		AIProviders:        cfg.AIProviders,
@@ -270,23 +280,6 @@ func (a revenueLeaseAdapter) Claim(ctx context.Context, limit int) (erpbridge.Re
 }
 func (a revenueLeaseAdapter) Ack(ctx context.Context, results []erpbridge.RevenuePostingAckResult) error {
 	return a.repo.AckPlatformRevenuePostings(ctx, results)
-}
-
-type catalogAdapter struct{ repo *content.Repository }
-
-func (a catalogAdapter) LearnCatalogCourses(ctx context.Context, courseIDs []string) ([]erpcontract.LearnCatalogCourse, error) {
-	rows, err := a.repo.LearnCatalogCourses(ctx, courseIDs)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]erpcontract.LearnCatalogCourse, len(rows))
-	for i, r := range rows {
-		out[i] = erpcontract.LearnCatalogCourse{
-			ID: r.ID, Title: r.Title, Summary: r.Summary,
-			TopicCount: r.TopicCount, ItemCount: r.ItemCount, EstimatedHours: r.EstimatedHours,
-		}
-	}
-	return out, nil
 }
 
 type notifAdapter struct{ repo *notifications.Repository }

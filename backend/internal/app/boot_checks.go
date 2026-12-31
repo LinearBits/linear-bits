@@ -6,43 +6,10 @@ import (
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/crypto"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
-
-func validateEmbeddedCatalogs() error {
-	checks := []struct {
-		name     string
-		validate func() error
-	}{
-		{name: "browse taxonomy", validate: content.ValidateEmbeddedBrowseTaxonomy},
-		{name: "memory room book", validate: learning.ValidateMemoryRoomBook},
-		{name: "scene book", validate: learning.ValidateSceneBook},
-		{name: "tech skills", validate: techskills.ValidateEmbeddedCatalog},
-		{name: "account-data privacy plan", validate: func() error { _, err := newPrivacyRegistry(); return err }},
-	}
-	for _, check := range checks {
-		if err := check.validate(); err != nil {
-			return fmt.Errorf("embedded %s: %w", check.name, err)
-		}
-	}
-	return nil
-}
-
-// logUnavailableOptionalCatalogs finds, at boot, embeds whose feature has its
-// own kill switch. A bad one disables that feature (Recall Dojo's routes answer
-// 404 with an empty catalog) and is reported, but does not fail the boot the way
-// validateEmbeddedCatalogs does.
-func logUnavailableOptionalCatalogs(logger *slog.Logger) {
-	if err := learning.ValidateRecallDojoCatalog(); err != nil {
-		logger.Error("app: Recall Dojo is unavailable until its embedded catalog is fixed", "error", err)
-	}
-}
 
 // requireRunCeiling refuses a production boot whose learning handler has no
 // run-mint store: without it every minted sandbox run goes uncounted, and the
@@ -64,11 +31,8 @@ func validateBootSecretsAndOrigins(cfg config.Config, mailSvc *mail.Service) err
 		}
 		slog.Warn("app: SECRETS_ENCRYPTION_KEY unset or invalid — BYOK OpenAI key storage will fail until configured")
 	}
-	if !credential.SigningConfigured() {
-		if cfg.Env.Production {
-			return fmt.Errorf("CREDENTIAL_SIGNING_KEY required in production")
-		}
-		slog.Warn("app: CREDENTIAL_SIGNING_KEY unset or invalid — proof-of-mastery credential issuance disabled (public verify still works)")
+	if err := validateCredentialSigningSecret(cfg); err != nil {
+		return err
 	}
 	if err := requireRunAttestationV2(cfg); err != nil {
 		return err

@@ -1,3 +1,5 @@
+//go:build !no_learn
+
 package app
 
 import (
@@ -23,7 +25,10 @@ func promptTestHost() (platformMCP, *identitykit.Profile) {
 		flags: featureflags.StaticGate{
 			featureflags.Learn: true, featureflags.Plans: true, featureflags.StudyCanvas: true, featureflags.GlobalSearch: true,
 		},
-		search: base, learning: base, learningExtra: ext, content: ext, prep: ext, canvas: ext, erp: base,
+		search:         base,
+		mcpLearnFields: mcpLearnFields{learning: base, learningExtra: ext, content: ext, prep: ext},
+		canvas:         ext,
+		erp:            base,
 	}, &identitykit.Profile{ID: "caller", Email: "caller@example.test", EmailVerifiedAt: &now}
 }
 

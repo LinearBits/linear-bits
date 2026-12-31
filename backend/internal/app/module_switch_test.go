@@ -125,8 +125,8 @@ func TestInspectModulesListsSkippedModulesWithTheReason(t *testing.T) {
 		Name: "mailer", Category: "Engagement",
 		Factory: func(ModuleDeps) (Module, error) { return nil, nil },
 	})
-	registerStub(&calls, "digest", "reminders")
-	set, err := buildModules(ModuleDeps{}, map[string]bool{"reminders": false}, nil)
+	registerStub(&calls, "digest", "collab")
+	set, err := buildModules(ModuleDeps{}, map[string]bool{"collab": false}, nil)
 	if err != nil {
 		t.Fatalf("buildModules: %v", err)
 	}
@@ -141,14 +141,14 @@ func TestInspectModulesListsSkippedModulesWithTheReason(t *testing.T) {
 	if mailer := got["mailer"]; mailer.Mounted || mailer.Category != "Engagement" || !strings.Contains(mailer.SkipReason, "not configured") {
 		t.Fatalf("mailer = %+v", mailer)
 	}
-	if digest := got["digest"]; digest.Mounted || digest.SkipReason != `requires "reminders", which is not mounted` ||
-		strings.Join(digest.Requires, ",") != "reminders" {
+	if digest := got["digest"]; digest.Mounted || digest.SkipReason != `requires "collab", which is not mounted` ||
+		strings.Join(digest.Requires, ",") != "collab" {
 		t.Fatalf("digest = %+v", digest)
 	}
 
-	svc.reminders = nil
+	svc.collab = nil
 	for _, core := range svc.InspectCoreModules() {
-		if core.Name == "reminders" && strings.Join(core.RequiredBy, ",") != "digest" {
+		if core.Name == "collab" && strings.Join(core.RequiredBy, ",") != "digest" {
 			t.Fatalf("an unmounted core module must still list its dependents: %+v", core)
 		}
 	}

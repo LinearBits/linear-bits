@@ -14,15 +14,9 @@ import (
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learndrip"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
-	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
@@ -41,12 +35,6 @@ type engagementAdminBundle struct {
 	youtubeStudioHandler    *youtubestudio.Handler
 	referralRewardWorker    *admin.ReferralRewardWorker
 	notificationEmailWorker *notificationemail.Worker
-	onboardingDripWorker    *learndrip.Worker
-	dripUnsubscribeHandler  *reminders.DripUnsubscribeHandler
-	reviewDigestWorker      *reminders.ReviewDigestWorker
-	progressSummaryWorker   *reminders.ProgressSummaryWorker
-	reminderHandler         *reminders.ReminderHandler
-	engagementEmailHandler  *reminders.EngagementEmailHandler
 	backendErrors           *clienterror.BackendReporter
 	clientErrorHandler      *clienterror.Handler
 	opsWorker               *opsalert.Worker
@@ -54,51 +42,41 @@ type engagementAdminBundle struct {
 }
 
 type engagementAdminDeps struct {
-	origins         config.Origins
-	db              *database.DB
-	authSvc         *auth.Handler
-	lateAuth        *lateAuthHooks
-	profileRepo     *profile.Repository
-	billingRepo     *billing.Repository
-	billingHandler  *billing.Handler
-	jobsHub         *jobsBridge
-	prepRepo        *prep.Repository
-	prepHandler     *prep.Handler
-	flagService     *featureflags.Service
-	entEngine       *entitlement.Engine
-	freeAccessSvc   *freeaccess.Service
-	contentRepo     *content.Repository
-	contentHandler  *content.Handler
-	lateContent     *lateContentHooks
-	learningHandler *learning.Handler
-	learningRepo    *learning.Repository
-	padClient       *padml.Client
-	aiGuard         *aispend.Guard
-	opsNotifier     *opsalert.Notifier
-	mailSvc         *mail.Service
-	mediaStore      storage.Storage
-	storedFiles     admin.StoredFilePurger
-	erpOperations   erpcontract.OperationsPort // nil without a mounted ERP
-	adminOpts       []admin.HandlerOption
+	origins        config.Origins
+	db             *database.DB
+	authSvc        *auth.Handler
+	lateAuth       *lateAuthHooks
+	profileRepo    *profile.Repository
+	billingRepo    *billing.Repository
+	billingHandler *billing.Handler
+	jobsHub        *jobsBridge
+	flagService    *featureflags.Service
+	entEngine      *entitlement.Engine
+	learn          *serviceLearnFields
+	lateContent    *lateContentHooks
+	padClient      *padml.Client
+	aiGuard        *aispend.Guard
+	opsNotifier    *opsalert.Notifier
+	mailSvc        *mail.Service
+	mediaStore     storage.Storage
+	storedFiles    admin.StoredFilePurger
+	erpOperations  erpcontract.OperationsPort // nil without a mounted ERP
+	adminOpts      []admin.HandlerOption
 }
 
 func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	adminOpts := append([]admin.HandlerOption{
 		admin.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
 		admin.WithFeatureFlagService(deps.flagService),
-		admin.WithPlanTemplatesInvalidator(deps.prepHandler),
 		admin.WithClosureBilling(deps.billingHandler),
 		admin.WithStoredFilePurger(deps.storedFiles),
 		admin.WithRegionalPriceValidator(deps.billingHandler),
 		admin.WithEntitlementEngine(deps.entEngine),
-		admin.WithFreeAccessService(deps.freeAccessSvc),
-		admin.WithFreeLibraryFilter(deps.contentHandler),
-		admin.WithCatalogCacheInvalidator(deps.contentHandler),
-		admin.WithRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured()),
 		admin.WithMailStatus(deps.mailSvc),
 		admin.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
 		AdminOwnershipWithMedia(deps.db, deps.mediaStore),
-	}, deps.adminOpts...)
+	}, learnAdminOpts(deps.learn)...)
+	adminOpts = append(adminOpts, deps.adminOpts...)
 	if deps.jobsHub.Mounted() {
 		adminOpts = append(adminOpts, admin.WithJobsMetrics(deps.jobsHub))
 	}
@@ -116,14 +94,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		youtubestudio.WithStudioAISpend(deps.aiGuard, aiMeterAdapter{guard: deps.aiGuard, source: "youtube-studio"}),
 	)
 
-	var (
-		notificationEmailWorker *notificationemail.Worker
-		reviewDigestWorker      *reminders.ReviewDigestWorker
-		reminderHandler         *reminders.ReminderHandler
-		onboardingDripWorker    *learndrip.Worker
-		progressSummaryWorker   *reminders.ProgressSummaryWorker
-		dripUnsubscribeHandler  *reminders.DripUnsubscribeHandler
-	)
+	var notificationEmailWorker *notificationemail.Worker
 	referralRewardWorker := admin.NewReferralRewardWorker(
 		deps.db.Pool(), deps.mailSvc,
 		AdminReferralOwnership(deps.db),
@@ -139,42 +110,13 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 			notifyPool = deps.db.Pool()
 		}
 		notificationEmailWorker = notificationemail.NewWorker(
-			notifyPool, deps.mailSvc, reminders.Preferences{},
+			notifyPool, deps.mailSvc, notificationEmailPrefs(),
 			notificationemail.WithRecipientPort(mailrecipients.Port{}),
 		)
-		onboardingDripWorker = learndrip.NewWorker(
-			deps.db.Pool(),
-			dripMailAdapter{svc: deps.mailSvc},
-			DripOwnership(deps.db, deps.profileRepo)...,
-		)
-		if onboardingDripWorker != nil {
-			if deps.lateAuth != nil {
-				deps.lateAuth.onboardingDrip = onboardingDripWorker.Start
-			}
-			dripUnsubscribeHandler = reminders.NewDripUnsubscribeHandler(onboardingDripWorker)
-		}
-		remProfiles, remAuth, remLearning := ReminderOwnership(deps.db, deps.profileRepo)
-		reviewDigestWorker = reminders.NewReviewDigestWorker(
-			deps.db.Pool(),
-			deps.mailSvc.AppBaseURL(),
-			reminders.WithWorkerFeatureGate(deps.flagService),
-			reminders.WithFreePracticeItemLoader(deps.prepRepo.CanonicalFreePracticeItemIDsIfPublished),
-			reminders.WithDigestPorts(remProfiles, remAuth, deps.contentRepo, remLearning),
-		)
-		progressSummaryWorker = reminders.NewProgressSummaryWorker(
-			deps.db.Pool(),
-			deps.mailSvc.AppBaseURL(),
-			reminders.WithProgressSummaryPorts(remProfiles, remAuth, remLearning),
-		)
-		reviewDigestWorker.ConfigureStudyTime(deps.padClient, deps.learningRepo)
-		reminderHandler = reminders.NewReminderHandler(
-			reminders.NewReminderRepository(deps.db, reminders.WithReminderProfilePort(remProfiles)),
-			deps.authSvc,
-			reminders.WithFeatureGate(deps.flagService),
-		)
 	}
-	engagementEmailHandler := reminders.NewEngagementEmailHandler(
-		deps.db.Pool(), deps.authSvc, progressSummaryWorker != nil,
+	progressSummaryReady := openEngagementLearnWorkers(
+		deps.db, deps.learn, deps.mailSvc, deps.flagService,
+		deps.lateAuth, deps.profileRepo, deps.authSvc, deps.padClient,
 	)
 	engagementHandler := engagement.NewHandler(
 		deps.db, deps.authSvc,
@@ -183,7 +125,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		engagement.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
 		engagement.WithFeedbackDigestOrigin(deps.origins.AppURL, deps.origins.PublicAppURL),
 		engagement.WithProductUpdateOrigins(deps.origins.AppURL, deps.origins.APIPublicURL),
-		engagement.WithProductUpdateDeliveryReady(progressSummaryWorker != nil && notificationEmailWorker != nil),
+		engagement.WithProductUpdateDeliveryReady(progressSummaryReady && notificationEmailWorker != nil),
 		engagement.WithOwnershipPorts(newEngagementOwnershipPorts(deps.db)),
 	)
 
@@ -196,8 +138,8 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		opsalert.WithErrorReportSource(opsAlertErrorReportSource(deps.db)),
 		opsalert.WithERP(deps.erpOperations),
 	}
-	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
-		opsOpts = append(opsOpts, opsalert.WithAnomalySource(mlAnomalySource{scanner: scanner}))
+	if src := anomalySourceForLearn(deps.learn, deps.padClient); src != nil {
+		opsOpts = append(opsOpts, opsalert.WithAnomalySource(src))
 	}
 	// One counter per Service: the transport counts 5xx into it and the ops
 	// alert worker reads the window, so two Services in a process never mix.
@@ -211,12 +153,6 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		youtubeStudioHandler:    youtubeStudioHandler,
 		referralRewardWorker:    referralRewardWorker,
 		notificationEmailWorker: notificationEmailWorker,
-		onboardingDripWorker:    onboardingDripWorker,
-		dripUnsubscribeHandler:  dripUnsubscribeHandler,
-		reviewDigestWorker:      reviewDigestWorker,
-		progressSummaryWorker:   progressSummaryWorker,
-		reminderHandler:         reminderHandler,
-		engagementEmailHandler:  engagementEmailHandler,
 		backendErrors:           backendErrors,
 		clientErrorHandler:      clienterror.NewHandler(clienterror.NewRepository(deps.db, clienterror.WithSourceMapStorage(deps.mediaStore)), deps.authSvc),
 		opsWorker:               opsWorker,

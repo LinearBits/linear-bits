@@ -9,10 +9,14 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/llm"
 )
+
+type problemCanvasPrivacy interface {
+	PurgeVersionsForProfile(ctx context.Context, profileID string)
+	HydrateExportedVersions(ctx context.Context, profileID string, raw any)
+}
 
 // compositeStoredFilePurger purges every bucket-backed object owned by an
 // account across Jobs (résumé originals, AI Apply screenshots), Feedback
@@ -21,7 +25,7 @@ import (
 type compositeStoredFilePurger struct {
 	jobs          *jobsBridge
 	feedback      *feedback.Repository
-	problemCanvas *problemcanvas.Repository
+	problemCanvas problemCanvasPrivacy
 }
 
 func (p compositeStoredFilePurger) PurgeStoredFiles(ctx context.Context, profileID string) {
@@ -42,7 +46,7 @@ type jobsAccountExport struct {
 	*profile.Repository
 	jobs           *jobsBridge
 	storedFiles    admin.StoredFilePurger
-	canvasVersions *problemcanvas.Repository
+	canvasVersions problemCanvasPrivacy
 	remotePrivacy  *privacy.RemoteCoordinator
 }
 
@@ -124,7 +128,7 @@ func newAccountStoredFileWiring(
 	profileRepo *profile.Repository,
 	jobs *jobsBridge,
 	feedbackRepo *feedback.Repository,
-	problemCanvasRepo *problemcanvas.Repository,
+	problemCanvasRepo problemCanvasPrivacy,
 	lateProfile *lateProfileHooks,
 	remotePrivacy *privacy.RemoteCoordinator,
 ) admin.StoredFilePurger {

@@ -1,3 +1,5 @@
+//go:build !no_learn
+
 package app
 
 import (
@@ -43,7 +45,7 @@ func mountedPattern(t *testing.T, mux *http.ServeMux, method, path string) strin
 func registeredService(t *testing.T, reminders *reminders.ReminderHandler) *http.ServeMux {
 	t.Helper()
 	mux := http.NewServeMux()
-	(&Service{reminders: reminders}).Register(mux)
+	(&Service{serviceLearnFields: serviceLearnFields{reminders: reminders}}).Register(mux)
 	return mux
 }
 
@@ -54,8 +56,8 @@ func registeredService(t *testing.T, reminders *reminders.ReminderHandler) *http
 func TestWaveRoutesAreMountedOnTheAPIMux(t *testing.T) {
 	mux := http.NewServeMux()
 	(&Service{
-		clientError: clienterror.NewHandler(nil, nil),
-		reminders:   reminders.NewReminderHandler(nil, nil),
+		clientError:        clienterror.NewHandler(nil, nil),
+		serviceLearnFields: serviceLearnFields{reminders: reminders.NewReminderHandler(nil, nil)},
 	}).Register(mux)
 
 	for _, tc := range []struct{ method, path string }{
@@ -194,16 +196,18 @@ func TestCoreModulesDeclareTheirWorkers(t *testing.T) {
 		jobsWorkers = jobsHub.rt.Workers()
 	}
 	svc := &Service{
-		interview:       interview.NewHandler(interview.NewRepository(db), nil),
-		credential:      credential.NewHandler(credential.NewRepository(db), nil),
-		learning:        learning.NewHandler(learning.NewRepository(db), nil),
+		interview: interview.NewHandler(interview.NewRepository(db), nil),
+		serviceLearnFields: serviceLearnFields{
+			credential:      credential.NewHandler(credential.NewRepository(db), nil),
+			learning:        learning.NewHandler(learning.NewRepository(db), nil),
+			reviewDigest:    new(reminders.ReviewDigestWorker),
+			progressSummary: new(reminders.ProgressSummaryWorker),
+			onboardingDrip:  new(learndrip.Worker),
+		},
 		billing:         new(billing.Handler),
 		calendly:        new(calendly.Handler),
 		feedback:        feedback.NewHandler(feedback.NewRepository(db), nil, nil),
 		clientError:     clienterror.NewHandler(clienterror.NewRepository(db), nil),
-		reviewDigest:    new(reminders.ReviewDigestWorker),
-		progressSummary: new(reminders.ProgressSummaryWorker),
-		onboardingDrip:  new(learndrip.Worker),
 		collab:          collabHandler,
 		platform:        new(admin.Handler),
 		engagement:      engagement.NewHandler(db, nil),
