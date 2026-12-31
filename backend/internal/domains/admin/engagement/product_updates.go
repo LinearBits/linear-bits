@@ -13,13 +13,20 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
+
+// WithProductUpdateOrigins configures the app links in templates and API links in sent emails.
+func WithProductUpdateOrigins(appURL, apiURL string) HandlerOption {
+	return func(h *Handler) {
+		h.productUpdateAppURL = strings.TrimRight(strings.TrimSpace(appURL), "/")
+		h.productUpdateAPIURL = strings.TrimRight(strings.TrimSpace(apiURL), "/")
+	}
+}
 
 type productUpdateCampaign struct {
 	ID         string    `json:"id"`
@@ -98,7 +105,7 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if !h.productUpdateDeliveryReady || strings.TrimRight(config.LoadOrigins().APIPublicURL, "/") == "" {
+	if !h.productUpdateDeliveryReady || h.productUpdateAPIURL == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "product update delivery unavailable")
 		return
 	}
@@ -153,8 +160,7 @@ type productRecipient struct{ ID, Token, Email, Timezone string }
 
 func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignClaim) error {
 	cursor := c.Cursor
-	apiBaseURL := strings.TrimRight(config.LoadOrigins().APIPublicURL, "/")
-	if apiBaseURL == "" {
+	if h.productUpdateAPIURL == "" {
 		return errors.New("API_PUBLIC_URL must be configured before sending product updates")
 	}
 	for page := 0; page < 100; page++ {
@@ -165,7 +171,7 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 		if len(recipients) > 0 {
 			batch := make([]notificationemail.ResolvedEntry, 0, len(recipients))
 			for _, recipient := range recipients {
-				unsubscribe := apiBaseURL + "/api/learning-email/unsubscribe?token=" + url.QueryEscape(recipient.Token)
+				unsubscribe := h.productUpdateAPIURL + "/api/learning-email/unsubscribe?token=" + url.QueryEscape(recipient.Token)
 				// One unreadable stored timezone would fail the whole page, and with
 				// it every later one. An immediate mail does not depend on it.
 				timezone := recipient.Timezone

@@ -54,6 +54,9 @@ type Handler struct {
 	integrations               IntegrationTelemetry
 	reportConfig               ReportConfigProvider
 	platformReportMail         ReportMailer
+	feedbackDigestURL          string
+	productUpdateAppURL        string
+	productUpdateAPIURL        string
 	productUpdateDeliveryReady bool
 	productUpdateStarters      productUpdateStarterStore
 	ports                      OwnershipPorts

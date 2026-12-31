@@ -68,8 +68,11 @@ values ($1::uuid, 'News', 'Body', 'preparing', $2::uuid, $3::uuid)`, campaign, c
 	}
 
 	from := cursor
-	h := NewHandler(database.NewDB(pool), nil, WithOwnershipPorts(testOwnershipPorts(pool)))
-	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
+	h := NewHandler(
+		database.NewDB(pool), nil,
+		WithProductUpdateOrigins("", "https://api.example.test"),
+		WithOwnershipPorts(testOwnershipPorts(pool)),
+	)
 	if err := h.prepareProductCampaign(notificationemail.ContextWithRecipientPort(ctx, mailrecipients.Port{}), productCampaignClaim{
 		ID: campaign, Subject: "News", Body: "Body", Cursor: &from, LeaseToken: lease,
 	}); err != nil {

@@ -273,6 +273,8 @@ func nonNegativeInt(get Lookup, name string, fallback int) int {
 type Origins struct {
 	// AppURL is APP_URL, the public Learn origin (trimmed, as set).
 	AppURL string
+	// PublicAppURL is PUBLIC_APP_URL, the legacy fallback for feedback digest links.
+	PublicAppURL string
 	// APIPublicURL is API_PUBLIC_URL, the public API origin OAuth callbacks
 	// and unsubscribe links are built on.
 	APIPublicURL string
@@ -286,6 +288,7 @@ type Origins struct {
 func loadOrigins(get Lookup) Origins {
 	return Origins{
 		AppURL:          strings.TrimSpace(get("APP_URL")),
+		PublicAppURL:    strings.TrimSpace(get("PUBLIC_APP_URL")),
 		APIPublicURL:    strings.TrimSpace(get("API_PUBLIC_URL")),
 		AllowedOrigins:  strings.TrimSpace(get("ALLOWED_ORIGINS")),
 		CookieCrossSite: sharedconfig.EnabledIn(get, "COOKIE_CROSS_SITE"),
