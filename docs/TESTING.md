@@ -4,6 +4,24 @@ Testing is evidence selected by risk, not a command repeated after every edit.
 
 ## Test ladder
 
+### Fast PR checks
+
+Each pull request and push to `main` or `development` runs the docs and OSS checks.
+Heavy jobs use the complete diff against the PR base or the previous push SHA. The workflow
+fetches that exact commit when it is missing from the shallow checkout. Merge queues, unavailable
+comparisons, unrecognized paths and changes to the classifier run the full matrix.
+
+For `.github/workspace-revisions.json`, the workflow compares both committed manifests and adds
+the jobs that check out each changed sibling. ERP and Jobs pins run backend unit tests.
+When only these pins select backend integration, that job compares the old and new sibling commits.
+It skips PostgreSQL and race tests for changes confined to Markdown under `docs/`, TSX/CSS under
+`web/` and TypeScript under the Jobs web shell. Database, backend, data and unknown files, a
+missing old commit or a checkout mismatch keep the full integration run. The ERP pin also runs
+the three ERP database shards. Course, encyclopedia and Memory
+Language pins run their consuming frontend jobs. The Fast PR workflow has no job that checks out
+the browser extension, mobile or private repository, so a change limited to those pins runs only
+the always-on checks. A missing, malformed or unrecognized pin set selects the full matrix.
+
 ### Source release checks
 
 The Community setup workflow starts the contributor stack from `git archive` and runs

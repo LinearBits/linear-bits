@@ -24,6 +24,7 @@ jobs:
       learn-detached-ml: ${{ steps.scope.outputs.learn-detached-ml }}
       backend-oss: ${{ steps.scope.outputs.backend-oss }}
       backend-full: ${{ steps.scope.outputs.backend-full }}
+      integration-pin-bases: ${{ steps.scope.outputs.integration-pin-bases }}
       erp-database: ${{ steps.scope.outputs.erp-database }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,161 +33,28 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Classify changed paths
-        id: scope
-        shell: bash
+      - name: Fetch the exact comparison commit if missing from the shallow checkout
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          emit_all() {
-            local docs_only="$1" val="$2" erp_db="$3"
-            {
-              echo "docs-only=$docs_only"
-              echo "shared-anim=$val"
-              echo "learn-ext=$val"
-              echo "content-pipeline=$val"
-              echo "learn-web=$val"
-              echo "learn-detached-ml=$val"
-              echo "backend-oss=$val"
-              echo "backend-full=$val"
-              echo "erp-database=$erp_db"
-            } >> "$GITHUB_OUTPUT"
-          }
-
-          # Missing history, first pushes, multi-commit pushes and merge queues keep the full suite.
-          if ! [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "No reachable base commit; running full matrix."
-            emit_all false true true
-            exit 0
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]] &&
+             ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git -c credential.helper='!gh auth git-credential' fetch --no-tags --depth=1 origin "$BASE" ||
+              echo "Using the full matrix because the comparison commit is unavailable."
           fi
-
-          changed="$(git -c core.quotepath=false diff --name-only "$BASE" HEAD)"
-          if [[ -z "$changed" ]]; then
-            echo "Empty diff; skipping heavy jobs."
-            emit_all true false false
-            exit 0
-          fi
-
-          docs_only=true
-          global_hit=false
-          shared_anim=false
-          learn_ext=false
-          content_pipeline=false
-          learn_web=false
-          learn_detached_ml=false
-          backend_oss=false
-          backend_full=false
-          erp_database=false
-
-          while IFS= read -r file; do
-            [[ -z "$file" ]] && continue
-            case "$file" in
-              docs/*|README.md|AGENTS.md|*/AGENTS.md|CONTRIBUTING.md|LICENSE*|NOTICE|CLA.md|SECURITY.md|CODE_OF_CONDUCT.md|TRADEMARKS.md|COMMERCIAL-LICENSE.md|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md|.github/CODEOWNERS|web/content/articles/AUTHORING.md)
-                continue
-                ;;
-            esac
-            docs_only=false
-
-            case "$file" in
-              .github/workflows/pr-checks.yml|.github/actions/checkout-workspace/*|.github/workspace-revisions.json)
-                global_hit=true
-                erp_database=true
-                ;;
-              .nvmrc|package.json|package-lock.json|Makefile|tsconfig*.json|scripts/build-workspaces.mjs|scripts/ensure-content-sync.mjs|scripts/postinstall.mjs|scripts/lib/sibling*.mjs|scripts/gates/*|scripts/sync-installed-packs.mjs|.oxfmtrc.jsonc|oxlint.config.mjs)
-                global_hit=true
-                ;;
-            esac
-
-            case "$file" in
-              backend/db/migrations/*|backend/shared/migrate/*)
-                erp_database=true
-                ;;
-            esac
-
-            case "$file" in
-              packages/*|extensions/*|scripts/*|web/*|.github/oxlint-rule-baselines.json)
-                shared_anim=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/*|extensions/*|linear-services/*|scripts/release/*|Dockerfile)
-                learn_ext=true
-                ;;
-            esac
-
-            case "$file" in
-              web/src/content/*|web/src/lib/_generated/*|web/src/plugins/*|web/src/data/*|web/content/*|web/scripts/generators/*|web/scripts/gates/*|web/scripts/lib/*|web/server/judge/*|web/public/seo-route-shells.json|web/public/sitemap.xml|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/techskills/*|backend/internal/platform/itemalias/*|packages/sdk/*|packages/anim-animations/*|packages/anim-runtime/*|packages/rooms-3d/*)
-                content_pipeline=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/*|extensions/*|linear-services/*|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/*)
-                learn_web=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/sdk/*|packages/rooms-3d/*|packages/design/*|packages/shared/*|packages/anim-*)
-                learn_detached_ml=true
-                ;;
-            esac
-
-            case "$file" in
-              backend/*|extensions/study-journal/*|scripts/qa/*|scripts/goTestSkipAllowlist.mjs|scripts/check-openapi-drift.mjs|scripts/db/*)
-                backend_oss=true
-                backend_full=true
-                ;;
-            esac
-
-            case "$file" in
-              scripts/migrate-db.sh|packages/anim-animations/src/curated.generated.ts)
-                backend_full=true
-                ;;
-            esac
-          done <<< "$changed"
-
-          if [[ "$global_hit" == "true" ]]; then
-            shared_anim=true
-            learn_ext=true
-            content_pipeline=true
-            learn_web=true
-            learn_detached_ml=true
-            backend_oss=true
-            backend_full=true
-          fi
-
-          # Unknown non-doc path (e.g. a new top-level file): fail safe by running the core checks.
-          if [[ "$docs_only" == "false" && "$shared_anim" == "false" && "$learn_ext" == "false" && "$content_pipeline" == "false" && "$learn_web" == "false" && "$learn_detached_ml" == "false" && "$backend_oss" == "false" && "$backend_full" == "false" && "$erp_database" == "false" ]]; then
-            shared_anim=true
-            learn_ext=true
-            content_pipeline=true
-            learn_web=true
-            learn_detached_ml=true
-            backend_oss=true
-            backend_full=true
-          fi
-
-          {
-            echo "docs-only=$docs_only"
-            echo "shared-anim=$shared_anim"
-            echo "learn-ext=$learn_ext"
-            echo "content-pipeline=$content_pipeline"
-            echo "learn-web=$learn_web"
-            echo "learn-detached-ml=$learn_detached_ml"
-            echo "backend-oss=$backend_oss"
-            echo "backend-full=$backend_full"
-            echo "erp-database=$erp_database"
-          } >> "$GITHUB_OUTPUT"
-          echo "Scope: docs-only=$docs_only shared-anim=$shared_anim learn-ext=$learn_ext content-pipeline=$content_pipeline learn-web=$learn_web learn-detached-ml=$learn_detached_ml backend-oss=$backend_oss backend-full=$backend_full erp-database=$erp_database"
+      - name: Classify changed paths and workspace pins
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/gates/pr-check-scope.py "$BASE" | tee -a "$GITHUB_OUTPUT"
+        shell: bash
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Test the release gate runner
-        run: node --test scripts/gates/run.test.mjs
+      - name: Test the release gate runner and PR check selection
+        run: node --test scripts/gates/run.test.mjs scripts/gates/pr-check-scope.test.mjs
       - name: Check docs, OSS proof, scaffolds, and migrations
         env:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
@@ -644,11 +512,19 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          backend-fetch-depth: '2'
           include-courses: 'false'
           include-encyclopedia: 'false'
           include-browser-extension: 'false'
           include-memory-language: 'false'
+      - name: Check which files changed between the pinned backend siblings
+        id: integration
+        shell: bash
+        env:
+          INTEGRATION_PIN_BASES: ${{ needs.docs-and-oss-proof.outputs.integration-pin-bases }}
+        run: python3 scripts/gates/pr-check-scope.py --backend-integration | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: steps.integration.outputs.required != 'false'
         with:
           go-version-file: linear-bits/backend/go.mod
           cache-dependency-path: |
@@ -656,9 +532,11 @@ jobs:
             linear-erp/backend/go.sum
             linear-job/backend/go.sum
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: steps.integration.outputs.required != 'false'
         with:
           node-version-file: linear-bits/.nvmrc
       - name: Run the backend integration lane
+        if: steps.integration.outputs.required != 'false'
         run: make backend-integration-check
 
   # The pinned ERP's own database tests against this tree's migrations on the

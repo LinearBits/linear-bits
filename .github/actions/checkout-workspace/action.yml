@@ -4,6 +4,10 @@ inputs:
   revisions:
     description: JSON mapping repository names to verified commit SHAs.
     required: true
+  backend-fetch-depth:
+    description: Git history depth for the ERP and Jobs checkouts.
+    required: false
+    default: '1'
   erp-key:
     description: Optional read-only deploy key for linear-erp (needed only for private mirrors).
     required: false
@@ -77,6 +81,7 @@ runs:
         repository: LinearBits/linear-erp
         ref: ${{ fromJSON(inputs.revisions)['linear-erp'] }}
         path: linear-erp
+        fetch-depth: ${{ inputs.backend-fetch-depth }}
         ssh-key: ${{ inputs.erp-key }}
         persist-credentials: false
     - if: ${{ inputs.include-jobs == 'true' }}
@@ -85,6 +90,7 @@ runs:
         repository: LinearBits/linear-job
         ref: ${{ fromJSON(inputs.revisions)['linear-job'] }}
         path: linear-job
+        fetch-depth: ${{ inputs.backend-fetch-depth }}
         ssh-key: ${{ inputs.jobs-key }}
         persist-credentials: false
     - if: ${{ inputs.include-browser-extension == 'true' }}
