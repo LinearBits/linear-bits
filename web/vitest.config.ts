@@ -1,7 +1,9 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, mergeConfig } from 'vitest/config';
 import viteConfig from './vite.config.ts';
 
 const configuredMaxWorkers = Number(process.env.VITEST_MAX_WORKERS);
+const defaultMaxWorkers = Math.max(1, Math.min(availableParallelism(), 8));
 
 const TEST_FILE_PATTERNS = ['src/**/*.{test,spec}.{ts,tsx}'];
 // `.claude/worktrees/**` holds full sibling checkouts of this monorepo. Left in,
@@ -23,10 +25,11 @@ export default defineConfig((configEnv) =>
       globals: true,
       // Surface failures immediately by default; opt in with VITEST_CI_RETRY=<n> only when triaging flakes.
       retry: Number.parseInt(process.env.VITEST_CI_RETRY ?? '0', 10) || 0,
+      pool: 'threads',
       maxWorkers:
         Number.isInteger(configuredMaxWorkers) && configuredMaxWorkers > 0
           ? configuredMaxWorkers
-          : 4,
+          : defaultMaxWorkers,
       include: TEST_FILE_PATTERNS,
       exclude: TEST_RUN_EXCLUDES,
       server: {

@@ -422,6 +422,9 @@ launch-state: _require-node ## [maintainers] Run launch probes via optional priv
 
 # The gates, their order and their commands live in scripts/gates/manifest.mjs.
 # `make check GATE_ARGS=--list` prints them; --from and --only narrow a rerun.
+check-fast: _require-node _require-deps ## Fast parallel pre-PR gates (docs, db, SDK, shared, realtime, edge, typecheck)
+	node scripts/gates/run.mjs --tier fast --jobs 4 $(GATE_ARGS)
+
 check: _require-shipping-node _require-go _require-uv _require-deps ## Full local release gate across Learn, embedded suites, packages, and backend
 	node scripts/gates/run.mjs --tier release $(GATE_ARGS)
 
@@ -548,11 +551,13 @@ backend-sqlc-generate: _require-go backend-native ## Regenerate sqlc output in b
 backend-integration-check: _require-node _require-go ## Run backend-check-integration on its own disposable Postgres 18 after migrations and seeds (what CI runs)
 	./scripts/qa/backend-integration-check.sh
 
+BACKEND_INTEGRATION_PKGS ?=
 backend-check-integration: _require-node _require-go db-check backend-native ## Run database, tagged Yjs, route, and race checks on TEST_DATABASE_URL
 	@node scripts/db/assert-disposable-test-database.mjs
 	@cd $(BACKEND_DIR) && DATABASE_URL="$$TEST_DATABASE_URL" RUN_MIGRATIONS=true \
 		NATIVE_AUTH_TEST_DATABASE_URL="$${NATIVE_AUTH_TEST_DATABASE_URL:-$$TEST_DATABASE_URL}" \
-		node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=integration --label=integration -- \
+		node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=integration --label=integration \
+		$(if $(BACKEND_INTEGRATION_PKGS),--include-pkgs="$(BACKEND_INTEGRATION_PKGS)",) -- \
 		-count=1 -p=1 -race $(BACKEND_INTEGRATION_FAILFAST) -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG),ext_study_journal $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
 
 learn-doctor: _require-node ## Report local Learn API, ML, collab, assets, and runner readiness
@@ -702,7 +707,7 @@ _free-port:
 	        resume-parser-install resume-parser-dev resume-parser-backend-dev resume-parser-check resume-ml-check \
 	        backend backend-dev backend-stop backend-restart _ensure-pad-ml-env pad-ml-dev jobs-db-up jobs-db-down piston-up piston-down preview \
         build build-all typecheck typecheck-all test test-all smoke-split test-edge-workers test-services \
-        check-content check-design check-generated check-architecture check-runner-compat-attestation docs-check launch-state check test-gates \
+        check-content check-design check-generated check-architecture check-runner-compat-attestation docs-check launch-state check check-fast test-gates \
 	        backend-build backend-vet backend-test backend-check backend-sqlc-diff backend-sqlc-generate backend-integration-check backend-check-integration erp-vet erp-test erp-arch erp-build-tools jobs-vet jobs-test jobs-arch learn-doctor learn-functional-audit learn-local-qa \
         db-check db-migrate db-schema-audit db-resync-checksums content-seed jobtrace-seed app-stage-check ship ship-prod build-release-image ship-image ship-ml-image ship-ml ship-worker railway-deploy piston-linode-deploy piston-linode-destroy \
         workspace-tui workspace-up workspace-down workspace-list workspace-sync workspace-check-sync workspace-verify \

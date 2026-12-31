@@ -2,29 +2,102 @@
 # Run the backend integration lane (make backend-check-integration: database,
 # tagged Yjs, route, and race checks) against its own disposable PostgreSQL 18.
 #
-# The database always runs on loopback, from native PostgreSQL 18 when it is
-# installed and from Docker otherwise. An ambient DATABASE_URL or
-# TEST_DATABASE_URL is ignored, so this script cannot reach a shared or
-# production database. See docs/TESTING.md for the optional tenant fixtures.
+# Selects only Go packages that carry `//go:build.*integration` tests (so pure
+# unit packages and archtest are not recompiled and rerun under -race -p=1).
+# Pass --shard=I/N to split those packages across N weighted parallel runners.
 #
 # Usage:
 #   make backend-integration-check
-#   ./scripts/qa/backend-integration-check.sh
+#   ./scripts/qa/backend-integration-check.sh [--shard=1/4] [--list-shards=4]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"
+
+SHARD=""
+LIST_SHARDS=""
+for arg in "$@"; do
+  case "$arg" in
+    --shard=*) SHARD="${arg#--shard=}" ;;
+    --list-shards=*) LIST_SHARDS="${arg#--list-shards=}" ;;
+    *)
+      echo "Unknown argument: $arg" >&2
+      echo "Usage: $0 [--shard=I/N] [--list-shards=N]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+select_integration_pkgs() {
+  local shard_spec="${1:-1/1}"
+  python3 - "$ROOT/backend" "$shard_spec" <<'PY'
+import pathlib, re, sys
+
+backend = pathlib.Path(sys.argv[1])
+idx_s, total_s = sys.argv[2].split("/", 1)
+shard_idx, shard_total = int(idx_s), int(total_s)
+if shard_idx < 1 or shard_total < 1 or shard_idx > shard_total:
+    sys.exit(f"Invalid shard spec: {sys.argv[2]}")
+
+# Weights measured from CI run 52881104207 (seconds on ubuntu-latest with -race -p=1).
+MEASURED_WEIGHTS = {
+    "./internal/domains/identity/auth": 285,
+    "./internal/domains/learning/learning": 225,
+    "./internal/app": 180,
+    "./internal/domains/learning/content": 60,
+}
+BUILD_RE = re.compile(r"^//go:build\b.*\bintegration\b", re.MULTILINE)
+
+counts: dict[str, int] = {}
+for path in backend.rglob("*.go"):
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        continue
+    if BUILD_RE.search(text):
+        rel = "./" + path.parent.relative_to(backend).as_posix()
+        counts[rel] = counts.get(rel, 0) + 1
+
+weighted = sorted(
+    ((MEASURED_WEIGHTS.get(pkg, count * 5), pkg) for pkg, count in counts.items()),
+    key=lambda item: (-item[0], item[1]),
+)
+bins: list[list[str]] = [[] for _ in range(shard_total)]
+loads = [0] * shard_total
+for weight, pkg in weighted:
+    target = min(range(shard_total), key=lambda i: (loads[i], i))
+    bins[target].append(pkg)
+    loads[target] += weight
+
+print(",".join(sorted(bins[shard_idx - 1])))
+PY
+}
+
+if [[ -n "$LIST_SHARDS" ]]; then
+  for i in $(seq 1 "$LIST_SHARDS"); do
+    echo "shard $i/$LIST_SHARDS: $(select_integration_pkgs "$i/$LIST_SHARDS")"
+  done
+  exit 0
+fi
+
 source "$ROOT/scripts/db/test-postgres.sh"
 erp_backend="$ROOT/../linear-erp/backend"
 jobs_backend="$ROOT/../linear-job/backend"
 
-for tool in go node openssl psql; do
+for tool in go node openssl psql python3; do
   if ! command -v "$tool" >/dev/null; then
     echo "$tool is required." >&2
     exit 1
   fi
 done
 test_postgres_select
+
+INTEGRATION_PKGS="$(select_integration_pkgs "${SHARD:-1/1}")"
+if [[ -z "$INTEGRATION_PKGS" ]]; then
+  echo "No integration packages selected for shard ${SHARD:-1/1}."
+  exit 0
+fi
+echo "==> selected integration packages (${SHARD:-1/1}): $INTEGRATION_PKGS"
 
 # migrate-db.sh builds cmd/migrate with -tags erp_embedded, which links ERP's
 # Zen rules engine: prepare core's and ERP's native libraries before it runs.
@@ -123,5 +196,7 @@ fi
 if [[ -z "$fixture_socket" ]]; then
   excluded+='|TestLegacyJobsPrivacyAcrossDatabases'
 fi
-make backend-check-integration BACKEND_INTEGRATION_SKIP="^($excluded)" \
+make backend-check-integration \
+  BACKEND_INTEGRATION_PKGS="$INTEGRATION_PKGS" \
+  BACKEND_INTEGRATION_SKIP="^($excluded)" \
   ${BACKEND_INTEGRATION_FAILFAST:+BACKEND_INTEGRATION_FAILFAST="$BACKEND_INTEGRATION_FAILFAST"}

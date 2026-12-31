@@ -17,10 +17,12 @@ const options = separator === -1 ? args : args.slice(0, separator);
 const goFlags = separator === -1 ? [] : args.slice(separator + 1);
 const excludeArg = options.find((value) => value.startsWith('--exclude-pkg='))?.slice('--exclude-pkg='.length);
 const excludePatterns = excludeArg ? excludeArg.split(',').map((p) => p.trim()).filter(Boolean) : [];
+const includeArg = options.find((value) => value.startsWith('--include-pkgs='))?.slice('--include-pkgs='.length);
+const includePkgs = includeArg ? includeArg.split(',').map((p) => p.trim()).filter(Boolean) : [];
 const mode = options.find((value) => value.startsWith('--mode='))?.slice('--mode='.length);
 const label = options.find((value) => value.startsWith('--label='))?.slice('--label='.length);
 if ((mode !== 'hermetic' && mode !== 'integration') || !label) {
-  console.error('usage: go-test-audit.mjs --mode=hermetic|integration --label=name -- [go flags]');
+  console.error('usage: go-test-audit.mjs --mode=hermetic|integration --label=name [--include-pkgs=a,b] [--exclude-pkg=x,y] -- [go flags]');
   process.exit(2);
 }
 
@@ -35,7 +37,10 @@ function reportEvent(event) {
   return writeLine(process.stdout, `[skip:${state}] ${event.package} ${event.test} — ${reason}`);
 }
 
-async function resolvePackages(goFlags, excludePatterns) {
+async function resolvePackages(goFlags, excludePatterns, includePkgs) {
+  if (includePkgs.length > 0) {
+    return includePkgs.filter((pkg) => !excludePatterns.some((pat) => pkg.includes(pat)));
+  }
   if (excludePatterns.length === 0) return ['./...'];
   const listArgs = ['list', ...goFlags.filter((f) => f.startsWith('-tags=') || f.startsWith('--tags=')), './...'];
   // Handle separated `-tags <val>` pairs.
@@ -60,7 +65,7 @@ async function resolvePackages(goFlags, excludePatterns) {
 
 async function runAudit() {
   const audit = new GoTestAudit(mode, { workspaceRoots });
-  const pkgs = await resolvePackages(goFlags, excludePatterns);
+  const pkgs = await resolvePackages(goFlags, excludePatterns, includePkgs);
   if (pkgs.length === 0) {
     await writeLine(process.stdout, `[ok] ${label}: 0 packages selected after exclusions.`);
     return 0;

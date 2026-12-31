@@ -23,13 +23,20 @@ Browser extension, mobile and private pins have no consumer in the Fast PR matri
 Edits to the production database gate, its verifier or its staging inputs select the
 offline release-database regressions.
 
+On pull requests and pushes to `main` or `development`, Fast PR checks run only the affected
+fast lanes (changed-package checks, changed-file Prettier/boundaries/incremental typecheck/`vitest related`,
+changed-package Go vet/lint/tests without `npm ci`, and a single-DB migrate+seed smoke check on
+migration edits). Full suites (`shared-and-animations`, `learn-extensibility-gates`,
+`content-pipeline-gates`, 4-shard `learn-web-unit`, `learn-detached-memory-language`, `backend-oss`,
+full `backend-unit`, 4-shard integration-only `backend-integration`, and 3-shard `erp-database`) run
+in [Nightly full CI](../.github/workflows/nightly-full-ci.yml) at 03:00 UTC daily, on manual
+`workflow_dispatch`, or when a PR carries the `run-full-ci` label.
+
 ### Source release checks
 
-On `main`, Community setup verifies the exported source tree and its documentation on every
-push. It boots and builds the standalone app when app inputs or a consumed sibling pin change.
-The ML job runs for changes affecting ML on pull requests, merge queues and pushes to `main`
-or `development`. Python-only changes in the supported ML packages run there. Unknown inputs
-select both suites on the default branch. A manual Community run requests the full checks.
+Community setup runs the standalone source-export proof nightly (04:00 UTC) and on manual
+`workflow_dispatch`. The ML job runs for changes affecting ML on pull requests, merge queues and
+pushes to `main` or `development`. Python-only changes in the supported ML packages run there.
 The suites use disposable data.
 
 | Modules | Source release checks |
@@ -326,9 +333,10 @@ whole row, and a schema-only migration leaves the generated package unchanged. `
 plugin capabilities, import coverage, and seed-page/route parity against `../linear-erp/packages/erp-shared`
 alongside this repository. `go test ./internal/archtest/` enforces the backend import layers: it
 fails on an unclassified package, a new domain-to-domain import, or a stale allowlist entry, and
-the same shrink-only rule holds environment reads outside `internal/platform/config`. PR CI's
+the same shrink-only rule holds environment reads outside `internal/platform/config`. Nightly full CI's
 `backend-unit` job runs `make backend-vet`, `make backend-test`, `make backend-sqlc-diff`, `make erp-arch`,
-and `make jobs-arch` on the pinned sibling revisions. A skip reason that names a file under the
+and `make jobs-arch` on the pinned sibling revisions; Fast PR checks' `fast-backend` job runs the
+affected subset on pull requests. A skip reason that names a file under the
 workspace (the folder holding this repository and its siblings) is matched as `<workspace>/…`, so one
 allowlist entry covers every checkout location. None of this stands in for database, Yjs, route, or
 race evidence.
@@ -425,7 +433,9 @@ The production build includes TypeScript, Vite, judge-bundle, and production-art
 
 ### 4. Release certification
 
-`make check` is the large local release gate. Its gates, their order, and their commands are the
+`make check-fast` runs the parallel `fast` tier in `scripts/gates/manifest.mjs` (`--jobs 4`) for
+quick local pre-PR verification (docs, DB checks, SDK/shared/realtime tests and lint, edge workers,
+and workspace typecheck). `make check` is the large local release gate. Its gates, their order, and their commands are the
 records in `scripts/gates/manifest.mjs`, run by `scripts/gates/run.mjs`, which stops at the first
 failure and prints the wall time of every gate. `make check GATE_ARGS=--list` prints the list
 without running it, `GATE_ARGS='--from <id>'` resumes at a gate, and `GATE_ARGS='--only <id,...>'`

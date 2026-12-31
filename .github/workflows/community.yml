@@ -1,6 +1,8 @@
 name: Community setup
 
 on:
+  schedule:
+    - cron: '0 4 * * *'
   push:
     branches: [main, development]
   pull_request:
@@ -56,8 +58,8 @@ jobs:
   standalone:
     needs: scope
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -273,7 +275,7 @@ jobs:
   ml:
     name: Standalone ML services
     needs: scope
-    if: needs.scope.outputs.ml != 'false'
+    if: needs.scope.outputs.ml != 'false' && (github.event_name != 'schedule')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
