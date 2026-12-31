@@ -524,7 +524,7 @@ export const SHELL_SLICE_EDGES = [
   'help -> pages',
   'home -> billing',
   'home -> chrome',
-  'home -> config',
+  'home -> company-site',
   'home -> landing',
   'home -> legal',
   'home -> onboarding',

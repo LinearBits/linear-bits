@@ -5,6 +5,7 @@ import type { SeoRoute } from './routes';
 /** Keys of the pages' own SEO rows. */
 export type RouteSeoKey =
   | 'about'
+  | 'company'
   | 'discord-bot'
   | 'enterprise'
   | 'help'
@@ -12,7 +13,6 @@ export type RouteSeoKey =
   | 'learn-articles'
   | 'learn-certifications'
   | 'learn-dojo'
-  | 'learn-landing'
   | 'learn-map'
   | 'learn-memory'
   | 'learn-tech'
@@ -28,23 +28,23 @@ export const ROUTE_SEO_ROWS = [
   {
     key: 'home',
     path: '/',
-    title: 'LinearBits — Never forget an algorithm. Recall in seconds.',
+    title: 'LinearBits Learn — Never forget an algorithm. Recall in seconds.',
     description:
-      'Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds.',
+      'Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.',
     summary:
-      'LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.',
+      'Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.',
     changefreq: 'weekly',
     priority: 1,
     section: 'product',
   },
   {
-    key: 'learn-landing',
-    path: '/home',
-    title: 'LinearBits Learn — Coding interview practice with Memory Rooms',
+    key: 'company',
+    path: '/company',
+    title: 'LinearBits — Never forget an algorithm. Recall in seconds.',
     description:
-      'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.',
+      'Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds.',
     summary:
-      'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.',
+      'LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.',
     changefreq: 'weekly',
     priority: 0.9,
     section: 'product',
@@ -251,7 +251,6 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/board', reason: 'legacy alias of the interview ideas board' },
   { path: '/book', reason: 'booking flow — per-invitee links' },
   { path: '/calendly', reason: 'merged into /interviews/scheduling' },
-  { path: '/company', reason: "members' copy of the company landing; canonical at /" },
   { path: '/connect', reason: 'OAuth consent screen' },
   { path: '/embed', reason: 'iframe embed surface — rendered inside external sites' },
   { path: '/enterprise/join', reason: 'tokenized company invitation flow' },

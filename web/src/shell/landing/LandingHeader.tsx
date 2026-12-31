@@ -54,6 +54,7 @@ interface HeaderNavEntry {
   readonly href: string;
   readonly icon: typeof BookOpenIcon;
   readonly visible: boolean;
+  readonly featured?: boolean;
 }
 
 /** The group of links beside the logo belongs to the product on screen, not always Learn. */
@@ -84,11 +85,11 @@ function primaryGuestAction(
     }
     return { label: 'Explore modules', href: '/erp/product' };
   }
-  return { label: 'Start learning free', href: '/home#recall' };
+  return { label: 'Start learning free', href: '/#recall' };
 }
 
 const LANDING_MODES = {
-  learn: { title: 'Learn', href: '/home', icon: BookOpenIcon },
+  learn: { title: 'Learn', href: '/', icon: BookOpenIcon },
   jobs: { title: 'Job', href: '/jobs/overview', icon: BriefcaseBusinessIcon },
   erp: { title: 'ERP', href: '/erp/site', icon: LayersIcon },
 } as const satisfies Record<
@@ -111,6 +112,7 @@ function navEntriesFor(
       },
       {
         id: 'jobs-search',
+        featured: true,
         label: 'Find Roles',
         href: '/jobs/search',
         icon: SearchIcon,
@@ -128,7 +130,14 @@ function navEntriesFor(
   if (pillar === 'erp') {
     return [
       { id: 'erp-overview', label: 'Overview', href: '/erp/site', icon: LayersIcon, visible: true },
-      { id: 'erp-modules', label: 'Modules', href: '/erp/product', icon: CpuIcon, visible: true },
+      {
+        id: 'erp-modules',
+        featured: true,
+        label: 'Modules',
+        href: '/erp/product',
+        icon: CpuIcon,
+        visible: true,
+      },
       {
         id: 'erp-pricing',
         label: 'Pricing',
@@ -139,6 +148,14 @@ function navEntriesFor(
     ].filter((entry) => entry.visible);
   }
   return [
+    {
+      id: 'practice',
+      label: 'Practice',
+      href: '/#recall',
+      icon: Code2Icon,
+      featured: true,
+      visible: true,
+    },
     {
       id: 'curriculum',
       label: 'Courses',
@@ -235,6 +252,27 @@ export function LandingHeader({
     }
   };
 
+  const utilityControls = (
+    <>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={onToggleTheme}
+        aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+        className="lb-header__icon-btn"
+      >
+        {isDark ? (
+          <SunIcon className="size-4" aria-hidden="true" />
+        ) : (
+          <MoonIcon className="size-4" aria-hidden="true" />
+        )}
+      </button>
+
+      <GitHubStarsButton responsiveLabel />
+    </>
+  );
+
   return (
     <header
       ref={headerRef}
@@ -316,7 +354,7 @@ export function LandingHeader({
                   key={item.id}
                   href={href}
                   onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
-                  className="lb-header__pill"
+                  className={cn('lb-header__pill', item.featured && 'lb-header__pill--featured')}
                   aria-current={href === cleanPath ? 'page' : undefined}
                   data-nav-link={item.id}
                 >
@@ -346,22 +384,7 @@ export function LandingHeader({
             </button>
           )}
 
-          <button
-            tabIndex={0}
-            type="button"
-            onClick={onToggleTheme}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="lb-header__icon-btn"
-          >
-            {isDark ? (
-              <SunIcon className="size-4" aria-hidden="true" />
-            ) : (
-              <MoonIcon className="size-4" aria-hidden="true" />
-            )}
-          </button>
-
-          <GitHubStarsButton responsiveLabel />
+          <div className="lb-header__utilities">{utilityControls}</div>
 
           {viewer.loading ? (
             <span className="lb-header__skeleton" aria-hidden="true" />
@@ -442,7 +465,7 @@ export function LandingHeader({
                 }}
                 className={cn('lb-header__drawer-link', isLearnRoot && 'is-active')}
               >
-                LinearBits Home
+                LinearBits Learn home
               </a>
               {navEntries.map((item) => {
                 const Icon = item.icon;
@@ -464,6 +487,7 @@ export function LandingHeader({
                 );
               })}
             </div>
+            <div className="lb-header__drawer-utilities">{utilityControls}</div>
             {!viewer.loading && (
               <div className="lb-header__drawer-actions">
                 {viewer.signedIn ? (

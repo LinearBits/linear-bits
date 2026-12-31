@@ -4,7 +4,7 @@
   "dir": "ltr",
   "name": "LinearBits",
   "short_name": "LinearBits",
-  "description": "Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.",
+  "description": "Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.",
   "categories": ["education", "productivity", "developer"],
   "start_url": "/learn",
   "scope": "/",

@@ -28,10 +28,10 @@ const indexHtml = readFileSync(join(dist, 'index.html'), 'utf8');
 const initialAssets = [...indexHtml.matchAll(/<(?:script|link|img|source)\b[^>]*>/g)]
   .filter(([tag]) => !/rel="apple-touch-icon"/.test(tag))
   .flatMap(([tag]) =>
-    [...tag.matchAll(/(?:^|\s)(?:src|href|srcset)="\/(assets\/[^"]+)"/g)].map((match) => match[1]),
-  )
-  // This picture fallback uses the public-media runtime cache when loaded.
-  .filter((url) => url !== 'assets/landing/two-sum-sorted-room-800.webp');
+    [...tag.matchAll(/(?:^|\s)(?:data-src|src|href|srcset)="\/(assets\/[^"]+)"/g)].map(
+      (match) => match[1],
+    ),
+  );
 const absentInitialAssets = initialAssets.filter((url) => !urls.includes(url));
 const unresolvedPublicUrl = indexHtml.includes('__LINEAR_LEARN_PUBLIC_URL__');
 

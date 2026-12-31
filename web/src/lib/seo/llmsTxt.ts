@@ -12,14 +12,7 @@
  */
 import { HOME_FAQ } from './faq';
 import { SEO_ROUTES, type SeoRoute } from './routes';
-import {
-  LEARNING_ACCESS_CLAIM,
-  LEARN_LANDING_PATH,
-  PLATFORM_SUMMARY,
-  SITE_ABSTRACT,
-  SITE_NAME,
-  absoluteUrl,
-} from './site';
+import { LEARNING_ACCESS_CLAIM, SITE_ABSTRACT, SITE_NAME, absoluteUrl } from './site';
 import { countLabel } from '@/lib/utils/plural';
 
 /** A curriculum topic as llms-full.txt needs it — titles and shape, not full lesson bodies. */
@@ -80,9 +73,7 @@ function header(): string[] {
   return [
     `# ${SITE_NAME}`,
     '',
-    `> ${PLATFORM_SUMMARY}`,
-    '',
-    `LinearBits Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`,
+    `> ${SITE_ABSTRACT}`,
     '',
     `${SITE_NAME} is an interactive single-page app. Every learning URL listed below`,
     'serves pre-rendered semantic learning content before JavaScript runs;',

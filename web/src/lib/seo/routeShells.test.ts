@@ -15,15 +15,11 @@ import { TITLE_SUFFIX } from './site';
  * the page is a duplicate of the home page. That was ~36 URLs before this test.
  */
 const publicDir = join(__dirname, '..', '..', '..', 'public');
-// index.html is the site root's own shell (the platform); the server serves it
-// verbatim. Learn's landing at /home has a generated shell like every other URL.
 // Standalone static HTML files under public/ (e.g. /capture-extension.html)
 // ship their own full head, canonical, H1 and JSON-LD directly.
 const allSitemapPaths = [
   ...readFileSync(join(publicDir, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g),
-]
-  .map((match) => new URL(match[1]!).pathname)
-  .filter((path) => path !== '/');
+].map((match) => new URL(match[1]!).pathname);
 const standaloneHtmlPaths = allSitemapPaths.filter(
   (path) => path.endsWith('.html') && existsSync(join(publicDir, path.slice(1))),
 );
@@ -96,7 +92,8 @@ describe('seo-route-shells.json', () => {
       const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/.exec(shell.html)?.[1] ?? '';
       expect(text(h1).length, `${path} h1 text`).toBeGreaterThan(0);
       expect(shell.title.trim().length, `${path} title`).toBeGreaterThan(0);
-      expect(shell.title, `${path} title`).not.toBe(landingTitle);
+      if (path === '/') expect(shell.title).toBe(landingTitle);
+      else expect(shell.title, `${path} title`).not.toBe(landingTitle);
     }
   });
 

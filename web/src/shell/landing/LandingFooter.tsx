@@ -30,7 +30,7 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
     { label: 'All Modules', href: '/erp/product' },
     { label: 'Open Workspace', href: '/erp/workspace' },
     { label: 'Workspaces', href: '/erp/workspaces' },
-    { label: 'Learn', href: '/home', visible: viewer.canOpenLearn },
+    { label: 'Learn', href: '/', visible: viewer.canOpenLearn },
   ].filter((item) => item.visible !== false);
 
   const erpModuleLinks: readonly FooterItem[] = [
@@ -95,6 +95,7 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
           href: isErp ? '/erp/pricing' : '/pricing',
           visible: viewer.billingEnabled,
         },
+    { label: 'Company', href: '/company' },
     { label: 'About', href: '/about' },
     { label: 'Help', href: '/help' },
     { label: 'Terms', href: legalPageHref('terms') },
@@ -129,7 +130,7 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
               href={landingHref('/')}
               onClick={(event) => handleLandingLinkClick(landingHref('/'), event, onNavigate)}
               className="lb-footer__logo"
-              aria-label="LinearBits home"
+              aria-label="LinearBits Learn home"
             >
               <span className="lb-header__mark">
                 <EagleMark className="size-4" />

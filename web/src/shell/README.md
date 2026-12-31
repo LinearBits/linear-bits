@@ -42,13 +42,15 @@ page frame rather than portaling into `AppHeader`.
 
 ## Public landing chrome (`shell/landing/`)
 
-All Level 1 (`/`, `/company`), Level 2 (`/home`, `/jobs/overview`, signed-out `/jobs`, `/erp/site`,
-signed-out `/erp`), and Level 3 (`/erp/product/*`, `/erp/solutions/*`, `/erp/pricing`) public
-landing pages across `linear-bits`, `linear-job`, and `linear-erp` share one `LandingShell`
+The Learn home (`/`), company site (`/company`), Job overview (`/jobs/overview`, signed-out `/jobs`),
+ERP overview (`/erp/site`, signed-out `/erp`), and ERP product, solutions, and pricing pages
+across `linear-bits`, `linear-job`, and `linear-erp` share one `LandingShell`
 (`src/shell/landing/LandingShell.tsx`). In the sticky header (`LandingHeader.tsx`), the logo
 shows the current mode. Open it on desktop or mobile to switch between LinearBits Learn
-(`/home`), LinearBits Job (`/jobs/overview`), and LinearBits ERP (`/erp/site`). The company
-landing uses Learn navigation. The header also provides `⌘K` search, a theme toggle, and
+(`/`), LinearBits Job (`/jobs/overview`), and LinearBits ERP (`/erp/site`). The company
+landing uses Learn navigation. The center of the header provides a shortcut to Practice,
+Find Roles, or Modules. On wide screens the other links for that product appear beside it.
+The header also provides `⌘K` search, a theme toggle, and
 session-aware account controls. Members see `AuthButton` and a workspace link. Guests see
 `Sign in` and a product-specific action. The shell adds a 3-level wayfinding bar
 (`LandingBreadcrumb.tsx`) and a compact 4-column footer (`LandingFooter.tsx`).
@@ -56,10 +58,14 @@ session-aware account controls. Members see `AuthButton` and a workspace link. G
 staff role, and feature-flag gates so signed-in members never see guest CTAs, demo forms, or
 redundant pricing pitches.
 
-On `/home`, the Two Sum demo passes its first answer to the welcome dock. A direct room visit
-starts the full tour. Learners can go straight from recall to the [course map](../surfaces/learning/learn/map/README.md)
-or set their study pace first. The timed mock returns to the practice plan after checkout.
-Only the learner’s Start action begins a new timer.
+The legacy `/home` address redirects to the Learn home, preserving queries and fragments.
+The Learn landing presents the "Never forget an algorithm. Recall in seconds." hero with the
+Memory Artist leaning over the live binary search console, followed by the live Triptych,
+Recall Engine, Memory Language, Interview Prep loop, Animation Studio, Handcrafted Gallery,
+and course catalog. A direct room visit starts the full tour. Learners can go straight from
+recall to the [course map](../surfaces/learning/learn/map/README.md) or set their study pace
+first. The timed mock returns to the practice plan after checkout. Only the learner’s Start
+action begins a new timer.
 
 Use the shared `--studio-*` properties in `web/src/index.css` for workspace navigation.
 The desktop header is 40px high, with 30px header controls, 30px navigation

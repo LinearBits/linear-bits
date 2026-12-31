@@ -7,19 +7,19 @@ import { seoGraph } from './structuredData';
 const ORIGIN = 'https://linearbits.com';
 
 describe('learnLandingNodes', () => {
-  const route = seoRoute('learn-landing');
+  const route = seoRoute('home');
   const nodes = learnLandingNodes(ORIGIN, route);
 
-  it('anchors the Learn page, app and FAQ at /home, not the platform root', () => {
+  it('anchors the Learn page, app and FAQ at the site root', () => {
     expect(nodes.map((node) => node['@type'])).toEqual([
       'WebPage',
       'SoftwareApplication',
       'FAQPage',
       'ItemList',
     ]);
-    expect(nodes[0]).toMatchObject({ url: `${ORIGIN}/home`, name: route.title });
-    expect(nodes[1]).toMatchObject({ url: `${ORIGIN}/home` });
-    expect(nodes[2]).toMatchObject({ '@id': `${ORIGIN}/home#faq` });
+    expect(nodes[0]).toMatchObject({ url: `${ORIGIN}/`, name: route.title });
+    expect(nodes[1]).toMatchObject({ url: `${ORIGIN}/` });
+    expect(nodes[2]).toMatchObject({ '@id': `${ORIGIN}/#faq` });
     expect((nodes[2]!.mainEntity as unknown[]).length).toBe(HOME_FAQ.length);
   });
 
@@ -39,7 +39,7 @@ describe('learnLandingNodes', () => {
     });
   });
 
-  it('describes the site and publisher as the company platform', () => {
+  it('describes the site with its canonical landing copy', () => {
     const graph = seoGraph(ORIGIN, nodes)['@graph'];
     const site = graph.find((node) => node['@type'] === 'WebSite');
     expect(site).toMatchObject({ url: `${ORIGIN}/`, description: seoRoute('home').description });

@@ -121,7 +121,7 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
               Browse all courses
             </LandingLink>
-            <LandingLink href="/#interview-prep" className="lb-btn lb-btn--subtle">
+            <LandingLink href="#interview-prep" className="lb-btn lb-btn--subtle">
               <VideoIcon className="size-4" aria-hidden="true" />
               <span>Plan your interview loop</span>
             </LandingLink>

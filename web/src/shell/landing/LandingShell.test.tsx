@@ -70,12 +70,14 @@ describe('LandingShell session & 3-level behavior', () => {
     const header = within(screen.getByRole('banner'));
     expect(header.queryByRole('link', { name: 'Technique' })).toBeNull();
     expect(header.queryByRole('link', { name: 'Pricing' })).toBeNull();
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: 'Company' }).getAttribute('href')).toBe('/company');
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
   });
 
   it.each([
-    ['platform', 'Learn', '/'],
-    ['learn', 'Learn', '/home'],
+    ['platform', 'Learn', '/company'],
+    ['learn', 'Learn', '/'],
     ['jobs', 'Job', '/jobs/overview'],
     ['erp', 'ERP', '/erp/site'],
   ] as const)('offers the other product modes from the %s logo', async (pillar, title, path) => {
@@ -107,7 +109,7 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     expect(menu.getAllByRole('menuitem')).toHaveLength(2);
     expect(menu.queryByRole('menuitem', { name: `LinearBits ${title}` })).toBeNull();
-    const modes = { Learn: '/home', Job: '/jobs/overview', ERP: '/erp/site' };
+    const modes = { Learn: '/', Job: '/jobs/overview', ERP: '/erp/site' };
     for (const [label, href] of Object.entries(modes)) {
       if (label === title) continue;
       expect(menu.getByRole('menuitem', { name: `LinearBits ${label}` }).getAttribute('href')).toBe(
@@ -135,6 +137,29 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('takes the company Learn CTA to the Learn homepage even when a section id matches', () => {
+    window.history.replaceState(null, '', '/company');
+    const navigate = vi.fn();
+    render(
+      <LandingShell
+        level={1}
+        pillar="platform"
+        onNavigate={(href, event) => {
+          event?.preventDefault();
+          navigate(href);
+        }}
+      >
+        <section id="recall">Company section</section>
+      </LandingShell>,
+    );
+    const cta = within(screen.getByRole('banner')).getByRole('link', {
+      name: 'Start learning free',
+    });
+    expect(cta.getAttribute('href')).toBe('/#recall');
+    fireEvent.click(cta);
+    expect(navigate).toHaveBeenCalledWith('/#recall');
+  });
+
   it('swaps Sign in for account menu and workspace button when signed in', async () => {
     authMock.isAnonymous = false;
     authMock.userId = 'u-1';
@@ -145,7 +170,7 @@ describe('LandingShell session & 3-level behavior', () => {
       <LandingShell
         level={2}
         pillar="erp"
-        crumbs={[{ label: 'LinearBits', href: '/' }, { label: 'Linear ERP' }]}
+        crumbs={[{ label: 'LinearBits', href: '/company' }, { label: 'Linear ERP' }]}
       >
         {(viewer) => (
           <p data-testid="state">

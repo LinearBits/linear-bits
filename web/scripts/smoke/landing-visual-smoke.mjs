@@ -51,10 +51,9 @@ const viewports = [
 const delay = (ms) => new Promise((resolveDelay) => globalThis.setTimeout(resolveDelay, ms));
 
 // Jobs search shares CTA styling; identify Learn's entry by its destination.
-const HERO_CTA_SELECTOR =
-  '.lb-band--hero a[href^="/learn/studio?"][href*="item=prep-arrays-two-sum"]';
+const HERO_CTA_SELECTOR = '.lb-band--hero a[href="/start#room"]';
 
-async function openLearnFromPlatformHome(browser, viewport) {
+async function openLearnFromCompany(browser, viewport) {
   const deadline = Date.now() + 15_000;
   while (Date.now() < deadline) {
     const opened = await browser.evaluate(`(() => {
@@ -100,7 +99,7 @@ async function waitForLanding(browser) {
       const shell = document.querySelector('.lb-landing[data-testid="learn-landing"]');
       const launcher = document.querySelector('.lb-fb-launcher');
       const header = document.querySelector('header.lb-header');
-      const brandLink = header?.querySelector('a.lb-header__brand');
+      const brandButton = header?.querySelector('button.lb-header__brand');
       // Tablets and desktops render Primary navigation; phones put navigation in the menu button/drawer.
       const visibleWayfinding = [...document.querySelectorAll(
         'nav[aria-label="Primary navigation"], button.lb-header__menu-btn',
@@ -118,13 +117,13 @@ async function waitForLanding(browser) {
       const launcherStyle = launcher ? getComputedStyle(launcher) : null;
       return {
         ready: Boolean(
-          location.pathname === '/home' && shell && launcher && header && brandLink && navReady && scroller
+          location.pathname === '/' && shell && launcher && header && brandButton && navReady && scroller
         ),
         pathname: location.pathname,
         viewport: { width: innerWidth, height: innerHeight },
         shell: Boolean(shell),
         header: Boolean(header),
-        brand: Boolean(brandLink),
+        brand: Boolean(brandButton),
         navigation: navReady,
         scroller: Boolean(scroller),
         heroCopyVisible: Boolean(
@@ -149,10 +148,10 @@ async function waitForLanding(browser) {
   throw new Error(`Landing page did not become ready: ${JSON.stringify(state)}`);
 }
 
-/** The hero CTA opens the free room — Two Sum in the studio, `learn` flag on. */
+/** The hero opens the free Two Sum room tour. */
 const heroCtaExpects = (href) => {
   const url = new globalThis.URL(href);
-  return url.pathname === '/learn/studio' && url.searchParams.get('item') === 'prep-arrays-two-sum';
+  return url.pathname === '/start' && url.hash === '#room';
 };
 
 async function verifyHeroCta(browser) {
@@ -185,9 +184,9 @@ await withBrowser(async (browser) => {
       deviceScaleFactor: 1,
       mobile: viewport.name === 'mobile',
     });
+    await browser.navigate(new globalThis.URL('/company', baseUrl).href);
+    await openLearnFromCompany(browser, viewport.name);
     await browser.navigate(baseUrl.href);
-    await openLearnFromPlatformHome(browser, viewport.name);
-    await browser.navigate(new globalThis.URL('/home', baseUrl).href);
     const state = await waitForLanding(browser);
 
     if (state.horizontalOverflow) {

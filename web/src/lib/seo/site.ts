@@ -15,28 +15,15 @@ export const SITE_NAME = 'LinearBits';
 export const TITLE_SUFFIX = `· ${SITE_NAME}`;
 
 export const LEARN_NAME = `${SITE_NAME} Learn`;
-export const SITE_TAGLINE = 'Coding interview practice with Memory Rooms';
+export const SITE_TAGLINE = 'Never forget an algorithm. Recall in seconds.';
 
-/**
- * Learn's `document.title`: the `/home` landing's title and the head every Learn
- * route falls back to. The site root is the company platform — see PLATFORM_TITLE.
- */
 export const DEFAULT_TITLE = `${LEARN_NAME} — ${SITE_TAGLINE}`;
 
-/** Learn's meta description: the `/home` landing and the Learn fallback. */
 export const DEFAULT_DESCRIPTION =
-  'Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.';
+  'Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.';
 
-/** Learn's landing page. The site root (`/`) is the company platform. */
-export const LEARN_LANDING_PATH = '/home';
+export const LEARN_LANDING_PATH = '/';
 
-/**
- * The site root (`/`) is the unified company platform, not Learn. Its title,
- * description and summary are index.html's static head (mirrored by hand and
- * pinned by indexHtml.test.ts), the `home` route row, and the site-wide
- * Organization/WebSite JSON-LD. Copy follows the platform hero in
- * src/surfaces/marketing/company-site/sections/Hero.tsx.
- */
 export const PLATFORM_TITLE = `${SITE_NAME} — Never forget an algorithm. Recall in seconds.`;
 
 export const PLATFORM_DESCRIPTION =

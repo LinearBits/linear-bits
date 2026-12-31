@@ -201,8 +201,7 @@ export function validBrowseSelection(
 
 export function shareRouteApplies(pathname: string): boolean {
   const page = parsePageFromPathname(pathname);
-  if (page) return page === 'workspace' || page === 'interview';
-  return !pathnameRest(pathname);
+  return !pathnameRest(pathname) || page === 'workspace' || page === 'interview';
 }
 
 export function isCanvasFocus(shared: ShareState | null): boolean {

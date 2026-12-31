@@ -38,24 +38,13 @@ describe('Root HomeRoute dispatch', () => {
 
   afterEach(cleanup);
 
-  it('shows the company landing on / for signed-out guests', async () => {
+  it('shows the Learn landing on / for signed-out guests', async () => {
     const Home = ROUTES.home.Component;
     render(<Home />);
-    expect(await screen.findByTestId('company-site')).toBeTruthy();
+    expect(await screen.findByTestId('landing-page')).toBeTruthy();
   });
 
-  it('shows the Tech Prep landing directly on / for signed-in users as well', async () => {
-    authMock.isAnonymous = false;
-    authMock.userId = 'u-1';
-    authMock.profile = { id: 'u-1', email: 'member@linearbits.com' };
-
-    const Home = ROUTES.home.Component;
-    render(<Home />);
-    expect(await screen.findByTestId('company-site')).toBeTruthy();
-  });
-
-  it('preserves Learn LandingPage on /home without breaking links', async () => {
-    window.history.replaceState(null, '', '/home');
+  it('shows the Learn landing on / for signed-in users as well', async () => {
     authMock.isAnonymous = false;
     authMock.userId = 'u-1';
     authMock.profile = { id: 'u-1', email: 'member@linearbits.com' };
@@ -65,11 +54,18 @@ describe('Root HomeRoute dispatch', () => {
     expect(await screen.findByTestId('landing-page')).toBeTruthy();
   });
 
+  it('serves the company site on its independent route', async () => {
+    window.history.replaceState(null, '', '/company');
+    const Company = ROUTES.company.Component;
+    render(<Company />);
+    expect(await screen.findByTestId('company-site')).toBeTruthy();
+  });
+
   it('re-evaluates ?poker= query updates pushed onto / without changing pathname', async () => {
     const replaceSpy = vi.spyOn(window.location, 'replace').mockImplementation(() => {});
     const Home = ROUTES.home.Component;
     render(<Home />);
-    expect(await screen.findByTestId('company-site')).toBeTruthy();
+    expect(await screen.findByTestId('landing-page')).toBeTruthy();
 
     act(() => {
       window.history.pushState(null, '', '/?poker=ABCD');

@@ -1,26 +1,56 @@
-import { ArrowRightIcon, ChevronDownIcon, ClapperboardIcon, FlaskConicalIcon } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import {
+  ArrowRightIcon,
+  ChevronDownIcon,
+  CpuIcon,
+  PlayIcon,
+  SparklesIcon,
+  VideoIcon,
+} from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo/structuredData';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
-import { FREE_ROOM_TOUR_HREF } from '@/surfaces/account/onboarding/freeRoom';
+import { FREE_ROOM_TOUR_HREF, recallTourHref } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
-import { CurriculumCommandTable } from '@/shell/landing/CurriculumCommandTable';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
-import type { HeroVariant, StartPlacement } from './heroCopy';
-import { HOME_HREFS, type HomeFlags } from './homeContent';
-import { HomeHero } from './HomeHero';
-import { LearnPillarsShowcase } from './LearnPillarsShowcase';
+import type { StartPlacement } from './heroCopy';
+import { HOME_HREFS } from './homeContent';
 import { MOCK_DURATION_MINUTES, MOCK_PROBLEM_COUNT } from '@/store/interview/mockAssessment';
-import { FeatureAtlas } from './FeatureAtlas';
+import { Hero } from '../company-site/sections/Hero';
+import '../company-site/showcase/landing-art.css';
+import '../company-site/showcase/studio-cinema.css';
+import '../company-site/showcase/landing-world.css';
+
+const LazyLandingShowcaseSections = lazy(() =>
+  import('./LandingShowcaseSections').then((m) => ({ default: m.LandingShowcaseSections })),
+);
+
+function ShowcaseFallback() {
+  return (
+    <div aria-hidden="true">
+      <div id="recall-engine" />
+      <div id="memory-language" />
+      <div id="interview-prep" />
+      <div id="animations" />
+      <div id="craft-reel" />
+      <div id="curriculum" />
+      <div id="studio-features" />
+    </div>
+  );
+}
 
 function FaqSection({ faq }: { readonly faq: readonly FaqEntry[] }) {
   return (
     <section className="lb-band lb-band--surface" id="faq" aria-labelledby="landing-faq-title">
       <div className="lb-landing__container grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
-          <p className="lb-eyebrow">Before you start</p>
+          <p className="lb-eyebrow">Interview &amp; Recall FAQ</p>
           <h2 id="landing-faq-title" className="lb-sechead__title">
-            Frequently asked questions
+            How the <span className="whitespace-nowrap">Memory-First</span> Studio works
           </h2>
+          <p className="mt-2 text-sm leading-relaxed text-foreground-light text-pretty">
+            Everything you need to know about Memory Rooms, spaced active recall, and rehearsing
+            your next technical interview loop.
+          </p>
         </div>
         <div className="space-y-2.5">
           {faq.map(({ question, answer }, index) => (
@@ -42,12 +72,10 @@ function FinalSection({
   viewer,
   onStart,
   onContinue,
-  onBrowse,
 }: {
   readonly viewer: LandingViewerState;
   readonly onStart: () => void;
   readonly onContinue: () => void;
-  readonly onBrowse: () => void;
 }) {
   if (viewer.loading) return null;
 
@@ -58,10 +86,11 @@ function FinalSection({
           <div className="lb-card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
             <div>
               <h2 id="lp-final-title" className="text-base font-bold text-foreground">
-                Ready for your next session?
+                Ready for your next recall session?
               </h2>
               <p className="mt-1 text-xs text-foreground-light">
-                Pick up right where you left off in Learn, Animation Hub, or interactive labs.
+                Pick up right where you left off in Learn, Animation Hub, Tech Prep, or live mock
+                interviews.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -79,15 +108,30 @@ function FinalSection({
                 <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </button>
               <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--ghost lb-btn--sm">
-                <ClapperboardIcon className="size-3.5" aria-hidden="true" />
+                <PlayIcon className="size-3.5" aria-hidden="true" />
                 Animation Hub
               </LandingLink>
+              {viewer.canOpenTech && (
+                <LandingLink href={HOME_HREFS.tech} className="lb-btn lb-btn--ghost lb-btn--sm">
+                  <CpuIcon className="size-3.5" aria-hidden="true" />
+                  Tech Prep
+                </LandingLink>
+              )}
+              {(viewer.canOpenInterviews || viewer.canOpenPlans) && (
+                <LandingLink
+                  href={viewer.canOpenInterviews ? HOME_HREFS.interviews : HOME_HREFS.plans}
+                  className="lb-btn lb-btn--ghost lb-btn--sm"
+                >
+                  <VideoIcon className="size-3.5" aria-hidden="true" />
+                  Interview prep
+                </LandingLink>
+              )}
               {viewer.canOpenExperiments && (
                 <LandingLink
                   href={HOME_HREFS.experiments}
                   className="lb-btn lb-btn--ghost lb-btn--sm"
                 >
-                  <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
+                  <SparklesIcon className="size-3.5" aria-hidden="true" />
                   Experiments
                 </LandingLink>
               )}
@@ -101,28 +145,37 @@ function FinalSection({
   return (
     <section className="lb-band" aria-labelledby="lp-final-title">
       <div className="lb-landing__container">
-        <div className="lb-card lb-cta-band flex flex-wrap items-center justify-between gap-5 p-6 sm:p-8">
-          <div className="max-w-xl">
-            <h2 id="lp-final-title" className="text-2xl font-bold tracking-tight text-foreground">
-              Start with the Two Sum Memory Room
+        <div className="lb-card lb-cta-band lb-cta-cinema lbx-cta flex flex-wrap items-center justify-between gap-6 p-7 sm:p-12">
+          <div className="lbx-aurora lbx-aurora--cta" aria-hidden="true">
+            <span className="lbx-aurora__blob lbx-aurora__blob--a" />
+            <span className="lbx-aurora__blob lbx-aurora__blob--b" />
+            <span className="lbx-aurora__blob lbx-aurora__blob--c" />
+          </div>
+          <div className="max-w-2xl">
+            <h2 id="lp-final-title" className="lbx-cta__title">
+              Lock in your <span className="lbx-gradient-text">first invariant</span> right now
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-foreground-light">
-              Picture how the hash map works, watch the animation step through, then write the
-              solution from memory.
+            <p className="mt-3 text-base leading-relaxed text-foreground-light">
+              Open the Two Sum Memory Room, trace the hash map frame by frame, and write the
+              solution from a blank editor in seconds.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <LandingLink
               href={FREE_ROOM_TOUR_HREF}
               onClick={onStart}
-              className="lb-btn lb-btn--primary"
+              className="lb-btn lb-btn--primary lbx-btn-glow"
             >
               <span>{PRIMARY_CTA}</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />
             </LandingLink>
-            <button tabIndex={0} type="button" onClick={onBrowse} className="lb-btn lb-btn--ghost">
-              Browse problems
-            </button>
+            <LandingLink href={HOME_HREFS.freeRoom} className="lb-btn lb-btn--ghost">
+              Start learning free
+            </LandingLink>
+            <LandingLink href="#interview-prep" className="lb-btn lb-btn--subtle">
+              <VideoIcon className="size-4" aria-hidden="true" />
+              <span>Plan your interview loop</span>
+            </LandingLink>
           </div>
         </div>
       </div>
@@ -132,37 +185,30 @@ function FinalSection({
 
 export interface LandingExperienceProps {
   readonly viewer: LandingViewerState;
-  readonly flags: HomeFlags;
   readonly billingEnabled?: boolean;
-  readonly heroVariant?: HeroVariant;
   readonly onContinue: () => void;
   readonly onStartFreeRoom: (placement: StartPlacement) => void;
-  readonly onBrowse: () => void;
-  readonly onEnterCity: () => void;
   readonly faq: readonly FaqEntry[];
 }
 
 export function LandingExperience({
   viewer,
-  flags,
   billingEnabled,
-  heroVariant = 'problem-first',
   onContinue,
   onStartFreeRoom,
-  onBrowse,
-  onEnterCity,
   faq,
 }: LandingExperienceProps) {
   return (
     <div className="lp" data-testid="learn-landing-experience">
-      <HomeHero
-        variant={heroVariant}
+      <Hero
         viewer={viewer}
-        onStartFreeRoom={onStartFreeRoom}
+        onStartFreeRoom={(placement) => onStartFreeRoom(placement)}
         onContinue={onContinue}
-        onBrowse={onBrowse}
-        onExploreCity={onEnterCity}
+        twoSumRecallHref={recallTourHref}
       />
+      <Suspense fallback={<ShowcaseFallback />}>
+        <LazyLandingShowcaseSections viewer={viewer} />
+      </Suspense>
       {billingEnabled && !viewer.loading && !viewer.isPaidOrStaff && (
         <section id="pricing" className="lb-band lb-band--tight" aria-labelledby="mock-heading">
           <div className="lb-landing__container">
@@ -185,7 +231,7 @@ export function LandingExperience({
                   Explore practice plans
                   <ArrowRightIcon className="size-4" aria-hidden="true" />
                 </LandingLink>
-                <LandingLink href="/pricing" className="lb-btn lb-btn--ghost lb-btn--sm">
+                <LandingLink href={HOME_HREFS.pricing} className="lb-btn lb-btn--ghost">
                   Compare Free and Pro
                 </LandingLink>
               </div>
@@ -193,15 +239,11 @@ export function LandingExperience({
           </div>
         </section>
       )}
-      <CurriculumCommandTable canOpenTech={viewer.canOpenTech} />
-      <LearnPillarsShowcase viewer={viewer} />
-      <FeatureAtlas flags={flags} />
       {!viewer.signedIn && <FaqSection faq={faq} />}
       <FinalSection
         viewer={viewer}
         onStart={() => onStartFreeRoom('final')}
         onContinue={onContinue}
-        onBrowse={onBrowse}
       />
     </div>
   );

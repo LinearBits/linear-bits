@@ -1,5 +1,5 @@
 {
-  "/anki-vs-memory-room": "/home",
+  "/anki-vs-memory-room": "/",
   "/big-o-atlas": "/learn/memory/recall",
   "/blindspot-test": "/learn/dojo/quiz",
   "/code-to-pattern": "/learn/memory",
@@ -496,9 +496,9 @@
   "/pages/privacy": "/privacy",
   "/pages/terms": "/terms",
   "/showcase": "/learn/memory/rooms",
-  "/spaced-repetition": "/home",
+  "/spaced-repetition": "/",
   "/store": "/pricing",
-  "/vs-coding-drills": "/home",
-  "/why-you-blank": "/home",
-  "/why-you-forget": "/home"
+  "/vs-coding-drills": "/",
+  "/why-you-blank": "/",
+  "/why-you-forget": "/"
 }

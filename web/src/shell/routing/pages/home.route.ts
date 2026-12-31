@@ -1,15 +1,8 @@
 import { defineRoute } from '@linearbits/sdk';
-import {
-  DEFAULT_DESCRIPTION,
-  DEFAULT_TITLE,
-  LEARN_LANDING_PATH,
-  PLATFORM_DESCRIPTION,
-  PLATFORM_SUMMARY,
-  PLATFORM_TITLE,
-} from '@/lib/seo/site';
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, LEARN_LANDING_PATH } from '@/lib/seo/site';
 
 /**
- * The company site at `/` and the Learn landing at `/home`.
+ * The named home route also accepts legacy /home links. Its public URL is the site root.
  */
 export default defineRoute({
   id: 'home',
@@ -27,29 +20,15 @@ export default defineRoute({
   analytics: 'landing',
   chrome: { sidebar: false, tabs: false, marketing: true },
   seo: {
-    index: [
-      // The site root is the company platform a signed-out visitor lands on.
-      {
-        key: 'home',
-        path: '/',
-        title: PLATFORM_TITLE,
-        description: PLATFORM_DESCRIPTION,
-        summary: PLATFORM_SUMMARY,
-        changefreq: 'weekly',
-        priority: 1.0,
-        section: 'product',
-      },
-      // Learn's landing page and its pitch.
-      {
-        key: 'learn-landing',
-        path: LEARN_LANDING_PATH,
-        title: DEFAULT_TITLE,
-        description: DEFAULT_DESCRIPTION,
-        summary: DEFAULT_DESCRIPTION,
-        changefreq: 'weekly',
-        priority: 0.9,
-        section: 'product',
-      },
-    ],
+    index: {
+      key: 'home',
+      path: LEARN_LANDING_PATH,
+      title: DEFAULT_TITLE,
+      description: DEFAULT_DESCRIPTION,
+      summary: DEFAULT_DESCRIPTION,
+      changefreq: 'weekly',
+      priority: 1,
+      section: 'product',
+    },
   },
 });

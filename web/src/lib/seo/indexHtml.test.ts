@@ -1,17 +1,10 @@
-/**
- * index.html states the site root's title and description literally, because
- * they have to be in the first byte the browser parses — before any JS resolves.
- * The root is the company platform, so they are a second copy of the
- * `PLATFORM_*` constants in `site.ts`, which this test pins together (Learn's
- * `DEFAULT_*` head is the `/home` route shell's). Nothing else guards it: the app renders correctly either way,
- * and the drift only shows up as a wrong snippet in a search result.
- */
+// The root head must identify Learn before the browser runs JavaScript.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { deploymentSeoAssets, renderDeploymentHead } from '../../../scripts/webDeployment.mts';
-import { PLATFORM_DESCRIPTION, PLATFORM_TITLE, SITE_AUTHOR, SITE_NAME } from './site';
+import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, SITE_AUTHOR, SITE_NAME, SITE_TAGLINE } from './site';
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const html = readFileSync(join(appRoot, 'index.html'), 'utf8');
@@ -148,30 +141,30 @@ describe('index.html static metadata', () => {
     ).toThrow('VITE_GOOGLE_SITE_VERIFICATION');
   });
 
-  it('uses the same <title> as PLATFORM_TITLE', () => {
-    expect(normalized).toContain(`<title>${PLATFORM_TITLE}</title>`);
+  it('uses the same <title> as DEFAULT_TITLE', () => {
+    expect(normalized).toContain(`<title>${DEFAULT_TITLE}</title>`);
   });
 
-  it('uses the same description as PLATFORM_DESCRIPTION', () => {
-    expect(normalized).toContain(`name="description" content="${PLATFORM_DESCRIPTION}"`);
+  it('uses the same description as DEFAULT_DESCRIPTION', () => {
+    expect(normalized).toContain(`name="description" content="${DEFAULT_DESCRIPTION}"`);
   });
 
   it('mirrors the title into og:title and twitter:title', () => {
-    expect(normalized).toContain(`property="og:title" content="${PLATFORM_TITLE}"`);
-    expect(normalized).toContain(`name="twitter:title" content="${PLATFORM_TITLE}"`);
+    expect(normalized).toContain(`property="og:title" content="${DEFAULT_TITLE}"`);
+    expect(normalized).toContain(`name="twitter:title" content="${DEFAULT_TITLE}"`);
   });
 
   it('mirrors the description into og:description and twitter:description', () => {
-    expect(normalized).toContain(`property="og:description" content="${PLATFORM_DESCRIPTION}"`);
-    expect(normalized).toContain(`name="twitter:description" content="${PLATFORM_DESCRIPTION}"`);
+    expect(normalized).toContain(`property="og:description" content="${DEFAULT_DESCRIPTION}"`);
+    expect(normalized).toContain(`name="twitter:description" content="${DEFAULT_DESCRIPTION}"`);
   });
 
-  it('brands the platform head for a deployment with only a product name', () => {
+  it('brands the Learn head for a deployment with only a product name', () => {
     const rendered = renderDeploymentHead(html, 'https://learn.example.test', {
       VITE_PUBLIC_OPERATOR: JSON.stringify({ name: 'Example Education', productName: 'Example' }),
     });
-    expect(rendered).toContain(`<title>Example${PLATFORM_TITLE.slice(SITE_NAME.length)}</title>`);
-    expect(normalize(rendered)).toContain(`name="description" content="${PLATFORM_DESCRIPTION}"`);
+    expect(rendered).toContain(`<title>Example — ${SITE_TAGLINE}</title>`);
+    expect(normalize(rendered)).toContain(`name="description" content="${DEFAULT_DESCRIPTION}"`);
   });
 
   it('names the site consistently', () => {

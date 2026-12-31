@@ -1,5 +1,8 @@
 # App navigation
 
+The Learn landing lives at `/` for guests and members. Legacy `/home` links redirect there with their query and fragment. The company showcase remains at `/company`.
+
+
 `web/src/lib/navigation/` owns learner URL state: the route manifest's generated tables
 (`routeDefs.ts`, `routeManifest.generated.ts`), `appRoute.ts`, and the overlay helpers. Adding a page
 is described in [the architecture](../../../../docs/ARCHITECTURE.md#adding-a-learner-facing-feature).

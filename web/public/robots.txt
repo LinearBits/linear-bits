@@ -12,7 +12,6 @@ Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/plans
 Allow: /learn/studio
-Allow: /company-prep
 Allow: /experiments/mind-map-atlas
 Allow: /learn/mind-maps
 Allow: /learn/pattern-verse
@@ -31,8 +30,6 @@ Disallow: /board
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# members' copy of the company landing; canonical at /
-Disallow: /company
 # OAuth consent screen
 Disallow: /connect
 # iframe embed surface — rendered inside external sites
@@ -134,7 +131,6 @@ Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/plans
 Allow: /learn/studio
-Allow: /company-prep
 Allow: /experiments/mind-map-atlas
 Allow: /learn/mind-maps
 Allow: /learn/pattern-verse
@@ -153,8 +149,6 @@ Disallow: /board
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# members' copy of the company landing; canonical at /
-Disallow: /company
 # OAuth consent screen
 Disallow: /connect
 # iframe embed surface — rendered inside external sites
@@ -259,7 +253,6 @@ Allow: /learn/map
 Allow: /learn/certifications
 Allow: /learn/plans
 Allow: /learn/studio
-Allow: /company-prep
 Allow: /experiments/mind-map-atlas
 Allow: /learn/mind-maps
 Allow: /learn/pattern-verse
@@ -278,8 +271,6 @@ Disallow: /board
 Disallow: /book
 # merged into /interviews/scheduling
 Disallow: /calendly
-# members' copy of the company landing; canonical at /
-Disallow: /company
 # OAuth consent screen
 Disallow: /connect
 # iframe embed surface — rendered inside external sites

@@ -40,7 +40,15 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerState }) {
+export function HeroTriptychStage({
+  viewer,
+  twoSumRecallHref,
+  onStartFreeRoom,
+}: {
+  readonly viewer: LandingViewerState;
+  readonly twoSumRecallHref?: ((result: 'correct' | 'wrong') => string) | undefined;
+  readonly onStartFreeRoom?: (() => void) | undefined;
+}) {
   const [patternId, setPatternId] = useState<TriptychPatternId>('two-sum');
   const [lang, setLang] = useState<TriptychCodeLang>('python');
   const [frameIdx, setFrameIdx] = useState(0);
@@ -547,9 +555,20 @@ export function HeroTriptychStage({ viewer }: { readonly viewer: LandingViewerSt
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-2 text-xs">
-                <span className="font-mono text-[10px] text-foreground-lighter">
-                  Py · Go · Java · TS
-                </span>
+                {recallMode && pattern.id === 'two-sum' && pickedOption && twoSumRecallHref ? (
+                  <LandingLink
+                    href={twoSumRecallHref(pickedOption.correct ? 'correct' : 'wrong')}
+                    onClick={onStartFreeRoom}
+                    className="lb-btn lb-btn--primary lb-btn--sm"
+                  >
+                    <span>Try the next question</span>
+                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                  </LandingLink>
+                ) : (
+                  <span className="font-mono text-[10px] text-foreground-lighter">
+                    Py · Go · Java · TS
+                  </span>
+                )}
                 <LandingLink
                   href={studioHref}
                   className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"

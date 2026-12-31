@@ -505,11 +505,11 @@ function seoRedirects(shells: Readonly<Record<string, unknown>>): Record<string,
   map.set('/dojo', '/learn/dojo');
   map.set('/company-prep', '/learn/plans');
   for (const { from, to } of MOVED_TO_TAB) map.set(from, to);
-  map.set('/why-you-forget', '/home');
-  map.set('/spaced-repetition', '/home');
-  map.set('/anki-vs-memory-room', '/home');
-  map.set('/why-you-blank', '/home');
-  map.set('/vs-coding-drills', '/home');
+  map.set('/why-you-forget', '/');
+  map.set('/spaced-repetition', '/');
+  map.set('/anki-vs-memory-room', '/');
+  map.set('/why-you-blank', '/');
+  map.set('/vs-coding-drills', '/');
   for (const move of packCourseMoves) {
     const courseTarget = `/learn/map/${encodeURIComponent(move.courseId)}`;
     map.set(`/learn/map/${encodeURIComponent(move.sourceCourseId)}`, courseTarget);

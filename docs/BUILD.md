@@ -24,8 +24,8 @@ A local build with no build id uses the `local` artifact directory; hosted relea
 their injected build identity. Keep the animation
 package version pinned to the one covered by runner support until the exact runner gate refreshes
 that support and its attestation.
-The PWA precaches the mobile AVIF and desktop WebP landing hero; the 800px WebP fallback is cached
-on request by the public-media runtime rule, keeping the first-install shell within its size budget.
+The PWA precaches the Dex hero WebP that Learn uses for its first paint on the root
+landing page at every viewport width.
 The Learn build also syncs the Creators Chrome extension download from the sibling
 `../linear-browser-extension` repository (`extensions/creators`, staged into `.release-deps/linear-browser-extension` for Docker builds)
 to `web/dist/downloads/linearbits-capture-extension.zip` via `npm --prefix web run sync:capture-extension`.

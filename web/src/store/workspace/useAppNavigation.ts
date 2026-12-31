@@ -366,8 +366,7 @@ export function useAppNavigation(
     setHubPage('gallery');
     mapReturnCourseId.current = null;
     setRoute('home');
-    if (viewerRef.current.isAnonymous) writeAppUrl('home', '', { replace: false });
-    else pushAppUrl('/');
+    writeAppUrl('home', '', { replace: false });
   }, [leaveStudioContext]);
 
   const simpleNav = useMemo(() => {

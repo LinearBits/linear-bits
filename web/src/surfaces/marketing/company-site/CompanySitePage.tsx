@@ -19,14 +19,14 @@ import { CallToAction } from './sections/CallToAction';
 import { companyTargetSection, scrollToSectionWhenReady } from './lib/deepLink';
 
 /**
- * Level 1 Flagship Front Door (`/` and `/company`):
+ * Company showcase at `/company`:
  * Elevated Crisp Studio showcase of Memory Language, handcrafted motion rooms,
  * live step-by-step animations, "Never Forget · Recall in Seconds" FSRS drills,
  * multi-language Code Studio, 7 courses + Tech Prep, and the LinearBits suite.
  */
 export default function CompanySitePage() {
   useSeoRoute(
-    'home',
+    'company',
     ({ origin, route }) => [
       webPageNode(origin, { path: route.path, name: route.title, description: route.description }),
     ],

@@ -22,9 +22,6 @@ import { ROUTE_LIST, SEO_ROUTES, seoRoute } from './routes';
  * never fail — which is exactly how a mis-declared row stays invisible.
  */
 function appRouteForPath(path: string): AppRoute | null {
-  // The landing page is advertised at '/' but its canonical page path is
-  // '/home', so no segment comparison can find it.
-  if (path === '/') return 'home';
   const match = (Object.keys(ROUTES) as AppRoute[]).find(
     // 'not-found' is an AppRoute but not an addressable AppPage.
     (route) => route !== 'not-found' && pagePath(route) === path,
