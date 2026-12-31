@@ -235,6 +235,18 @@ describe('usePlayer (scheduled playback)', () => {
     h.unmount();
   });
 
+  it('renders the last non-looping frame already paused', () => {
+    const finalStates: boolean[] = [];
+    const h = mountPlayer(2, 'short', (player) => {
+      if (player.index === 1) finalStates.push(player.isPlaying);
+    });
+    act(() => h.get().togglePlay());
+    flushTimers(FRAME_MS);
+    expect(finalStates.length).toBeGreaterThan(0);
+    expect(finalStates).not.toContain(true);
+    h.unmount();
+  });
+
   it('cleanup cancels the pending playback wakeup on unmount', () => {
     const h = mountPlayer(3);
     act(() => h.get().togglePlay());
