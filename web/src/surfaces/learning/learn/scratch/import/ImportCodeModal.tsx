@@ -497,7 +497,7 @@ export function ImportCodeModal({
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex items-center gap-2.5 ms-auto">
             <button
               tabIndex={0}
               type="button"

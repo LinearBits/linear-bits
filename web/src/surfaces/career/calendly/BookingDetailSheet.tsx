@@ -76,7 +76,7 @@ function CopyableContact({
       <Button
         variant="quiet"
         size="icon"
-        className="ml-auto shrink-0"
+        className="ms-auto shrink-0"
         aria-label={copied ? copiedLabel : copyLabel}
         onClick={() => void onCopy(field, value)}
       >
@@ -245,7 +245,7 @@ export function BookingDetailSheet({
           ) : null}
           {confirmingCancel ? (
             <>
-              <span className="mr-auto text-[0.6875rem] font-medium text-bad">
+              <span className="me-auto text-xs font-medium text-bad">
                 The invitee will be notified.
               </span>
               <Button
@@ -325,7 +325,7 @@ export function BookingDetailSheet({
                 </span>
                 <div>
                   <p className="text-xs font-semibold text-ink">Interview Studio Provisioned</p>
-                  <p className="text-[0.6875rem] text-ink3">
+                  <p className="text-xs text-ink3">
                     Collaborative coding canvas &amp; rubric are ready.
                   </p>
                 </div>
@@ -381,7 +381,7 @@ export function BookingDetailSheet({
               ) : null}
             </p>
             {showInviteeTz ? (
-              <p className="mt-1 text-[0.6875rem] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {booking.inviteeName || 'Invitee'} sees {inviteeTimeRange}{' '}
                 <span aria-hidden>·</span> {zoneAbbrev(booking.startsAt, inviteeTz)}
               </p>
@@ -438,7 +438,7 @@ export function BookingDetailSheet({
           </div>
 
           {booking.inviteeNotes ? (
-            <blockquote className="rounded-theme border-l-2 border-edge bg-panel2 px-3 py-2 text-sm text-ink2">
+            <blockquote className="rounded-theme border-s-2 border-edge bg-panel2 px-3 py-2 text-sm text-ink2">
               “{booking.inviteeNotes}”
             </blockquote>
           ) : null}

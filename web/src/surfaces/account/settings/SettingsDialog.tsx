@@ -488,14 +488,14 @@ export function SettingsDialog() {
                 what="your settings"
                 title="Sync your settings with Pro"
                 lede="Pro keeps your theme, layout, and language the same on every device."
-                className="mr-auto"
+                className="me-auto"
               />
             ) : null}
             {canSyncSettings && (
               <span
                 role="status"
                 className={cn(
-                  'mr-auto flex items-center gap-1 transition-opacity',
+                  'me-auto flex items-center gap-1 transition-opacity',
                   chromeText.xs,
                   savedToCloud
                     ? 'text-accent opacity-100'

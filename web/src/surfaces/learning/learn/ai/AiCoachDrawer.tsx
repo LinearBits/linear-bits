@@ -451,7 +451,7 @@ export function AiCoachDrawer() {
       aria-modal="false"
       aria-label="LinearBits AI Coach"
       data-testid="ai-coach-drawer"
-      className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-[440px] flex-col border-l border-edge bg-panel shadow-2xl"
+      className="fixed inset-y-0 end-0 z-[70] flex w-full max-w-[440px] flex-col border-s border-edge bg-panel shadow-2xl"
     >
       <AiCoachDrawerHeader
         contextKind={resolvedContext.contextKind}

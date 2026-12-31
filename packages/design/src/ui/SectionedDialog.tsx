@@ -368,7 +368,7 @@ export function TextConfirmDialog({
                   onClick={handleCopy}
                   className={cn(
                     focusRing,
-                    'inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink transition-colors hover:border-border-control',
+                    'inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-xs font-medium text-ink transition-colors hover:border-border-control',
                   )}
                 >
                   <span className="break-all">{phrase}</span>
@@ -379,7 +379,7 @@ export function TextConfirmDialog({
                   )}
                 </button>
               ) : (
-                <code className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink break-all">
+                <code className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-xs font-medium text-ink break-all">
                   {phrase}
                 </code>
               )}{' '}

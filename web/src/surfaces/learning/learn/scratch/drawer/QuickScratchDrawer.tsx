@@ -91,7 +91,7 @@ export function QuickScratchDrawer() {
       }}
     >
       <div
-        className="quick-scratch-drawer-panel flex h-full w-full max-w-[76rem] flex-col border-l border-edge/80 bg-bg shadow-2xl"
+        className="quick-scratch-drawer-panel flex h-full w-full max-w-[76rem] flex-col border-s border-edge/80 bg-bg shadow-2xl"
         data-analytics-sensitive="true"
       >
         {/* Drawer Header */}
@@ -132,7 +132,7 @@ export function QuickScratchDrawer() {
               type="button"
               onClick={close}
               aria-label="Close Scratchpad drawer"
-              className="rounded-md p-1.5 text-ink3 transition-colors hover:bg-edge hover:text-ink"
+              className="rounded-md p-1.5 text-ink3 transition-[color,background-color,transform] hover:bg-edge hover:text-ink active:scale-[0.95] pointer-coarse:size-11 pointer-coarse:grid pointer-coarse:place-items-center"
             >
               <XIcon aria-hidden="true" className="h-4 w-4" />
             </button>

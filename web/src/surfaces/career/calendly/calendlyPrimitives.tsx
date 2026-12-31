@@ -374,7 +374,7 @@ export function CalSheet({
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         onPointerDown={(e) => e.stopPropagation()}
         className={cn(
-          'cal-sheet cal-sheet--in absolute inset-y-0 right-0 flex flex-col border-l border-edge bg-panel shadow-theme-xl outline-none',
+          'cal-sheet cal-sheet--in absolute inset-y-0 end-0 flex flex-col border-s border-edge bg-panel shadow-theme-xl outline-none',
           width,
         )}
       >
@@ -389,7 +389,7 @@ export function CalSheet({
               {title}
             </h2>
             {description ? (
-              <p id={descriptionId} className="truncate text-[0.6875rem] text-muted-foreground">
+              <p id={descriptionId} className="truncate text-xs text-muted-foreground">
                 {description}
               </p>
             ) : null}
@@ -399,7 +399,7 @@ export function CalSheet({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
+            className="grid size-9 shrink-0 place-items-center rounded-full text-ink3 transition-[color,background-color,transform] hover:bg-panel2 hover:text-ink active:scale-[0.95] pointer-coarse:size-11"
           >
             <XIcon className="h-4 w-4" />
           </button>

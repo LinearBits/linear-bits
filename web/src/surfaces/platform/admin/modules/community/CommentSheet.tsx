@@ -152,7 +152,7 @@ function ReasonDialog({
 function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--border)_50%,transparent)] py-1 last:border-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink3">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-ink3">{label}</dt>
       <dd className="min-w-0 break-words text-xs text-ink">{children}</dd>
     </div>
   );
@@ -170,7 +170,7 @@ function ThreadRow({ comment, current }: { comment: CommunityComment; current: b
       )}
       aria-current={current ? 'true' : undefined}
     >
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink3">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink3">
         <span className="font-semibold text-ink">{commentAuthor(comment)}</span>
         <span title={formatDateTime(comment.createdAt, READABLE_DATE_TIME)}>
           {relativeTime(comment.createdAt)}
@@ -309,7 +309,7 @@ export function CommentSheet({
                 </span>
               ) : null}
               {row.reaction ? <span className={consoleChrome.badge}>{row.reaction}</span> : null}
-              <span className="font-mono text-[11px] text-ink3">{row.id}</span>
+              <span className="font-mono text-xs text-ink3">{row.id}</span>
             </div>
             <blockquote className="whitespace-pre-wrap break-words rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] p-2.5 text-xs leading-relaxed text-ink">
               {row.body}

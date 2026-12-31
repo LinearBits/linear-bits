@@ -60,7 +60,7 @@ export function AdminSearchButton({
       <KeyboardShortcut
         keys={['Meta', 'K']}
         variant="pill"
-        className={cn('ml-auto shrink-0', !inDrawer && 'hidden sm:inline-flex')}
+        className={cn('ms-auto shrink-0', !inDrawer && 'hidden sm:inline-flex')}
       />
     </button>
   );
