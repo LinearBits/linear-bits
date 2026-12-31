@@ -10,9 +10,12 @@ const HINT_GAP = 4;
 const HINT_HEIGHT = 14;
 const HINT_Y = VIEW_HEIGHT - 18;
 
-export interface IllustrationFrameProps {
+export interface IllustrationProps {
   model: ProblemIllustrationModel;
   titleId: string;
+}
+
+export interface IllustrationFrameProps extends IllustrationProps {
   children: ReactNode;
 }
 

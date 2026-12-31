@@ -60,5 +60,4 @@ export const FILE_SIZE_RATCHET = {
   'packages/shared/src/feedback/OperatorReportDialog.tsx': 779,
   'packages/typealong/src/typeAlongEngine.ts': 691,
   'packages/typealong/src/typeAlongSections.ts': 603,
-  'surfaces/learning/panels/problem/illustrations/SequenceIllustration.tsx': 1062,
 };
