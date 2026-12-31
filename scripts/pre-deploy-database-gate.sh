@@ -34,7 +34,8 @@ verify_database_tree() (
   set -euo pipefail
   local tree_root staged_backend_root
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
-    if ! "$ROOT/scripts/check-migrations.sh" >/dev/null; then
+    if ! LINEAR_BACKEND_ROOT="${DATABASE_GATE_STAGED_ROOT:-$ROOT}/backend" \
+      DATABASE_GATE_STAGED_ROOT="${DATABASE_GATE_STAGED_ROOT:-}" "$ROOT/scripts/check-migrations.sh" >/dev/null; then
       echo "ERROR: refusing a $DEPLOY_ENV backend deploy with invalid migrations or missing seeds." >&2
       return 1
     fi
@@ -52,28 +53,63 @@ verify_database_tree() (
   fi
 )
 
+staged_database_inputs_unchanged() (
+  local base="$1" staged="$2" index_dir untracked
+  shift 2
+  index_dir="$(mktemp -d "${TMPDIR:-/tmp}/staged-db-index.XXXXXXXX")" || return 1
+  trap 'rm -rf -- "$index_dir"' EXIT
+  # Compare the upload to the deployed tree independently of the developer's index.
+  export GIT_INDEX_FILE="$index_dir/index"
+  local git=(git --no-replace-objects -C "$ROOT" --work-tree="$staged")
+  "${git[@]}" read-tree "$base" || return 1
+  untracked="$("${git[@]}" ls-files --others -- "$@")" || return 1
+  [[ -z "$untracked" ]] && "${git[@]}" diff --quiet -- "$@"
+)
+
 database_changes_pending() {
   local base="$database_base_sha"
-  local paths=(backend/db/migrations/ backend/db/seeds/ extensions/study-journal/backend/migrations/)
-  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql' ':(glob)extensions/study-journal/backend/migrations/**/*.sql')
-
-  if [[ -n "$(git -C "$ROOT" ls-files --others -- "${untracked_paths[@]}")" ]]; then
+  local paths=(
+    backend/db/migrations/ backend/db/seeds/ ':(glob)backend/db/*.go'
+    backend/packs/catalog.json extensions/study-journal/backend/migrations/
+    backend/shared/migrate/ backend/shared/erpcontract/runtime.go backend/cmd/migrate/
+    backend/internal/platform/database/db.go backend/internal/platform/database/migrate.go
+    backend/internal/platform/database/runtime_grants.go backend/internal/platform/database/seed.go
+    backend/internal/platform/config/sections.go backend/cmd/server/main.go backend/cmd/server/migrate_only.go
+    backend/internal/app/ext_study_journal_embedded.go backend/internal/app/subsystem_erp_embedded.go
+    backend/internal/app/subsystem_jobs_embedded.go
+    ':(exclude,glob)**/*_test.go'
+  )
+  local sql_tree
+  for sql_tree in backend/db/migrations backend/db/seeds extensions/study-journal/backend/migrations; do
+    paths+=(":(exclude,glob)$sql_tree/**/*.md" ":(exclude,glob)$sql_tree/**/.DS_Store")
+  done
+  local layout=(Dockerfile .dockerignore .gitattributes .github/workflows/release-image.yml
+    scripts/stage-release-dependencies.mjs scripts/lib/app-context.json scripts/lib/app-context.sh
+    scripts/portable/release-pins.mjs)
+  local manifest=.github/workspace-revisions.json staged="" untracked
+  local git=(git --no-replace-objects -C "$ROOT")
+  untracked="$("${git[@]}" ls-files --others -- "${paths[@]}")" || return 0
+  if [[ -n "$untracked" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
     return 0
   fi
-  if [[ -n "$base" ]]; then
-    if ! git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- .github/workspace-revisions.json; then
-      return 0
-    fi
-    if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
-      # No second commit: compare the base with what is on disk, so an
-      # uncommitted migration edit counts as the database change it is.
-      git -C "$ROOT" diff --quiet "$base" -- "${paths[@]}" && return 1 || return 0
-    fi
-    git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- "${paths[@]}" && return 1 || return 0
+  if [[ -z "$base" ]]; then
+    echo "    (no DEPLOY_DATABASE_BASE_REF — assuming the database may change)" >&2
+    return 0
   fi
-  echo "    (no DEPLOY_DATABASE_BASE_REF — assuming the database may change)" >&2
-  return 0
+  "${git[@]}" diff --quiet "$base" "$pad_sha" -- "$manifest" || return 0
+  if [[ "${DATABASE_GATE_SOURCE:-commit}" == worktree ]]; then
+    "${git[@]}" diff --quiet "$base" -- "$manifest" "${paths[@]}" "${layout[@]}" || return 0
+    untracked="$("${git[@]}" ls-files --others -- "${layout[@]}")" || return 0
+    [[ -z "$untracked" ]] || return 0
+    staged="${DATABASE_GATE_STAGED_ROOT:-}"
+    if [[ -n "$staged" ]]; then
+      staged_database_inputs_unchanged "$base" "$staged" "${paths[@]}" Dockerfile || return 0
+    fi
+  else
+    "${git[@]}" diff --quiet "$base" "$pad_sha" -- "${paths[@]}" "${layout[@]}" || return 0
+  fi
+  return 1
 }
 
 validate_backup_database_target() (
@@ -498,38 +534,69 @@ PY
 
 # Each modular schema needs its own approval ceiling. Flat trees have one.
 # Within a module, baseline NNN_ migrations apply before timestamped files.
-release_migration_files() {
-  if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
-    find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
-      sed "s#^$ROOT/backend/db/migrations/##"
-    if [[ -d "$ROOT/extensions/study-journal/backend/migrations" ]]; then
-      find "$ROOT/extensions/study-journal/backend/migrations" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
-        sed "s#^$ROOT/extensions/study-journal/backend/migrations/##"
+working_migration_files() (
+  set -o pipefail
+  cd -- "$1" || return 1
+  find . -mindepth 1 -maxdepth 2 -type f -name '*.sql' | sed 's#^./##'
+)
+
+release_migration_files() (
+  set -o pipefail
+  local repo revision sibling tree="$ROOT" staged=""
+  if [[ "${DATABASE_GATE_SOURCE:-commit}" == worktree ]]; then
+    staged="${DATABASE_GATE_STAGED_ROOT:-}"
+    tree="${staged:-$ROOT}"
+    working_migration_files "$tree/backend/db/migrations" || return 1
+    if [[ -d "$tree/extensions/study-journal/backend/migrations" ]]; then
+      working_migration_files "$tree/extensions/study-journal/backend/migrations" || return 1
     fi
   else
-    git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
-      sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p'
-    git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- extensions/study-journal/backend/migrations/ |
-      sed -n 's#^extensions/study-journal/backend/migrations/\(.*\.sql\)$#\1#p'
-  fi
-  local repo revision
-  for repo in linear-erp linear-job; do
-    revision="$(git -C "$ROOT" show "$pad_sha:.github/workspace-revisions.json" |
-      node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))['$repo']")" || return 1
-    [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
-    git -C "$ROOT/../$repo" ls-tree -r --name-only "$revision" -- backend/db/migrations/ |
+    git --no-replace-objects -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
       sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p' || return 1
+    git --no-replace-objects -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- extensions/study-journal/backend/migrations/ |
+      sed -n 's#^extensions/study-journal/backend/migrations/\(.*\.sql\)$#\1#p' || return 1
+  fi
+  for repo in linear-erp linear-job; do
+    if [[ -n "$staged" ]]; then
+      sibling="$staged/.release-deps/$repo/backend"
+      [[ -d "$sibling" ]] || { echo "ERROR: missing staged $repo backend." >&2; return 1; }
+      if [[ -d "$sibling/db/migrations" ]]; then
+        working_migration_files "$sibling/db/migrations" || return 1
+      fi
+    else
+      revision="$(node "$ROOT/scripts/portable/release-pins.mjs" "$ROOT" "$pad_sha" "$repo")" || return 1
+      [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
+      sibling="$ROOT/../$repo"
+      [[ -d "$sibling" ]] || sibling="$sibling-oss"
+      # A clean image-only client can lack the sibling Git repositories.
+      git --no-replace-objects -C "$sibling" cat-file -e "${revision}^{commit}" 2>/dev/null || return 3
+      git --no-replace-objects -C "$sibling" ls-tree -r --name-only "${revision}^{commit}" -- backend/db/migrations/ |
+        sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p' || return 1
+    fi
   done
-}
+)
 
-release_migration_ceilings() {
-  local ceilings
-  ceilings="$(release_migration_files | LC_ALL=C awk '
+release_migration_ceilings() (
+  set -o pipefail
+  local ceilings files status
+  if files="$(release_migration_files)"; then
+    :
+  else
+    status=$?
+    if [[ "$status" != 3 || "${DATABASE_GATE_SOURCE:-commit}" != commit || "${PREBUILT:-false}" != true ]] ||
+       ! declare -F prebuilt_image_migration_files >/dev/null; then
+      return "$status"
+    fi
+    files="$(prebuilt_image_migration_files)" || return 1
+  fi
+  [[ -n "$files" ]] || { echo "ERROR: empty release migration inventory." >&2; return 1; }
+  ceilings="$(LC_ALL=C awk '
     BEGIN {
       split("base identity platform erp billing learn jobs collab video study_journal", modules, " ")
       for (i in modules) rank[modules[i]] = i
     }
     {
+      if ($0 !~ /^([a-z_][a-z0-9_]*\/)?[0-9]+_[a-z0-9_]+\.sql$/) exit 1
       sub(/\.sql$/, "", $0)
       n = split($0, parts, "/")
       if (n == 1) {
@@ -557,13 +624,13 @@ release_migration_ceilings() {
         }
       }
     }
-  ')" || return 1
+  ' <<< "$files")" || return 1
   if [[ -z "$ceilings" ]]; then
     echo "ERROR: could not read the release's embedded migrations (backend/db/migrations)." >&2
     return 1
   fi
   printf '%s\n' "$ceilings"
-}
+)
 
 # Prints the service variable that lets a production backend apply this
 # release's migrations, or nothing when this run did not earn it. Only a run
@@ -581,7 +648,7 @@ migration_approval_assignment() {
 
 run_pre_deploy_database_gate() {
   DATABASE_GATE_OUTCOME=""
-  verify_database_tree
+  verify_database_tree || return 1
   # A schema or seed release always takes its restore point first; the old
   # SKIP_PRE_DEPLOY_SNAPSHOT escape is refused rather than ignored, so a
   # caller still relying on it learns before anything ships.
@@ -592,15 +659,19 @@ run_pre_deploy_database_gate() {
   elif ! database_changes_pending; then
     echo "==> No migration or seed changes since $DEPLOY_DATABASE_BASE_REF; no snapshot needed."
     DATABASE_GATE_OUTCOME="unchanged"
-  elif [[ "${BACKUP_DATABASE_RAILWAY_SSH:-}" == "1" ]]; then
-    if ! python3 "$ROOT/scripts/railway-private-db-snapshot.py" \
-      "$ROOT" "$PROJECT" "$DEPLOY_ENV" "$DATABASE_SERVICE" "$APP_SERVICE"; then
+  elif [[ "${BACKUP_DATABASE_RAILWAY_SSH:-}" == "1" || -n "${BACKUP_DATABASE_URL:-}" ]]; then
+    release_migration_ceilings >/dev/null || {
+      echo "ERROR: cannot resolve migration approval from the release inputs; restore not started." >&2
       return 1
+    }
+    if [[ "${BACKUP_DATABASE_RAILWAY_SSH:-}" == "1" ]]; then
+      python3 "$ROOT/scripts/railway-private-db-snapshot.py" \
+        "$ROOT" "$PROJECT" "$DEPLOY_ENV" "$DATABASE_SERVICE" "$APP_SERVICE" || return 1
+    else
+      validate_backup_database_target || return 1
+      take_pre_deploy_snapshot
+      [[ "$?" == 0 ]] || return 1
     fi
-    DATABASE_GATE_OUTCOME="snapshot"
-  elif [[ -n "${BACKUP_DATABASE_URL:-}" ]]; then
-    validate_backup_database_target || return 1
-    take_pre_deploy_snapshot
     DATABASE_GATE_OUTCOME="snapshot"
   else
     echo "ERROR: this release needs a database restore point. Set BACKUP_DATABASE_RAILWAY_SSH=1" >&2

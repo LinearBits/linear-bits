@@ -336,6 +336,10 @@ source "$ROOT/scripts/pre-deploy-database-gate.sh"
 PROJECT=test-project DEPLOY_ENV=production DATABASE_SERVICE=scoped-db APP_SERVICE=scoped-app
 verify_database_tree() { :; }
 database_changes_pending() { return 0; }
+release_migration_ceilings() {
+  [[ "$TEST_CASE" != "incomplete-migrations" ]] || return 1
+  printf '%s\n' base/001_initial.sql
+}
 run_pre_deploy_database_gate
 test "$DATABASE_GATE_OUTCOME" = snapshot
 `;
@@ -347,6 +351,7 @@ test "$DATABASE_GATE_OUTCOME" = snapshot
         [scenario, /server-side PostgreSQL 18 dump failed/, ['opened', 'identity checked', 'ssh', 'remote dump', 'closed']]),
       ['non-loopback', /outside the scoped Postgres service/, ['opened', 'closed']],
       ['wrong-owner-database', /same scoped private database/, []],
+      ['incomplete-migrations', /cannot resolve migration approval/, []],
       ['no-owner', /app's database owner with scratch restore permission/, ['opened', 'identity checked', 'closed']],
     ]) {
       writeFileSync(log, '');
