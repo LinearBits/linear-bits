@@ -60,7 +60,13 @@ export function AppLauncherMenu({
               aria-current={active ? 'page' : undefined}
               onClick={(event) => {
                 menu.close();
-                if (onOpen && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+                if (
+                  onOpen &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                ) {
                   event.preventDefault();
                   onOpen(app.href);
                 }

@@ -17,7 +17,11 @@ export function useMediaQuery(query: string): boolean {
   );
 
   useEffect(() => {
-    if (!normalizedQuery || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    if (
+      !normalizedQuery ||
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
       setMatches(false);
       return;
     }

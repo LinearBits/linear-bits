@@ -3,7 +3,12 @@ import { CheckCircle2Icon } from 'lucide-react';
 import { cn } from '@linearbits/shared/ui/cn';
 import { useAppHeader } from '../chrome/AppHeaderContext';
 import { LandingBreadcrumb, type LandingCrumb, type LandingSubNavItem } from './LandingBreadcrumb';
-import { handleLandingLinkClick, isPlainLeftClick, landingHref, type LandingNavigate } from './landingNav';
+import {
+  handleLandingLinkClick,
+  isPlainLeftClick,
+  landingHref,
+  type LandingNavigate,
+} from './landingNav';
 
 export type LandingPillar = 'platform' | 'learn' | 'jobs' | 'erp';
 

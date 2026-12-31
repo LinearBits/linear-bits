@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { serviceApiUrl, type ProductServiceScope } from '@linearbits/shared/api';
 import type { SiteAnnouncement, SiteConfig } from '@linearbits/shared/api/usersApi';
 
@@ -70,13 +78,16 @@ export function normalizeShellSiteAnnouncement(
  * Fetches `/api/config/site` from Core Platform on unified/edge builds, or
  * from the product host itself (`scope: 'local'`) on standalone custom domains.
  */
-export async function fetchRemoteSiteConfig(options: {
-  scope?: ProductServiceScope | 'local';
-  signal?: AbortSignal;
-  fetchImpl?: typeof fetch;
-} = {}): Promise<Partial<SiteConfig>> {
+export async function fetchRemoteSiteConfig(
+  options: {
+    scope?: ProductServiceScope | 'local';
+    signal?: AbortSignal;
+    fetchImpl?: typeof fetch;
+  } = {},
+): Promise<Partial<SiteConfig>> {
   const { scope = 'core', signal, fetchImpl = fetch } = options;
-  const endpoint = scope === 'local' ? '/api/config/site' : serviceApiUrl(scope, '/api/config/site');
+  const endpoint =
+    scope === 'local' ? '/api/config/site' : serviceApiUrl(scope, '/api/config/site');
   const res = await fetchImpl(endpoint, {
     headers: { Accept: 'application/json' },
     credentials: 'include',

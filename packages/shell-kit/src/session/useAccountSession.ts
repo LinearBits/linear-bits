@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { currentAccountSession, subscribeAccountSession, type AccountSession } from './accountSession';
+import {
+  currentAccountSession,
+  subscribeAccountSession,
+  type AccountSession,
+} from './accountSession';
 
 export function useAccountSession(): AccountSession {
   return useSyncExternalStore(

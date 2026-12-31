@@ -22,7 +22,12 @@ export function ChromeHint({
 }: ChromeTextProps) {
   return (
     <span
-      className={cn(chromeText.sm, 'chrome-hint text-ink3', mono && 'font-mono tabular-nums', className)}
+      className={cn(
+        chromeText.sm,
+        'chrome-hint text-ink3',
+        mono && 'font-mono tabular-nums',
+        className,
+      )}
       {...(ariaLive !== undefined ? { 'aria-live': ariaLive } : {})}
       {...(ariaHidden !== undefined ? { 'aria-hidden': ariaHidden } : {})}
     >
