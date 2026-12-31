@@ -237,8 +237,8 @@
   height: 25px;
   border: 1px solid #fff6;
   border-radius: 5px;
-  background: #19231de0;
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 12%, black);
+  color: color-mix(in srgb, var(--accent) 4%, white);
 }
 .mem-collection-caption {
   display: grid;
