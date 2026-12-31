@@ -45,11 +45,14 @@ page frame rather than portaling into `AppHeader`.
 All Level 1 (`/`, `/company`), Level 2 (`/home`, `/jobs/overview`, signed-out `/jobs`, `/erp/site`,
 signed-out `/erp`), and Level 3 (`/erp/product/*`, `/erp/solutions/*`, `/erp/pricing`) public
 landing pages across `linear-bits`, `linear-job`, and `linear-erp` share one `LandingShell`
-(`src/shell/landing/LandingShell.tsx`). It renders a single sticky header (`LandingHeader.tsx`)
-with the 3-pillar switcher (`Learn`, `Linear Jobs`, `Open ERP`), `⌘K` search, theme toggle, and
-session-aware account controls (`AuthButton` for signed-in members; `Sign in` + workspace CTA for
-guests), a 3-level wayfinding bar (`LandingBreadcrumb.tsx`), and a compact 4-column footer
-(`LandingFooter.tsx`). `useLandingViewerState` exposes signed-in status, plan tier (`free`/`pro`),
+(`src/shell/landing/LandingShell.tsx`). In the sticky header (`LandingHeader.tsx`), the logo
+shows the current mode. Open it on desktop or mobile to switch between LinearBits Learn
+(`/home`), LinearBits Job (`/jobs/overview`), and LinearBits ERP (`/erp/site`). The company
+landing uses Learn navigation. The header also provides `⌘K` search, a theme toggle, and
+session-aware account controls. Members see `AuthButton` and a workspace link. Guests see
+`Sign in` and a product-specific action. The shell adds a 3-level wayfinding bar
+(`LandingBreadcrumb.tsx`) and a compact 4-column footer (`LandingFooter.tsx`).
+`useLandingViewerState` exposes signed-in status, plan tier (`free`/`pro`),
 staff role, and feature-flag gates so signed-in members never see guest CTAs, demo forms, or
 redundant pricing pitches.
 

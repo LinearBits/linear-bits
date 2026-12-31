@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const authMock = vi.hoisted(() => ({
@@ -70,13 +70,69 @@ describe('LandingShell session & 3-level behavior', () => {
     const header = within(screen.getByRole('banner'));
     expect(header.queryByRole('link', { name: 'Technique' })).toBeNull();
     expect(header.queryByRole('link', { name: 'Pricing' })).toBeNull();
-    expect(header.getByRole('link', { name: /Linear Jobs/i }).getAttribute('href')).toBe(
-      '/jobs/overview',
-    );
-    expect(header.getByRole('link', { name: /Linear ERP/i }).getAttribute('href')).toBe(
-      '/erp/site',
-    );
     expect(screen.queryByTestId('auth-user-menu')).toBeNull();
+  });
+
+  it.each([
+    ['platform', 'Learn', '/'],
+    ['learn', 'Learn', '/home'],
+    ['jobs', 'Job', '/jobs/overview'],
+    ['erp', 'ERP', '/erp/site'],
+  ] as const)('offers the other product modes from the %s logo', async (pillar, title, path) => {
+    window.history.replaceState(null, '', path);
+    const navigate = vi.fn();
+    render(
+      <LandingShell
+        level={pillar === 'platform' ? 1 : 2}
+        pillar={pillar}
+        onNavigate={(href, event) => {
+          event?.preventDefault();
+          navigate(href);
+        }}
+      >
+        <p>Body</p>
+      </LandingShell>,
+    );
+
+    const header = within(screen.getByRole('banner'));
+    const trigger = header.getByRole('button', {
+      name: new RegExp(`Switch mode.*LinearBits ${title}`, 'i'),
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('menu', { name: 'Switch mode' })).toBeNull();
+    expect(header.queryByRole('link', { name: /Linear(Bits)? (Job|ERP)/ })).toBeNull();
+
+    fireEvent.click(trigger);
+    const menu = within(await screen.findByRole('menu', { name: 'Switch mode' }));
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.getAllByRole('menuitem')).toHaveLength(2);
+    expect(menu.queryByRole('menuitem', { name: `LinearBits ${title}` })).toBeNull();
+    const modes = { Learn: '/home', Job: '/jobs/overview', ERP: '/erp/site' };
+    for (const [label, href] of Object.entries(modes)) {
+      if (label === title) continue;
+      expect(menu.getByRole('menuitem', { name: `LinearBits ${label}` }).getAttribute('href')).toBe(
+        href,
+      );
+    }
+
+    const target = title === 'ERP' ? 'Learn' : 'ERP';
+    fireEvent.click(menu.getByRole('menuitem', { name: `LinearBits ${target}` }));
+    expect(navigate).toHaveBeenCalledWith(modes[target]);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('returns focus to the logo when Escape closes the mode menu', async () => {
+    render(
+      <LandingShell level={1} pillar="platform">
+        <p>Body</p>
+      </LandingShell>,
+    );
+    const trigger = screen.getByRole('button', { name: /Switch mode/i });
+    fireEvent.click(trigger);
+    const job = await screen.findByRole('menuitem', { name: 'LinearBits Job' });
+    fireEvent.keyDown(job, { key: 'Escape' });
+    expect(screen.queryByRole('menu', { name: 'Switch mode' })).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('swaps Sign in for account menu and workspace button when signed in', async () => {
@@ -145,13 +201,7 @@ describe('LandingShell session & 3-level behavior', () => {
     const coursesLink = screen.getByRole('link', { name: 'Courses' });
     expect(coursesLink.getAttribute('href')).toBe('/learn/map');
 
-    // Header keeps Learn and Suite groups cleanly separated without Technique or Pricing
     expect(screen.getByRole('group', { name: 'Learn' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'LinearBits suite' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Linear Jobs' }).getAttribute('href')).toBe(
-      '/jobs/overview',
-    );
-    expect(screen.getByRole('link', { name: 'Linear ERP' }).getAttribute('href')).toBe('/erp/site');
     expect(screen.queryByRole('link', { name: 'Technique' })).toBeNull();
 
     // Canonical Memory Hub, Studio visualizer, and Library URLs for guests/learners

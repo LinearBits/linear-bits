@@ -2,8 +2,8 @@ import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react';
 import {
   ArrowRightIcon,
   BookOpenIcon,
-  BrainIcon,
   BriefcaseBusinessIcon,
+  ChevronDownIcon,
   Code2Icon,
   CpuIcon,
   LayersIcon,
@@ -14,6 +14,11 @@ import {
   SunIcon,
   XIcon,
 } from 'lucide-react';
+import {
+  PopoverMenuPanel,
+  popoverMenuItemClass,
+  usePopoverMenu,
+} from '@linearbits/design/ui/popoverMenu';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { cn } from '@/lib/utils/cn';
 import { shortcutHint } from '@/lib/utils/keyboard';
@@ -82,25 +87,14 @@ function primaryGuestAction(
   return { label: 'Start learning free', href: '/home#recall' };
 }
 
-function suiteEntriesFor(pillar: LandingPillar): readonly HeaderNavEntry[] {
-  if (pillar === 'jobs' || pillar === 'erp') return [];
-  return [
-    {
-      id: 'linear-jobs',
-      label: 'Linear Jobs',
-      href: '/jobs/overview',
-      icon: BriefcaseBusinessIcon,
-      visible: true,
-    },
-    {
-      id: 'linear-erp',
-      label: 'Linear ERP',
-      href: '/erp/site',
-      icon: LayersIcon,
-      visible: true,
-    },
-  ];
-}
+const LANDING_MODES = {
+  learn: { title: 'Learn', href: '/home', icon: BookOpenIcon },
+  jobs: { title: 'Job', href: '/jobs/overview', icon: BriefcaseBusinessIcon },
+  erp: { title: 'ERP', href: '/erp/site', icon: LayersIcon },
+} as const satisfies Record<
+  ProductLayerId,
+  { title: string; href: string; icon: typeof BookOpenIcon }
+>;
 
 function navEntriesFor(
   pillar: LandingPillar,
@@ -129,13 +123,6 @@ function navEntriesFor(
         icon: BookOpenIcon,
         visible: true,
       },
-      {
-        id: 'jobs-learn',
-        label: 'Learn',
-        href: '/home',
-        icon: BrainIcon,
-        visible: viewer.canOpenLearn,
-      },
     ].filter((entry) => entry.visible);
   }
   if (pillar === 'erp') {
@@ -148,13 +135,6 @@ function navEntriesFor(
         href: '/erp/pricing',
         icon: SparklesIcon,
         visible: !viewer.isPaidOrStaff,
-      },
-      {
-        id: 'erp-learn',
-        label: 'Learn',
-        href: '/home',
-        icon: BrainIcon,
-        visible: viewer.canOpenLearn,
       },
     ].filter((entry) => entry.visible);
   }
@@ -233,7 +213,11 @@ export function LandingHeader({
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
   const navEntries = navEntriesFor(pillar, viewer);
-  const suiteEntries = suiteEntriesFor(pillar);
+  const modeMenu = usePopoverMenu({ width: 224 });
+  const mode = pillar === 'platform' ? 'learn' : pillar;
+  const alternatives = Object.entries(LANDING_MODES).filter(
+    ([id]) => id !== mode && (id !== 'learn' || viewer.canOpenLearn),
+  );
   const rootHref = landingHref('/');
   const workspaceAction = primaryWorkspaceAction(pillar);
   const guestAction = primaryGuestAction(pillar, cleanPath, viewer);
@@ -258,18 +242,69 @@ export function LandingHeader({
       data-pillar={pillar}
     >
       <div className="lb-landing__container lb-header__inner">
-        <a
-          href={rootHref}
-          aria-label="LinearBits home"
-          aria-current={isLearnRoot ? 'page' : undefined}
-          onClick={(event) => handleLandingLinkClick(rootHref, event, onNavigate)}
+        <button
+          ref={modeMenu.anchorRef}
+          type="button"
+          tabIndex={0}
           className="lb-header__brand"
+          data-mode={mode}
+          aria-label={`Switch mode, current mode: LinearBits ${LANDING_MODES[mode].title}`}
+          aria-haspopup="menu"
+          aria-expanded={modeMenu.open}
+          aria-controls={modeMenu.open ? modeMenu.panelId : undefined}
+          onClick={() => {
+            setMenuOpen(false);
+            modeMenu.toggle();
+          }}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && !modeMenu.open) {
+              event.preventDefault();
+              setMenuOpen(false);
+              modeMenu.toggle();
+            }
+          }}
         >
           <span className="lb-header__mark">
             <EagleMark className="size-[1.0625rem]" />
           </span>
-          <BrandWordmark suffix="Bits" className="shrink-0" />
-        </a>
+          <span className="lb-header__brand-copy">
+            <BrandWordmark />
+            <span className="lb-header__mode-title">{LANDING_MODES[mode].title}</span>
+          </span>
+          <ChevronDownIcon className="lb-header__chevron size-3.5" aria-hidden="true" />
+        </button>
+        <PopoverMenuPanel
+          menu={modeMenu}
+          role="menu"
+          aria-label="Switch mode"
+          className="gap-0.5 p-1"
+        >
+          {alternatives.map(([id, item]) => {
+            const Icon = item.icon;
+            const href = landingHref(item.href);
+            return (
+              <a
+                key={id}
+                role="menuitem"
+                tabIndex={-1}
+                href={href}
+                className={cn(popoverMenuItemClass(), 'lb-header__mode-option rounded-md')}
+                data-mode={id}
+                onClick={(event) => {
+                  modeMenu.close();
+                  handleLandingLinkClick(href, event, onNavigate);
+                }}
+              >
+                <span className="lb-header__mark">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span>
+                  LinearBits <strong>{item.title}</strong>
+                </span>
+              </a>
+            );
+          })}
+        </PopoverMenuPanel>
 
         <nav aria-label="Primary navigation" className="lb-header__nav">
           <div className="lb-header__group" role="group" aria-label={PILLAR_NAV_LABEL[pillar]}>
@@ -291,33 +326,6 @@ export function LandingHeader({
               );
             })}
           </div>
-          {suiteEntries.length > 0 && (
-            <>
-              <span className="lb-header__divider" aria-hidden="true" />
-              <div
-                className="lb-header__group lb-header__group--suite"
-                role="group"
-                aria-label="LinearBits suite"
-              >
-                {suiteEntries.map((item) => {
-                  const Icon = item.icon;
-                  const href = landingHref(item.href);
-                  return (
-                    <a
-                      key={item.id}
-                      href={href}
-                      onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
-                      className="lb-header__pill lb-header__pill--suite"
-                      data-nav-link={item.id}
-                    >
-                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </a>
-                  );
-                })}
-              </div>
-            </>
-          )}
         </nav>
 
         <div className="lb-header__actions">
@@ -455,31 +463,6 @@ export function LandingHeader({
                   </a>
                 );
               })}
-              {suiteEntries.length > 0 && (
-                <>
-                  <p className="lb-header__drawer-heading lb-header__drawer-heading--spaced">
-                    More products
-                  </p>
-                  {suiteEntries.map((item) => {
-                    const Icon = item.icon;
-                    const href = landingHref(item.href);
-                    return (
-                      <a
-                        key={item.id}
-                        href={href}
-                        onClick={(event) => {
-                          setMenuOpen(false);
-                          handleLandingLinkClick(href, event, onNavigate);
-                        }}
-                        className="lb-header__drawer-link lb-header__drawer-link--suite"
-                      >
-                        <Icon className="size-4 shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </a>
-                    );
-                  })}
-                </>
-              )}
             </div>
             {!viewer.loading && (
               <div className="lb-header__drawer-actions">
