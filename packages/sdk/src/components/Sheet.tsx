@@ -4,6 +4,7 @@ import {
   useContext,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
   type RefObject,
@@ -159,7 +160,21 @@ export function Sheet({
     [busy, guard, onClose],
   );
   const closing = useMemo(() => ({ close, busy }), [close, busy]);
-  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut, { disabled: busy });
+  const contentRef = useRef<HTMLDivElement>(null);
+  const autoSubmit = useCallback(() => {
+    if (onSubmitShortcut) {
+      onSubmitShortcut();
+      return;
+    }
+    const forms = contentRef.current?.querySelectorAll<HTMLFormElement>('form');
+    if (forms?.length === 1) {
+      forms[0]!.requestSubmit();
+    }
+  }, [onSubmitShortcut]);
+  const handleSubmitKey = useDialogSubmitShortcut(autoSubmit, {
+    allowSaveChord: Boolean(onSubmitShortcut),
+    disabled: busy,
+  });
   const toggleWide = () => {
     const next = !wide;
     setWide(next);
@@ -190,8 +205,9 @@ export function Sheet({
         )}
       >
         <div
+          ref={contentRef}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
-          onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
+          onKeyDown={handleSubmitKey}
         >
           <header className="flex max-h-[32dvh] shrink-0 items-start gap-2 overflow-auto border-b border-edge px-4 py-3">
             {leading ? <div className="shrink-0 self-center">{leading}</div> : null}

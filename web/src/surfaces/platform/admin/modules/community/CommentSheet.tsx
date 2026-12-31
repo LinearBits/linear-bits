@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MessagesSquareIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { DialogShortcutHint, QuickFillChips } from '@linearbits/design/ui/DialogStudio';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@linearbits/shared/ui/cn';
@@ -64,6 +65,20 @@ function ReasonDialog({
   }, [open]);
   const trimmed = reason.trim();
   const destructive = mode === 'delete';
+  const submit = () => {
+    if (busy || trimmed.length === 0) return;
+    setBusy(true);
+    setError('');
+    void onConfirm(trimmed)
+      .then(() => {
+        setBusy(false);
+        onClose();
+      })
+      .catch((err: unknown) => {
+        setBusy(false);
+        setError(err instanceof Error ? err.message : 'Action failed');
+      });
+  };
   return (
     <Dialog
       open={open}
@@ -74,6 +89,8 @@ function ReasonDialog({
           ? 'The comment is hidden from learners and kept in the record. The reason is audited with your name.'
           : 'The comment becomes visible to learners again. The reason is audited with your name.'
       }
+      onSubmitShortcut={busy || trimmed.length === 0 ? undefined : submit}
+      shortcutHint={<DialogShortcutHint label={destructive ? 'to remove' : 'to restore'} />}
       footer={
         <>
           <button
@@ -90,19 +107,7 @@ function ReasonDialog({
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
             disabled={busy || trimmed.length === 0}
-            onClick={() => {
-              setBusy(true);
-              setError('');
-              void onConfirm(trimmed)
-                .then(() => {
-                  setBusy(false);
-                  onClose();
-                })
-                .catch((err: unknown) => {
-                  setBusy(false);
-                  setError(err instanceof Error ? err.message : 'Action failed');
-                });
-            }}
+            onClick={submit}
           >
             {destructive ? 'Remove comment' : 'Restore comment'}
           </button>
@@ -119,6 +124,22 @@ function ReasonDialog({
           className={cn(inputCls, 'resize-y')}
         />
       </Field>
+      <QuickFillChips
+        className="mt-1.5"
+        label="Quick moderation reasons"
+        activeValue={reason}
+        disabled={busy}
+        onPick={setReason}
+        options={(destructive
+          ? [
+              'Off-topic or unhelpful',
+              'Spam or self-promotion',
+              'Harassment or abuse',
+              'Removed at author request',
+            ]
+          : ['Reviewed and cleared', 'Removed in error', 'Edited by author']
+        ).map((text) => ({ label: text, value: text }))}
+      />
       {error ? (
         <p role="alert" className="mt-2 text-xs text-bad">
           {error}

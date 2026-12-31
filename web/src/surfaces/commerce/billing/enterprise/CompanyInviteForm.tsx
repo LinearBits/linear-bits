@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Admonition, Button, Field, INPUT_CLS, TextArea } from '@linearbits/design';
+import { Admonition, Button, Field, TextArea } from '@linearbits/design';
+import { PillChoiceGroup, SyntaxClauseChip } from '@linearbits/design/ui/DialogStudio';
 import {
   inviteToCompany,
   type Company,
   type CompanyInviteRole,
 } from '@/platform/api/enterpriseApi';
-import { cn } from '@/lib/utils/cn';
 import { freeSeats } from './companyPlan';
 import { INVITE_BATCH, parseInviteEmails } from './parseInviteEmails';
 import { useCompanyAction } from './useCompanyAction';
@@ -52,7 +52,12 @@ export function CompanyInviteForm({ company }: { company: Company }) {
 
   return (
     <form className="grid gap-3" onSubmit={(event) => void submit(event)} noValidate>
-      <Field label="Email addresses" error={problem ?? undefined} hint={hint}>
+      <Field
+        label="Email addresses"
+        afterLabel={<SyntaxClauseChip>{`max ${INVITE_BATCH}`}</SyntaxClauseChip>}
+        error={problem ?? undefined}
+        hint={hint}
+      >
         <TextArea
           value={text}
           rows={3}
@@ -67,17 +72,22 @@ export function CompanyInviteForm({ company }: { company: Company }) {
         />
       </Field>
       {error ? <Admonition type="destructive" title={error} /> : null}
-      <div className="flex flex-wrap items-end gap-2">
-        <Field label="Role">
-          <select
-            className={cn(INPUT_CLS, 'min-w-32 pointer-coarse:min-h-11')}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="grid gap-1">
+          <span id="company-invite-role-label" className="text-[12px] font-medium text-ink2">
+            Role
+          </span>
+          <PillChoiceGroup<CompanyInviteRole>
+            aria-labelledby="company-invite-role-label"
             value={role}
-            onChange={(event) => setRole(event.target.value === 'admin' ? 'admin' : 'member')}
-          >
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
-          </select>
-        </Field>
+            onChange={setRole}
+            showIndicator={false}
+            options={[
+              { value: 'member', label: 'Member' },
+              { value: 'admin', label: 'Admin' },
+            ]}
+          />
+        </div>
         <Button
           type="submit"
           variant="primary"

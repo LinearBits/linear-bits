@@ -1,4 +1,5 @@
 import { Loader2Icon } from 'lucide-react';
+import { DialogShortcutHint } from '@linearbits/design/ui/DialogStudio';
 import { countLabel } from '@/lib/utils/plural';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Dialog } from '@admin/shell/overlays';
@@ -33,6 +34,8 @@ export function ContentAccessReviewDialog({
       title="Save content access?"
       description="Applies to learners on the next catalog refresh. Only the rows listed here are written."
       width="max-w-lg"
+      onSubmitShortcut={!saving && reason.trim() && changeLines.length > 0 ? onSave : undefined}
+      shortcutHint={<DialogShortcutHint label="to save" />}
       footer={
         <>
           <button

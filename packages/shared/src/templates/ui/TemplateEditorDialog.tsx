@@ -1,6 +1,10 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BracesIcon, WandSparklesIcon } from 'lucide-react';
-import { DialogShortcutHint, SyntaxClauseChip } from '@linearbits/design/ui/DialogStudio';
+import {
+  DialogShortcutHint,
+  PillChoiceGroup,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/design/ui/cn';
 import { Btn, Field, INPUT_CLS, TextArea, TextInput } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
@@ -266,19 +270,38 @@ function TemplateEditorBody({
                 />
               </Field>
               {categories.length > 0 ? (
-                <Field label="Group">
-                  <select
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                    className={INPUT_CLS}
-                  >
-                    {categories.map((item) => (
-                      <option key={item.id} value={item.id}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+                categories.length <= 5 && categories.every((item) => item.label.length <= 16) ? (
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <span
+                      id={`${titleId}-group-label`}
+                      className="text-[12px] font-medium text-ink2"
+                    >
+                      Group
+                    </span>
+                    <PillChoiceGroup
+                      aria-labelledby={`${titleId}-group-label`}
+                      value={category}
+                      onChange={setCategory}
+                      options={categories.map((item) => ({ value: item.id, label: item.label }))}
+                      showIndicator={false}
+                      size="sm"
+                    />
+                  </div>
+                ) : (
+                  <Field label="Group">
+                    <select
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value)}
+                      className={INPUT_CLS}
+                    >
+                      {categories.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.label}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )
               ) : null}
             </div>
             {parts.map((part) => (

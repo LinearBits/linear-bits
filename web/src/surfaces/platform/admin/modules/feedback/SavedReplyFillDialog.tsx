@@ -1,4 +1,5 @@
 import { useId, useMemo } from 'react';
+import { DialogShortcutHint, FormProgressPill } from '@linearbits/design/ui/DialogStudio';
 import { renderTemplate } from '@linearbits/shared/templates';
 import {
   TemplateFields,
@@ -40,6 +41,23 @@ export function SavedReplyFillDialog({
       title={template.title}
       description={`Fill in the details for ${record.reference}. You can still change the text before you send it.`}
       width="max-w-3xl"
+      onSubmitShortcut={() => {
+        (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+      }}
+      shortcutHint={
+        <div className="flex items-center gap-2">
+          <FormProgressPill
+            completed={Math.max(0, draft.variables.length - blanks)}
+            total={draft.variables.length}
+            nextLabel={draft.unfinished[0]?.label}
+            onJumpNext={() => {
+              const first = draft.unfinished[0];
+              if (first) document.getElementById(templateFieldId(formId, first.key))?.focus();
+            }}
+          />
+          <DialogShortcutHint label="to insert" />
+        </div>
+      }
       footer={
         question ?? (
           <>

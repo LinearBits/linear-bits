@@ -174,7 +174,7 @@ export function PlanRunComplete({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[var(--z-modal,100)] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-md"
       onClick={onExit}
       role="presentation"
     >

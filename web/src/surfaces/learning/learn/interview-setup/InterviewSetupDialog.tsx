@@ -1,5 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CalendarClockIcon, Building2Icon, XIcon } from 'lucide-react';
+import {
+  DialogShortcutHint,
+  QuickFillChips,
+  useDialogSubmitShortcut,
+} from '@linearbits/design/ui/DialogStudio';
 import { INTERVIEW_COMPANIES } from '@/content/interviewCompanies';
 import { track } from '@/lib/analytics/track';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -137,6 +142,13 @@ export function InterviewSetupDialog({
     onClose(false);
   };
 
+  const handleSubmitKey = useDialogSubmitShortcut(
+    () => {
+      if (!busy && validDate) void save();
+    },
+    { disabled: busy || !validDate },
+  );
+
   return (
     <div className="interview-setup-dialog ph-no-capture" data-analytics-sensitive="true">
       <button
@@ -154,6 +166,7 @@ export function InterviewSetupDialog({
         aria-modal="true"
         aria-busy={busy}
         aria-labelledby={titleId}
+        onKeyDown={handleSubmitKey}
       >
         <header className="interview-setup-dialog__header">
           <div>
@@ -203,6 +216,18 @@ export function InterviewSetupDialog({
               onChange={(event) => setInterviewDate(event.target.value)}
             />
           </label>
+          <QuickFillChips
+            label="Quick interview dates"
+            activeValue={interviewDate}
+            disabled={busy}
+            onPick={(value) => setInterviewDate(value)}
+            options={[7, 14, 30, 60].map((days) => {
+              const d = new Date();
+              d.setDate(d.getDate() + days);
+              const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+              return { label: `+${days}d`, value: iso };
+            })}
+          />
           {interviewDate ? (
             <p className="text-xs text-ink3" role="status">
               {countdown}
@@ -272,6 +297,7 @@ export function InterviewSetupDialog({
         </div>
 
         <footer className="interview-setup-dialog__foot">
+          <DialogShortcutHint label="to save" className="me-auto" />
           <button
             tabIndex={0}
             type="button"
