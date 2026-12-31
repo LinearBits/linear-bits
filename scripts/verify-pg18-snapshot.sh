@@ -3,30 +3,25 @@ set +x
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
-  echo "Usage: $0 <snapshot.dump>" >&2
+  echo "Usage: $0 <snapshot.dump> | --check-jobs | --check-client" >&2
   exit 2
 fi
 
-SNAPSHOT_FILE="$1"
-SNAPSHOT_PGSERVICE="${PGSERVICE:-}"
-SNAPSHOT_PGSERVICEFILE="${PGSERVICEFILE:-}"
-SNAPSHOT_PGPASSFILE="${PGPASSFILE:-}"
-[[ -s "$SNAPSHOT_FILE" ]] || {
-  echo "ERROR: snapshot is missing or empty: $SNAPSHOT_FILE" >&2
-  exit 1
-}
-
 RESTORE_JOBS="${PRE_DEPLOY_RESTORE_JOBS:-}"
-if [[ -z "$RESTORE_JOBS" ]]; then
-  # The pre-deploy gate produces custom archives. Tar archives accept only a serial restore.
-  RESTORE_JOBS=1
-  if [[ -d "$SNAPSHOT_FILE" ]] || [[ "$(head -c 5 "$SNAPSHOT_FILE")" == PGDMP ]]; then
-    RESTORE_JOBS=2
-  fi
-elif [[ ! "$RESTORE_JOBS" =~ ^[1-4]$ ]]; then
+if [[ -n "$RESTORE_JOBS" && ! "$RESTORE_JOBS" =~ ^[1-4]$ ]]; then
   echo "ERROR: PRE_DEPLOY_RESTORE_JOBS must be an integer from 1 to 4." >&2
   exit 2
 fi
+[[ "$1" != --check-jobs ]] || exit 0
+
+SNAPSHOT_FILE="$1"
+if [[ "$SNAPSHOT_FILE" != --check-client && ! -s "$SNAPSHOT_FILE" ]]; then
+  echo "ERROR: snapshot is missing or empty: $SNAPSHOT_FILE" >&2
+  exit 1
+fi
+SNAPSHOT_PGSERVICE="${PGSERVICE:-}"
+SNAPSHOT_PGSERVICEFILE="${PGSERVICEFILE:-}"
+SNAPSHOT_PGPASSFILE="${PGPASSFILE:-}"
 
 file_mode() {
   stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1" 2>/dev/null
@@ -71,6 +66,16 @@ for tool in pg_restore createdb dropdb psql; do
     exit 1
   fi
 done
+
+[[ "$1" != --check-client ]] || exit 0
+
+if [[ -z "$RESTORE_JOBS" ]]; then
+  # The pre-deploy gate produces custom archives. Tar archives accept only a serial restore.
+  RESTORE_JOBS=1
+  if [[ -d "$SNAPSHOT_FILE" ]] || [[ "$(head -c 5 "$SNAPSHOT_FILE")" == PGDMP ]]; then
+    RESTORE_JOBS=2
+  fi
+fi
 
 OBJECT_COUNT="$(pg_restore --list "$SNAPSHOT_FILE" | awk '!/^;/ && NF { count += 1 } END { print count + 0 }')"
 if [[ "$OBJECT_COUNT" -lt 1 ]]; then

@@ -1,39 +1,56 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { releaseDependencyLayout } from '../stage-release-dependencies.mjs';
 import { alternateName, readArchivedRevisions } from '../portable/release-pins.mjs';
 
-// Keep seed programs, ERP suite reconciliation, content packs, and the private
-// staging tools covered. Only paths known to be outside these inputs may pass.
-const safePaths = new Map([
-  ['linear-erp', ['web']],
-  ['linear-job', ['web', 'browser']],
-  ['linear-private', ['linear-bits/docs', 'tests']],
-  ['linear-browser-extension', ['extensions']],
-  ['linear-memory-language', ['web', 'city']],
-  ['linear-courses', []],
-  ['linear-encyclopedia', []],
-  ['linear-mobile', []],
+// Only the backend build stage produces the migration executable and seed files.
+const databaseInputs = new Map(releaseDependencyLayout('all').map(({ name }) => [name, []]));
+for (const { name, paths } of releaseDependencyLayout('backend')) databaseInputs.set(name, paths);
+databaseInputs.set('linear-mobile', []);
+databaseInputs.set('linear-private', [
+  'linear-bits/.railway',
+  'linear-bits/backend',
+  'linear-bits/scripts',
+  'linear-erp/backend',
 ]);
+
 try {
-  const [root, baseRef, releaseRef] = process.argv.slice(2);
+  const [root, baseRef, releaseRef, stagedRoot, privateRoot] = process.argv.slice(2);
   const [base, release] = [baseRef, releaseRef].map((ref) => readArchivedRevisions(root, ref));
   for (const pins of [base, release]) {
-    if (!pins || typeof pins !== 'object' || Object.keys(pins).length !== safePaths.size)
+    if (!pins || typeof pins !== 'object' || Object.keys(pins).length !== databaseInputs.size)
       throw new Error('Unexpected workspace dependency set');
-    for (const name of safePaths.keys()) {
+    for (const name of databaseInputs.keys()) {
       if (typeof pins[name] !== 'string' || !/^(?!0{40}$)[a-f0-9]{40}$/.test(pins[name]))
         throw new Error('Missing or invalid workspace pin');
     }
   }
-  for (const [name, allowed] of safePaths) {
+  if (stagedRoot) {
+    const staged = JSON.parse(
+      readFileSync(resolve(stagedRoot, '.release-deps/manifest.json'), 'utf8'),
+    );
+    if (staged.schemaVersion !== 1 || staged.target !== 'all')
+      throw new Error('Invalid staged manifest');
+    for (const { name } of releaseDependencyLayout('backend')) {
+      const matches = staged.repositories.filter((repo) => repo.name === name);
+      if (
+        matches.length !== 1 ||
+        matches[0].revision !== release[name] ||
+        matches[0].dirty !== false ||
+        matches[0].pushed !== true
+      ) {
+        throw new Error('Unverified staged backend revision');
+      }
+    }
+  }
+  for (const [name, paths] of databaseInputs) {
     const before = base[name];
     const after = release[name];
-    if (before === after) continue;
-    if (name === 'linear-mobile') continue; // Not part of the deployed application.
-    const primary = resolve(root, '..', name);
+    if (before === after || paths.length === 0) continue;
+    const primary =
+      name === 'linear-private' && privateRoot ? privateRoot : resolve(root, '..', name);
     const repo = existsSync(primary) ? primary : resolve(root, '..', alternateName(name));
-    const excluded = ['docs', 'README.md', ...allowed].map((path) => `:(exclude)${path}`);
     execFileSync(
       'git',
       [
@@ -47,7 +64,7 @@ try {
         `${before}^{commit}`,
         `${after}^{commit}`,
         '--',
-        ...excluded,
+        ...paths,
       ],
       { stdio: 'ignore', timeout: 15000 },
     );

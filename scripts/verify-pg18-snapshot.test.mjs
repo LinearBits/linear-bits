@@ -269,10 +269,16 @@ test('private Railway gate verifies the application owner and keeps tunnel crede
     }
     executable(join(scripts, 'verify-pg18-snapshot.sh'), String.raw`#!/usr/bin/env bash
 set -eu
+if [[ "$1" == --check-jobs ]]; then exec bash "$TEST_VERIFIER" "$1"; fi
+if [[ "$1" == --check-client ]]; then
+  if [[ "$TEST_CASE" == wrong-client ]]; then exec bash "$TEST_VERIFIER" "$1"; fi
+  exit 0
+fi
 test "$(cat "$1")" = 'PGDMP compressed fixture'
 printf 'scratch verified\n' >> "$TEST_EVENTS"
 printf '{"scratchRestoreVerified":true}\n'
 `);
+    executable(join(bin, 'pg_restore'), "#!/usr/bin/env bash\necho 'pg_restore (PostgreSQL) 17.1'\n");
     executable(join(bin, 'railway'), String.raw`#!/usr/bin/env node
 const { appendFileSync } = require('node:fs');
 const args = process.argv.slice(2);
@@ -358,6 +364,7 @@ source "$ROOT/scripts/pre-deploy-database-gate.sh"
 PROJECT=test-project DEPLOY_ENV=production DATABASE_SERVICE=scoped-db APP_SERVICE=scoped-app
 verify_database_tree() { :; }
 database_changes_pending() { return 0; }
+release_migration_ceilings() { echo fixture; }
 run_pre_deploy_database_gate
 test "$DATABASE_GATE_OUTCOME" = snapshot
 `;
@@ -367,6 +374,7 @@ test "$DATABASE_GATE_OUTCOME" = snapshot
         [scenario, /server-side PostgreSQL 18 dump failed/, ['opened', 'identity checked', 'ssh', 'closed']]),
       ...['interrupted', 'bad-header'].map((scenario) =>
         [scenario, /server-side PostgreSQL 18 dump failed/, ['opened', 'identity checked', 'ssh', 'remote dump', 'closed']]),
+      ['wrong-client', /pg_restore must be PostgreSQL 18/, ['opened', 'identity checked', 'closed']],
       ['non-loopback', /outside the scoped Postgres service/, ['opened', 'closed']],
       ['wrong-owner-database', /same scoped private database/, []],
       ['no-owner', /app's database owner with scratch restore permission/, ['opened', 'identity checked', 'closed']],
@@ -377,7 +385,7 @@ test "$DATABASE_GATE_OUTCOME" = snapshot
         encoding: 'utf8',
         timeout: 20000,
         env: {
-          ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_CASE: scenario, TEST_EVENTS: log,
+          ...process.env, PATH: `${bin}:${process.env.PATH}`, TEST_CASE: scenario, TEST_VERIFIER: script, TEST_EVENTS: log,
           BACKUP_DATABASE_RAILWAY_SSH: '1', PRE_DEPLOY_SNAPSHOT_DIR: dest,
           PGUSER: 'ambient_user', DATABASE_URL: 'fixture-ambient-secret',
         },
