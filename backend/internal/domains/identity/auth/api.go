@@ -31,10 +31,10 @@ import (
 // webhook IP buckets live in each process. Without dividing, N replicas
 // multiply the cluster-wide budget.
 //
-// Keep this equal to your deployed replica count (pinned to 1 by default
-// because more than one replica splits collab rooms without shared room state).
-// At 3 with one replica deployed every budget was a third of its documented size.
-const ExpectedPadAPIReplicas = 1
+// Keep this equal to your deployed replica count (2 replicas enabled with
+// Microsoft Garnet shared state for sessions, Hocuspocus, edge runner limits,
+// and realtime hub pub/sub).
+const ExpectedPadAPIReplicas = 2
 
 // PerReplicaLimit divides a cluster-wide budget across replicas, never below 1.
 func PerReplicaLimit(clusterMax int) int {
