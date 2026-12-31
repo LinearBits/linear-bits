@@ -141,6 +141,10 @@
       "types": "./dist/ui/DataInput.d.ts",
       "import": "./dist/ui/DataInput.js"
     },
+    "./ui/DialogStudio": {
+      "types": "./dist/ui/DialogStudio.d.ts",
+      "import": "./dist/ui/DialogStudio.js"
+    },
     "./ui/DisableInteraction": {
       "types": "./dist/ui/DisableInteraction.d.ts",
       "import": "./dist/ui/DisableInteraction.js"

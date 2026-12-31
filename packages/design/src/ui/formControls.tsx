@@ -287,16 +287,25 @@ function linkControl(
  */
 export function Field({
   label,
+  afterLabel,
+  labelOptional,
   hint,
   error,
+  quickFill,
   children,
   dense,
   required = false,
   className,
 }: {
   readonly label?: string | undefined;
+  /** Inline syntax/context chip beside the label (e.g. `<SyntaxClauseChip>on</SyntaxClauseChip>`). */
+  readonly afterLabel?: ReactNode;
+  /** Optional muted marker beside the label (e.g. `"optional"`). */
+  readonly labelOptional?: ReactNode;
   readonly hint?: string | undefined;
   readonly error?: ReactNode;
+  /** Quick-fill suggestion row displayed directly below the input. */
+  readonly quickFill?: ReactNode;
   readonly children: ReactNode;
   readonly dense?: boolean | undefined;
   readonly required?: boolean | undefined;
@@ -306,6 +315,7 @@ export function Field({
   const errorId = useId();
   const describedBy = error ? errorId : hint ? hintId : undefined;
   const gap = dense ? 'gap-0.5' : 'gap-1';
+  const hasLabelRow = Boolean(label || afterLabel || labelOptional);
   return (
     <div
       className={cn(
@@ -316,20 +326,32 @@ export function Field({
       )}
     >
       <label className={cn('flex min-w-0 flex-col', gap)}>
-        {label && (
-          <Label
-            className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}
-          >
-            {label}
-            {required && (
-              <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
-                *
-              </span>
+        {hasLabelRow && (
+          <span className="flex flex-wrap items-center gap-1.5">
+            {label && (
+              <Label
+                className={cn(
+                  'shared-field__label',
+                  dense && '!text-[length:var(--node-fs-xs,12px)]',
+                )}
+              >
+                {label}
+                {required && (
+                  <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
+                    *
+                  </span>
+                )}
+              </Label>
             )}
-          </Label>
+            {afterLabel}
+            {labelOptional && (
+              <span className="text-[11px] font-normal text-ink3">{labelOptional}</span>
+            )}
+          </span>
         )}
         {linkControl(children, describedBy, Boolean(error), required)}
       </label>
+      {quickFill}
       {error ? (
         <span
           id={errorId}
