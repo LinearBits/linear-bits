@@ -220,25 +220,22 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       onSelect: openShortcutsHelp,
     });
   }
-  // Tech Prep's header leaves these two out; the other products still show them there.
-  if (mode === 'learn') {
-    supportItems.push(
-      {
-        id: 'theme',
-        label: theme === 'dark' ? 'Light theme' : 'Dark theme',
-        icon: theme === 'dark' ? SunIcon : MoonIcon,
-        active: false,
-        onSelect: toggleTheme,
-      },
-      {
-        id: 'github',
-        label: 'Star on GitHub',
-        icon: StarIcon,
-        active: false,
-        onSelect: () => window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer'),
-      },
-    );
-  }
+  supportItems.push(
+    {
+      id: 'theme',
+      label: theme === 'dark' ? 'Light theme' : 'Dark theme',
+      icon: theme === 'dark' ? SunIcon : MoonIcon,
+      active: false,
+      onSelect: toggleTheme,
+    },
+    {
+      id: 'github',
+      label: 'Star on GitHub',
+      icon: StarIcon,
+      active: false,
+      onSelect: () => window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer'),
+    },
+  );
   supportItems.push(
     {
       id: 'about',

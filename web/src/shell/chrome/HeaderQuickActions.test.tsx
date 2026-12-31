@@ -143,8 +143,8 @@ describe('HeaderQuickActions', () => {
     expect(screen.queryByRole('menuitem', { name: /Surprise me/ })).toBeNull();
   });
 
-  it('links Jobs actions in the app, without the page already open', () => {
-    state.pathname = '/jobs/resumes';
+  it('keeps the résumé destination in the sidebar and job tracking in the header', () => {
+    state.pathname = '/jobs/search';
     render(<HeaderQuickActions mode="jobs" signedIn />);
     expect(screen.queryByRole('link', { name: 'Résumés' })).toBeNull();
     const track = screen.getByRole('link', { name: 'Track a job' });

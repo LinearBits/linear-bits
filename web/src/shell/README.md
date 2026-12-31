@@ -5,37 +5,27 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 
 ## App chrome
 
-Every routed internal app page shares one static global header (`src/shell/chrome/AppHeader.tsx`)
-and one persistent platform sidebar, the unified rail (`ErpSidebarHost` in
-`../linear-erp/web/apps/erp/shell`). The global header renders only the sidebar drawer toggle, the
-Brand mark, `AppLauncherSlot`, and a static workspace label on the left; `AppHeaderNav` across
-Learn routes or `HeaderQuickActions` on Jobs/ERP/Admin workspace routes in the center (no scroll
-listener, no dynamic context breadcrumbs, no module tab bar, no second subbar); and global
-utilities (`⌘K` search trigger, theme/density, and `AuthButton` + trailing `AppHeaderActions`) on
-the right. Global navigation and destinations live in the persistent left rail (`TechPrepRail`,
-`AppSidebarLearnSections`, `ErpSidebarContent`, and the admin rail).
+Internal Learn, Jobs and ERP pages share `AppHeader` and the persistent `ErpSidebarHost` rail.
+The header identifies the workspace and provides global search, notifications, account access
+and actions from the current product. The rail's product switcher moves between products.
+The Jobs and ERP header launcher opens apps within the current product. Theme and GitHub are in
+the rail's Help menu.
 
-The Tech Prep header (`AppHeader` with `data-learn`) renders the centered Learn primary
-navigation (`AppHeaderNav`: `My Learning`, `Courses`, `Memory`, `Practice`, and `Mastery`) across
-Learn pages, alongside the brand, optional Back button or `Tech Prep / <page>` breadcrumb when the
-rail is hidden, and icon buttons for search, collaboration, the AI coach and notifications beside
-the account. Workspace Learn pages keep the duplicate workspace label, launcher, theme switch and
-GitHub link out of the header; the last two live in Help & Support and the account menu, while
-Continue and due reviews live in the Learn sidebar (`AppSidebarLearnSections`). Learn's horizontal
-nav pills (`AppHeaderNav`) render across all Learn desktop/tablet routes when `productMode === 'learn'`
-(except `/admin`), and the global mobile drawer renders on non-rail Learn pages (`unifiedRail === null`);
-`AppHeader` is not mounted on `/` or
-`/home` (`LandingShell`), `/jobs/overview` or signed-out `/jobs` (`LandingShell`), shared
-résumés (`/jobs/r/:slug`), company customer pages (including `/erp/stop-emails`), or ERP public
-and guest flows (which render either `LandingShell` or headerless `PublicSiteFrame` /
-`CompanyPage`). `WorkspaceFallbackNavigation`, guest account-menu copy, Help support actions, and
-app-level overlays follow the same mode and external-page boundaries.
+On desktop and tablet, the Learn header carries My Learning, Courses, Memory, Practice and
+Mastery where the viewer has access. The rail shows additional study destinations, the course
+tree, and personal shortcuts. A destination offered in a visible header control or its menu
+is omitted from the resting rail. On phones the primary header navigation moves into the drawer.
+The global search shortcut still works inside the drawer. Pages with the rail hidden keep
+the desktop drawer toggle and breadcrumb.
 
-`HeaderQuickActions` offers what to do next on workspace routes whose desktop nav pills are hidden
-(`Jobs`, `ERP`, and `Admin`) and the focus timer. Leave an action out where the page or sidebar
-on screen already offers it, give each a `rank` so labels collapse to icons as the header narrows,
-and keep it off phones. The ERP adds its permission-aware `New` menu through `AppHeaderActions`, and the admin
-console header shows the operator's recent modules in the same strip.
+Jobs puts common tasks such as tracking a job in the header and keeps the work areas in the
+rail. ERP publishes permission-aware actions through `AppHeaderActions`; the rail provides
+the workspace selector, a local screen filter, pinned screens and module navigation.
+`HeaderQuickActions` uses ranked actions so labels can collapse on narrow desktop layouts.
+
+Public landing pages, shared résumés, customer pages and ERP guest flows use their existing
+landing or public shells. `WorkspaceFallbackNavigation` provides navigation when the ERP
+suite is detached.
 
 Individual workspace pages own at most one static single-row page header rendered inside the page
 using `WorkspacePageHeader` from `@linearbits/design` (`icon`, static `<h1>`, concise `subtitle`,
@@ -90,11 +80,9 @@ slide-over drawer from the header toggle or `[`; mid-density focus routes (`side
 Articles, Dojos, the Memory System tabs, Scratch, Animation Hub) auto-collapse
 pinned `Expanded` mode to `Expand on hover`; standard hubs honor the user's saved mode.
 
-The Tech Prep and Career rails are context-aware — showing only the active product's grouped links
-(for Tech Prep: Dashboard, Learn, Practice and Progress, from `learnRail.ts` in linear-erp) with a top `ProductSwitcher`, one compact `Jump to… ⌘K` command trigger, Learn's `Courses & tracks`
-disclosure collapsed by default, and Help & Support tucked into the bottom `?` footer popover. On
-phones, the same workspace navigation opens from the header. Every rail row answers a two-key shortcut,
-`g` then its letter, shown in the row's tooltip and in the floating hint that `g` opens.
+Tech Prep and Career group destinations for the active product. Both provide sidebar display
+controls and Help in the footer. On phones, workspace navigation opens from the header.
+The `g` shortcut opens a list of destinations with their second-key shortcuts.
 
 On the Learn rail, **Find a page** searches the available destinations by name, description and
 group. Enter opens a single match. Escape closes the finder. Pin a page to keep it visible in the

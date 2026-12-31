@@ -69,6 +69,8 @@ import './appHeader.css';
 const ICON_BTN =
   'app-header__icon-btn inline-flex shrink-0 items-center justify-center rounded-lg text-ink2 transition hover:bg-panel2 hover:text-ink';
 
+const PRODUCT_SHORT_NAME = { learn: 'Learn', jobs: 'Jobs', erp: 'ERP' } as const;
+
 const GLOBAL_MENU = '[aria-controls="app-header-mobile-drawer"]';
 const HEADER_NAVIGATION = [
   GLOBAL_MENU,
@@ -128,9 +130,6 @@ export function AppHeader({
   const inErpRoute = productMode === 'erp';
   const inJobsRoute = productMode === 'jobs';
   const isLearnMode = productMode === 'learn';
-  // Learn workspace pages keep the unified rail beside the page (so the header omits
-  // the duplicate workspace label, theme button, and GitHub link), while still
-  // keeping the centered Learn primary navigation pills across Learn.
   const learnWorkspace = Boolean(
     (unifiedRail != null || desktopNavHidden) && isLearnMode && route !== 'admin',
   );
@@ -146,8 +145,9 @@ export function AppHeader({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
   const hiddenIds = useMemo(
-    () => new Set<string>(sidebarShown ? nav.sidebar.map((item) => item.id) : []),
-    [nav.sidebar, sidebarShown],
+    () =>
+      new Set<string>(sidebarShown && !learnWorkspace ? nav.sidebar.map((item) => item.id) : []),
+    [nav.sidebar, sidebarShown, learnWorkspace],
   );
 
   const opensWorkspace =
@@ -177,6 +177,7 @@ export function AppHeader({
   const frontDoorHref = `${getAppBasePath()}/`;
   const learnHomeHref = `${getAppBasePath()}/learn`;
   const atFrontDoor = (pathname.replace(/\/+$/, '') || '/') === (getAppBasePath() || '/');
+  const workspaceHeader = unifiedRail != null || (desktopNavHidden && route !== 'admin');
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
   const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -203,6 +204,7 @@ export function AppHeader({
         data-chrome-density="ultra"
         data-variant={variant}
         data-workspace={staticWorkspaceLabel ? '' : undefined}
+        data-product={workspaceHeader ? productMode : undefined}
         data-learn={learnWorkspace ? '' : undefined}
       >
         <div className="app-header__inner">
@@ -230,7 +232,14 @@ export function AppHeader({
                 }
               >
                 {opensWorkspace ? (
-                  <PanelLeftIcon className="size-[1.0625rem]" aria-hidden="true" />
+                  <>
+                    <PanelLeftIcon className="size-[1.0625rem]" aria-hidden="true" />
+                    {workspaceHeader && route !== 'admin' && (
+                      <span className="app-header__nav-name" aria-hidden="true">
+                        {PRODUCT_SHORT_NAME[productMode]}
+                      </span>
+                    )}
+                  </>
                 ) : (
                   <HeaderNavigationMark />
                 )}
@@ -281,10 +290,13 @@ export function AppHeader({
               </nav>
             )}
 
-            {!onBack && staticWorkspaceLabel && !learnWorkspace && (
+            {!onBack && staticWorkspaceLabel && (!learnWorkspace || !sidebarHidden || isPhone) && (
               <>
                 {appLauncher ? <span className="studio-path-divider" aria-hidden="true" /> : null}
-                <span className="app-header__location" title={staticWorkspaceLabel}>
+                <span
+                  className="app-header__location app-header__product-name"
+                  title={staticWorkspaceLabel}
+                >
                   {staticWorkspaceLabel}
                 </span>
               </>
@@ -350,7 +362,7 @@ export function AppHeader({
                   <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
                 ))}
 
-              {showDesktopTools && !learnWorkspace && (
+              {showDesktopTools && !workspaceHeader && (
                 <button
                   tabIndex={0}
                   type="button"
@@ -367,7 +379,7 @@ export function AppHeader({
                 </button>
               )}
 
-              {showDesktopTools && !learnWorkspace && (
+              {showDesktopTools && !workspaceHeader && (
                 <GitHubStarsButton compact iconOnly={isNarrowControls} />
               )}
 

@@ -452,6 +452,7 @@ describe('AppHeader', () => {
     expect(within(drawer).getByRole('button', { name: 'BigO City' })).toBeTruthy();
     expect(within(drawer).getByRole('button', { name: /Jobs/ })).toBeTruthy();
     expect(within(drawer).getByRole('button', { name: 'Dark theme' })).toBeTruthy();
+    expect(within(drawer).queryByRole('button', { name: 'Search' })).toBeNull();
 
     expect(within(drawer).queryByRole('button', { name: /Browse course shelf/ })).toBeNull();
   });
@@ -574,11 +575,11 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByText('Two Sum')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: /LinearBits on GitHub/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
   });
 
-  it('shows the centered Learn navigation across workspace routes while the rail names the place', () => {
+  it('names the Learn workspace beside its centered primary navigation', () => {
     window.history.replaceState(null, '', '/learn/map');
     const { container } = render(
       <AppHeaderProvider>
@@ -586,7 +587,7 @@ describe('AppHeader', () => {
         <PageWithHeader title="Courses" />
       </AppHeaderProvider>,
     );
-    expect(container.querySelector('.app-header__location')).toBeNull();
+    expect(container.querySelector('.app-header__product-name')?.textContent).toBe('Tech Prep');
     expect(container.querySelector('.app-header__quick')).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Courses' })).toBeTruthy();
