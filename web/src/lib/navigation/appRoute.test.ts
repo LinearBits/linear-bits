@@ -100,8 +100,44 @@ describe('appRoute', () => {
     expect(parsePageFromPathname('/terms')).toBe('terms');
     expect(parsePageFromPathname('/privacy')).toBe('privacy');
     expect(parsePageFromPathname('/reset-password')).toBe('reset-password');
-    expect(parsePageFromPathname('/')).toBeNull();
+    expect(parsePageFromPathname('/')).toBe('home');
   });
+
+  it('replaces a legacy home URL without changing its query or fragment', () => {
+    vi.stubEnv('BASE_URL', '/linear-pad/');
+    const replaceState = vi.fn();
+    vi.stubGlobal('history', { replaceState });
+    vi.stubGlobal('location', {
+      pathname: '/linear-pad/home/',
+      search: '?ref=one%20two&ref=three',
+      hash: '#recall',
+    });
+    expect(redirectLegacyLearnPath()).toBe(true);
+    expect(replaceState).toHaveBeenCalledWith(
+      null,
+      '',
+      '/linear-pad/?ref=one%20two&ref=three#recall',
+    );
+  });
+
+  it.each(['contact', 'products', 'studio-features', 'suite'])(
+    'keeps old root bookmarks to the company %s section reachable',
+    (section) => {
+      const replaceState = vi.fn();
+      vi.stubGlobal('history', { replaceState });
+      vi.stubGlobal('location', { pathname: '/', search: '?from=mail', hash: `#${section}` });
+      expect(redirectLegacyLearnPath()).toBe(true);
+      expect(replaceState).toHaveBeenCalledWith(null, '', `/company?from=mail#${section}`);
+    },
+  );
+
+  it.each(['top', 'faq', 'recall', 'interview-prep', 'craft-reel', 'animations'])(
+    'keeps the Learn %s section at the root',
+    (section) => {
+      vi.stubGlobal('location', { pathname: '/', search: '', hash: `#${section}` });
+      expect(redirectLegacyLearnPath()).toBe(false);
+    },
+  );
 
   it('strips only a complete configured base-path segment', () => {
     vi.stubEnv('BASE_URL', '/linear-pad/');

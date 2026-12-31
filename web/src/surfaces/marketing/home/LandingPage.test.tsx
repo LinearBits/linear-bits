@@ -4,7 +4,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
-import { HOME_HREFS } from './homeContent';
 
 const navMocks = vi.hoisted(() => ({
   enterBrowse: vi.fn(),
@@ -53,7 +52,7 @@ vi.mock('@/platform/config/useSiteConfigFeatures', () => {
   return {
     useFeatureFlag: enabled,
     useFeatureFlagReader: () => enabled,
-    useFeatureGate: () => enabled,
+    useFeatureGate: enabled,
     useSiteContactEmail: () => 'support@example.com',
   };
 });
@@ -76,10 +75,10 @@ vi.mock('@linearbits/shared/billing/api', () => ({
 
 import { LandingPage } from './LandingPage';
 
-describe('Level 2 Learn LandingPage (/home)', () => {
+describe('Learn landing at /', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.history.replaceState(null, '', '/home');
+    window.history.replaceState(null, '', '/');
     authMock.loading = false;
     authMock.isAnonymous = true;
     authMock.userId = null;
@@ -92,53 +91,63 @@ describe('Level 2 Learn LandingPage (/home)', () => {
 
   afterEach(cleanup);
 
-  it('advertises Memory Language, Animation Hub, Labs, and Courses with live feedback for guests', () => {
+  it('presents the Never Forget / Recall in Seconds hero with canonical Dex and open interview-prep showcases', async () => {
     render(<LandingPage />);
 
-    // Level 2 wayfinding breadcrumb
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain(
-      'LinearBits',
-    );
-    expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Learn');
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.textContent).toContain('Never forget an algorithm.');
+    expect(h1.textContent).toContain('Recall in seconds.');
 
-    // Interactive Hero recall feedback
-    fireEvent.click(screen.getByRole('button', { name: /3\. Recall/i }));
-    fireEvent.click(screen.getByRole('button', { name: /Check \(target - x\) in seen first/i }));
-    expect(screen.getAllByRole('status').some((el) => /Correct/i.test(el.textContent ?? ''))).toBe(
+    // Canonical Memory Language character Dex leaning on the live binary_search.py console
+    const character = screen.getByRole('img', { name: /Dex, Big O City/i });
+    expect(character.getAttribute('src')).toBe('/assets/landing/hero-dex.webp');
+
+    // Wait for below-the-fold open showcases chunk to resolve
+    expect(await screen.findByText(`${BIGO_CITY_CAST_IDS.length} guides`)).toBeTruthy();
+
+    // Core showcases open directly on / without collapsed accordions or ERP/Jobs cross-sell
+    expect(document.getElementById('recall')).toBeTruthy();
+    expect(document.getElementById('recall-engine')).toBeTruthy();
+    expect(document.getElementById('memory-language')).toBeTruthy();
+    expect(document.getElementById('interview-prep')).toBeTruthy();
+    expect(document.getElementById('interview-prep')?.closest('details')).toBeNull();
+    expect(document.getElementById('animations')).toBeTruthy();
+    expect(document.getElementById('craft-reel')).toBeTruthy();
+    expect(document.getElementById('suite')).toBeNull();
+
+    // Interactive Triptych recall feedback + Two Sum onboarding handoff
+    fireEvent.click(screen.getByRole('button', { name: /Test recall now/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^if \(target - x\) in seen:/i }));
+    expect(screen.getAllByRole('status').some((el) => /Locked/i.test(el.textContent ?? ''))).toBe(
       true,
     );
+    expect(screen.getByRole('link', { name: /Try the next question/i }).getAttribute('href')).toBe(
+      '/start?pattern=two-sum&recallResult=correct',
+    );
 
-    // Interactive mini animation step in LearnPillarsShowcase
-    fireEvent.click(screen.getByRole('button', { name: /Step animation/i }));
-    expect(screen.getByText(/Step 2\/3/i)).toBeTruthy();
+    // Interactive Recall in Seconds speed drill
+    fireEvent.click(screen.getByRole('button', { name: /hi = mid\s+# keep feasible boundary/i }));
+    expect(
+      screen.getAllByRole('status').some((el) => /Recalled in/i.test(el.textContent ?? '')),
+    ).toBe(true);
 
     // Flagship Learn capabilities visible
     expect(screen.getAllByRole('link', { name: /Animation Hub/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /BigO City/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Courses/i }).length).toBeGreaterThan(0);
-    expect(screen.getByText(`${BIGO_CITY_CAST_IDS.length} cast guides`)).toBeTruthy();
-    expect(screen.getByRole('link', { name: /Watch Two Sum replay/i }).getAttribute('href')).toBe(
-      HOME_HREFS.replay,
-    );
 
     // Retired essay guide links are gone
     expect(screen.queryByRole('link', { name: /Why you forget/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /Anki vs/i })).toBeNull();
   });
 
-  it('hands off only the Two Sum answer and offers a timed mock to guests', () => {
+  it('offers free-room entry and a timed mock pitch to guests', () => {
     render(<LandingPage />);
     expect(screen.getByText(/up to 4 problems .* 70 minutes/i)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Trace the solution' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Test your recall' }));
-    fireEvent.click(screen.getByRole('button', { name: /Store seen/ }));
-    expect(screen.getByRole('link', { name: /Try the next question/ }).getAttribute('href')).toBe(
-      '/start?pattern=two-sum&recallResult=wrong',
-    );
-    expect(screen.getAllByRole('link', { name: /Try a free room/ })).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /Try a free room/ }).getAttribute('href')).toBe(
-      '/start#room',
-    );
+    const freeRoomLinks = screen.getAllByRole('link', { name: /Try a free room/i });
+    expect(freeRoomLinks.length).toBeGreaterThanOrEqual(1);
+    expect(freeRoomLinks.every((link) => link.getAttribute('href') === '/start#room')).toBe(true);
   });
 
   it('hides guest copy, FAQ, and pricing sales pitch for signed-in Pro learners', () => {
@@ -150,8 +159,8 @@ describe('Level 2 Learn LandingPage (/home)', () => {
 
     render(<LandingPage />);
 
-    expect(screen.queryByText(/No credit card required/i)).toBeNull();
-    expect(screen.queryByText(/Frequently asked questions/i)).toBeNull();
+    expect(screen.queryByText(/right in this browser/i)).toBeNull();
+    expect(screen.queryByText(/How the Memory-First Studio works/i)).toBeNull();
     expect(document.getElementById('pricing')).toBeNull();
     expect(document.getElementById('technique')).toBeNull();
     expect(screen.getAllByRole('button', { name: /Continue /i }).length).toBeGreaterThan(0);

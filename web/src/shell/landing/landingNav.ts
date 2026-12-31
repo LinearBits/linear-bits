@@ -91,18 +91,9 @@ export function handleLandingLinkClick(
     if (parsed && parsed.origin === window.location.origin) {
       const currentPath = cleanPathname(window.location.pathname);
       const targetPath = cleanPathname(parsed.pathname);
-      const rootPath = cleanPathname(landingHref('/'));
-      const companyPath = cleanPathname(landingHref('/company'));
-      const homePath = cleanPathname(landingHref('/home'));
       const targetId = parsed.hash ? decodeRoutePart(parsed.hash.slice(1)) : '';
       const samePage = targetPath === currentPath && parsed.search === window.location.search;
-      const rootAnchorOnSiblingLanding =
-        Boolean(targetId) &&
-        targetPath === rootPath &&
-        !parsed.search &&
-        (currentPath === companyPath || currentPath === homePath);
-
-      if (samePage || rootAnchorOnSiblingLanding) {
+      if (samePage) {
         if (targetId) {
           if (targetId === 'top') {
             event.preventDefault();
@@ -117,15 +108,11 @@ export function handleLandingLinkClick(
           const target = document.getElementById(targetId);
           if (target) {
             event.preventDefault();
-            const stayPath = rootAnchorOnSiblingLanding
-              ? window.location.pathname
-              : parsed.pathname;
-            const staySearch = rootAnchorOnSiblingLanding ? window.location.search : parsed.search;
-            writeSamePageUrl(`${stayPath}${staySearch}${parsed.hash}`, event, onNavigate);
+            writeSamePageUrl(`${parsed.pathname}${parsed.search}${parsed.hash}`, event, onNavigate);
             revealLandingSectionElement(target);
             return;
           }
-        } else if (samePage) {
+        } else {
           event.preventDefault();
           if (window.location.hash) {
             writeSamePageUrl(`${parsed.pathname}${parsed.search}`, event, onNavigate);

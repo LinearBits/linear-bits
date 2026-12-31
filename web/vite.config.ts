@@ -630,7 +630,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // kick the credentialed config fetch in this same helper.
             // The crawler shell already exposes responsive images. Its <img>
             // chooses one size; a second dynamic hint can fetch another size.
-            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),r=p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:p==='/learn/studio'&&!/[?&](item|similar)=/.test(o.search)?x[10]:s('/workspace')||s('/learn/studio')?x[7]:p==='/learn/map'?x[11]:p==='/'?null:x[9],v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if(p!=='/home'&&(p!=='/'||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})()))l('preload',u+'/api/auth/me','fetch',1);l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
+            const bootstrap = `(()=>{const o=location,p=o.pathname.replace(/\\/+$/,'')||'/',x=${routes},c=${coreChapterPaths},u=${apiBaseUrl},s=q=>p===q||p.startsWith(q+'/'),r=p==='/'||p==='/home'?x[0]:p==='/learn'?x[1]:p==='/learn/memory'?x[3]:s('/learn/memory/grammar')?(c.includes(p)?x[8]:x[4]):s('/learn/memory/rooms')?x[5]:s('/learn/memory')?x[2]:p==='/plans'||p==='/learn/plans'?x[6]:p==='/learn/studio'&&!/[?&](item|similar)=/.test(o.search)?x[10]:s('/workspace')||s('/learn/studio')?x[7]:p==='/learn/map'?x[11]:x[9],v=${routeImages}[p],a=Array.isArray(v)?v[0]:v,l=(r,h,a,m)=>{if(!a)h='/assets/'+h;const e=document.createElement('link');e.rel=r;e.href=h;if(a){e.as=a;if(a==='fetch')e.crossOrigin='use-credentials';if(a==='image'){e.type='image/webp';if(Array.isArray(v)){e.setAttribute('imagesrcset',v[1]);e.setAttribute('imagesizes',v[2])}}}else e.crossOrigin='anonymous';e.fetchPriority=r==='modulepreload'&&document.documentElement.hasAttribute('data-lcp-image-shell')?'low':'high';document.head.append(e);if(a==='image'){const n=()=>{if(document.querySelector('img[data-boot-preload]'))return;const i=document.createElement('img');i.className='boot-preload-img';i.src=h;if(Array.isArray(v)){i.setAttribute('srcset',v[1]);i.setAttribute('sizes',v[2])}i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('decoding','async');i.setAttribute('data-boot-preload','');(document.querySelector('#root')||document.body).appendChild(i)};document.readyState==='loading'?document.addEventListener('DOMContentLoaded',n):n()}if(a==='fetch'){const q=fetch(h,{credentials:'include',signal:AbortSignal.timeout(15e3)});if(m){globalThis.__linearBitsAuthMeFetch__=q;q.catch(()=>{})}else{globalThis.__linearBitsConfigFetch__=q;q.then(e=>{if(e.ok)e.clone().json().then(d=>globalThis.__linearBitsConfigData__=d,()=>{})},()=>{})}}};if(a&&!Array.isArray(v))l('preload',a,'image');if((p!=='/home'&&p!=='/')||(()=>{try{return localStorage.getItem('linear-pad:auth-signed-in-hint')==='1'}catch(e){return!1}})())l('preload',u+'/api/auth/me','fetch',1);l('preload',u+'/api/config/site','fetch');if(!r)return;for(const h of r[1])l('stylesheet',h);for(const h of r[0])l('modulepreload',h)})();`;
             const charset = '<meta charset="UTF-8" />';
             if (!html.includes(charset)) {
               throw new Error('Critical route preload requires the UTF-8 charset marker');
@@ -783,9 +783,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
           // `/workbox-<hash>.js`, importScripts threw and the whole SW install
           // failed, leaving that session with no offline shell at all.
           inlineWorkboxRuntime: true,
-          // avif is globbed so the mobile hero index.html preloads
-          // (<source type="image/avif">) can be precached; manifestTransforms
-          // below still keeps only the files index.html references.
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,avif,webmanifest,woff2}'],
           globIgnores: [
             'downloads/memory-language-book-cover.webp',
@@ -820,10 +817,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   .map((tag) => tag.match(/(?:src|href|srcset)="\/(assets\/[^"]+)"/)?.[1])
                   .filter((url): url is string => Boolean(url)),
               );
-              // The picture's 800px WebP is only a fallback for browsers without
-              // AVIF. Its public-media runtime cache stores it when requested;
-              // the mobile AVIF and desktop WebP stay in the offline shell.
-              coreUrls.delete('assets/landing/two-sum-sorted-room-800.webp');
               for (const url of Array.from(
                 html.matchAll(/"\/(assets\/[^"]+\.css)"/g),
                 (match) => match[1],
@@ -1594,9 +1587,10 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // registry below, it rode that 690 KiB chunk, and the board
                 // fetched every simulator to draw one array card. Ranked under
                 // `app-initial` so the entry keeps its own members, and above
-                // `studioSpineStore` save for `usePlayer`, which that group owns.
+                // `studioSpineStore` save for `usePlayer` and its pure helper
+                // `playbackRange`, which that group owns.
                 name: 'anim-runtime',
-                test: /packages[\\/]anim-runtime[\\/]src[\\/](?!core[\\/]usePlayer\.)/,
+                test: /packages[\\/]anim-runtime[\\/]src[\\/](?!core[\\/](?:usePlayer|playbackRange)\.)/,
                 priority: 72,
                 includeDependenciesRecursively: false,
               },
@@ -1629,7 +1623,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // edge to the entry chunk runs one way. `check-production-build`
                 // fails the build if a cyclic chunk group comes back.
                 name: 'studioSpineStore',
-                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/]ui[\\/]useBodyScrollLock\.[jt]sx?$|src[\\/](?:content[\\/]difficultyTint|core[\\/]usePlayer|hooks[\\/]useSoundCues|lib[\\/](?:analytics[\\/]origin|editor[\\/](?:recallEditorSettings|resizeSplit)|memory[\\/](?:memoryLanguageQuizPrompt|memoryLanguageQuizQuestionIds|memoryLanguageStorageKeys)|performance[\\/]animationFrameScheduler|run[\\/]runnerVariantIdentity|utils[\\/](?:completionPercent|relativeTime|useBodyScrollLock|webAudio))|shell[\\/](?:chromeMetrics|copyFeedback)|surfaces[\\/]learning[\\/]learn[\\/](?:marks[\\/]useProblemMarksAccount|memory-room[\\/]decoder[\\/]hotspotPlacement|studio[\\/]prefetchStudioNeighbors|tokens[\\/]tokenActions)|store[\\/](?:persistence[\\/](?:announceStorageKey|memoryLanguageGuestProgress|normalize|scratchViews|sync[\\/](?:requestBudget|syncStatus))|study[\\/]studioStageCarry|user-prefs[\\/](?:bookAppearancePrefs|overviewLayoutPrefs|programmingLanguage)))\.[jt]sx?$)/,
+                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/]ui[\\/]useBodyScrollLock\.[jt]sx?$|src[\\/](?:content[\\/]difficultyTint|core[\\/](?:usePlayer|playbackRange)|hooks[\\/]useSoundCues|lib[\\/](?:analytics[\\/]origin|editor[\\/](?:recallEditorSettings|resizeSplit)|memory[\\/](?:memoryLanguageQuizPrompt|memoryLanguageQuizQuestionIds|memoryLanguageStorageKeys)|performance[\\/]animationFrameScheduler|run[\\/]runnerVariantIdentity|utils[\\/](?:completionPercent|relativeTime|useBodyScrollLock|webAudio))|shell[\\/](?:chromeMetrics|copyFeedback)|surfaces[\\/]learning[\\/]learn[\\/](?:marks[\\/]useProblemMarksAccount|memory-room[\\/]decoder[\\/]hotspotPlacement|studio[\\/]prefetchStudioNeighbors|tokens[\\/]tokenActions)|store[\\/](?:persistence[\\/](?:announceStorageKey|memoryLanguageGuestProgress|normalize|scratchViews|sync[\\/](?:requestBudget|syncStatus))|study[\\/]studioStageCarry|user-prefs[\\/](?:bookAppearancePrefs|overviewLayoutPrefs|programmingLanguage)))\.[jt]sx?$)/,
                 priority: 70,
                 minSize: 0,
                 includeDependenciesRecursively: false,

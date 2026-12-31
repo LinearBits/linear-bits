@@ -108,8 +108,8 @@ export function shellFromSeo(
 
 /** Rows whose title leads with the brand instead of naming the page. */
 const NAV_LABELS: Partial<Record<SeoRoute['key'], string>> = {
-  home: 'Home',
-  'learn-landing': LEARN_NAME,
+  company: 'Company',
+  home: LEARN_NAME,
 };
 
 function routeLabel(route: SeoRoute): string {
@@ -522,10 +522,10 @@ export function aboutShell(origin: string, shells: Record<string, SeoRouteShell>
 }
 
 /**
- * `/home`, Learn's landing. Its body opens with index.html's own Learn hero,
+ * `/`, Learn's landing. Its body opens with index.html's own Learn hero,
  * lifted verbatim: the copy, the paid-click CTA and the preloaded room plate
  * (pinned by LandingMetadata.test.ts) keep one source, and the boot script
- * shows that section on `/home`. The FAQ and the site map follow for crawlers;
+ * shows that section on `/`. The FAQ and the site map follow for crawlers;
  * the head and graph are the ones LandingPage publishes after hydration.
  */
 export function learnLandingShell(
@@ -536,9 +536,9 @@ export function learnLandingShell(
   const hero = /<section class="boot-route boot-route--home">[\s\S]*?<\/section>/.exec(
     readFileSync(indexHtmlPath, 'utf8'),
   )?.[0];
-  if (!hero) throw new Error('index.html has no .boot-route--home section for the /home shell');
-  // The page defers the room plate's sources to /home (data-src/data-srcset and
-  // a promoting script); the crawler shell is /home, so it carries them inline.
+  if (!hero) throw new Error('index.html has no .boot-route--home section for the root shell');
+  // The page defers the room plate's sources to the landing route (data-src/data-srcset and
+  // a promoting script); the crawler shell is the landing, so it carries them inline.
   const heroHtml = hero
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<script>[\s\S]*?<\/script>/g, '')

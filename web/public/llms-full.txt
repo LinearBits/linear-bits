@@ -1,8 +1,6 @@
 # LinearBits
 
-> LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.
-
-LinearBits Learn, at /home: LinearBits Learn helps you prepare for coding interviews. Memory Rooms illustrate how algorithms work. You can trace each step, write your solution in Code Studio, and revisit the pattern on a spaced review schedule.
+> LinearBits Learn helps you prepare for coding interviews. Memory Rooms illustrate how algorithms work. You can trace each step, write your solution in Code Studio, and revisit the pattern on a spaced review schedule.
 
 LinearBits is an interactive single-page app. Every learning URL listed below
 serves pre-rendered semantic learning content before JavaScript runs;
@@ -13,8 +11,8 @@ Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insi
 
 ## Product
 
-- [LinearBits — Never forget an algorithm. Recall in seconds.](https://linearbits.com/): LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.
-- [LinearBits Learn — Coding interview practice with Memory Rooms](https://linearbits.com/home): Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.
+- [LinearBits Learn — Never forget an algorithm. Recall in seconds.](https://linearbits.com/): Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.
+- [LinearBits — Never forget an algorithm. Recall in seconds.](https://linearbits.com/company): LinearBits Learn prepares SWE, Senior, and Staff engineers for coding, system design, and production-incident interviews with visual Memory Rooms, step-by-step algorithm animations, interactive simulators, structured courses, Full-Stack Tech Prep, and active recall in Code Studio.
 - [Pricing](https://linearbits.com/pricing): Plan comparison and prices. Every problem, lesson, Python reference solution, Memory Room, Doodle, Code Insight, and recall practice session is free with an account (and Easy problems open without signing in), with your progress saved in this browser. Pro saves your learning to your account on every device, and adds Go and Java solutions, Game Dojos, practice plans, timed assessments, hosted code execution, verified submissions, debug traces, AI coaching, and more live Canvas capacity.
 - [Enterprise plan](https://linearbits.com/enterprise): Pro for a whole company: per-person pricing with a fixed maximum.
 - [Discord coding riddles](https://linearbits.com/integrations/discord): A Discord webhook template for sharing coding riddles with a study group.

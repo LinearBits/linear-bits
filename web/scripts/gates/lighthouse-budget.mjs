@@ -45,16 +45,17 @@ requireMatch('index.html', 'missing canonical URL', /rel="canonical"/);
 requireMatch('index.html', 'missing Open Graph URL', /property="og:url"/);
 requireMatch('index.html', 'incorrect LinearBits title', /<title>LinearBits\b/);
 requireMatch('index.html', 'missing noscript fallback', /<noscript>/);
-requireMatch(
-  'index.html',
-  'landing hero preload is not scoped to the desktop layout',
-  /(?:heroMedia\s*=\s*['"]\(min-width: 901px\)['"]|matchMedia\(['"]\(max-width: 900px\)['"]\))/,
-);
-requireMatch(
-  'index.html',
-  'landing hero preload is not consumed by a boot-shell image',
-  /(?:img\.src\s*=\s*heroHref|<img[^>]*class="boot-room-preview"[^>]*data-boot-preload)/,
-);
+const homeBoot = /if \(bootRoute === 'home'\) \{([^}]+)\}/.exec(read('index.html'))?.[1];
+const preloadedHero = homeBoot?.match(/pre\.href = '([^']+)'/)?.[1];
+const bootImage = read('index.html').match(/<img[^>]+class="boot-room-preview"[^>]*>/)?.[0];
+if (!preloadedHero || !homeBoot.includes('document.head.appendChild(pre)')) {
+  failures.push('index.html: the Learn boot must request its hero only on the landing page');
+} else if (
+  !bootImage?.includes(`data-src="${preloadedHero}"`) ||
+  !bootImage.includes('data-boot-preload')
+) {
+  failures.push('index.html: the Learn hero preload and boot image must share a source');
+}
 requireMatch(
   'vite.config.ts',
   'critical-route image preload is not consumed by a boot-shell image',

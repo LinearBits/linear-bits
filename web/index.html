@@ -274,17 +274,15 @@
         if (palette === 'cb') root.classList.add('cb');
         if (preset) root.setAttribute('data-theme', preset);
         var path = location.pathname.replace(/\/+$/, '');
-        // '/' is the company platform; Learn's landing hero lives at '/home'.
-        var isHome = path === '/home';
-        var bootRoute = isHome ? 'home' : 'app';
-        if (path === '') {
-          // A returning account opens '/' on the unified home, not the platform
-          // marketing hero: paint the neutral skeleton instead.
-          // The key mirrors STORAGE_KEYS.AUTH_SIGNED_IN_HINT.
-          bootRoute = 'platform';
+        var bootRoute = 'app';
+        if (path === '' || path === '/home') {
+          bootRoute = 'home';
+          // Returning accounts wait for their session-aware actions.
           try {
             if (localStorage.getItem('linear-pad:auth-signed-in-hint') === '1') bootRoute = 'app';
           } catch (e) { }
+        } else if (path === '/company') {
+          bootRoute = 'platform';
         } else if (path === '/learn/memory/grammar/search-and-order') {
           bootRoute = 'memory-chapter';
         } else if (path === '/learn') {
@@ -293,16 +291,12 @@
         // Only My Learning says "My Learning". No section matches 'app', so
         // every other route paints no copy before its own route skeleton.
         root.setAttribute('data-boot-route', bootRoute);
-        if (isHome) {
-          var heroHref = '/assets/landing/two-sum-sorted-room-1536.webp';
-          var heroMobileHref = '/assets/landing/two-sum-sorted-room-800.avif';
-          var useMobileHero = matchMedia('(max-width: 900px)').matches;
-          var selectedHeroHref = useMobileHero ? heroMobileHref : heroHref;
+        if (bootRoute === 'home') {
           var pre = document.createElement('link');
           pre.rel = 'preload';
           pre.as = 'image';
-          pre.type = useMobileHero ? 'image/avif' : 'image/webp';
-          pre.href = selectedHeroHref;
+          pre.type = 'image/webp';
+          pre.href = '/assets/landing/hero-dex.webp';
           pre.fetchPriority = 'high';
           document.head.appendChild(pre);
         }
@@ -320,15 +314,10 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="apple-touch-icon" sizes="512x512" href="/assets/apple-touch-icon.png" />
 
-  <!--
-      The static head describes the site root, the company platform: verbatim
-      copies of PLATFORM_TITLE and PLATFORM_DESCRIPTION in src/lib/seo/site.ts
-      (pinned by indexHtml.test.ts). Learn's landing at /home gets its own head
-      from the generated route shell (public/seo-route-shells.json).
-    -->
-  <title>LinearBits — Never forget an algorithm. Recall in seconds.</title>
+  <!-- The Learn root mirrors DEFAULT_TITLE and DEFAULT_DESCRIPTION from src/lib/seo/site.ts. -->
+  <title>LinearBits Learn — Never forget an algorithm. Recall in seconds.</title>
   <meta name="description"
-    content="Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds." />
+    content="Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews." />
   <meta name="author" content="Ahmed Abdelmaaboud" />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="__LINEAR_LEARN_PUBLIC_URL__/" />
@@ -337,9 +326,9 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="LinearBits" />
   <meta property="og:url" content="__LINEAR_LEARN_PUBLIC_URL__/" />
-  <meta property="og:title" content="LinearBits — Never forget an algorithm. Recall in seconds." />
+  <meta property="og:title" content="LinearBits Learn — Never forget an algorithm. Recall in seconds." />
   <meta property="og:description"
-    content="Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds." />
+    content="Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews." />
   <meta property="og:image" content="__LINEAR_LEARN_PUBLIC_URL__/og-image.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
@@ -347,9 +336,9 @@
   <!-- Mirrors OG_IMAGE_ALT in src/lib/seo/site.ts; pinned by LandingMetadata.test.ts. -->
   <meta property="og:image:alt" content="LinearBits — remember the pattern on interview day" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="LinearBits — Never forget an algorithm. Recall in seconds." />
+  <meta name="twitter:title" content="LinearBits Learn — Never forget an algorithm. Recall in seconds." />
   <meta name="twitter:description"
-    content="Turn invisible invariants into tactile Memory Rooms, watch live animations trace every pointer, and recall working code in seconds." />
+    content="Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews." />
   <meta name="twitter:image" content="__LINEAR_LEARN_PUBLIC_URL__/og-image.png" />
   <meta name="twitter:image:alt" content="LinearBits — remember the pattern on interview day" />
   <!-- Site-wide Organization + WebSite graph, generated from src/lib/seo by the
@@ -358,8 +347,8 @@
   <script type="application/ld+json">
       __LINEAR_LEARN_SITE_JSONLD__
     </script>
-  <!-- Catalog image CDN — the landing hero and most dashboard/gallery art load
-         from here, so the connection should already be warm by the time those
+  <!-- Catalog image CDN — dashboard and gallery art load from here, so the
+         connection should already be warm by the time those
          <img> tags resolve. Token replaced by the linear-learn-public-url
          plugin so local/staging builds pointing at a different host still get
          the hint (see vite.config.ts assetsUrl). -->
@@ -808,7 +797,7 @@
   <div id="root">
     <main class="boot-shell" aria-label="Loading LinearBits">
       <!--
-          The site root's first paint for a signed-out visitor: a verbatim copy
+          The /company first paint: a verbatim copy
           of the company landing hero in
           src/surfaces/marketing/company-site/sections/Hero.tsx (chip, heading,
           paragraph, CTAs), so hydration swaps in the same words. Plain anchors,
@@ -823,23 +812,16 @@
         </p>
         <p class="boot-route__actions">
           <a class="boot-route__cta" href="/learn/studio?item=two-sum-sorted">Start learning free <span aria-hidden="true">→</span></a>
-          <a class="boot-route__link" href="/#curriculum">Explore curriculum</a>
+          <a class="boot-route__link" href="/company#curriculum">Explore curriculum</a>
         </p>
-        <nav class="boot-route__nav" aria-label="Explore LinearBits"><a href="/home">Learn</a><a href="/learn/memory">Memory</a><a href="/learn/memory/rooms">Rooms</a><a href="/learn/memory/worlds">Worlds</a><a href="/learn/memory/recall">Mind maps</a><a href="/learn/map">Courses</a><a href="/learn/dojo">Dojos</a><a href="/learn/certifications">Certifications</a><a href="/pricing">Pricing</a><a href="/enterprise">Enterprise</a><a href="/pro">Pro</a><a href="/mcp">MCP</a><a href="/about">About</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+        <nav class="boot-route__nav" aria-label="Explore LinearBits"><a href="/">Learn</a><a href="/learn/memory">Memory</a><a href="/learn/memory/rooms">Rooms</a><a href="/learn/memory/worlds">Worlds</a><a href="/learn/memory/recall">Mind maps</a><a href="/learn/map">Courses</a><a href="/learn/dojo">Dojos</a><a href="/learn/certifications">Certifications</a><a href="/pricing">Pricing</a><a href="/enterprise">Enterprise</a><a href="/pro">Pro</a><a href="/mcp">MCP</a><a href="/about">About</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
       </section>
-      <!--
-          Learn's landing (/home). The eyebrow, heading, and summary below are
-          mirrors of the default hero in src/surfaces/marketing/home/heroCopy.ts. HTML cannot import them, so they are mirrored by
-          hand: this markup is what a slow first paint reads, and build-seo-assets
-          lifts this section into the /home crawler shell, so it has to say the
-          same thing as that shell's meta tags and JSON-LD. Change one and change
-          the other in the same commit.
-        -->
+      <!-- The root first paint and crawler shell mirror the Learn first-style Hero. -->
       <section class="boot-route boot-route--home">
-        <p class="boot-route__eyebrow">LinearBits Learn · Tech Prep</p>
-        <h1>Practice for coding interviews one pattern at a time.</h1>
+        <p class="boot-route__eyebrow">Memory-First Interview Studio · SWE to Staff</p>
+        <h1>Never forget an algorithm. Recall in seconds.</h1>
         <p class="boot-route__summary">
-          Each Memory Room turns a coding pattern into a scene. Follow the algorithm step by step, then write the solution from memory.
+          Turn coding patterns into tactile Memory Rooms, trace live animations, rebuild code from memory in seconds, and rehearse live mock interviews.
         </p>
         <!--
             A paid click should never land on a headline with nothing to press.
@@ -852,25 +834,16 @@
         <p class="boot-route__actions">
           <a class="boot-route__cta" href="/start#room">Try a free room <span aria-hidden="true">→</span></a>
         </p>
-        <!--
-            The room plate is Learn's LCP on /home only. Its sources ride in data-*
-            attributes so the hidden section costs nothing on '/', and the script
-            below promotes them on /home; build-seo-assets writes them back as
-            src/srcset in the /home crawler shell.
-          -->
-        <picture>
-          <source media="(max-width: 900px)" data-srcset="/assets/landing/two-sum-sorted-room-800.avif" type="image/avif" />
-          <source media="(min-width: 901px)" data-srcset="/assets/landing/two-sum-sorted-room-1536.webp" type="image/webp" />
-          <img class="boot-room-preview" data-src="/assets/landing/two-sum-sorted-room-800.webp" width="1536" height="864" alt="Two Pointers Hall memory room with a sorted rod rack and a brass caliper" fetchpriority="high" data-boot-preload />
-        </picture>
+        <img class="boot-room-preview" data-src="/assets/landing/hero-dex.webp" width="360" height="555" alt="Dex, Big O City’s Memory Language visualizer, leaning over the live binary search console" fetchpriority="high" data-boot-preload />
         <script>
-          if (location.pathname.replace(/\/+$/, '') === '/home')
-            for (var el of document.currentScript.previousElementSibling.querySelectorAll('[data-src],[data-srcset]'))
-              el.dataset.src ? (el.src = el.dataset.src) : (el.srcset = el.dataset.srcset);
+          if (document.documentElement.getAttribute('data-boot-route') === 'home') {
+            var room = document.currentScript.previousElementSibling;
+            room.src = room.dataset.src;
+          }
         </script>
       </section>
       <section class="boot-route boot-route--learn">
-        <p class="boot-route__eyebrow">Coding interview practice with Memory Rooms</p>
+        <p class="boot-route__eyebrow">Never forget an algorithm. Recall in seconds.</p>
         <h1>My Learning</h1>
         <p class="boot-route__summary">
           Pick a lesson, practice a coding problem, or review a pattern you’ve studied.

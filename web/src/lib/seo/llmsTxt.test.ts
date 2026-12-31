@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLlmsFullTxt, buildLlmsTxt, type LlmsContent } from './llmsTxt';
 import { SEO_ROUTES } from './routes';
-import {
-  LEARN_LANDING_PATH,
-  LEARNING_ACCESS_CLAIM,
-  PLATFORM_SUMMARY,
-  SITE_ABSTRACT,
-  SITE_NAME,
-} from './site';
+import { LEARNING_ACCESS_CLAIM, SITE_ABSTRACT, SITE_NAME } from './site';
 
 const ORIGIN = 'https://linearpad.linearbits.com';
 
@@ -38,9 +32,7 @@ describe('buildLlmsTxt', () => {
   it('opens with an H1 and a blockquote summary, per the llms.txt format', () => {
     const lines = txt.split('\n');
     expect(lines[0]).toBe(`# ${SITE_NAME}`);
-    // The site is the company platform; Learn is introduced at its own landing.
-    expect(txt).toContain(`> ${PLATFORM_SUMMARY}`);
-    expect(txt).toContain(`LinearBits Learn, at ${LEARN_LANDING_PATH}: ${SITE_ABSTRACT}`);
+    expect(lines[2]).toBe(`> ${SITE_ABSTRACT}`);
   });
 
   it('describes pre-rendered public learning routes without mislabeling them as loading shells', () => {

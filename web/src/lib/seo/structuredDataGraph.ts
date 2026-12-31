@@ -14,7 +14,7 @@
 import {
   LOGO_PATH,
   OG_IMAGE_PATH,
-  PLATFORM_DESCRIPTION,
+  DEFAULT_DESCRIPTION,
   PLATFORM_SUMMARY,
   REFERENCE_SITE_OPERATOR,
   LEARN_NAME,
@@ -59,7 +59,7 @@ export function compact(node: JsonLdNode): JsonLdNode {
 /**
  * The publisher entity. One per site; every other node references it by `@id`.
  * It is the company, so it carries the platform summary; Learn's own abstract
- * stays on the SoftwareApplication node the `/home` landing publishes.
+ * stays on the SoftwareApplication node the Learn landing publishes.
  */
 export function organizationNode(origin: string, operator = siteOperator(origin)): JsonLdNode {
   const name = operator.productName ?? SITE_NAME;
@@ -92,7 +92,7 @@ function webSiteNode(origin: string, operator: SiteOperator): JsonLdNode {
     '@id': id(origin, WEBSITE_ID),
     name,
     url: absoluteUrl(origin, '/'),
-    description: deploymentCopy(PLATFORM_DESCRIPTION, operator),
+    description: deploymentCopy(DEFAULT_DESCRIPTION, operator),
     abstract: operator.description ?? deploymentCopy(PLATFORM_SUMMARY, operator),
     inLanguage: SITE_LANGUAGE,
     publisher: ref(id(origin, ORGANIZATION_ID)),

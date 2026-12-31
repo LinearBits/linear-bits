@@ -134,7 +134,7 @@ export function getAppBasePath(): string {
   return base.endsWith('/') ? base.slice(0, -1) : base;
 }
 
-/** Canonical pathname for a page, e.g. "/learn/mobile" or "/linear-pad/home". */
+/** Canonical pathname for a page, e.g. "/learn/mobile" or "/linear-pad/". */
 export function pagePath(page: AppPage): string {
   return `${getAppBasePath()}/${PAGE_SEGMENTS[page]}`;
 }
@@ -205,7 +205,7 @@ const PAGE_SEGMENTS_LONGEST_FIRST: readonly (readonly [AppPage, string])[] = (
  */
 export function parsePageFromPathname(pathname: string): AppPage | null {
   const rest = pathnameRest(pathname);
-  if (!rest) return null;
+  if (!rest) return 'home';
 
   for (const [page, seg] of PAGE_SEGMENTS_LONGEST_FIRST) {
     if (rest === seg) return page;
@@ -400,6 +400,17 @@ function dispatchRouterNavigate(url: string, opts: { replace: boolean; state: un
   return detail.handled;
 }
 
+function canonicalLandingUrl(url: string): string {
+  const pathname = url.split(/[?#]/, 1)[0] ?? '';
+  if (!pathname.startsWith('/')) return url;
+  const rest = pathnameRest(pathname).toLowerCase();
+  if (rest === 'home') return pagePath('home') + url.slice(pathname.length);
+  if (!rest && /#(?:contact|products|studio-features|suite)$/i.test(url)) {
+    return pagePath('company') + url.slice(pathname.length);
+  }
+  return url;
+}
+
 /**
  * Replace the URL with a fully-built path and notify subscribers. For nested
  * routes `writeAppUrl` can't express (a course id or experiment section in the
@@ -409,8 +420,9 @@ function dispatchRouterNavigate(url: string, opts: { replace: boolean; state: un
  * per-entry markers (the overlay Back marker, stale-chunk retry guards) that an
  * in-place rewrite of the same entry must not drop.
  */
-export function replaceAppUrl(url: string, state?: unknown): void {
+export function replaceAppUrl(target: string, state?: unknown): void {
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
+  const url = canonicalLandingUrl(target);
   if (currentAppHref() === url) return;
   const nextState = state === undefined ? currentAppHistoryState() : state;
   if (!dispatchRouterNavigate(url, { replace: true, state: nextState })) {
@@ -423,8 +435,9 @@ export function replaceAppUrl(url: string, state?: unknown): void {
  * Push a fully-built path (e.g. course map drill-in) and notify subscribers.
  * `state` is stored on the new entry (see `overlayRoute`).
  */
-export function pushAppUrl(url: string, state: unknown = null): void {
+export function pushAppUrl(target: string, state: unknown = null): void {
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
+  const url = canonicalLandingUrl(target);
   if (currentAppHref() === url) return;
   if (!dispatchRouterNavigate(url, { replace: false, state })) {
     history.pushState(state, '', url);
@@ -481,10 +494,16 @@ export function writeAppUrl(
  */
 export function redirectLegacyLearnPath(): boolean {
   if (typeof location === 'undefined' || typeof history === 'undefined') return false;
+  const rest = pathnameRest(location.pathname);
+  const href = currentAppHref();
+  const landing = canonicalLandingUrl(href);
+  if (landing !== href) {
+    replaceAppUrl(landing);
+    return true;
+  }
   if (!isLegacyLearnPathname(location.pathname)) return false;
   const page = parsePageFromPathname(location.pathname);
   if (!page) return false;
-  const rest = pathnameRest(location.pathname);
   const searchParams = new URLSearchParams(location.search);
   if ((rest === 'ideas' || rest === 'board') && !searchParams.has('view')) {
     searchParams.set('view', 'ideas');

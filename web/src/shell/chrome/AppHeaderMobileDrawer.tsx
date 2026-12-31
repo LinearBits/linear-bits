@@ -5,7 +5,6 @@ import {
   LayoutGridIcon,
   LockIcon,
   MoonIcon,
-  SearchIcon,
   SparklesIcon,
   SunIcon,
   XIcon,
@@ -263,17 +262,6 @@ export function AppHeaderMobileDrawer({
 
         <div className="app-header-drawer__footer">
           <div className="app-header-drawer__utilities">
-            {onOpenSearch && (
-              <button
-                tabIndex={0}
-                type="button"
-                className="app-header-drawer__utility"
-                onClick={openSearch}
-              >
-                <SearchIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Search</span>
-              </button>
-            )}
             <button
               tabIndex={0}
               type="button"

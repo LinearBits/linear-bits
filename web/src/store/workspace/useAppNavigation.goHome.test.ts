@@ -28,10 +28,22 @@ describe('useAppNavigation goHome', () => {
     expect(result.current.route).toBe('home');
   });
 
-  it("keeps a guest on Learn's landing at /home", () => {
+  it("keeps a guest on Learn's landing at /", () => {
     const { result } = renderHook(() => useAppNavigation(null));
     act(() => result.current.goHome());
-    expect(window.location.pathname).toBe('/home');
+    expect(window.location.pathname).toBe('/');
+    expect(result.current.route).toBe('home');
+  });
+
+  it('navigates from the root to a legacy Learn section without adding an alias to history', () => {
+    window.history.replaceState(null, '', '/');
+    const { result } = renderHook(() => useAppNavigation(null));
+    const length = window.history.length;
+    act(() => result.current.navigateToAppUrl('/home/?ref=spring&ref=mail#recall'));
+    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
+      '/?ref=spring&ref=mail#recall',
+    );
+    expect(window.history.length).toBe(length + 1);
     expect(result.current.route).toBe('home');
   });
 
@@ -39,6 +51,6 @@ describe('useAppNavigation goHome', () => {
     const guest = { ...(MEMBER as object), is_anonymous: true } as never;
     const { result } = renderHook(() => useAppNavigation(null, guest));
     act(() => result.current.goHome());
-    expect(window.location.pathname).toBe('/home');
+    expect(window.location.pathname).toBe('/');
   });
 });

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { FileTextIcon, LayoutGridIcon, MicIcon, PlusIcon, TagIcon } from 'lucide-react';
+import { LayoutGridIcon, MicIcon, PlusIcon, TagIcon } from 'lucide-react';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
@@ -21,7 +21,6 @@ const JOBS_LINKS: readonly QuickLink[] = [
     href: '/jobs/pipeline?add=1',
     rank: 'primary',
   },
-  { id: 'resumes', label: 'Résumés', icon: FileTextIcon, href: '/jobs/resumes' },
   {
     id: 'mock-interview',
     label: 'Mock interview',

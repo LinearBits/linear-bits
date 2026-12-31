@@ -27,6 +27,7 @@ import { cmsSlugTitle, useCmsPageSlug } from './surfaces/marketing/pages/useCmsP
 import { AccountStateBanners } from './shell/chrome/AccountStateBanners';
 import { AppHeaderProvider, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
+import { LearnHeaderDestinationsProvider } from './shell/learnHeaderDestinations';
 import { LearnPageHistory } from './shell/chrome/useLearnPages';
 import { RootCollabBridgeProvider } from './surfaces/collaboration/collab/RootCollabBridgeProvider';
 const loadToolkitHub = () => import('./surfaces/career/interview/toolkit/CollabToolkitHubPanel');
@@ -240,11 +241,8 @@ export function AppFrame() {
     isUnifiedErpRailSurface(route, canvasVariant, cmsSlug) &&
     !jobsPublicPage &&
     !erpPublicPage;
-  // Tier 1 full-canvas / inner-sidebar pages hide the persistent rail to 0px and
-  // open the exact same sidebar on demand from the header toggle as a slide-over drawer.
   const sidebarHidden = showUnifiedErpRail && hiddenSidebarSurface;
   const drawerOnlyRail = mobile || sidebarHidden;
-  // Learn routes keep Learn's own sidebar, now inside the single persistent platform rail.
   const showLearnFinder = showUnifiedErpRail && sidebarViewer && productMode === 'learn';
   const showLearnRailSection = showLearnFinder && sidebarRoute;
   const mountLearnRailSection = showLearnFinder && (!drawerOnlyRail || menuOpen);
@@ -325,7 +323,6 @@ export function AppFrame() {
                       : undefined
                 }
                 appLauncher={
-                  // Tech Prep's rail lists all of its apps and switches product itself.
                   (showUnifiedErpRail && productMode !== 'learn') ||
                   (!showUnifiedErpRail &&
                     !erpPublicPage &&
@@ -373,41 +370,45 @@ export function AppFrame() {
         <div className="flex min-h-0 w-full flex-1 overflow-clip">
           {showLearnFinder ? <LearnPageHistory /> : null}
           {showUnifiedErpRail && (!drawerOnlyRail || menuOpen) ? (
-            <Suspense fallback={drawerOnlyRail ? <SidebarDrawerSkeleton /> : railPlaceholder}>
-              <ErrorBoundary label="erp-rail" fallback={railPlaceholder}>
-                <ErpSidebarHost
-                  {...fallbackSidebarProps}
-                  mobileOpen={drawerOnlyRail && menuOpen}
-                  onCloseMobile={() => setMenuOpen(false)}
-                  mobileFooter={
-                    mobile ? (
-                      <Suspense fallback={null}>
-                        <WorkspaceThemeAction />
-                      </Suspense>
-                    ) : undefined
-                  }
-                  onFallbackSearch={globalSearchEnabled ? openGlobalSearch : undefined}
-                  fallbackNavigation={
-                    <Suspense fallback={null}>
-                      <WorkspaceFallbackNavigation onNavigate={() => setMenuOpen(false)} />
-                    </Suspense>
-                  }
-                  defaultCollapsed={railStartsCollapsed}
-                  learnSection={
-                    mountLearnRailSection ? (
-                      <ErrorBoundary label="learn-rail-section" fallback={null}>
+            <LearnHeaderDestinationsProvider
+              visible={learnWorkspaceRail && showHeader && headerVariant !== 'none' && !mobile}
+            >
+              <Suspense fallback={drawerOnlyRail ? <SidebarDrawerSkeleton /> : railPlaceholder}>
+                <ErrorBoundary label="erp-rail" fallback={railPlaceholder}>
+                  <ErpSidebarHost
+                    {...fallbackSidebarProps}
+                    mobileOpen={drawerOnlyRail && menuOpen}
+                    onCloseMobile={() => setMenuOpen(false)}
+                    mobileFooter={
+                      mobile ? (
                         <Suspense fallback={null}>
-                          <AppSidebarLearnSections
-                            finderOnly={!showLearnRailSection}
-                            {...(drawerOnlyRail ? { onNavigate: () => setMenuOpen(false) } : {})}
-                          />
+                          <WorkspaceThemeAction />
                         </Suspense>
-                      </ErrorBoundary>
-                    ) : undefined
-                  }
-                />
-              </ErrorBoundary>
-            </Suspense>
+                      ) : undefined
+                    }
+                    onFallbackSearch={globalSearchEnabled ? openGlobalSearch : undefined}
+                    fallbackNavigation={
+                      <Suspense fallback={null}>
+                        <WorkspaceFallbackNavigation onNavigate={() => setMenuOpen(false)} />
+                      </Suspense>
+                    }
+                    defaultCollapsed={railStartsCollapsed}
+                    learnSection={
+                      mountLearnRailSection ? (
+                        <ErrorBoundary label="learn-rail-section" fallback={null}>
+                          <Suspense fallback={null}>
+                            <AppSidebarLearnSections
+                              finderOnly={!showLearnRailSection}
+                              {...(drawerOnlyRail ? { onNavigate: () => setMenuOpen(false) } : {})}
+                            />
+                          </Suspense>
+                        </ErrorBoundary>
+                      ) : undefined
+                    }
+                  />
+                </ErrorBoundary>
+              </Suspense>
+            </LearnHeaderDestinationsProvider>
           ) : null}
           {/* The route keeps the full-height flex column every page lays itself out against. */}
           <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">

@@ -530,7 +530,9 @@ describe('proxyStaticRequest SPA vs asset 404', () => {
       });
       expect(page.status, path).toBe(200);
       expect(page.headers.get('location'), path).toBeNull();
-      await expect(page.text(), path).resolves.toBe('<html>real-shell</html>');
+      const expected =
+        path === '/' ? '<html data-lcp-image-shell>real-shell</html>' : '<html>real-shell</html>';
+      await expect(page.text(), path).resolves.toBe(expected);
     }
   });
 

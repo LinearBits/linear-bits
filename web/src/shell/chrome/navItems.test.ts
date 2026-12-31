@@ -591,7 +591,7 @@ describe('useNavItems', () => {
     ]);
   });
 
-  it('keeps the theme and GitHub in Help on Tech Prep pages only', () => {
+  it('makes the theme and GitHub available in Help in each workspace', () => {
     const support = (path: string) => {
       window.history.replaceState(null, '', path);
       const { result, unmount } = renderHook(() => useNavItems());
@@ -603,10 +603,12 @@ describe('useNavItems', () => {
     expect(theme?.label).toBe('Light theme');
     act(() => theme?.onSelect());
     expect(appearance.setTheme).toHaveBeenCalledWith('light');
-    const jobs = support('/jobs').map((item) => item.id);
+    for (const path of ['/jobs', '/erp/workspace']) {
+      expect(support(path).map((item) => item.id)).toEqual(
+        expect.arrayContaining(['theme', 'github']),
+      );
+    }
     window.history.replaceState(null, '', '/');
-    expect(jobs).not.toContain('theme');
-    expect(jobs).not.toContain('github');
   });
 
   it('hides Experiments Lab from customer nav outside local development', () => {

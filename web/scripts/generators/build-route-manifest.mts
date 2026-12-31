@@ -338,7 +338,12 @@ if (errors.length) {
 
 // --- Derive -----------------------------------------------------------------
 
-const routes = declared.map((d) => d.route);
+// The host mounts the named home page at its base URL. Keep its SDK path as a legacy alias.
+const routes: Route[] = declared.map(({ route }) =>
+  route.id === 'home'
+    ? { ...route, path: '/', redirects: [...(route.redirects ?? []), { from: route.path }] }
+    : route,
+);
 const segmentOf = (path: string) => path.replace(/^\//, '');
 const planOf = (route: Route) =>
   typeof route.plan === 'string' ? { feature: route.plan, wall: true } : route.plan;

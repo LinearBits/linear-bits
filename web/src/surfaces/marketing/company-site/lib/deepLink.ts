@@ -24,6 +24,7 @@ const COMPANY_HASH_SECTIONS: ReadonlySet<string> = new Set([
   'recall-engine',
   'animations',
   'interview-prep',
+  'suite',
   'studio-features',
   'products',
   'curriculum',

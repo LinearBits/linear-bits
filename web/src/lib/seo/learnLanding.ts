@@ -20,10 +20,10 @@ export function learnSurfaces(): { name: string; path: string; description: stri
 }
 
 /**
- * Learn's landing graph (`/home`): the page, the app node, the FAQ and the map
+ * Learn's landing graph (`/`): the page, the app node, the FAQ and the map
  * of where every Learn surface lives — the entity an answer engine resolves
  * "LinearBits Learn" to. LandingPage publishes it at runtime and
- * build-seo-assets writes it into the `/home` crawler shell, so the cold HTML
+ * build-seo-assets writes it into the `/` crawler shell, so the cold HTML
  * and the hydrated head describe the same page.
  */
 export function learnLandingNodes(

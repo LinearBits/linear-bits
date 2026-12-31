@@ -52,8 +52,8 @@ describe('index.html boot route', () => {
     },
   );
 
-  it('paints the platform hero on / for a visitor with no session hint, with no room preload', () => {
-    expect(bootAt('/')).toEqual({ route: 'platform', heroPreloaded: false });
+  it('paints the Learn hero with its room preload on /', () => {
+    expect(bootAt('/')).toEqual({ route: 'home', heroPreloaded: true });
   });
 
   it('paints the neutral skeleton on / for a returning account', () => {
@@ -61,12 +61,12 @@ describe('index.html boot route', () => {
     expect(bootAt('/')).toEqual({ route: 'app', heroPreloaded: false });
   });
 
-  it('keeps the platform hero on / when storage cannot be read', () => {
+  it('keeps the Learn hero on / when storage cannot be read', () => {
     const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
     try {
-      expect(bootAt('/')).toEqual({ route: 'platform', heroPreloaded: false });
+      expect(bootAt('/')).toEqual({ route: 'home', heroPreloaded: true });
     } finally {
       getItem.mockRestore();
     }
@@ -85,11 +85,11 @@ describe('index.html boot route', () => {
     }
   });
 
-  it('paints Learn’s landing hero and preloads its room on /home whatever the hint says', () => {
+  it('uses the same boot frame for the legacy Learn alias', () => {
     expect(bootAt('/home')).toEqual({ route: 'home', heroPreloaded: true });
     expect(bootAt('/home/')).toEqual({ route: 'home', heroPreloaded: true });
     localStorage.setItem(STORAGE_KEYS.AUTH_SIGNED_IN_HINT, '1');
-    expect(bootAt('/home')).toEqual({ route: 'home', heroPreloaded: true });
+    expect(bootAt('/home')).toEqual({ route: 'app', heroPreloaded: false });
   });
 
   it('keeps the route-specific sections and paints nothing on other routes', () => {
@@ -98,6 +98,7 @@ describe('index.html boot route', () => {
       route: 'memory-chapter',
       heroPreloaded: false,
     });
+    expect(bootAt('/company')).toEqual({ route: 'platform', heroPreloaded: false });
     expect(bootAt('/pricing')).toEqual({ route: 'app', heroPreloaded: false });
   });
 

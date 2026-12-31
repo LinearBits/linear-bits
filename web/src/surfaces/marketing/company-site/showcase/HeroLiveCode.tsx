@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { CheckIcon, PauseIcon, PlayIcon, ZapIcon } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
 import { useReducedMotion } from '@/lib/utils/useReducedMotion';
 import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import {
@@ -11,6 +10,10 @@ import {
   LIVE_CODE_TOTAL_CHARS,
   traceBinarySearch,
 } from './heroLiveCodeTrace';
+
+function joinClasses(...parts: Array<string | false | null | undefined>): string {
+  return parts.filter(Boolean).join(' ');
+}
 
 const TYPE_CHARS_PER_TICK = 3;
 const TYPE_TICK_MS = 22;
@@ -100,6 +103,19 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
 
   return (
     <div ref={rootRef} className="lbx-console">
+      <span className="lbx-console__cast-tag">
+        <span className="lbx-console__cast-dot" aria-hidden="true" />
+        <span>Dex · Big O City</span>
+      </span>
+      <img
+        src="/assets/landing/hero-dex.webp"
+        alt="Dex, Big O City’s Memory Language visualizer, leaning over the live binary search console"
+        width={360}
+        height={555}
+        fetchPriority="high"
+        decoding="async"
+        className="lbx-console__artist"
+      />
       <div className="lbx-console__body">
         <div className="lbx-console__chrome">
           <span className="lbx-console__dots" aria-hidden="true">
@@ -118,7 +134,7 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
               <button
                 tabIndex={0}
                 type="button"
-                className={cn('lbx-console__toggle', paused && 'is-paused')}
+                className={joinClasses('lbx-console__toggle', paused && 'is-paused')}
                 aria-pressed={paused}
                 aria-label={paused ? 'Play hero animations' : 'Pause hero animations'}
                 onClick={onTogglePaused}
@@ -142,7 +158,7 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
           <div aria-hidden="true">
             <div className="lbx-console__code">
               <span
-                className={cn(
+                className={joinClasses(
                   'lbx-console__active-line',
                   running && 'is-on',
                   found !== null && 'is-found',
@@ -179,7 +195,10 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
               </div>
               <div className="lbx-viz__rail lbx-viz__rail--top">
                 <span
-                  className={cn('lbx-ptr lbx-ptr--mid', showPointers && found === null && 'is-on')}
+                  className={joinClasses(
+                    'lbx-ptr lbx-ptr--mid',
+                    showPointers && found === null && 'is-on',
+                  )}
                   style={{ '--i': step.mid ?? 0 } as CSSProperties}
                 >
                   mid
@@ -191,7 +210,7 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
                   return (
                     <span
                       key={value}
-                      className={cn(
+                      className={joinClasses(
                         'lbx-cell',
                         out && 'is-out',
                         running && step.mid === index && found === null && 'is-mid',
@@ -206,13 +225,19 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
               </div>
               <div className="lbx-viz__rail">
                 <span
-                  className={cn('lbx-ptr lbx-ptr--lo', running && found === null && 'is-on')}
+                  className={joinClasses(
+                    'lbx-ptr lbx-ptr--lo',
+                    running && found === null && 'is-on',
+                  )}
                   style={{ '--i': Math.min(step.lo, LIVE_CODE_NUMS.length - 1) } as CSSProperties}
                 >
                   lo
                 </span>
                 <span
-                  className={cn('lbx-ptr lbx-ptr--hi', running && found === null && 'is-on')}
+                  className={joinClasses(
+                    'lbx-ptr lbx-ptr--hi',
+                    running && found === null && 'is-on',
+                  )}
                   style={{ '--i': Math.max(step.hi, 0) } as CSSProperties}
                 >
                   hi
@@ -220,7 +245,9 @@ export function HeroLiveCode({ paused, onTogglePaused }: HeroLiveCodeProps) {
               </div>
             </div>
 
-            <div className={cn('lbx-console__status', done && found !== null && 'is-found')}>
+            <div
+              className={joinClasses('lbx-console__status', done && found !== null && 'is-found')}
+            >
               <span className="lbx-console__prompt">›</span>
               <span className="lbx-console__status-text">{statusText}</span>
               {found !== null && <CheckIcon className="lbx-console__status-icon size-3.5" />}

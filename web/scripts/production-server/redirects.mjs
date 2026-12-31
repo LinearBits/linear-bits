@@ -118,11 +118,7 @@ function loadPathRedirects() {
 
 const PATH_REDIRECTS = loadPathRedirects();
 
-/**
- * The 301 target for a moved path (query kept), or null. Navigation methods only.
- * `/home` is not a move: it is Learn's landing page (`/` is the company platform)
- * and answers 200 with its own route shell for everyone.
- */
+/** The 301 target for a moved path, keeping its query, on navigation requests. */
 export function pathRedirect(request, redirects = PATH_REDIRECTS) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   let incoming;
@@ -132,8 +128,7 @@ export function pathRedirect(request, redirects = PATH_REDIRECTS) {
     return null;
   }
   const pathname = incoming.pathname.replace(/\/+$/, '') || '/';
-  // Other casings of /home (old links and ads) land on Learn's landing.
-  if (pathname !== '/home' && pathname.toLowerCase() === '/home') return `/home${incoming.search}`;
+  if (pathname.toLowerCase() === '/home') return `/${incoming.search}${incoming.hash}`;
   const to = redirects.get(pathname);
   if (!to) return null;
   if (!incoming.search) return to;

@@ -1,9 +1,6 @@
 import { defineRoute } from '@linearbits/sdk';
+import { PLATFORM_DESCRIPTION, PLATFORM_SUMMARY, PLATFORM_TITLE } from '@/lib/seo/site';
 
-/**
- * The company site for signed-in members; signed-out visitors get it at `/`. `/company/<page>`
- * scrolls to a section.
- */
 export default defineRoute({
   id: 'company',
   path: '/company',
@@ -13,9 +10,16 @@ export default defineRoute({
   chrome: { header: false, sidebar: false, tabs: false },
   nested: true,
   redirects: [{ from: '/erp/company', subtree: true }],
-  // The members' copy of the signed-out landing.
   analytics: 'landing',
   seo: {
-    disallow: "members' copy of the company landing; canonical at /",
+    index: {
+      key: 'company',
+      title: PLATFORM_TITLE,
+      description: PLATFORM_DESCRIPTION,
+      summary: PLATFORM_SUMMARY,
+      changefreq: 'weekly',
+      priority: 0.9,
+      section: 'product',
+    },
   },
 });

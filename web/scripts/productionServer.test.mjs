@@ -168,7 +168,9 @@ describe('route-specific SEO shell', () => {
     // Head-only entries (a title and noindex for private app routes) are not pages.
     const paths = Object.keys(routes).filter((path) => !routes[path].robots);
     const chapterPaths = paths.filter((path) => path.startsWith('/learn/memory/grammar/'));
-    assert.equal(paths.length, 95);
+    assert.equal(paths.length, 96);
+    assert.ok(paths.includes('/'));
+    assert.ok(paths.includes('/company'));
     assert.equal(chapterPaths.length, 15);
     assert.ok(paths.includes('/mcp'));
     assert.ok(paths.includes('/enterprise'));
@@ -247,28 +249,28 @@ describe('route-specific SEO shell', () => {
     );
   });
 
-  it('does not noindex sitemap routes that do not need a generated shell', () => {
-    const html = applySeoRouteShell(shell, '/', routes);
+  it('keeps the root canonical if its generated crawler shell is unavailable', () => {
+    const html = applySeoRouteShell(shell, '/', {});
     assert.equal(html, shell);
     // The home page's canonical ships in the raw HTML, not only after JS runs.
     assert.match(html, /<link rel="canonical" href="[^"]+\/" \/>/);
   });
 
-  it('serves Learn’s landing at /home with its own head, hero and graph', () => {
-    const html = applySeoRouteShell(shell, '/home', routes);
+  it('serves Learn’s landing at / with its own head, hero and graph', () => {
+    const html = applySeoRouteShell(shell, '/', routes);
     assert.match(
       html,
-      /<title>LinearBits Learn — Coding interview practice with Memory Rooms<\/title>/,
+      /<title>LinearBits Learn — Never forget an algorithm\. Recall in seconds\.<\/title>/,
     );
-    assert.match(html, /rel="canonical" href="https:\/\/linearbits\.com\/home"/);
-    assert.match(html, /property="og:url" content="https:\/\/linearbits\.com\/home"/);
+    assert.match(html, /rel="canonical" href="https:\/\/linearbits\.com\/"/);
+    assert.match(html, /property="og:url" content="https:\/\/linearbits\.com\/"/);
     assert.match(html, /<section class="boot-route boot-route--home">/);
     assert.match(html, /<a class="boot-route__cta" href="\/start#room">/);
     assert.match(html, /<img class="boot-room-preview"[^>]*fetchpriority="high"/);
     const body = html.slice(html.indexOf('<div id="root">'));
     assert.doesNotMatch(body, /boot-route--platform/);
     assert.match(body, /<main class="boot-shell seo-prerender-shell"/);
-    const graph = JSON.parse(routes['/home'].jsonLd)['@graph'];
+    const graph = JSON.parse(routes['/'].jsonLd)['@graph'];
     const types = graph.map((node) => node['@type']);
     for (const type of ['WebPage', 'SoftwareApplication', 'FAQPage', 'ItemList']) {
       assert.ok(types.includes(type), type);
@@ -340,15 +342,15 @@ describe('route-specific SEO shell', () => {
   });
 
   it('keeps distinct shell cache keys for 404, 200 noindex, root, and forceNoindex routes', () => {
-    assert.equal(shellVariantKey('/'), '\u0000verbatim');
-    assert.equal(shellVariantKey('/', true), '\u0000noindex\u0000forceNoindex');
+    assert.equal(shellVariantKey('/'), '/');
+    assert.equal(shellVariantKey('/', true), '/\u0000forceNoindex');
     assert.equal(shellVariantKey('/learn'), '\u0000noindex');
     assert.equal(shellVariantKey('/does-not-exist'), '\u0000notFound');
     assert.equal(shellVariantKey('/does-not-exist', true), '\u0000notFound\u0000forceNoindex');
     assert.notEqual(shellVariantKey('/learn'), shellVariantKey('/does-not-exist'));
     assert.notEqual(shellVariantKey('/'), shellVariantKey('/', true));
-    assert.equal(shellVariantKey('/home'), '/home');
-    assert.equal(shellVariantKey('/home', true), '/home\u0000forceNoindex');
+    assert.equal(shellVariantKey('/company'), '/company');
+    assert.equal(shellVariantKey('/company', true), '/company\u0000forceNoindex');
   });
 
   it('never poisons 404 or 200 noindex titles across cached responses over HTTP', async () => {
@@ -1353,32 +1355,24 @@ describe('moved problem URLs', () => {
       pathRedirect({ method: 'GET', url: '/learn/memory/code-to-pattern?ref=old' }, redirectMap),
       '/learn/memory?ref=old',
     );
-    assert.equal(pathRedirect({ method: 'GET', url: '/why-you-forget' }, redirectMap), '/home');
-    assert.equal(pathRedirect({ method: 'GET', url: '/spaced-repetition' }, redirectMap), '/home');
-    assert.equal(
-      pathRedirect({ method: 'GET', url: '/anki-vs-memory-room' }, redirectMap),
-      '/home',
-    );
-    assert.equal(pathRedirect({ method: 'GET', url: '/why-you-blank' }, redirectMap), '/home');
-    assert.equal(pathRedirect({ method: 'GET', url: '/vs-coding-drills' }, redirectMap), '/home');
+    for (const alias of [
+      '/why-you-forget',
+      '/spaced-repetition',
+      '/anki-vs-memory-room',
+      '/why-you-blank',
+      '/vs-coding-drills',
+    ]) {
+      assert.equal(pathRedirect({ method: 'GET', url: alias }, redirectMap), '/');
+    }
   });
 
-  it('serves /home, Learn’s landing, instead of moving it to the platform root', () => {
-    assert.equal(pathRedirect({ method: 'GET', url: '/home' }), null);
-    assert.equal(pathRedirect({ method: 'HEAD', url: '/home/?ref=x' }), null);
-    assert.equal(pathRedirect({ method: 'GET', url: '/home?utm_source=x', headers: {} }), null);
-    assert.equal(
-      pathRedirect({
-        method: 'GET',
-        url: '/home',
-        headers: { cookie: 'theme=dark; linear_pad_session=abc123' },
-      }),
-      null,
-    );
-    assert.equal(spaFallbackStatus('/home'), 200);
-    assert.equal(pathRedirect({ method: 'GET', url: '/Home/?ref=x' }), '/home?ref=x');
-    assert.equal(pathRedirect({ method: 'GET', url: '/HOME?utm_source=x' }), '/home?utm_source=x');
+  it('redirects old home links to the root and preserves their query', () => {
+    assert.equal(pathRedirect({ method: 'GET', url: '/home' }), '/');
+    assert.equal(pathRedirect({ method: 'HEAD', url: '/home/?ref=x' }), '/?ref=x');
+    assert.equal(pathRedirect({ method: 'GET', url: '/Home/?ref=x&ref=y' }), '/?ref=x&ref=y');
+    assert.equal(pathRedirect({ method: 'GET', url: '/HOME?utm_source=x' }), '/?utm_source=x');
     assert.equal(pathRedirect({ method: 'GET', url: '/homepage' }), null);
+    assert.equal(pathRedirect({ method: 'GET', url: '/company' }), null);
   });
 
   it('answers 301 from the composed pipeline before the static proxy', async () => {
@@ -1403,10 +1397,9 @@ describe('moved problem URLs', () => {
       const moved = await fetch(`${origin}${OLD}?utm_source=x`, { redirect: 'manual' });
       assert.equal(moved.status, 301);
       assert.equal(moved.headers.get('location'), `${NEW}&utm_source=x`);
-      // /home is Learn's landing, not a move: it reaches the static proxy.
       const home = await fetch(`${origin}/home?ref=x`, { redirect: 'manual' });
-      assert.equal(home.status, 200);
-      assert.equal(home.headers.get('location'), null);
+      assert.equal(home.status, 301);
+      assert.equal(home.headers.get('location'), '/?ref=x');
       const page = await fetch(`${origin}${NEW}`, { redirect: 'manual' });
       assert.equal(page.status, 200);
       assert.equal(page.headers.get('location'), null);
@@ -1598,7 +1591,7 @@ describe('SPA transport status', () => {
     const generated = new Set([...routes.pages, ...routes.legacy, ...routes.moved]);
     assert.deepEqual(
       [...exact].filter((path) => !generated.has(path)),
-      ['/', '/vim', '/puzzle'],
+      ['/vim', '/puzzle'],
     );
     const families = new Set([...routes.nestedFamilies, ...routes.moved].map((path) => `${path}/`));
     assert.deepEqual(
@@ -1633,7 +1626,9 @@ describe('SPA transport status', () => {
     // SEO surface is the shipped indexable set (map courses, Memory System, and core pages).
     // Flag-dark routes such as /learn/tech are intentionally absent.
     assert.equal(paths.length, 97);
-    assert.ok(paths.includes('/home'));
+    assert.ok(paths.includes('/'));
+    assert.ok(paths.includes('/company'));
+    assert.ok(!paths.includes('/home'));
     assert.ok(paths.includes('/enterprise'));
     assert.ok(paths.includes('/pro'));
     assert.ok(paths.includes('/capture-extension.html'));

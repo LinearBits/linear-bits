@@ -51,11 +51,11 @@ describe('SEO_ROUTES', () => {
 
   it('brands every title except the two landings, which lead with the product name', () => {
     for (const route of SEO_ROUTES) {
-      if (route.key === 'home') {
+      if (route.key === 'company') {
         expect(route.title).toBe(PLATFORM_TITLE);
         continue;
       }
-      if (route.key === 'learn-landing') {
+      if (route.key === 'home') {
         expect(route.title).toBe(DEFAULT_TITLE);
         continue;
       }
@@ -75,21 +75,25 @@ describe('SEO_ROUTES', () => {
     for (const route of SEO_ROUTES) expect(route.summary.trim().length).toBeGreaterThan(10);
   });
 
-  it('assigns the platform root the top priority', () => {
+  it('assigns the Learn landing the top priority', () => {
     const home = seoRoute('home');
     expect(home.path).toBe('/');
     expect(home.priority).toBe(1.0);
-    expect(home.description).toBe(PLATFORM_DESCRIPTION);
+    expect(seoRoute('company')).toMatchObject({
+      path: '/company',
+      description: PLATFORM_DESCRIPTION,
+    });
+    expect(home.description).toBe(DEFAULT_DESCRIPTION);
     for (const route of SEO_ROUTES) expect(route.priority).toBeLessThanOrEqual(home.priority);
   });
 
-  it('keeps Learn’s landing, with Learn’s head, at /home', () => {
-    const landing = seoRoute('learn-landing');
+  it('keeps Learn’s landing, with Learn’s head, at /', () => {
+    const landing = seoRoute('home');
     expect(landing.path).toBe(LEARN_LANDING_PATH);
     expect(landing.path).toBe(pagePath('home'));
     expect(landing.title).toBe(DEFAULT_TITLE);
     expect(landing.description).toBe(DEFAULT_DESCRIPTION);
-    expect(landing.priority).toBe(0.9);
+    expect(landing.priority).toBe(1);
     expect(isIndexablePath(LEARN_LANDING_PATH)).toBe(true);
     expect(pathRedirect({ method: 'GET', url: LEARN_LANDING_PATH })).toBeNull();
   });

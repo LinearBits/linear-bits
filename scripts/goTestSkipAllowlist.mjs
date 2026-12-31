@@ -495,6 +495,7 @@ register(
     'TestCapturedJobDetailsReachTheApplicationPostgres',
     'TestListJobTargetsAgreesWithGetJob',
     'TestFollowUpCandidatesRankBeforeTheRowLimit',
+    'TestFollowUpSnoozePreservesClosedApplication',
   ],
 );
 register(

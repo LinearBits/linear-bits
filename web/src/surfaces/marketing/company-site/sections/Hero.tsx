@@ -1,19 +1,59 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowRightIcon, BookOpenIcon, CpuIcon, SparklesIcon } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useSiteStats } from '@/shell/config/siteStats';
 import { HeroLiveCode } from '../showcase/HeroLiveCode';
-import { HeroTriptychStage } from '../showcase/HeroTriptychStage';
 import { PatternMarquee } from '../showcase/PatternMarquee';
-import { useAnimatedCount } from '../showcase/useStudioMotion';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 
-export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
+const LazyHeroTriptychStage = lazy(() =>
+  import('../showcase/HeroTriptychStage').then((m) => ({ default: m.HeroTriptychStage })),
+);
+
+function useHeroCount(target: number, durationMs = 950): number {
+  const [value, setValue] = useState(target);
+
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      target <= 0 ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      setValue(target);
+      return;
+    }
+
+    let frame = 0;
+    const startVal = Math.max(1, Math.floor(target * 0.58));
+    const startTime = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setValue(Math.round(startVal + (target - startVal) * eased));
+      if (progress < 1) frame = requestAnimationFrame(tick);
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs]);
+
+  return value;
+}
+
+export interface HeroProps {
+  readonly viewer: LandingViewerState;
+  readonly onStartFreeRoom?: (placement: 'hero' | 'demo') => void;
+  readonly onContinue?: () => void;
+  readonly twoSumRecallHref?: (result: 'correct' | 'wrong') => string;
+}
+
+export function Hero({ viewer, onStartFreeRoom, onContinue, twoSumRecallHref }: HeroProps) {
   const { problemCount, city3dDistrictCount } = useSiteStats();
-  const animatedProblems = useAnimatedCount(problemCount);
-  const animatedCity3dDistricts = useAnimatedCount(city3dDistrictCount);
+  const animatedProblems = useHeroCount(problemCount);
+  const animatedCity3dDistricts = useHeroCount(city3dDistrictCount);
   const [motionPaused, setMotionPaused] = useState(false);
 
   const learnPrimaryHref = viewer.continueItem
@@ -31,10 +71,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
   return (
     <section
       id="top"
-      className={cn(
-        'lb-band lb-band--hero lb-hero-cinema lbx-hero',
-        motionPaused && 'is-motion-paused',
-      )}
+      className={`lb-band lb-band--hero lb-hero-cinema lbx-hero${motionPaused ? ' is-motion-paused' : ''}`}
       aria-labelledby="platform-hero-title"
     >
       <div className="lbx-aurora" aria-hidden="true">
@@ -48,7 +85,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
       <div className="lb-landing__container relative z-[1]">
         <div className="lbx-hero-split">
           <div className="lbx-hero-copy">
-            <LandingLink href="/#interview-prep" className="lbx-pill lb-hero-stagger">
+            <LandingLink href="#interview-prep" className="lbx-pill lb-hero-stagger">
               <span className="lbx-pill__dot" aria-hidden="true" />
               <span>
                 Memory-First Interview Studio ·{' '}
@@ -80,13 +117,25 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                 <span className="lb-header__skeleton h-11 w-44" aria-hidden="true" />
               ) : (
                 <>
-                  <LandingLink
-                    href={learnPrimaryHref}
-                    className="lb-btn lb-btn--primary lbx-btn-glow"
-                  >
-                    <span>{learnPrimaryLabel}</span>
-                    <ArrowRightIcon className="size-4" aria-hidden="true" />
-                  </LandingLink>
+                  {viewer.signedIn && onContinue ? (
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      onClick={onContinue}
+                      className="lb-btn lb-btn--primary lbx-btn-glow"
+                    >
+                      <span>{learnPrimaryLabel}</span>
+                      <ArrowRightIcon className="size-4" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <LandingLink
+                      href={learnPrimaryHref}
+                      className="lb-btn lb-btn--primary lbx-btn-glow"
+                    >
+                      <span>{learnPrimaryLabel}</span>
+                      <ArrowRightIcon className="size-4" aria-hidden="true" />
+                    </LandingLink>
+                  )}
 
                   {viewer.signedIn ? (
                     <>
@@ -103,10 +152,14 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                     </>
                   ) : (
                     <>
-                      <LandingLink href="/#curriculum" className="lb-btn lb-btn--ghost">
+                      <LandingLink href="#curriculum" className="lb-btn lb-btn--ghost">
                         Explore curriculum
                       </LandingLink>
-                      <LandingLink href="/start#room" className="lb-btn lb-btn--subtle">
+                      <LandingLink
+                        href="/start#room"
+                        onClick={onStartFreeRoom ? () => onStartFreeRoom('hero') : undefined}
+                        className="lb-btn lb-btn--subtle"
+                      >
                         <SparklesIcon className="size-4" aria-hidden="true" />
                         <span>Try a free room</span>
                       </LandingLink>
@@ -149,7 +202,7 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
 
             {!viewer.loading && !viewer.signedIn && (
               <p className="lb-hero-fine lb-hero-stagger lb-hero-stagger--d3">
-                Free Memory Rooms, live animations, and code practice right in this browser.
+                Free Memory Rooms, live animations, and instant-recall drills right in this browser.
               </p>
             )}
           </div>
@@ -162,11 +215,17 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
 
       <PatternMarquee />
 
-      <div className="lb-landing__container relative z-[1]">
+      <div id="recall" tabIndex={-1} className="lb-landing__container relative z-[1]">
         <div className="lbx-stage-frame">
           <span className="lbx-stage-frame__beam" aria-hidden="true" />
           <div className="lbx-stage-frame__inner">
-            <HeroTriptychStage viewer={viewer} />
+            <Suspense fallback={<div className="min-h-[24rem]" aria-hidden="true" />}>
+              <LazyHeroTriptychStage
+                viewer={viewer}
+                twoSumRecallHref={twoSumRecallHref}
+                onStartFreeRoom={onStartFreeRoom ? () => onStartFreeRoom('demo') : undefined}
+              />
+            </Suspense>
           </div>
         </div>
       </div>

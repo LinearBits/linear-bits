@@ -840,7 +840,7 @@ describe('useAppNavigation canvas variant', () => {
 
     act(() => result.current.navigateToAppUrl('/\\evil.example/learn'));
     expect(push).not.toHaveBeenCalled();
-    expect(window.location.pathname).toBe('/home');
+    expect(window.location.pathname).toBe('/');
 
     act(() => result.current.navigateToAppUrl('/learn'));
     expect(window.location.pathname).toBe('/learn');
@@ -877,7 +877,7 @@ describe('useAppNavigation canvas variant', () => {
     });
 
     expect(result.current.route).toBe('home');
-    expect(window.location.pathname).toBe('/home');
+    expect(window.location.pathname).toBe('/');
 
     act(() => {
       window.history.forward();

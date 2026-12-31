@@ -324,7 +324,7 @@ function freeTierPriceSpecification(priceCurrency: string): JsonLdNode {
 
 /**
  * Learn as a product, with its plans. Powers the price/rating result shape. Its
- * landing is `/home`; the site root is the company platform.
+ * landing is the site root.
  */
 export function softwareApplicationNode(
   origin: string,

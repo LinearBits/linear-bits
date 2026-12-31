@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { PinIcon, PinOffIcon, SearchIcon, XIcon } from 'lucide-react';
 import { TextInput } from '@linearbits/design/ui/formControls';
 import type { AppSidebarPrefs } from '@/store/user-prefs/appSidebarPrefs';
+import { useLearnHeaderDestinations } from '@/shell/learnHeaderDestinations';
 import { NavRow, TreeNode } from './appSidebarTree';
 import type { NavItem } from './navItems';
 import { useLearnPages } from './useLearnPages';
@@ -14,6 +15,7 @@ export function LearnPageFinder({
   patchPrefs: (patch: Partial<AppSidebarPrefs>) => void;
 }) {
   const pages = useLearnPages();
+  const headerIds = useLearnHeaderDestinations();
   const { pinnedPages, recentPages } = prefs;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -29,7 +31,9 @@ export function LearnPageFinder({
 
   if (!pages.size) return null;
   const term = query.trim().toLowerCase();
-  const pinned = pinnedPages.flatMap((id) => pages.get(id) ?? []);
+  const pinned = pinnedPages
+    .filter((id) => open || !headerIds.has(id))
+    .flatMap((id) => pages.get(id) ?? []);
   const recent = recentPages
     .filter((id) => !pinnedPages.includes(id) && id !== activeId)
     .flatMap((id) => pages.get(id) ?? []);

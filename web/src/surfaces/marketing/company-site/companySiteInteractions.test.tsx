@@ -58,10 +58,10 @@ vi.mock('@/shell/auth/AuthButton', () => ({
 import CompanySitePage from './CompanySitePage';
 import { Contact } from './sections/Contact';
 
-describe('Artistic Memory-First Landing Showcase (/) & session awareness', () => {
+describe('Company landing showcase (/company) & session awareness', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.history.replaceState(null, '', '/');
+    window.history.replaceState(null, '', '/company');
     authMock.loading = false;
     authMock.isAnonymous = true;
     authMock.userId = null;
@@ -217,7 +217,7 @@ describe('Artistic Memory-First Landing Showcase (/) & session awareness', () =>
         headers: { 'Content-Type': 'application/json' },
       }),
     );
-    window.history.replaceState(null, '', '/#contact');
+    window.history.replaceState(null, '', '/company#contact');
 
     await act(async () => {
       render(<CompanySitePage />);

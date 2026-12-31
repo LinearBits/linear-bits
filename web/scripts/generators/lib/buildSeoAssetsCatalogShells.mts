@@ -337,8 +337,7 @@ function routeTableShells(
   const routeBlocks = buildRouteBlocks();
   const routeExtraNodes = buildRouteExtraNodes(ctx.origin);
   for (const route of SEO_ROUTES) {
-    if (route.key === 'home') continue;
-    if (route.key === 'learn-landing') {
+    if (route.key === 'home') {
       shells[route.path] = learnLandingShell(ctx.origin, ctx.indexHtmlPath, route);
     } else if (route.key === 'learn-map') {
       learnMapShells(ctx, roomPreviewIds, shells);

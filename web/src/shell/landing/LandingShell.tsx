@@ -9,7 +9,7 @@ import { useLandingViewerState, type LandingViewerState } from './useLandingView
 import './landing-shell.css';
 
 export interface LandingShellProps {
-  /** Hierarchy depth: 1 = Platform (/), 2 = Product (/home, /jobs/overview, /erp/site), 3 = Deep feature/module. */
+  /** Hierarchy depth: 1 = Learn (/) or company (/company), 2 = Product (/jobs/overview, /erp/site), 3 = Deep feature/module. */
   readonly level: 1 | 2 | 3;
   readonly pillar: LandingPillar;
   readonly crumbs?: readonly LandingCrumb[] | undefined;

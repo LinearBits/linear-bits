@@ -63,7 +63,7 @@ function isRouteOpen(flagOn: (key: FeatureFlagKey) => boolean, route: GatedRoute
 
 /**
  * Single source of truth for landing-page session, plan, and feature-flag state.
- * Consumed across Level 1 (/), Level 2 (/home, /jobs/overview, /erp/site), and
+ * Consumed across Level 1 (/, /company), Level 2 (/jobs/overview, /erp/site), and
  * Level 3 public pages so signed-in & Pro rules behave identically everywhere.
  */
 export function useLandingViewerState(): LandingViewerState {

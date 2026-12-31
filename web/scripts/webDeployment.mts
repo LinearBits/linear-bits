@@ -74,8 +74,7 @@ export function renderDeploymentHead(html: string, origin: string, env: Env): st
 
   let branded = html;
   if (productName || tagline || description) {
-    // The platform head is what index.html carries for '/'. It starts with
-    // SITE_NAME, so it must come first in the alternation.
+    // Match full titles before their shorter brand names.
     const replacements = new Map([
       [PLATFORM_TITLE, deploymentTitle(PLATFORM_TITLE, operator)],
       [PLATFORM_DESCRIPTION, deploymentCopy(PLATFORM_DESCRIPTION, operator)],

@@ -57,7 +57,7 @@ export const ROUTE_DEFS = {
   extension: { segment: 'ext', label: 'Extension' },
   games: { segment: 'games', label: 'Games', flags: { keys: ['games'], feature: 'Games' } },
   help: { segment: 'help', label: 'Help' },
-  home: { segment: 'home', label: 'Home' },
+  home: { segment: '', label: 'Home' },
   interview: {
     segment: 'interview',
     label: 'Collaboration board',
@@ -175,6 +175,7 @@ export const LEGACY_PATH_PAGES = {
   board: 'interview',
   'company-prep': 'plans',
   dojo: 'dojo',
+  home: 'home',
   ideas: 'interview',
   mobile: 'mobile',
   plans: 'plans',

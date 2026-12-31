@@ -88,11 +88,9 @@ describe('static copy', () => {
   });
 
   it('titles every route in sentence case with one brand suffix and no pipe', () => {
-    // The platform root and Learn's landing lead with the brand (`LinearBits — …`)
+    // The company and Learn landings lead with the brand (`LinearBits — …`)
     // instead of a suffix.
-    for (const route of ROUTE_LIST.filter(
-      (row) => row.key !== 'home' && row.key !== 'learn-landing',
-    )) {
+    for (const route of ROUTE_LIST.filter((row) => row.key !== 'home' && row.key !== 'company')) {
       expect(route.title.endsWith(` ${TITLE_SUFFIX}`), route.key).toBe(true);
       const label = route.title.slice(0, -` ${TITLE_SUFFIX}`.length);
       expect(label, route.key).not.toMatch(/[|·]/);
