@@ -9,6 +9,14 @@ const modules = {
   'catalog-inventory.mjs': ['linear-private/linear-bits'],
 };
 const root = resolve(import.meta.dirname, '../../..');
+sync(join(import.meta.dirname, '../../packages/arch-tools/src/lib'), 'moduleSpecifiers.mjs', [
+  'linear-browser-extension',
+  'linear-encyclopedia',
+  'linear-mcp',
+  'linear-private',
+  'linear-runtime',
+  'linear-video',
+]);
 sync(join(import.meta.dirname, '../../packages/sdk/src/plugin'), 'languageCurriculum.ts', [
   'linear-courses',
 ]);

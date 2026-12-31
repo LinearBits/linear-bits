@@ -408,6 +408,12 @@ check-runner-compat-attestation: _require-node ## Verify exact-runtime evidence 
 	git ls-files --error-unmatch web/server/judge/generated/runner-compatibility-attestation.json >/dev/null
 	git diff --exit-code -- web/server/judge/generated/runner-compatibility-attestation.json
 
+.PHONY: arch
+arch: _require-go _require-node _require-uv ## Check Go, ML, and web architecture
+	GOWORK=off $(GO) -C $(BACKEND_DIR) test ./internal/archtest -count=1
+	$(MAKE) --no-print-directory -C ml arch
+	$(MAKE) --no-print-directory check-architecture
+
 check-architecture: _require-node ## Module-boundary and circular-dependency checks
 	$(NPM) run check:boundaries
 	$(NPM) run check:circular

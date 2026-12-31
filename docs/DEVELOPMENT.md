@@ -100,6 +100,9 @@ workspace, and links the animation packages. Run it again after `package-lock.js
 
 ## Multi-repository workspace control plane
 
+Run `make arch` from a project's root to check its source boundaries. In this repository the
+command checks the Go backend, Python services and web application in that order.
+
 When developing across this repository and the optional sibling checkouts (such as `linear-erp`, `linear-job` and `linear-browser-extension`) listed in `../linear-bits.code-workspace`, drive workspace checks from `linear-bits`.
 
 ```bash
@@ -115,6 +118,10 @@ Foundational libraries, kits, and extensions live directly in this repository's 
 ### Shared modules for standalone checkouts
 
 Run `node scripts/portable/sync.mjs` to check the copies used before npm installation and by pinned SDK builds. Edit the canonical module in `scripts/portable/`, the language curriculum in `packages/sdk/src/plugin/`, or the course inventory in `../linear-courses/scripts/lib/`. Run the same command with `--write` to refresh the corresponding files in each consumer’s vendor directory.
+
+The standalone architecture checks in Browser Extension, Encyclopedia, MCP, Private, Runtime and
+Video use a portable copy of the import scanner from `packages/arch-tools/src/lib/moduleSpecifiers.mjs`.
+The same sync command verifies those copies.
 
 Run `node scripts/portable/recording-media.mjs` after installing workspace dependencies. It checks the Studio browser bundle and the compiled Creators fallback for older recording-tools archives against `packages/recording-tools/src/browserMedia.ts`. Use `--write` to rebuild both. Creators uses the workspace source directly when that module is available.
 
