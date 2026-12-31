@@ -10,7 +10,14 @@ const script = fileURLToPath(new URL('./pr-check-scope.py', import.meta.url));
 const manifest = '.github/workspace-revisions.json';
 const original = JSON.parse(readFileSync(new URL('../../' + manifest, import.meta.url), 'utf8'));
 const web = ['content-pipeline', 'learn-detached-ml', 'learn-ext', 'learn-web', 'shared-anim'];
-const allLanes = [...web, 'backend-full', 'backend-oss', 'erp-database'];
+const allLanes = [
+  ...web,
+  'backend-full',
+  'backend-integration',
+  'backend-oss',
+  'erp-database',
+  'release-database',
+];
 
 function repo(t) {
   const root = mkdtempSync(join(tmpdir(), 'pr-check-scope-'));
@@ -26,6 +33,8 @@ function repo(t) {
     git('add', '--all');
     git(
       '-c',
+      'commit.gpgsign=false',
+      '-c',
       'user.name=Test',
       '-c',
       'user.email=test@example.invalid',
@@ -38,7 +47,10 @@ function repo(t) {
   git('init', '-q');
   write(manifest, JSON.stringify(original));
   const base = commit();
-  function check(expected, { docsOnly = false, compare = base, pinBases = {} } = {}) {
+  function check(
+    expected,
+    { docsOnly = false, compare = base, pinBases = {}, skipIntegration = false } = {},
+  ) {
     const output = execFileSync('python3', [script, compare], {
       cwd,
       encoding: 'utf8',
@@ -50,12 +62,26 @@ function repo(t) {
         .split('\n')
         .map((line) => line.split('=')),
     );
+    const selected = new Set(expected);
+    if (selected.has('backend-full') && !skipIntegration) selected.add('backend-integration');
+    if (skipIntegration) selected.delete('backend-integration');
+    const planning = execFileSync('python3', [script, compare, '--plan'], {
+      cwd,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    });
+    const head = Object.keys(pinBases).length ? JSON.parse(git('show', 'HEAD:' + manifest)) : {};
+    assert.deepEqual(
+      JSON.parse(planning.trim().slice('pins='.length)),
+      Object.fromEntries(
+        Object.entries(pinBases).map(([name, before]) => [name, { before, after: head[name] }]),
+      ),
+    );
     assert.deepEqual(
       flags,
       Object.fromEntries([
         ['docs-only', String(docsOnly)],
-        ['integration-pin-bases', JSON.stringify(pinBases)],
-        ...allLanes.map((lane) => [lane, String(expected.includes(lane))]),
+        ...allLanes.map((lane) => [lane, String(selected.has(lane))]),
       ]),
     );
   }
@@ -123,11 +149,37 @@ test('runs the matrix for an unknown path alongside a recognized one', (t) => {
   check(allLanes);
 });
 
+test('standalone ML Python changes rely on the ML suite and preserve other host checks', (t) => {
+  const { write, commit, check } = repo(t);
+  write('ml/services/voice/src/linearml_voice/engines.py');
+  write('ml/packages/core/tests/test_architecture.py');
+  commit();
+  check([]);
+  write('backend/cmd/server/main.go');
+  commit();
+  check(['backend-oss', 'backend-full']);
+  write('ml/services/new-service/tests/test_new.py');
+  commit();
+  check(allLanes);
+});
+
+test('release database scripts run their own regression suite and shared staging keeps its consumers', (t) => {
+  const { write, commit, check } = repo(t);
+  write('scripts/release/workspace-database-inputs.mjs');
+  write('scripts/pre-deploy-database-gate.sh');
+  commit();
+  check(['release-database']);
+  write('scripts/stage-release-dependencies.mjs');
+  commit();
+  check(['shared-anim', 'release-database']);
+});
+
 test('runs all lanes for classifier and workflow edits', (t) => {
   const { write, commit, check, base } = repo(t);
   let compare = base;
   for (const path of [
     'scripts/gates/pr-check-scope.py',
+    'scripts/gates/workspace_diff.py',
     'scripts/gates/pr-check-scope.test.mjs',
     '.github/workflows/pr-checks.yml',
   ]) {
@@ -190,21 +242,35 @@ function sibling(host, name) {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
     writeFileSync(join(cwd, path), 'change');
     git('add', '--', path);
-    git('-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'change');
+    git(
+      '-c',
+      'commit.gpgsign=false',
+      '-c',
+      'user.name=Test',
+      '-c',
+      'user.email=test@example.invalid',
+      'commit',
+      '-qm',
+      'change',
+    );
     return git('rev-parse', 'HEAD');
   };
 }
 
-function integration(host, bases) {
-  return execFileSync('python3', [script, '--backend-integration'], {
-    cwd: host.cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, INTEGRATION_PIN_BASES: JSON.stringify(bases) },
-  }).trim();
+function checkoutEndpoints(host, name, before, after) {
+  const workspace = dirname(host.cwd);
+  const origin = pathToFileURL(join(workspace, name)).href;
+  for (const [endpoint, revision] of Object.entries({ before, after })) {
+    const cwd = join(workspace, 'pin-comparison', name, endpoint);
+    rmSync(cwd, { recursive: true, force: true });
+    mkdirSync(cwd, { recursive: true });
+    execFileSync('git', ['init', '-q'], { cwd });
+    execFileSync('git', ['fetch', '-q', '--depth=1', origin, revision], { cwd });
+    execFileSync('git', ['update-ref', 'HEAD', 'FETCH_HEAD'], { cwd });
+  }
 }
 
-test('Jobs employer UI and docs pin update selects unit tests and omits the integration run', (t) => {
+test('Jobs UI changes across four commits skip integration with both endpoints at depth one', (t) => {
   const host = repo(t);
   const changeJob = sibling(host, 'linear-job');
   const old = changeJob('backend/existing.go');
@@ -217,43 +283,73 @@ test('Jobs employer UI and docs pin update selects unit tests and omits the inte
   host.write(manifest, JSON.stringify({ ...original, 'linear-job': head }));
   host.commit();
 
-  const bases = { 'linear-job': old };
-  host.check([...web, 'backend-full'], { compare, pinBases: bases });
-  assert.equal(integration(host, bases), 'required=false');
+  const opts = { compare, pinBases: { 'linear-job': old } };
+  host.check([...web, 'backend-full'], opts); // No sibling trees.
+  checkoutEndpoints(host, 'linear-job', old, head);
+  const newTree = join(dirname(host.cwd), 'pin-comparison', 'linear-job', 'after');
+  assert.throws(() =>
+    execFileSync('git', ['cat-file', '-e', old], { cwd: newTree, stdio: 'pipe' }),
+  );
+  host.check([...web, 'backend-full'], { ...opts, skipIntegration: true });
+  checkoutEndpoints(host, 'linear-job', head, head);
+  host.check([...web, 'backend-full'], opts); // Wrong before checkout.
+  checkoutEndpoints(host, 'linear-job', old, old);
+  host.check([...web, 'backend-full'], opts); // Wrong after checkout.
+  checkoutEndpoints(host, 'linear-job', old, head);
 
-  // A migration in the same host change suppresses the sibling-only shortcut.
   host.write('backend/db/migrations/tenant.sql');
   host.commit();
   host.check([...web, 'backend-full', 'backend-oss', 'erp-database'], { compare });
-  assert.equal(integration(host, {}), 'required=true');
-
-  // The checkout must match the new pin, and the exact old commit must exist.
-  assert.equal(integration(host, { 'linear-job': 'b'.repeat(40) }), 'required=true');
-  changeJob('docs/unpinned.md');
-  assert.equal(integration(host, bases), 'required=true');
 });
 
-test('mixed ERP and Jobs pins run integration if either contains non-UI inputs', (t) => {
+test('ERP database shards and host integration use independent evidence for mixed pins', (t) => {
   const host = repo(t);
   const changeErp = sibling(host, 'linear-erp');
   const changeJob = sibling(host, 'linear-job');
   const oldErp = changeErp('backend/go.mod');
   const oldJob = changeJob('backend/go.mod');
-  const bases = { 'linear-erp': oldErp, 'linear-job': oldJob };
-  const erpPanel = changeErp('web/modules/Panel.tsx');
-  const jobDocs = changeJob('docs/architecture.md');
-  const pin = (erp, job) => {
-    host.write(manifest, JSON.stringify({ ...original, 'linear-erp': erp, 'linear-job': job }));
-    host.commit();
+  const erpPin = 'linear-erp';
+  const jobPin = 'linear-job';
+  const writePins = (erp, jobs) => {
+    host.write(manifest, JSON.stringify({ ...original, [erpPin]: erp, [jobPin]: jobs }));
+    return host.commit();
   };
-  pin(erpPanel, jobDocs);
-  assert.equal(integration(host, bases), 'required=false');
-  pin(changeErp('docs/swagger/swagger.json'), jobDocs);
-  assert.equal(integration(host, bases), 'required=true');
-  pin(erpPanel, changeJob('web/apps/jobs/shell/resumes/templates/catalog.json'));
-  assert.equal(integration(host, { 'linear-job': oldJob }), 'required=true');
-  pin(erpPanel, changeJob('backend/model.go'));
-  assert.equal(integration(host, { 'linear-job': oldJob }), 'required=true');
+  const compare = writePins(oldErp, oldJob);
+  const erpPanel = changeErp('web/modules/Panel.tsx');
+  const jobData = changeJob('web/apps/jobs/shell/resumes/templates/catalog.json');
+  const opts = { compare, pinBases: { [erpPin]: oldErp, [jobPin]: oldJob } };
+  writePins(erpPanel, jobData);
+  checkoutEndpoints(host, erpPin, oldErp, erpPanel);
+  checkoutEndpoints(host, jobPin, oldJob, jobData);
+  host.check([...web, 'backend-full'], opts);
+
+  host.write('backend/internal/app/handler.go');
+  host.commit();
+  host.check([...web, 'backend-oss', 'backend-full'], { compare, pinBases: { [erpPin]: oldErp } });
+  const erpContract = changeErp('docs/swagger/swagger.json');
+  writePins(erpContract, jobData);
+  checkoutEndpoints(host, erpPin, oldErp, erpContract);
+  host.check([...web, 'backend-oss', 'backend-full', 'erp-database'], {
+    compare,
+    pinBases: { [erpPin]: oldErp },
+  });
+});
+
+test('an ERP UI-only pin skips both database lanes and keeps backend-unit', (t) => {
+  const host = repo(t);
+  const changeErp = sibling(host, 'linear-erp');
+  const old = changeErp('backend/existing.go');
+  host.write(manifest, JSON.stringify({ ...original, 'linear-erp': old }));
+  const compare = host.commit();
+  const head = changeErp('web/modules/Panel.tsx');
+  host.write(manifest, JSON.stringify({ ...original, 'linear-erp': head }));
+  host.commit();
+  checkoutEndpoints(host, 'linear-erp', old, head);
+  host.check([...web, 'backend-full'], {
+    compare,
+    pinBases: { 'linear-erp': old },
+    skipIntegration: true,
+  });
 });
 
 test('workflow fetches the exact base of a shallow multi-commit push', (t) => {

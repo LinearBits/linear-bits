@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  docs-and-oss-proof:
+  scope:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
       shared-anim: ${{ steps.scope.outputs.shared-anim }}
@@ -24,31 +24,106 @@ jobs:
       learn-detached-ml: ${{ steps.scope.outputs.learn-detached-ml }}
       backend-oss: ${{ steps.scope.outputs.backend-oss }}
       backend-full: ${{ steps.scope.outputs.backend-full }}
-      integration-pin-bases: ${{ steps.scope.outputs.integration-pin-bases }}
+      backend-integration: ${{ steps.scope.outputs.backend-integration }}
       erp-database: ${{ steps.scope.outputs.erp-database }}
+      release-database: ${{ steps.scope.outputs.release-database }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: linear-bits
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 2
+          path: linear-bits
+          sparse-checkout: |
+            /.github/workspace-revisions.json
+            /scripts/gates/pr-check-scope.py
+            /scripts/gates/workspace_diff.py
+          sparse-checkout-cone-mode: false
       - name: Fetch the exact comparison commit if missing from the shallow checkout
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]] &&
-             ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            git -c credential.helper='!gh auth git-credential' fetch --no-tags --depth=1 origin "$BASE" ||
-              echo "Using the full matrix because the comparison commit is unavailable."
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            auth=(-c "credential.helper=!gh auth git-credential")
+            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              git "${auth[@]}" fetch --no-tags --depth=1 origin "$BASE" || exit 0
+            fi
+            # The sparse checkout may have only the current manifest blob.
+            git "${auth[@]}" show "$BASE:.github/workspace-revisions.json" > /dev/null ||
+              echo "Comparison manifest unavailable; changed pins will select the full matrix."
           fi
+      - name: Identify backend pins eligible for a narrower database check
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/gates/pr-check-scope.py "$BASE" --plan >> "$GITHUB_OUTPUT"
+      - name: Read linear-erp tree before the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].before != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-erp
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].before }}
+          path: pin-comparison/linear-erp/before
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-erp tree after the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].after != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-erp
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].after }}
+          path: pin-comparison/linear-erp/after
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-job tree before the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].before != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-job
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].before }}
+          path: pin-comparison/linear-job/before
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-job tree after the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].after != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-job
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].after }}
+          path: pin-comparison/linear-job/after
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          persist-credentials: false
       - name: Classify changed paths and workspace pins
         id: scope
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python3 scripts/gates/pr-check-scope.py "$BASE" | tee -a "$GITHUB_OUTPUT"
         shell: bash
+
+  docs-and-oss-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
@@ -67,9 +142,28 @@ jobs:
           node --test scripts/check-docs.test.mjs scripts/check-oss-proof.test.mjs scripts/prepare-source-export.test.mjs scripts/source-export-push.test.mjs scripts/contributor-preflight.test.mjs scripts/check-migrations.test.mjs web/scripts/gates/check-extension-isolation.test.mjs
           bash scripts/check-migrations.sh
 
+  release-database:
+    needs: scope
+    if: needs.scope.outputs.release-database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Test release database gates and scratch restore verification
+        run: node --test scripts/release/pre-deploy-database-gate.test.mjs scripts/verify-pg18-snapshot.test.mjs
+
   shared-and-animations:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.shared-anim == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.shared-anim == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -128,8 +222,8 @@ jobs:
           npm run test:animations
 
   learn-extensibility-gates:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-ext == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-ext == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -160,7 +254,7 @@ jobs:
       - name: Verify Learn generators, panel/curriculum contracts, and orphan/boot gates
         env:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
-          CONTENT_PIPELINE_RAN: ${{ needs.docs-and-oss-proof.outputs.content-pipeline }}
+          CONTENT_PIPELINE_RAN: ${{ needs.scope.outputs.content-pipeline }}
         run: |
           npm ci --no-audit --no-fund
           node scripts/ensure-content-sync.mjs
@@ -204,8 +298,8 @@ jobs:
   # encyclopedia lesson links, and Memory Language gates. Missing sibling
   # sources fail instead of skipping. (api-types is verified in backend-unit.)
   content-pipeline-gates:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.content-pipeline == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.content-pipeline == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -261,8 +355,8 @@ jobs:
   # learn-test-ci gate, without coverage) against the pinned siblings, sharded
   # across 4 parallel runners to cut wall-clock time ~4x.
   learn-web-unit:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-web == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -332,8 +426,8 @@ jobs:
   # it: the unavailableMemoryLanguage stubs must typecheck and build, and the
   # strip gate must drop the Memory Language rows from the sitemap.
   learn-detached-memory-language:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-detached-ml == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-detached-ml == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -382,8 +476,8 @@ jobs:
   # The open-source API from this repository alone: no sibling checkout, built,
   # vetted and tested with no_erp no_jobs (docs/BUILD.md#build-profiles).
   backend-oss:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-oss == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-oss == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -403,8 +497,8 @@ jobs:
         run: make backend-build backend-vet backend-test
 
   backend-unit:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -487,8 +581,8 @@ jobs:
   # Database, tagged Yjs, route, and race checks on a disposable Postgres 18
   # (Docker on the runner), after the canonical migrations and seeds.
   backend-integration:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-integration == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -512,19 +606,11 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          backend-fetch-depth: '2'
           include-courses: 'false'
           include-encyclopedia: 'false'
           include-browser-extension: 'false'
           include-memory-language: 'false'
-      - name: Check which files changed between the pinned backend siblings
-        id: integration
-        shell: bash
-        env:
-          INTEGRATION_PIN_BASES: ${{ needs.docs-and-oss-proof.outputs.integration-pin-bases }}
-        run: python3 scripts/gates/pr-check-scope.py --backend-integration | tee -a "$GITHUB_OUTPUT"
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        if: steps.integration.outputs.required != 'false'
         with:
           go-version-file: linear-bits/backend/go.mod
           cache-dependency-path: |
@@ -532,19 +618,17 @@ jobs:
             linear-erp/backend/go.sum
             linear-job/backend/go.sum
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        if: steps.integration.outputs.required != 'false'
         with:
           node-version-file: linear-bits/.nvmrc
       - name: Run the backend integration lane
-        if: steps.integration.outputs.required != 'false'
         run: make backend-integration-check
 
   # The pinned ERP's own database tests against this tree's migrations on the
   # unified erp schema. linear-erp runs the same script on its pull requests.
   erp-database:
     name: erp-database (${{ matrix.shard }}/3)
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.erp-database == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.erp-database == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:

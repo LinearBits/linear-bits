@@ -2,21 +2,62 @@ name: Community setup
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
+  pull_request:
+  merge_group:
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.scope.outputs.app }}
+      ml: ${{ steps.scope.outputs.ml }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.nvmrc
+            /.github/workspace-revisions.json
+            /.github/workflows/community.yml
+            /scripts/gates/community-check-scope.*
+            /scripts/gates/workspace_diff.py
+      - name: Select Community checks for the complete push
+        id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Sparse history may need a previous manifest blob from the host repository.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0='!gh auth git-credential'
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]] &&
+             ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$BASE" || echo "Comparison commit unavailable."
+          fi
+          python3 scripts/gates/community-check-scope.py "$BASE" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Test Community check selection
+        run: node --test scripts/gates/community-check-scope.test.mjs
+
   standalone:
-    if:
-      github.event_name == 'workflow_dispatch' || github.ref_name ==
-      github.event.repository.default_branch
+    needs: scope
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -33,14 +74,17 @@ jobs:
           cache: npm
           cache-dependency-path: linear-bits/package-lock.json
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        if: needs.scope.outputs.app != 'false'
         with:
           go-version-file: linear-bits/backend/go.mod
           cache-dependency-path: linear-bits/backend/go.sum
       - name: Read pinned workspace revisions
+        if: needs.scope.outputs.app != 'false'
         id: workspace
         shell: bash
         run: echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
+        if: needs.scope.outputs.app != 'false'
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
@@ -52,13 +96,8 @@ jobs:
           npm run check:docs
           git sparse-checkout set --no-cone '/.github/actions/checkout-workspace/' '/.nvmrc' '/backend/go.mod' '/backend/go.sum' '/scripts/prepare-source-export.mjs'
           df -h "$RUNNER_TEMP"
-      - name: Start and verify a source export
+      - name: Prepare and verify the source export
         shell: bash
-        env:
-          PAD_DEV_ADMIN_EMAIL: owner@fork.example
-          PAD_DEV_WEB_PORT: 14431
-          PAD_DEV_API_PORT: 18170
-          PAD_DEV_CATALOG_PORT: 14490
         run: |
           source_dir="$RUNNER_TEMP/linear-bits-source"
           mkdir "$source_dir"
@@ -102,7 +141,6 @@ jobs:
           node scripts/check-oss-proof.mjs --source-export
           node --test scripts/node-runtime-contract.test.mjs
           bash scripts/check-migrations.sh
-          GOWORK=off go -C backend test ./internal/domains/admin/admin
           for path in 'Claude outputs' agent-queue output backend/private/books \
             backend/private/company-interviews \
             backend/private/memory-language backend/private/youtube-studio/{assets,bin,data,transcripts} \
@@ -116,6 +154,18 @@ jobs:
               exit 1
             fi
           done
+      - name: Start and verify the exported contributor stack
+        if: needs.scope.outputs.app != 'false'
+        shell: bash
+        env:
+          PAD_DEV_ADMIN_EMAIL: owner@fork.example
+          PAD_DEV_WEB_PORT: 14431
+          PAD_DEV_API_PORT: 18170
+          PAD_DEV_CATALOG_PORT: 14490
+        run: |
+          source_dir="$RUNNER_TEMP/linear-bits-source"
+          cd "$source_dir"
+          GOWORK=off go -C backend test ./internal/domains/admin/admin
           mkdir -p .local/piston-linode
           printf 'CODE_RUNNER_URL=http://127.0.0.1:1\n' > .local/piston-linode/state.env
           chmod 644 .local/piston-linode/state.env
@@ -144,6 +194,7 @@ jobs:
           done
           exit 1
       - name: Check independent packages from the source export
+        if: needs.scope.outputs.app != 'false'
         shell: bash
         run: |
           cd "$RUNNER_TEMP/linear-bits-source"
@@ -169,6 +220,7 @@ jobs:
           node --test scripts/generate-runner-keys.test.mjs
           node --test web/scripts/productionServer.test.mjs web/scripts/productionServerImage.test.mjs
       - name: Build Learn and verify the exported API
+        if: needs.scope.outputs.app != 'false'
         shell: bash
         run: |
           cd "$RUNNER_TEMP/linear-bits-source"
@@ -220,9 +272,8 @@ jobs:
 
   ml:
     name: Standalone ML services
-    if:
-      github.event_name == 'workflow_dispatch' || github.ref_name ==
-      github.event.repository.default_branch
+    needs: scope
+    if: needs.scope.outputs.ml != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

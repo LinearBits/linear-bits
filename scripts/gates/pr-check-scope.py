@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import subprocess
 import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-PINS_PATH = ".github/workspace-revisions.json"
-SHA = re.compile(r"[0-9a-f]{40}")
+from workspace_diff import (
+    PINS_PATH,
+    STANDALONE_ML_PYTHON,
+    changed_paths,
+    changed_pins,
+    git,
+)
+
+
 DOC_PATHS = """
 docs/* README.md AGENTS.md */AGENTS.md CONTRIBUTING.md LICENSE* NOTICE CLA.md SECURITY.md
 CODE_OF_CONDUCT.md TRADEMARKS.md COMMERCIAL-LICENSE.md .github/ISSUE_TEMPLATE/*
@@ -27,6 +33,14 @@ BACKEND_PATHS = """
 backend/* extensions/study-journal/* scripts/qa/* scripts/goTestSkipAllowlist.mjs
 scripts/check-openapi-drift.mjs scripts/db/*
 """.split()
+SNAPSHOT_PATHS = {
+    "scripts/pre-deploy-database-gate.sh",
+    "scripts/railway-private-db-snapshot.py",
+    "scripts/release/pre-deploy-database-gate.test.mjs",
+    "scripts/release/workspace-database-inputs.mjs",
+    "scripts/verify-pg18-snapshot.sh",
+    "scripts/verify-pg18-snapshot.test.mjs",
+}
 LANE_PATHS = {
     "shared-anim": [
         "packages/*",
@@ -64,11 +78,22 @@ LANE_PATHS = {
         "packages/anim-animations/src/curated.generated.ts",
     ],
     "erp-database": ["backend/db/migrations/*", "backend/shared/migrate/*"],
+    "release-database": [
+        "scripts/check-migrations.sh",
+        "scripts/portable/release-pins.mjs",
+        "scripts/stage-release-dependencies.mjs",
+    ],
 }
-ALL_LANES = set(LANE_PATHS)
+ALL_LANES = set(LANE_PATHS) | {"backend-integration"}
 
 # The checkout-workspace inputs in pr-checks.yml define which jobs consume each sibling.
-WEB_LANES = {"shared-anim", "learn-ext", "content-pipeline", "learn-web", "learn-detached-ml"}
+WEB_LANES = {
+    "shared-anim",
+    "learn-ext",
+    "content-pipeline",
+    "learn-web",
+    "learn-detached-ml",
+}
 PIN_LANES = {
     "linear-browser-extension": set(),
     "linear-courses": WEB_LANES,
@@ -81,136 +106,119 @@ PIN_LANES = {
 }
 
 
-def git(*args: str, cwd: Path | None = None) -> bytes:
-    return subprocess.check_output(["git", *args], cwd=cwd, stderr=subprocess.DEVNULL, timeout=60)
-
-
-def changed_paths(base: str, head: str, cwd: Path | None = None) -> list[str]:
-    # Account for both endpoints of renames, including paths containing tabs/newlines.
-    paths = git(
-        "diff",
-        "--no-renames",
-        "--ignore-submodules=none",
-        "--name-only",
-        "-z",
-        base,
-        head,
-        "--",
-        cwd=cwd,
-    )
-    return os.fsdecode(paths).split("\0")[:-1]
-
-
-def unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate workspace pin")
-    return result
-
-
-def pins_at(revision: str) -> dict[str, str]:
-    pins = json.loads(git("show", f"{revision}:{PINS_PATH}"), object_pairs_hook=unique_keys)
-    if not isinstance(pins, dict) or pins.keys() != PIN_LANES.keys():
-        raise ValueError("workspace pin set changed or is unrecognized")
-    if not all(
-        isinstance(value, str) and SHA.fullmatch(value) and value != "0" * 40
-        for value in pins.values()
-    ):
-        raise ValueError("invalid workspace pin")
-    return pins
-
-
 def matching(patterns: list[str], path: str) -> bool:
     return any(fnmatchcase(path, pattern) for pattern in patterns)
 
 
-def select(base: str) -> tuple[bool, set[str], dict[str, str]]:
-    if not SHA.fullmatch(base) or base == "0" * 40:
-        return False, ALL_LANES, {}
+def backend_tree(repo: Path, expected: str, allowed: list[str]) -> set[bytes]:
+    if (
+        git("rev-parse", "--verify", "HEAD^{commit}", cwd=repo).decode().strip()
+        != expected
+    ):
+        raise ValueError("checkout differs from pinned commit")
 
+    # A recursive tree records file modes, object IDs and paths without downloading blobs.
+    entries = git("ls-tree", "-r", "-z", "HEAD", cwd=repo).split(b"\0")
+    kept = set()
+    for entry in filter(None, entries):
+        metadata, path = entry.split(b"\t", 1)
+        if not metadata.startswith(b"100644 blob ") or not matching(
+            allowed, os.fsdecode(path)
+        ):
+            kept.add(entry)
+    return kept
+
+
+def ui_only_pin(name: str, before: str, after: str) -> bool:
+    # ERP's Go contracts read generated TypeScript and OpenAPI data. Backend-unit
+    # also validates UI list sorts and Jobs UI contracts, even on a UI-only pin.
+    allowed = ["docs/*.md", "web/*.tsx", "web/*.css"]
+    if name == "linear-job":
+        allowed.append("web/apps/jobs/shell/*.ts")
+    try:
+        root = Path("..") / "pin-comparison" / name
+        return backend_tree(root / "before", before, allowed) == backend_tree(
+            root / "after", after, allowed
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        print(
+            f"Missing pinned tree for {name}; retaining its database checks.",
+            file=sys.stderr,
+        )
+        return False
+
+
+def select(
+    base: str, plan_only: bool
+) -> tuple[bool, set[str], dict[str, dict[str, str]]]:
     host_lanes: set[str] = set()
     pin_lanes: set[str] = set()
-    integration_pin_bases = {}
+    backend_pins: dict[str, dict[str, str]] = {}
     docs_only = True
-    for path in changed_paths(base, "HEAD"):
+    for path in changed_paths(base):
         if matching(DOC_PATHS, path):
             continue
         docs_only = False
+        if STANDALONE_ML_PYTHON.fullmatch(path):
+            # Community setup tests these packages on the same push and pull request events.
+            continue
+        if path in SNAPSHOT_PATHS:
+            host_lanes.add("release-database")
+            continue
         if path == PINS_PATH:
-            before, after = pins_at(base), pins_at("HEAD")
-            for name, lanes in PIN_LANES.items():
-                if before[name] != after[name]:
-                    pin_lanes.update(lanes)
-                    if "backend-full" in lanes:
-                        integration_pin_bases[name] = before[name]
+            for name, (before, after) in changed_pins(base).items():
+                if name not in PIN_LANES:
+                    return False, ALL_LANES, {}
+                lanes = PIN_LANES[name]
+                pin_lanes.update(lanes)
+                if "backend-full" in lanes:
+                    backend_pins[name] = {"before": before, "after": after}
             continue
         if matching(GLOBAL_PATHS, path):
             return False, ALL_LANES, {}
-        affected = {lane for lane, patterns in LANE_PATHS.items() if matching(patterns, path)}
+        affected = {
+            lane for lane, patterns in LANE_PATHS.items() if matching(patterns, path)
+        }
         if not affected:
             return False, ALL_LANES, {}
         host_lanes.update(affected)
-    if "backend-full" in host_lanes:
-        integration_pin_bases.clear()
-    return docs_only, host_lanes | pin_lanes, integration_pin_bases
+
+    selected = host_lanes | pin_lanes
+    if "backend-full" in selected:
+        selected.add("backend-integration")
+    comparisons = {
+        name: pins
+        for name, pins in backend_pins.items()
+        if "backend-full" not in host_lanes
+        or (name == "linear-erp" and "erp-database" not in host_lanes)
+    }
+    if plan_only or not comparisons:
+        return docs_only, selected, comparisons
+
+    ui_only = {name for name, pins in comparisons.items() if ui_only_pin(name, **pins)}
+    if "backend-full" not in host_lanes and backend_pins.keys() <= ui_only:
+        selected.discard("backend-integration")
+    if "erp-database" not in host_lanes and "linear-erp" in ui_only:
+        selected.discard("erp-database")
+    return docs_only, selected, comparisons
 
 
-def needs_integration(pin_bases: str) -> bool:
-    if not pin_bases:
-        return True
-    bases = json.loads(pin_bases, object_pairs_hook=unique_keys)
-    if not isinstance(bases, dict) or not bases or not bases.keys() <= {"linear-erp", "linear-job"}:
-        return True
-    pins = pins_at("HEAD")
-    for name, old in bases.items():
-        if not isinstance(old, str) or not SHA.fullmatch(old) or old == pins[name]:
-            return True
-        repo = Path("..") / name
-        head = git("rev-parse", "--verify", "HEAD", cwd=repo).decode().strip()
-        if (
-            head != pins[name]
-            or git("rev-parse", "--verify", f"{old}^{{commit}}", cwd=repo).decode().strip() != old
-        ):
-            return True
-        # JSON/data, seed inputs, tooling and generated API contracts require the integration lane.
-        # ERP's Go tests also read .ts contracts; restrict plain TS to the Jobs shell.
-        ui_paths = ["docs/*.md", "web/*.tsx", "web/*.css"]
-        if name == "linear-job":
-            ui_paths.append("web/apps/jobs/shell/*.ts")
-        if any(not matching(ui_paths, path) for path in changed_paths(old, head, repo)):
-            return True
-    return False
-
-
-def main(base: str) -> None:
+def main(base: str, plan_only: bool) -> None:
     try:
-        docs_only, selected, pin_bases = select(base)
-    except (ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        docs_only, selected, comparisons = select(base, plan_only)
+    except (ValueError, OSError, subprocess.SubprocessError):
         print(
             "Using the full matrix because Git history or valid workspace pins are unavailable.",
             file=sys.stderr,
         )
-        docs_only, selected, pin_bases = False, ALL_LANES, {}
-    print(f"integration-pin-bases={json.dumps(pin_bases, separators=(',', ':'))}")
+        docs_only, selected, comparisons = False, ALL_LANES, {}
+    if plan_only:
+        print(f"pins={json.dumps(comparisons, separators=(',', ':'))}")
+        return
     print(f"docs-only={str(docs_only).lower()}")
-    for lane in LANE_PATHS:
+    for lane in sorted(ALL_LANES):
         print(f"{lane}={str(lane in selected).lower()}")
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--backend-integration":
-        try:
-            required = needs_integration(os.environ.get("INTEGRATION_PIN_BASES", ""))
-        except (ValueError, OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
-            print(
-                "Running backend integration because the sibling comparison is unavailable.",
-                file=sys.stderr,
-            )
-            required = True
-        if not required:
-            print(
-                "Skipping backend integration after verifying the sibling UI diff.", file=sys.stderr
-            )
-        print(f"required={str(required).lower()}")
-    else:
-        main(sys.argv[1])
+    main(sys.argv[1], "--plan" in sys.argv[2:])

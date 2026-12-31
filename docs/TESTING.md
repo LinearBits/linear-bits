@@ -7,26 +7,29 @@ Testing is evidence selected by risk, not a command repeated after every edit.
 ### Fast PR checks
 
 Each pull request and push to `main` or `development` runs the docs and OSS checks.
-Heavy jobs use the complete diff against the PR base or the previous push SHA. The workflow
-fetches that exact commit when it is missing from the shallow checkout. Merge queues, unavailable
-comparisons, unrecognized paths and changes to the classifier run the full matrix.
+A separate job selects heavier checks from the complete diff against the PR base or previous
+push SHA. It fetches the exact base when needed. Merge queues, missing host history, unknown
+paths and classifier changes run the full matrix.
 
-For `.github/workspace-revisions.json`, the workflow compares both committed manifests and adds
-the jobs that check out each changed sibling. ERP and Jobs pins run backend unit tests.
-When only these pins select backend integration, that job compares the old and new sibling commits.
-It skips PostgreSQL and race tests for changes confined to Markdown under `docs/`, TSX/CSS under
-`web/` and TypeScript under the Jobs web shell. Database, backend, data and unknown files, a
-missing old commit or a checkout mismatch keep the full integration run. The ERP pin also runs
-the three ERP database shards. Course, encyclopedia and Memory
-Language pins run their consuming frontend jobs. The Fast PR workflow has no job that checks out
-the browser extension, mobile or private repository, so a change limited to those pins runs only
-the always-on checks. A missing, malformed or unrecognized pin set selects the full matrix.
+For a change to `.github/workspace-revisions.json`, each changed sibling selects its consumers.
+ERP and Jobs pins retain backend unit tests, including Go tests that read frontend files. The
+selector compares the exact old and new sibling trees before starting backend integration or
+the three ERP database shards. Ordinary Markdown under `docs/`, TSX and CSS under `web/`,
+and TypeScript under the Jobs web shell can skip the corresponding database suites. Host
+database changes, backend changes, checkout mismatches and unavailable trees keep the
+affected checks. Course, encyclopedia and Memory Language pins select their frontend jobs.
+Browser extension, mobile and private pins have no consumer in the Fast PR matrix.
+Edits to the production database gate, its verifier or its staging inputs select the
+offline release-database regressions.
 
 ### Source release checks
 
-The Community setup workflow starts the contributor stack from `git archive` and runs
-the checks below with disposable data. Use each package's own commands for focused local
-iteration.
+On `main`, Community setup verifies the exported source tree and its documentation on every
+push. It boots and builds the standalone app when app inputs or a consumed sibling pin change.
+The ML job runs for changes affecting ML on pull requests, merge queues and pushes to `main`
+or `development`. Python-only changes in the supported ML packages run there. Unknown inputs
+select both suites on the default branch. A manual Community run requests the full checks.
+The suites use disposable data.
 
 | Modules | Source release checks |
 | --- | --- |
