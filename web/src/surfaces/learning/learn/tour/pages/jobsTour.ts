@@ -13,7 +13,7 @@ export const JOBS_TOUR: PageTour = {
       kicker: 'Jobs Studio',
       title: 'Find your way around',
       body: [
-        'The side menu holds the Jobs areas: Home, Pipeline, Find jobs, Apply Kit, Hiring and Settings. The pages of the open area are tabs under the header. Your credits and the gear menu stay up here.',
+        'Choose Home, Pipeline, Find jobs, Apply Kit or Hiring from the sidebar. Use the tabs below the header to move between pages in an area. Open the gear menu in the header for Jobs settings.',
       ],
     },
     {
