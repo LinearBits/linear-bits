@@ -58,23 +58,33 @@ function goLibrary() {
   return rows;
 }
 
-/** The rows a new database starts with. Their text spans lines, so they are read here. */
+/** The rows a new database starts with after baseline defaults and starter updates. */
 function seededStarters() {
-  const sql = readFileSync(
-    resolve(ENGAGEMENT, '../../../../db/migrations/platform/002_platform_defaults.sql'),
-    'utf8',
-  );
+  const migrationsDir = resolve(ENGAGEMENT, '../../../../db/migrations/platform');
+  const sql = readFileSync(resolve(migrationsDir, '002_platform_defaults.sql'), 'utf8');
   const text = "'((?:[^']|'')*)'";
   const row = new RegExp(
     `INSERT INTO platform\\.admin_product_update_starters \\([^)]*\\) VALUES \\(${[text, text, text, text, text].join(', ')}, (\\d+),`,
     'g',
   );
-  return [...sql.matchAll(row)].map((match) => {
+  const rows = [...sql.matchAll(row)].map((match) => {
     const [id, label, badge, subject, bodyTemplate] = match
       .slice(1, 6)
       .map((value) => value.replaceAll("''", "'"));
     return { id, label, badge, subject, sortOrder: Number(match[6]), bodyTemplate };
   });
+  const retireSql = readFileSync(
+    resolve(migrationsDir, '20261231023000_retire_code_to_pattern_starter.sql'),
+    'utf8',
+  );
+  const update = retireSql.match(new RegExp(`SET body = ${text}\\s+WHERE id = ${text}`, 's'));
+  if (update) {
+    const newBody = update[1]!.replaceAll("''", "'");
+    const targetId = update[2]!.replaceAll("''", "'");
+    const target = rows.find((item) => item.id === targetId);
+    if (target) target.bodyTemplate = newBody;
+  }
+  return rows;
 }
 
 const plain = ({
