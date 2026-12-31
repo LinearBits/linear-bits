@@ -277,15 +277,16 @@ jobs:
             npm run lint:ratchet:jobs
           fi
 
-  # Fast changed-file web verification (target ~2-4 min): incremental cached
-  # typecheck, changed-file Prettier, boundary/extension/circular checks, and
-  # `vitest related` on changed source files. Full 4-shard unit suite and
-  # detached Memory Language build run nightly or with the `run-full-ci` label.
+  # Fast changed-file web verification (target ~2-4 min warm): cached workspace
+  # dist/ and tsbuildinfo, changed-file Prettier, boundary/extension checks,
+  # incremental typecheck, and `vitest related` on changed source files. Full
+  # 4-shard unit suite, circular graph walk, and detached Memory Language build
+  # run nightly or with the `run-full-ci` label.
   fast-web:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.web-changed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: linear-bits
@@ -319,10 +320,13 @@ jobs:
             linear-bits/web/tsconfig.tsbuildinfo
             linear-bits/node_modules/web-scripts.tsbuildinfo
             linear-bits/node_modules/web-erp.tsbuildinfo
-          key: web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-${{ github.sha }}
+            linear-bits/packages/*/dist
+            linear-bits/extensions/*/dist
+          key: web-ts-dist-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json', 'linear-bits/packages/*/src/**', 'linear-bits/extensions/*/src/**') }}-${{ github.sha }}
           restore-keys: |
-            web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-
-            web-tsbuildinfo-${{ runner.os }}-
+            web-ts-dist-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json', 'linear-bits/packages/*/src/**', 'linear-bits/extensions/*/src/**') }}-
+            web-ts-dist-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-
+            web-ts-dist-${{ runner.os }}-
       - name: Install dependencies and run fast web checks
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -335,6 +339,7 @@ jobs:
           node scripts/ensure-content-sync.mjs
           changed_web=()
           changed_src=()
+          scripts_or_erp=false
           if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
             if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
               git -c "credential.helper=!gh auth git-credential" fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
@@ -342,7 +347,12 @@ jobs:
             if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
               mapfile -d '' changed_web < <(git -c core.quotepath=false diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- web/src web/scripts web/server | grep -zE '\.(ts|tsx|css|mjs|mts|js)$' || true)
               mapfile -d '' changed_src < <(git -c core.quotepath=false diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- web/src | grep -zE '\.(ts|tsx)$' || true)
+              if git -c core.quotepath=false diff --name-only "$BASE" HEAD | grep -qE '^(web/scripts/|web/tsconfig\.|\.github/workspace-revisions\.json$)'; then
+                scripts_or_erp=true
+              fi
             fi
+          else
+            scripts_or_erp=true
           fi
           if (( ${#changed_web[@]} > 0 && ${#changed_web[@]} <= 60 )); then
             rel_fmt=("${changed_web[@]#web/}")
@@ -352,12 +362,15 @@ jobs:
           fi
           npm --prefix web run check:boundaries
           npm --prefix web run check:extensions
-          npm --prefix web run check:circular
           if [[ "$WEB_CONTENT_CHANGED" == "true" ]]; then
             npm --prefix web run check:generated-wiring
             npm --prefix web run check:generated:batch -- --content-synced --only=plugin-meta,articles,seo-assets
           fi
-          npm --prefix web run typecheck
+          if [[ "$scripts_or_erp" == "true" ]]; then
+            npm --prefix web run typecheck
+          else
+            NODE_OPTIONS='--max-old-space-size=8192' npx --prefix web tsc --noEmit --incremental
+          fi
           if (( ${#changed_src[@]} > 0 && ${#changed_src[@]} <= 40 )); then
             rel_src=("${changed_src[@]#web/}")
             npm exec --workspace web -- vitest related --run --passWithNoTests "${rel_src[@]}"
