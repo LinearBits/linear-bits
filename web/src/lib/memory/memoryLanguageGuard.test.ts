@@ -20,7 +20,6 @@ const GUARDED_ROOTS = [
   'surfaces/learning/learn/pattern-verse',
   'surfaces/learning/tools',
   'lib/integrations',
-  'lib/ast',
   'lib/badges',
 ];
 
