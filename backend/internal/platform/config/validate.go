@@ -53,6 +53,20 @@ func (c Config) Validate() error {
 	if s := strings.TrimSpace(c.InternalServiceJWTSecret); s != "" && len(s) < 16 {
 		refuse("INTERNAL_SERVICE_JWT_SECRET must be at least 16 bytes when set")
 	}
+	if err := validateHTTPURL("LEARN_INTERNAL_URL", c.Federation.LearnInternalURL); err != nil {
+		problems = append(problems, err)
+	}
+	if err := validateHTTPURL("ERP_INTERNAL_URL", c.Federation.ERPInternalURL); err != nil {
+		problems = append(problems, err)
+	}
+	if err := validateHTTPURL("JOBS_INTERNAL_URL", c.Federation.JobsInternalURL); err != nil {
+		problems = append(problems, err)
+	}
+	for _, target := range c.Federation.EffectiveWebhookTargets() {
+		if err := validateHTTPURL("OUTBOX_WEBHOOK_TARGETS["+target.Name+"]", target.BaseURL); err != nil {
+			problems = append(problems, err)
+		}
+	}
 	if missing := c.MissingRunAttestationV2(); len(missing) > 0 {
 		problems = append(problems, RunAttestationV2Error(missing, c.Env.Location()))
 	}

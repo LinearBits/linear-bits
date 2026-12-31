@@ -14,7 +14,7 @@ import { SparklineSvg } from './MicroViz';
 import { relativeTime } from './relativeTime';
 import { Skeleton } from './Skeleton';
 import type { UiTone } from './tone';
-import { focusRing, RADIUS_SHELL } from './typography';
+import { focusRing } from './typography';
 import { useAnchoredPopover } from './useAnchoredPopover';
 
 /* ── TimestampInfo ── */
@@ -237,8 +237,7 @@ export function MetricCard({ isLoading = false, className, children, ...props }:
       <div
         data-slot="metric-card"
         className={cn(
-          'group flex min-w-0 flex-col gap-2 border border-edge bg-panel p-3.5 text-ink transition-colors hover:border-border-control',
-          RADIUS_SHELL,
+          'group flex min-w-0 flex-col gap-2 rounded-[var(--card-radius,var(--radius))] border border-edge bg-panel [background-image:var(--card-sheen,none)] p-3.5 text-ink shadow-[var(--card-shadow,none)] transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-border-control-hover hover:shadow-[var(--card-shadow-hover,none)] motion-reduce:transition-none',
           className,
         )}
         {...props}
@@ -277,7 +276,10 @@ export function MetricCardHeader({
             'grid size-5 shrink-0 place-items-center rounded text-ink3 transition-colors group-hover:text-ink hover:bg-panel2',
           )}
         >
-          <ChevronRightIcon className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+          <ChevronRightIcon
+            className="size-3.5 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
         </a>
       ) : onNavigate ? (
         <button
@@ -290,7 +292,10 @@ export function MetricCardHeader({
             'grid size-5 shrink-0 place-items-center rounded text-ink3 transition-colors group-hover:text-ink hover:bg-panel2',
           )}
         >
-          <ChevronRightIcon className="size-3.5 rtl:rotate-180" aria-hidden="true" />
+          <ChevronRightIcon
+            className="size-3.5 transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 motion-reduce:transition-none rtl:rotate-180 rtl:group-hover:-translate-x-0.5"
+            aria-hidden="true"
+          />
         </button>
       ) : null}
     </div>

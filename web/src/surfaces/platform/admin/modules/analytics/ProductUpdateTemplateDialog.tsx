@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeftIcon } from 'lucide-react';
+import { DialogShortcutHint, FormProgressPill } from '@linearbits/design/ui/DialogStudio';
 import type { TemplateDefinition, TemplateValues } from '@linearbits/shared/templates';
 import {
   TemplateEditorDialog,
@@ -200,6 +201,20 @@ function FillStep({
       title={template.title}
       description="Fill in the blanks. The preview is the text people receive."
       width="max-w-4xl"
+      onSubmitShortcut={() => {
+        (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
+      }}
+      shortcutHint={
+        <div className="flex items-center gap-2">
+          <FormProgressPill
+            completed={Math.max(0, draft.variables.length - draft.unfinished.length)}
+            total={draft.variables.length}
+            nextLabel={first?.label}
+            onJumpNext={first ? () => focusField(first.key) : undefined}
+          />
+          <DialogShortcutHint label="to use" />
+        </div>
+      }
       footer={
         question ?? (
           <>

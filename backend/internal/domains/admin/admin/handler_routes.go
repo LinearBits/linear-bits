@@ -1,6 +1,10 @@
 package admin
 
-import "github.com/LinearBits/linear-bits/shared/httproute"
+import (
+	"net/http"
+
+	"github.com/LinearBits/linear-bits/shared/httproute"
+)
 
 func (h *Handler) Register(mux httproute.Router) {
 	// The console surface is staff-only, declared once here: a helper that
@@ -17,6 +21,9 @@ func (h *Handler) Register(mux httproute.Router) {
 	admin.HandleFunc("POST /api/admin/users/{id}/billing/clear", h.handleClearUserBilling)
 
 	open.HandleFunc("GET /api/config/site", h.handlePublicSiteConfig)
+	open.HandleFunc("GET /api/config/apps", func(w http.ResponseWriter, r *http.Request) {
+		handlePublicAppsConfig(h, w, r)
+	})
 	admin.HandleFunc("GET /api/admin/config/site", h.handleAdminSiteConfig)
 	admin.HandleFunc("PUT /api/admin/config/site", h.handlePutSiteConfig)
 

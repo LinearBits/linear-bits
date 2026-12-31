@@ -300,6 +300,7 @@ owners:
     - platform.seed_runs
   platform/domainevents:
     - platform.event_outbox
+    - platform.event_outbox_deliveries
   platform/featureflags:
     - platform.feature_flag_overrides
   platform/notificationemail:

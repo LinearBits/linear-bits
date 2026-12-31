@@ -66,6 +66,82 @@ func (h *Handler) handlePublicSiteConfig(w http.ResponseWriter, r *http.Request)
 	_, _ = w.Write(append(raw, '\n'))
 }
 
+// PublicAppURLs configures optional origin/prefix URLs returned by GET /api/config/apps.
+type PublicAppURLs struct {
+	Core  string `json:"core"`
+	Learn string `json:"learn"`
+	ERP   string `json:"erp"`
+	Jobs  string `json:"jobs"`
+}
+
+// PublicAppEntry describes one destination in the cross-app launcher menu.
+type PublicAppEntry struct {
+	ID          string `json:"id"`
+	Mode        string `json:"mode"`
+	Name        string `json:"name"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Href        string `json:"href"`
+	Category    string `json:"category"`
+	FeatureFlag string `json:"featureFlag,omitempty"`
+	Enabled     bool   `json:"enabled"`
+}
+
+type publicAppsConfigResponse struct {
+	Apps      []PublicAppEntry `json:"apps"`
+	BasePaths PublicAppURLs    `json:"basePaths"`
+}
+
+func handlePublicAppsConfig(h *Handler, w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	var viewer *identitykit.Profile
+	if h.auth != nil {
+		if p, _, _ := h.auth.ProfileFromRequest(ctx, r); p != nil {
+			viewer = p
+		}
+	}
+	flagEnabled := func(key featureflags.Key) bool {
+		if h.flags == nil {
+			return true
+		}
+		return featureflags.Enabled(ctx, h.flags, key)
+	}
+
+	learnHref := defaultAppHref(h.publicAppURLs.Learn, "/learn")
+	jobsHref := defaultAppHref(h.publicAppURLs.Jobs, "/jobs")
+	erpHref := defaultAppHref(h.publicAppURLs.ERP, "/erp")
+
+	learnEnabled := flagEnabled(featureflags.Learn)
+	erpEnabled := flagEnabled(featureflags.Erp) && viewer != nil && !viewer.IsAnonymous && !viewer.IsSuspended()
+	jobsEnabled := flagEnabled(featureflags.Jobs) && (flagEnabled(featureflags.JobsCustomers) || (viewer != nil && viewer.IsAdmin))
+
+	apps := []PublicAppEntry{
+		{ID: "learn", Mode: "learn", Name: "Learn", Label: "Learn", Description: "Problems, courses, Memory Rooms, and study plans", Href: learnHref, Category: "Learning", FeatureFlag: "learn", Enabled: learnEnabled},
+		{ID: "jobs", Mode: "jobs", Name: "Jobs", Label: "Jobs", Description: "Job search, applications, and resume studio", Href: jobsHref, Category: "Career", FeatureFlag: "jobs", Enabled: jobsEnabled},
+		{ID: "erp", Mode: "erp", Name: "Linear ERP", Label: "Linear ERP", Description: "Finance, inventory, POS, HR, and operations workspaces", Href: erpHref, Category: "Operations", FeatureFlag: "erp", Enabled: erpEnabled},
+		{ID: "ext", Mode: "core", Name: "Extensions Hub", Label: "Extensions Hub", Description: "Platform modules and community packs", Href: "/ext", Category: "Platform", Enabled: true},
+	}
+
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, publicAppsConfigResponse{
+		Apps: apps,
+		BasePaths: PublicAppURLs{
+			Core:  defaultAppHref(h.publicAppURLs.Core, "/"),
+			Learn: learnHref,
+			ERP:   erpHref,
+			Jobs:  jobsHref,
+		},
+	})
+}
+
+func defaultAppHref(configured, fallback string) string {
+	trimmed := strings.TrimSpace(configured)
+	if trimmed == "" {
+		return fallback
+	}
+	return strings.TrimRight(trimmed, "/")
+}
+
 // ifNoneMatch applies the weak comparison If-None-Match calls for (RFC 9110
 // 13.1.2): a compressing edge or proxy re-labels the strong tag W/"…", and the
 // browser echoes that form — or a list of tags — back on revalidation.

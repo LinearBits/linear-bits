@@ -225,7 +225,9 @@ hocuspocus-dev: _require-node _require-deps ## Dev Hocuspocus relay on :1234 (no
 	HOCUSPOCUS_PORT=$(HOCUSPOCUS_PORT) HOCUSPOCUS_BIND=127.0.0.1 HOCUSPOCUS_ALLOW_INSECURE=true $(NPM) run hocuspocus
 
 hocuspocus-service-install: _require-node ## Install deps for linear-services/hocuspocus
-	@test -d $(HOCUSPOCUS_SERVICE_DIR)/node_modules || npm ci --prefix $(HOCUSPOCUS_SERVICE_DIR)
+	@test -f $(HOCUSPOCUS_SERVICE_DIR)/node_modules/.package-lock.json && \
+	test ! $(HOCUSPOCUS_SERVICE_DIR)/package-lock.json -nt $(HOCUSPOCUS_SERVICE_DIR)/node_modules/.package-lock.json || \
+	npm ci --prefix $(HOCUSPOCUS_SERVICE_DIR)
 
 hocuspocus-service-dev: _require-node hocuspocus-service-install ## Production Hocuspocus from linear-services/hocuspocus (:1234; optional DATABASE_URL)
 	@$(MAKE) --no-print-directory _free-port PORT=$(HOCUSPOCUS_PORT) NAME=Hocuspocus

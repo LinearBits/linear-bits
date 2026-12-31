@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { SparklesIcon, XIcon, Code2Icon, PlayIcon, UploadIcon, Trash2Icon } from 'lucide-react';
+import { PillChoiceGroup, SyntaxClauseChip } from '@linearbits/design/ui/DialogStudio';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { PublishedStatementMetadata } from '@/content/publicStatementMetadataContract';
@@ -386,20 +387,18 @@ export function ImportCodeModal({
 
               <div className="flex items-center gap-2">
                 {/* Language Picker */}
-                <div className="flex items-center gap-1">
-                  <span className="text-2xs text-ink3">Lang:</span>
-                  <select
-                    value={activeLang}
-                    onChange={(e) => setUserLang(e.target.value as ScratchLang)}
+                <div className="flex items-center gap-1.5">
+                  {!userLang && code ? <SyntaxClauseChip>auto</SyntaxClauseChip> : null}
+                  <PillChoiceGroup<ScratchLang>
                     aria-label="Language selection"
-                    className="h-6 rounded border border-edge/60 bg-panel px-1.5 text-2xs font-medium text-ink outline-none hover:border-accent"
-                  >
-                    {SUPPORTED_LANGS.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.label} {l.id === detectedLang && !userLang ? '(Detected)' : ''}
-                      </option>
-                    ))}
-                  </select>
+                    value={activeLang}
+                    onChange={setUserLang}
+                    showIndicator={false}
+                    options={SUPPORTED_LANGS.map((l) => ({
+                      value: l.id,
+                      label: l.id === 'typescript' ? 'TS' : l.id === 'javascript' ? 'JS' : l.label,
+                    }))}
+                  />
                 </div>
 
                 {/* Upload File */}
@@ -498,7 +497,7 @@ export function ImportCodeModal({
             </span>
           </div>
 
-          <div className="flex items-center gap-2.5 ml-auto">
+          <div className="flex items-center gap-2.5 ms-auto">
             <button
               tabIndex={0}
               type="button"

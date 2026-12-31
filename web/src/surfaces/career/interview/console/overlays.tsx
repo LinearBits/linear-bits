@@ -5,12 +5,26 @@
  * Tab, and restore focus on close (useFocusTrap); Escape is layered so a single
  * keypress only ever dismisses the topmost overlay.
  */
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { createPortal } from 'react-dom';
-import { XIcon, type LucideIcon } from 'lucide-react';
+import { Maximize2Icon, Minimize2Icon, XIcon, type LucideIcon } from 'lucide-react';
+import {
+  DialogShortcutHint,
+  DialogTemplateToggle,
+  useDialogSubmitShortcut,
+} from '@linearbits/design/ui/DialogStudio';
 import { ShadowScrollArea } from '@linearbits/design/ui/ChromePolish';
 import { cn } from '@/lib/utils/cn';
 import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
@@ -166,10 +180,18 @@ interface OverlayHeaderProps {
   title: string;
   description?: string;
   titleId: string;
+  actions?: ReactNode;
   onClose: () => void;
 }
 
-function OverlayHeader({ icon: Icon, title, description, titleId, onClose }: OverlayHeaderProps) {
+function OverlayHeader({
+  icon: Icon,
+  title,
+  description,
+  titleId,
+  actions,
+  onClose,
+}: OverlayHeaderProps) {
   return (
     <header className="flex shrink-0 items-center gap-2.5 border-b border-border px-4 py-2.5">
       {Icon ? (
@@ -185,15 +207,18 @@ function OverlayHeader({ icon: Icon, title, description, titleId, onClose }: Ove
           <p className={cn('truncate text-muted-foreground', chromeText.xs)}>{description}</p>
         ) : null}
       </div>
-      <button
-        tabIndex={0}
-        type="button"
-        onClick={onClose}
-        aria-label={`Close ${title}`}
-        className="grid size-7 shrink-0 place-items-center rounded-[var(--studio-control,6px)] text-muted-foreground transition-colors hover:bg-muted hover:text-ink"
-      >
-        <XIcon className="h-3.5 w-3.5" />
-      </button>
+      <div className="flex shrink-0 items-center gap-1">
+        {actions}
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={onClose}
+          aria-label={`Close ${title}`}
+          className="grid size-7 shrink-0 place-items-center rounded-[var(--studio-control,6px)] text-muted-foreground transition-colors hover:bg-muted hover:text-ink active:scale-[0.95] pointer-coarse:size-11"
+        >
+          <XIcon className="h-3.5 w-3.5" />
+        </button>
+      </div>
     </header>
   );
 }
@@ -205,9 +230,18 @@ export function ConsoleDialog({
   icon,
   title,
   description,
+  headerActions,
   children,
   footer,
+  shortcutHint,
   width = 'max-w-md',
+  sideRail,
+  sideRailOpen: controlledRailOpen,
+  defaultSideRailOpen = false,
+  onSideRailOpenChange,
+  sideRailToggleLabel = 'Templates',
+  sideRailCount,
+  onSubmitShortcut,
   initialFocusSelector,
 }: {
   open: boolean;
@@ -215,20 +249,49 @@ export function ConsoleDialog({
   icon?: LucideIcon;
   title: string;
   description?: string;
+  headerActions?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
+  shortcutHint?: ReactNode;
   width?: string;
+  sideRail?: ReactNode;
+  sideRailOpen?: boolean;
+  defaultSideRailOpen?: boolean;
+  onSideRailOpenChange?: (open: boolean) => void;
+  sideRailToggleLabel?: string;
+  sideRailCount?: number;
+  onSubmitShortcut?: () => void;
   /** Selector inside the dialog to focus on open (e.g. a safe, non-destructive button). */
   initialFocusSelector?: string;
 }) {
   const titleId = useId();
+  const railId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
+  const showRail = Boolean(sideRail) && railOpen;
+  const toggleRail = () => {
+    const next = !railOpen;
+    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
+    onSideRailOpenChange?.(next);
+  };
+  const submitFormOrHandler = useCallback(() => {
+    if (onSubmitShortcut) {
+      onSubmitShortcut();
+      return;
+    }
+    const forms = panelRef.current?.querySelectorAll<HTMLFormElement>('form');
+    if (forms?.length === 1) forms[0]!.requestSubmit();
+  }, [onSubmitShortcut]);
+  const handleSubmitKey = useDialogSubmitShortcut(submitFormOrHandler, {
+    allowSaveChord: Boolean(onSubmitShortcut),
+  });
   useLayeredEscape(open, onClose);
   useFocusTrap(open, panelRef, initialFocusSelector ? { initialFocusSelector } : undefined);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div
-      className="console-dialog-scrim fixed inset-0 z-[80] flex items-center justify-center bg-bg/60 p-4 backdrop-blur-sm"
+      className="console-dialog-scrim fixed inset-0 z-[80] flex items-center justify-center bg-bg/60 p-2 backdrop-blur-sm motion-safe:animate-fade-in sm:p-4"
       onPointerDown={onClose}
     >
       <div
@@ -237,24 +300,54 @@ export function ConsoleDialog({
         aria-modal="true"
         aria-labelledby={titleId}
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={handleSubmitKey}
         className={cn(
-          'console-dialog flex max-h-[85vh] w-full flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-theme-xl overscroll-contain',
-          width,
+          'console-dialog flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card shadow-theme-xl overscroll-contain motion-safe:animate-dialog-in md:flex-row',
+          showRail ? 'max-w-[64rem]' : width,
         )}
       >
-        <OverlayHeader
-          {...(icon ? { icon } : {})}
-          title={title}
-          {...(description ? { description } : {})}
-          titleId={titleId}
-          onClose={onClose}
-        />
-        {children ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
-        ) : null}
-        {footer ? (
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-surface-75 px-4 py-2.5">
-            {footer}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <OverlayHeader
+            {...(icon ? { icon } : {})}
+            title={title}
+            {...(description ? { description } : {})}
+            titleId={titleId}
+            actions={
+              <>
+                {headerActions}
+                {sideRail ? (
+                  <DialogTemplateToggle
+                    open={railOpen}
+                    onToggle={toggleRail}
+                    label={sideRailToggleLabel}
+                    controlsId={railId}
+                    count={sideRailCount}
+                  />
+                ) : null}
+              </>
+            }
+            onClose={onClose}
+          />
+          {children ? (
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
+          ) : null}
+          {footer ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+              {shortcutHint ? (
+                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              ) : onSubmitShortcut ? (
+                <DialogShortcutHint className="me-auto" />
+              ) : null}
+              {footer}
+            </div>
+          ) : null}
+        </div>
+        {showRail ? (
+          <div
+            id={railId}
+            className="flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-border md:max-h-none md:w-[20rem] md:border-s md:border-t-0"
+          >
+            {sideRail}
           </div>
         ) : null}
       </div>
@@ -270,27 +363,68 @@ export function ConsoleSheet({
   icon,
   title,
   description,
+  headerActions,
   children,
   footer,
+  shortcutHint,
   width = 'w-[min(94vw,26rem)]',
+  expandable = true,
+  sideRail,
+  sideRailOpen: controlledRailOpen,
+  defaultSideRailOpen = false,
+  onSideRailOpenChange,
+  sideRailToggleLabel = 'Templates',
+  sideRailCount,
+  onSubmitShortcut,
 }: {
   open: boolean;
   onClose: () => void;
   icon?: LucideIcon;
   title: string;
   description?: string;
+  headerActions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  shortcutHint?: ReactNode;
   width?: string;
+  expandable?: boolean;
+  sideRail?: ReactNode;
+  sideRailOpen?: boolean;
+  defaultSideRailOpen?: boolean;
+  onSideRailOpenChange?: (open: boolean) => void;
+  sideRailToggleLabel?: string;
+  sideRailCount?: number;
+  onSubmitShortcut?: () => void;
 }) {
   const titleId = useId();
+  const railId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
+  const showRail = Boolean(sideRail) && railOpen;
+  const toggleRail = () => {
+    const next = !railOpen;
+    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
+    onSideRailOpenChange?.(next);
+  };
+  const submitFormOrHandler = useCallback(() => {
+    if (onSubmitShortcut) {
+      onSubmitShortcut();
+      return;
+    }
+    const forms = panelRef.current?.querySelectorAll<HTMLFormElement>('form');
+    if (forms?.length === 1) forms[0]!.requestSubmit();
+  }, [onSubmitShortcut]);
+  const handleSubmitKey = useDialogSubmitShortcut(submitFormOrHandler, {
+    allowSaveChord: Boolean(onSubmitShortcut),
+  });
   useLayeredEscape(open, onClose);
   useFocusTrap(open, panelRef);
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div
-      className="console-sheet-scrim fixed inset-0 z-[80] bg-bg/50 backdrop-blur-[2px]"
+      className="console-sheet-scrim fixed inset-0 z-[80] bg-bg/50 backdrop-blur-[2px] motion-safe:animate-fade-in"
       onPointerDown={onClose}
     >
       <div
@@ -299,22 +433,69 @@ export function ConsoleSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={handleSubmitKey}
         className={cn(
-          'console-sheet console-sheet--in absolute inset-y-0 right-0 flex flex-col border-l border-border bg-card shadow-theme-xl',
-          width,
+          'console-sheet console-sheet--in absolute inset-y-0 end-0 flex flex-col border-s border-border bg-card shadow-theme-xl transition-[width] duration-200 motion-reduce:transition-none md:flex-row',
+          showRail ? 'w-[min(96vw,64rem)]' : expanded ? 'w-[min(96vw,54rem)]' : width,
         )}
       >
-        <OverlayHeader
-          {...(icon ? { icon } : {})}
-          title={title}
-          {...(description ? { description } : {})}
-          titleId={titleId}
-          onClose={onClose}
-        />
-        <ShadowScrollArea viewportClassName="p-4">{children}</ShadowScrollArea>
-        {footer ? (
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border bg-surface-75 px-4 py-2.5">
-            {footer}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <OverlayHeader
+            {...(icon ? { icon } : {})}
+            title={title}
+            {...(description ? { description } : {})}
+            titleId={titleId}
+            actions={
+              <>
+                {headerActions}
+                {sideRail ? (
+                  <DialogTemplateToggle
+                    open={railOpen}
+                    onToggle={toggleRail}
+                    label={sideRailToggleLabel}
+                    controlsId={railId}
+                    count={sideRailCount}
+                  />
+                ) : null}
+                {expandable ? (
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={() => setExpanded((v) => !v)}
+                    aria-pressed={expanded}
+                    aria-label={expanded ? 'Compact panel width' : 'Expand panel width'}
+                    title={expanded ? 'Compact panel width' : 'Expand panel width'}
+                    className="hidden size-7 shrink-0 place-items-center rounded-[var(--studio-control,6px)] text-muted-foreground transition-colors hover:bg-muted hover:text-ink active:scale-[0.95] sm:grid"
+                  >
+                    {expanded ? (
+                      <Minimize2Icon className="h-3.5 w-3.5" aria-hidden />
+                    ) : (
+                      <Maximize2Icon className="h-3.5 w-3.5" aria-hidden />
+                    )}
+                  </button>
+                ) : null}
+              </>
+            }
+            onClose={onClose}
+          />
+          <ShadowScrollArea viewportClassName="p-4">{children}</ShadowScrollArea>
+          {footer ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+              {shortcutHint ? (
+                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              ) : onSubmitShortcut ? (
+                <DialogShortcutHint className="me-auto" />
+              ) : null}
+              {footer}
+            </div>
+          ) : null}
+        </div>
+        {showRail ? (
+          <div
+            id={railId}
+            className="flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-border md:max-h-none md:w-[20rem] md:border-s md:border-t-0"
+          >
+            {sideRail}
           </div>
         ) : null}
       </div>

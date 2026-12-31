@@ -91,7 +91,10 @@ export function Card({
   const Heading = `h${headingLevel}` as const;
   return (
     <section
-      className={cn('min-w-0 border border-edge bg-panel p-3 text-ink', RADIUS_SHELL, className)}
+      className={cn(
+        'min-w-0 rounded-[var(--card-radius,var(--radius))] border border-edge bg-panel [background-image:var(--card-sheen,none)] p-3.5 text-ink shadow-[var(--card-shadow,none)]',
+        className,
+      )}
     >
       {hasHeader ? (
         <header
@@ -515,8 +518,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-wrap items-center justify-between gap-3 border border-edge bg-panel p-3 transition-colors hover:border-border-control',
-        RADIUS_SHELL,
+        'flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-[var(--card-radius,var(--radius))] border border-edge bg-panel [background-image:var(--card-sheen,none)] p-3.5 shadow-[var(--card-shadow,none)] transition-[border-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-border-control-hover hover:shadow-[var(--card-shadow-hover,none)] motion-reduce:transition-none',
         tone === 'bad' && 'border-bad/40',
         className,
       )}

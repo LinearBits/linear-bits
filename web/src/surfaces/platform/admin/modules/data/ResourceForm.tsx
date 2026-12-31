@@ -10,6 +10,12 @@ import {
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
+import {
+  DialogShortcutHint,
+  PillChoiceGroup,
+  QuickFillChips,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/shared/ui/cn';
 import { fieldLabel, singularLabel } from './dataUi';
 import {
@@ -373,6 +379,7 @@ export function ResourceForm({
               >
                 Cancel
               </button>
+              <DialogShortcutHint keys={['mod', 's']} label="to save" className="ms-1" />
               {editing && meta.canDelete && onRequestDelete ? (
                 <button
                   tabIndex={saving ? -1 : 0}
@@ -440,6 +447,34 @@ function FieldInput({
     // paints the first one as selected, so the operator reads "Easy" off a row
     // whose difficulty is unset (and the dirty-diff never sends it).
     const options = field.enum.includes('') ? field.enum : ['', ...field.enum];
+    const nonEmpty = options.filter((opt) => opt !== '');
+    if (nonEmpty.length >= 2 && nonEmpty.length <= 5 && nonEmpty.every((o) => o.length <= 18)) {
+      return (
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[12px] font-semibold text-ink2">
+              {label}
+              {field.required ? (
+                <span className="ms-1 text-bad" aria-hidden="true">
+                  *
+                </span>
+              ) : null}
+            </span>
+            <SyntaxClauseChip>enum</SyntaxClauseChip>
+          </div>
+          <PillChoiceGroup
+            aria-label={label}
+            value={String(value)}
+            disabled={disabled}
+            onChange={onChange}
+            options={(field.required ? nonEmpty : options).map((opt) => ({
+              value: opt,
+              label: opt === '' ? '(none)' : opt,
+            }))}
+          />
+        </div>
+      );
+    }
     return (
       <Field label={label} required={field.required}>
         <select
@@ -473,10 +508,31 @@ function FieldInput({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const isoNow = (daysOffset = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() + daysOffset);
+    return field.type === 'date' ? d.toISOString().slice(0, 10) : d.toISOString();
+  };
+
   return (
-    <Field label={label} required={field.required} {...(hint ? { hint } : {})}>
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[12px] font-semibold text-ink2">
+          {label}
+          {field.required ? (
+            <span className="ms-1 text-bad" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+        </span>
+        <SyntaxClauseChip tone={isPk ? 'accent' : 'muted'}>
+          {isPk ? 'pk' : field.type}
+        </SyntaxClauseChip>
+      </div>
       {isTextarea ? (
         <textarea
+          aria-label={label}
           className={cn(
             inputCls,
             'min-h-[5rem] resize-y',
@@ -491,6 +547,7 @@ function FieldInput({
         />
       ) : (
         <input
+          aria-label={label}
           className={cn(inputCls, mono && 'font-mono text-xs', disabled && 'opacity-60')}
           type={field.type === 'int' || field.type === 'bigint' ? 'number' : 'text'}
           value={String(value)}
@@ -500,7 +557,19 @@ function FieldInput({
           disabled={disabled}
         />
       )}
-    </Field>
+      {!disabled && (field.type === 'date' || field.type === 'timestamptz') ? (
+        <QuickFillChips
+          label={`Quick fill ${label}`}
+          onPick={onChange}
+          options={[
+            { label: field.type === 'date' ? 'Today' : 'Now', value: isoNow(0) },
+            { label: '+7d', value: isoNow(7) },
+            { label: '+30d', value: isoNow(30) },
+          ]}
+        />
+      ) : null}
+      {hint ? <p className="m-0 text-[12px] text-ink3">{hint}</p> : null}
+    </div>
   );
 }
 

@@ -1,10 +1,16 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2Icon, SaveIcon, TicketPercentIcon } from 'lucide-react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
+import {
+  DialogTemplateRail,
+  LivePreviewBlock,
+  MultiPillChoiceGroup,
+  QuickFillChips,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/shared/ui/cn';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
 import { usePlanOptions } from '@admin/modules/billing/usePlanOptions';
-import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import {
   btnCls,
   Field,
@@ -118,9 +124,6 @@ export function PromoCodeSheet({
       tone: 'danger',
     });
 
-  const toggle = <T extends string>(list: readonly T[], value: T): T[] =>
-    list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-
   const choosePreset = (id: PromoPresetId) =>
     setDraft((current) => promoDraftForPreset(id, current));
 
@@ -160,6 +163,22 @@ export function PromoCodeSheet({
     }
   };
 
+  const templateItems = useMemo(
+    () =>
+      PROMO_PRESETS.map((option) => ({
+        id: option.id,
+        title: option.label,
+        description: option.hint,
+        badge: option.id.includes('year')
+          ? 'ANNUAL'
+          : option.id.includes('month')
+            ? 'TRIAL'
+            : 'CUSTOM',
+        badgeTone: option.id === preset ? ('accent' as const) : ('muted' as const),
+      })),
+    [preset],
+  );
+
   return (
     <Sheet
       open={open}
@@ -169,6 +188,19 @@ export function PromoCodeSheet({
       description="A free trial at Checkout. The customer always enters a card."
       width="w-[min(96vw,36rem)]"
       confirmDismiss={confirmDiscard}
+      defaultSideRailOpen={!editing}
+      sideRailCount={templateItems.length}
+      sideRail={
+        <DialogTemplateRail
+          title="Promo templates"
+          items={templateItems}
+          activeId={preset}
+          onSelect={(item) => choosePreset(item.id as PromoPresetId)}
+        />
+      }
+      onSubmitShortcut={() => {
+        if (!saving) void submit();
+      }}
       footer={
         <>
           {dirty ? <UnsavedPill className="me-auto" /> : null}
@@ -217,38 +249,11 @@ export function PromoCodeSheet({
           void submit();
         }}
       >
-        <fieldset className="space-y-1.5">
-          <legend className={consoleChrome.metaLabel}>Start from</legend>
-          <div className="grid grid-cols-3 gap-1">
-            {PROMO_PRESETS.map((option) => (
-              <label
-                key={option.id}
-                className={cn(
-                  // The radio is visually hidden, so the card carries its focus ring.
-                  'flex cursor-pointer flex-col gap-0.5 rounded-lg border px-2.5 py-1.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
-                  preset === option.id
-                    ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)]'
-                    : 'border-edge hover:bg-panel2',
-                )}
-              >
-                <input
-                  type="radio"
-                  name={`${formId}-preset`}
-                  className="sr-only"
-                  aria-label={option.label}
-                  checked={preset === option.id}
-                  onChange={() => choosePreset(option.id)}
-                />
-                <span className="text-xs font-semibold text-ink">{option.label}</span>
-                <span className="text-[10px] text-ink3">{option.hint}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
         {editing ? (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5">
-            <span className="text-[11px] font-semibold text-ink3">Code</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink3">
+              Code <SyntaxClauseChip>immutable</SyntaxClauseChip>
+            </span>
             <span className="font-mono text-xs font-bold text-ink">{editing.code}</span>
           </div>
         ) : (
@@ -284,50 +289,89 @@ export function PromoCodeSheet({
         </Field>
 
         <div className="grid grid-cols-2 gap-2">
-          <Field
-            label="Trial days"
-            required
-            {...(shown.trialDays ? { error: shown.trialDays } : {})}
-          >
-            <input
-              className={inputCls}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={365}
-              value={draft.trialDays}
-              onChange={(event) => patch({ trialDays: event.target.value })}
+          <div className="space-y-1.5">
+            <Field
+              label="Trial days"
+              required
+              {...(shown.trialDays ? { error: shown.trialDays } : {})}
+            >
+              <input
+                className={inputCls}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
+                value={draft.trialDays}
+                onChange={(event) => patch({ trialDays: event.target.value })}
+              />
+            </Field>
+            <QuickFillChips
+              label="Quick trial days"
+              activeValue={draft.trialDays}
+              onPick={(value) => patch({ trialDays: value })}
+              options={[
+                { label: '7d', value: '7' },
+                { label: '14d', value: '14' },
+                { label: '30d', value: '30' },
+                { label: '60d', value: '60' },
+                { label: '90d', value: '90' },
+              ]}
             />
-          </Field>
-          <Field
-            label="Uses per customer"
-            required
-            {...(shown.perCustomerLimit ? { error: shown.perCustomerLimit } : {})}
-          >
-            <input
-              className={inputCls}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={10}
-              value={draft.perCustomerLimit}
-              onChange={(event) => patch({ perCustomerLimit: event.target.value })}
+          </div>
+          <div className="space-y-1.5">
+            <Field
+              label="Uses per customer"
+              required
+              {...(shown.perCustomerLimit ? { error: shown.perCustomerLimit } : {})}
+            >
+              <input
+                className={inputCls}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={10}
+                value={draft.perCustomerLimit}
+                onChange={(event) => patch({ perCustomerLimit: event.target.value })}
+              />
+            </Field>
+            <QuickFillChips
+              label="Quick per-customer limit"
+              activeValue={draft.perCustomerLimit}
+              onPick={(value) => patch({ perCustomerLimit: value })}
+              options={[
+                { label: '1', value: '1' },
+                { label: '2', value: '2' },
+                { label: '5', value: '5' },
+              ]}
             />
-          </Field>
-          <Field
-            label="Max redemptions"
-            {...(shown.maxRedemptions ? { error: shown.maxRedemptions } : {})}
-          >
-            <input
-              className={inputCls}
-              type="number"
-              inputMode="numeric"
-              min={1}
-              value={draft.maxRedemptions}
-              placeholder="Unlimited"
-              onChange={(event) => patch({ maxRedemptions: event.target.value })}
+          </div>
+          <div className="space-y-1.5">
+            <Field
+              label="Max redemptions"
+              {...(shown.maxRedemptions ? { error: shown.maxRedemptions } : {})}
+            >
+              <input
+                className={inputCls}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                value={draft.maxRedemptions}
+                placeholder="Unlimited"
+                onChange={(event) => patch({ maxRedemptions: event.target.value })}
+              />
+            </Field>
+            <QuickFillChips
+              label="Quick redemption cap"
+              activeValue={draft.maxRedemptions}
+              onPick={(value) => patch({ maxRedemptions: value })}
+              options={[
+                { label: 'Unlimited', value: '' },
+                { label: '50', value: '50' },
+                { label: '100', value: '100' },
+                { label: '500', value: '500' },
+              ]}
             />
-          </Field>
+          </div>
           <Field label="Campaign" {...(shown.campaign ? { error: shown.campaign } : {})}>
             <input
               className={inputCls}
@@ -339,45 +383,44 @@ export function PromoCodeSheet({
           </Field>
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
-          <fieldset className="space-y-1">
-            <legend className="text-[11px] font-semibold text-ink3">Plans</legend>
-            {planOptions.map((id) => (
-              <label key={id} className="flex items-center gap-1.5 text-xs text-ink">
-                <input
-                  type="checkbox"
-                  className="size-3.5 accent-[var(--accent)]"
-                  checked={draft.planIds.includes(id)}
-                  onChange={() => patch({ planIds: toggle(draft.planIds, id) })}
-                />
-                {planLabel(id)}
-              </label>
-            ))}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-ink3">Plans</span>
+              <SyntaxClauseChip>in</SyntaxClauseChip>
+            </div>
+            <MultiPillChoiceGroup
+              aria-label="Plans"
+              values={draft.planIds}
+              onChange={(next) => patch({ planIds: next })}
+              options={planOptions.map((id) => ({ value: id, label: planLabel(id) }))}
+            />
             {shown.planIds ? (
               <p role="alert" className="text-[11px] text-bad">
                 {shown.planIds}
               </p>
             ) : null}
-          </fieldset>
-          <fieldset className="space-y-1">
-            <legend className="text-[11px] font-semibold text-ink3">Billing cycles</legend>
-            {BILLING_INTERVALS.map((interval) => (
-              <label key={interval} className="flex items-center gap-1.5 text-xs text-ink">
-                <input
-                  type="checkbox"
-                  className="size-3.5 accent-[var(--accent)]"
-                  checked={draft.intervals.includes(interval)}
-                  onChange={() => patch({ intervals: toggle(draft.intervals, interval) })}
-                />
-                {CYCLE_LABEL[interval]}
-              </label>
-            ))}
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-ink3">Billing cycles</span>
+              <SyntaxClauseChip>for</SyntaxClauseChip>
+            </div>
+            <MultiPillChoiceGroup
+              aria-label="Billing cycles"
+              values={draft.intervals}
+              onChange={(next) => patch({ intervals: next })}
+              options={BILLING_INTERVALS.map((interval) => ({
+                value: interval,
+                label: CYCLE_LABEL[interval],
+              }))}
+            />
             {shown.intervals ? (
               <p role="alert" className="text-[11px] text-bad">
                 {shown.intervals}
               </p>
             ) : null}
-          </fieldset>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -423,21 +466,19 @@ export function PromoCodeSheet({
           </label>
         </div>
 
-        <section
-          aria-label="Preview"
-          className="rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_6%,transparent)] px-3 py-2"
+        <LivePreviewBlock
+          label="What the customer sees"
+          lockedHint="Live preview — use options above to edit"
+          copyText={draft.code.trim() || undefined}
         >
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink3">
-            What the customer sees
-          </p>
-          <p className="mt-0.5 text-sm font-bold text-ink">
+          <p className="m-0 text-sm font-bold text-ink">
             {Number.isInteger(days) && days > 0 ? promoHeadline(days) : 'Free trial'}
           </p>
-          <p className="text-xs text-ink2" data-testid="promo-preview">
+          <p className="mt-0.5 mb-0 text-xs text-ink2" data-testid="promo-preview">
             {preview.sentence}
           </p>
-          <p className="mt-1 text-[11px] text-ink3">{preview.terms.join(' · ')}</p>
-        </section>
+          <p className="mt-1 mb-0 text-[11px] text-ink3">{preview.terms.join(' · ')}</p>
+        </LivePreviewBlock>
 
         {serverError ? (
           <p role="alert" className="text-xs text-bad">

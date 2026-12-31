@@ -14,7 +14,6 @@ import (
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/notifications"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 )
 
@@ -41,21 +40,20 @@ func RouteInventory() []httproute.Route {
 // inventoryService is a Service with every optional module present and nothing
 // behind any of them: enough to register the whole catalog, never to serve it.
 func inventoryService() *Service {
-	return &Service{
-		clientError:     clienterror.NewHandler(nil, nil),
-		reminders:       reminders.NewReminderHandler(nil, nil),
-		engagementEmail: &reminders.EngagementEmailHandler{},
-		dripUnsubscribe: &reminders.DripUnsubscribeHandler{},
-		collab:          &collab.Handler{},
-		platform:        &admin.Handler{},
-		engagement:      &engagement.Handler{},
-		youtubeStudio:   &youtubestudio.Handler{},
-		resume:          &resume.Handler{},
-		jobs:            newInventoryJobsBridge(),
-		erp:             &erpbridge.Handler{},
-		people:          people.NewHandler(nil, nil),
-		notifications:   notifications.NewHandler(nil, nil),
-		mcpHandler:      hostmcp.New(hostmcp.Deps{}),
-		extStorage:      &extstorage.Handler{},
+	s := &Service{
+		clientError:   clienterror.NewHandler(nil, nil),
+		collab:        &collab.Handler{},
+		platform:      &admin.Handler{},
+		engagement:    &engagement.Handler{},
+		youtubeStudio: &youtubestudio.Handler{},
+		resume:        &resume.Handler{},
+		jobs:          newInventoryJobsBridge(),
+		erp:           &erpbridge.Handler{},
+		people:        people.NewHandler(nil, nil),
+		notifications: notifications.NewHandler(nil, nil),
+		mcpHandler:    hostmcp.New(hostmcp.Deps{}),
+		extStorage:    &extstorage.Handler{},
 	}
+	s.initInventoryLearn()
+	return s
 }

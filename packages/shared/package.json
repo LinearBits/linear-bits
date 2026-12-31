@@ -97,6 +97,14 @@
       "types": "./dist/templates/ui/index.d.ts",
       "import": "./dist/templates/ui/index.js"
     },
+    "./pwa/scope": {
+      "types": "./dist/pwa/scope.d.ts",
+      "import": "./dist/pwa/scope.js"
+    },
+    "./utils": {
+      "types": "./dist/utils/index.d.ts",
+      "import": "./dist/utils/index.js"
+    },
     "./*.css": "./dist/*.css",
     "./assets/*.json": "./dist/assets/*.json",
     "./*.json": "./dist/*.json",

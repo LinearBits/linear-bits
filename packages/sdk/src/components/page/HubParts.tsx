@@ -171,26 +171,40 @@ export function HubLink({
   readonly meta?: string | undefined;
 }) {
   return (
-    <Link to={to} className="erp-card group flex min-w-0 items-center gap-2.5 border px-2.5 py-2">
-      <span aria-hidden="true" className="erp-chip size-8">
-        <Icon className="size-4" />
+    <Link
+      to={to}
+      className="erp-card group flex min-w-0 items-center gap-3 border px-3 py-2.5 active:scale-[0.99]"
+    >
+      <span
+        aria-hidden="true"
+        className="erp-chip size-8 transition-[border-color,color,background-color] duration-150 group-hover:border-[var(--eh-line)] group-hover:text-[var(--eh-ink)]"
+      >
+        <Icon className="size-4" strokeWidth={1.6} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn(chromeText.sm, 'block wrap-anywhere font-semibold text-ink')}>
+        <span
+          className={cn(
+            chromeText.sm,
+            'block wrap-anywhere font-medium tracking-[-0.01em] text-ink',
+          )}
+        >
           {title}
         </span>
         {hint && <span className={cn(chromeText.xs, 'block wrap-anywhere text-ink3')}>{hint}</span>}
       </span>
       {meta && (
         <span
-          className={cn(chromeText.sm, 'shrink-0 font-semibold text-[var(--eh-ink)] tabular-nums')}
+          className={cn(
+            chromeText.xs,
+            'shrink-0 rounded-full border border-border-muted bg-surface-75/80 px-2 py-0.5 font-mono font-medium text-[var(--eh-ink)] tabular-nums',
+          )}
         >
           {meta}
         </span>
       )}
       <ArrowRightIcon
         aria-hidden="true"
-        className="size-3.5 shrink-0 text-ink3 group-hover:text-[var(--eh-ink)] group-focus-visible:text-[var(--eh-ink)] rtl:-scale-x-100"
+        className="size-3.5 shrink-0 text-ink3 transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-x-0.5 group-hover:text-[var(--eh-ink)] group-focus-visible:text-[var(--eh-ink)] motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
       />
     </Link>
   );

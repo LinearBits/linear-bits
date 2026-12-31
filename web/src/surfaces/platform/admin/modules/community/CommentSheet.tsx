@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { MessagesSquareIcon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { DialogShortcutHint, QuickFillChips } from '@linearbits/design/ui/DialogStudio';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@linearbits/shared/ui/cn';
@@ -64,6 +65,20 @@ function ReasonDialog({
   }, [open]);
   const trimmed = reason.trim();
   const destructive = mode === 'delete';
+  const submit = () => {
+    if (busy || trimmed.length === 0) return;
+    setBusy(true);
+    setError('');
+    void onConfirm(trimmed)
+      .then(() => {
+        setBusy(false);
+        onClose();
+      })
+      .catch((err: unknown) => {
+        setBusy(false);
+        setError(err instanceof Error ? err.message : 'Action failed');
+      });
+  };
   return (
     <Dialog
       open={open}
@@ -74,6 +89,8 @@ function ReasonDialog({
           ? 'The comment is hidden from learners and kept in the record. The reason is audited with your name.'
           : 'The comment becomes visible to learners again. The reason is audited with your name.'
       }
+      onSubmitShortcut={busy || trimmed.length === 0 ? undefined : submit}
+      shortcutHint={<DialogShortcutHint label={destructive ? 'to remove' : 'to restore'} />}
       footer={
         <>
           <button
@@ -90,19 +107,7 @@ function ReasonDialog({
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
             disabled={busy || trimmed.length === 0}
-            onClick={() => {
-              setBusy(true);
-              setError('');
-              void onConfirm(trimmed)
-                .then(() => {
-                  setBusy(false);
-                  onClose();
-                })
-                .catch((err: unknown) => {
-                  setBusy(false);
-                  setError(err instanceof Error ? err.message : 'Action failed');
-                });
-            }}
+            onClick={submit}
           >
             {destructive ? 'Remove comment' : 'Restore comment'}
           </button>
@@ -119,6 +124,22 @@ function ReasonDialog({
           className={cn(inputCls, 'resize-y')}
         />
       </Field>
+      <QuickFillChips
+        className="mt-1.5"
+        label="Quick moderation reasons"
+        activeValue={reason}
+        disabled={busy}
+        onPick={setReason}
+        options={(destructive
+          ? [
+              'Off-topic or unhelpful',
+              'Spam or self-promotion',
+              'Harassment or abuse',
+              'Removed at author request',
+            ]
+          : ['Reviewed and cleared', 'Removed in error', 'Edited by author']
+        ).map((text) => ({ label: text, value: text }))}
+      />
       {error ? (
         <p role="alert" className="mt-2 text-xs text-bad">
           {error}
@@ -131,7 +152,7 @@ function ReasonDialog({
 function MetaRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 border-b border-[color:color-mix(in_srgb,var(--border)_50%,transparent)] py-1 last:border-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink3">{label}</dt>
+      <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-ink3">{label}</dt>
       <dd className="min-w-0 break-words text-xs text-ink">{children}</dd>
     </div>
   );
@@ -149,7 +170,7 @@ function ThreadRow({ comment, current }: { comment: CommunityComment; current: b
       )}
       aria-current={current ? 'true' : undefined}
     >
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink3">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink3">
         <span className="font-semibold text-ink">{commentAuthor(comment)}</span>
         <span title={formatDateTime(comment.createdAt, READABLE_DATE_TIME)}>
           {relativeTime(comment.createdAt)}
@@ -288,7 +309,7 @@ export function CommentSheet({
                 </span>
               ) : null}
               {row.reaction ? <span className={consoleChrome.badge}>{row.reaction}</span> : null}
-              <span className="font-mono text-[11px] text-ink3">{row.id}</span>
+              <span className="font-mono text-xs text-ink3">{row.id}</span>
             </div>
             <blockquote className="whitespace-pre-wrap break-words rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_50%,transparent)] p-2.5 text-xs leading-relaxed text-ink">
               {row.body}

@@ -4,9 +4,11 @@
  *   `DialogSection` / `DialogSectionSeparator`, and tinted `DialogFooter`)
  * - `TextConfirmDialog` ("Type <token> to confirm" destructive safeguard with optional copy pill)
  * - `SheetSection` & `SheetSeparator` for structured side-panel forms.
+ * - `SidePanel` (re-exported from `./SidePanel`)
  */
-import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import {
+  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -22,10 +24,27 @@ import { Admonition, type AdmonitionType } from './Admonition';
 import { cn } from './cn';
 import { confirmPhrase, readableText } from './confirmPhrase';
 import { copyToClipboard } from './copyToClipboard';
+import {
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  type DialogHeaderProps,
+} from './DialogChrome';
+import { DialogDiscardBar, useDialogSubmitShortcut } from './DialogStudio';
 import { Btn, TextInput } from './formControls';
-import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from './typography';
+import { focusRing, RADIUS_SHELL } from './typography';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import { useFocusTrap } from './useFocusTrap';
+
+export {
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  type DialogHeaderProps,
+};
+export { SidePanel, type SidePanelProps, type SidePanelSize } from './SidePanel';
 
 export type DialogSize = 'small' | 'medium' | 'large' | 'xlarge';
 
@@ -46,6 +65,19 @@ export interface SectionedDialogProps {
   readonly closeOnBackdrop?: boolean | undefined;
   readonly closeOnEscape?: boolean | undefined;
   readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
+  /** Optional side-by-side rail (e.g. searchable `DialogTemplateRail`). */
+  readonly sideRail?: ReactNode;
+  readonly sideRailOpen?: boolean | undefined;
+  readonly sideRailClassName?: string | undefined;
+  /** When true, dismiss attempts show an inline discard bar instead of closing immediately. */
+  readonly dirty?: boolean | undefined;
+  /** Blocks dismissal while saving. */
+  readonly busy?: boolean | undefined;
+  readonly discardMessage?: ReactNode;
+  readonly discardKeepLabel?: string | undefined;
+  readonly discardConfirmLabel?: string | undefined;
+  /** Triggered by `⌘/Ctrl+Enter` or `⌘/Ctrl+S` (IME-safe). */
+  readonly onSubmitShortcut?: (() => void) | undefined;
   readonly className?: string | undefined;
   readonly children: ReactNode;
 }
@@ -60,28 +92,56 @@ export function SectionedDialog({
   closeOnBackdrop = true,
   closeOnEscape = true,
   restoreFocusTo,
+  sideRail,
+  sideRailOpen = Boolean(sideRail),
+  sideRailClassName,
+  dirty = false,
+  busy = false,
+  discardMessage,
+  discardKeepLabel,
+  discardConfirmLabel,
+  onSubmitShortcut,
   className,
   children,
 }: SectionedDialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+
+  useEffect(() => {
+    if (!open || !dirty) setConfirmingDiscard(false);
+  }, [open, dirty]);
+
+  const requestClose = useCallback(() => {
+    if (busy) return;
+    if (dirty) {
+      setConfirmingDiscard((showing) => !showing);
+      return;
+    }
+    onClose();
+  }, [busy, dirty, onClose]);
+
+  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut, { disabled: busy });
+
   useFocusTrap(open, panelRef, {
-    ...(closeOnEscape ? { onEscape: onClose } : {}),
+    ...(closeOnEscape ? { onEscape: requestClose } : {}),
     ...(restoreFocusTo ? { fallbackFocusRef: restoreFocusTo } : {}),
   });
   useBodyScrollLock(open);
 
   if (!open || typeof document === 'undefined') return null;
 
+  const showRail = Boolean(sideRail) && sideRailOpen;
+
   return createPortal(
     <div
       data-slot="sectioned-dialog-overlay"
-      className="fixed inset-0 z-[var(--z-modal,100)] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[var(--z-modal,100)] flex items-end justify-center p-2 sm:items-center sm:p-4"
     >
       <button
         type="button"
         aria-label="Close dialog"
         tabIndex={-1}
-        onClick={closeOnBackdrop ? onClose : undefined}
+        onClick={closeOnBackdrop ? requestClose : undefined}
         className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_68%,transparent)] backdrop-blur-[2px] motion-safe:animate-fade-in"
       />
       <div
@@ -90,96 +150,43 @@ export function SectionedDialog({
         aria-modal="true"
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
+        onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
         className={cn(
-          'relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden border border-edge bg-panel text-ink shadow-xl overscroll-contain motion-safe:animate-dialog-in',
+          'relative flex max-h-[calc(100dvh-1rem)] w-full overflow-hidden border border-edge bg-panel text-ink shadow-xl overscroll-contain motion-safe:animate-dialog-in sm:max-h-[calc(100dvh-2rem)]',
+          showRail ? 'flex-col md:max-w-[68rem] md:flex-row' : cn('flex-col', DIALOG_SIZE[size]),
           RADIUS_SHELL,
-          DIALOG_SIZE[size],
           className,
         )}
       >
-        {children}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {children}
+          {confirmingDiscard ? (
+            <DialogDiscardBar
+              message={discardMessage}
+              keepLabel={discardKeepLabel}
+              discardLabel={discardConfirmLabel}
+              onKeepEditing={() => setConfirmingDiscard(false)}
+              onDiscard={() => {
+                setConfirmingDiscard(false);
+                onClose();
+              }}
+            />
+          ) : null}
+        </div>
+        {showRail ? (
+          <div
+            data-slot="sectioned-dialog-rail"
+            className={cn(
+              'flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-edge md:max-h-none md:w-[20rem] md:border-s md:border-t-0',
+              sideRailClassName,
+            )}
+          >
+            {sideRail}
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body,
-  );
-}
-
-export interface DialogHeaderProps {
-  readonly id?: string | undefined;
-  readonly title: ReactNode;
-  readonly description?: ReactNode;
-  readonly descriptionId?: string | undefined;
-  readonly onClose?: (() => void) | undefined;
-  readonly closeLabel?: string | undefined;
-  readonly className?: string | undefined;
-}
-
-export function DialogHeader({
-  id,
-  title,
-  description,
-  descriptionId,
-  onClose,
-  closeLabel = 'Close dialog',
-  className,
-}: DialogHeaderProps) {
-  return (
-    <header
-      data-slot="dialog-header"
-      className={cn(
-        'flex shrink-0 items-start justify-between gap-3 border-b border-edge px-4 py-3',
-        className,
-      )}
-    >
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <h2 id={id} className="m-0 text-sm font-semibold leading-snug text-ink">
-          {title}
-        </h2>
-        {description ? (
-          <p id={descriptionId} className="m-0 text-xs leading-snug text-ink3">
-            {description}
-          </p>
-        ) : null}
-      </div>
-      {onClose ? (
-        <button
-          tabIndex={0}
-          type="button"
-          onClick={onClose}
-          aria-label={closeLabel}
-          className={cn(
-            focusRing,
-            RADIUS_CTRL,
-            '-me-1 -mt-0.5 grid size-7 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink pointer-coarse:size-11',
-          )}
-        >
-          <XIcon className="size-3.5" aria-hidden="true" />
-        </button>
-      ) : null}
-    </header>
-  );
-}
-
-export function DialogSection({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div data-slot="dialog-section" className={cn('min-w-0 px-4 py-3.5', className)} {...props} />
-  );
-}
-
-export function DialogSectionSeparator({ className }: { readonly className?: string | undefined }) {
-  return <div role="separator" className={cn('h-px w-full shrink-0 bg-edge', className)} />;
-}
-
-export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <footer
-      data-slot="dialog-footer"
-      className={cn(
-        'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-edge bg-surface-75 px-4 py-2.5',
-        className,
-      )}
-      {...props}
-    />
   );
 }
 
@@ -271,7 +278,6 @@ export function TextConfirmDialog({
   const [copied, setCopied] = useState(false);
 
   const phrase = confirmPhrase(confirmString);
-
   const about = typeof description === 'string' ? description : '';
 
   // Before paint, so text typed for one target can never confirm the next.
@@ -362,7 +368,7 @@ export function TextConfirmDialog({
                   onClick={handleCopy}
                   className={cn(
                     focusRing,
-                    'inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink transition-colors hover:border-border-control',
+                    'inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-xs font-medium text-ink transition-colors hover:border-border-control',
                   )}
                 >
                   <span className="break-all">{phrase}</span>
@@ -373,7 +379,7 @@ export function TextConfirmDialog({
                   )}
                 </button>
               ) : (
-                <code className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink break-all">
+                <code className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-xs font-medium text-ink break-all">
                   {phrase}
                 </code>
               )}{' '}
@@ -406,114 +412,5 @@ export function TextConfirmDialog({
         </form>
       </div>
     </SectionedDialog>
-  );
-}
-
-/* ── SidePanel: Supabase Studio slide-over Sheet drawer ── */
-
-export type SidePanelSize = 'small' | 'medium' | 'large' | 'xlarge';
-
-const SIDE_PANEL_SIZE: Record<SidePanelSize, string> = {
-  small: 'max-w-[24rem]',
-  medium: 'max-w-[32rem]',
-  large: 'max-w-[44rem]',
-  xlarge: 'max-w-[58rem]',
-};
-
-export interface SidePanelProps {
-  readonly open: boolean;
-  readonly onClose: () => void;
-  readonly title: ReactNode;
-  readonly description?: ReactNode;
-  readonly side?: 'right' | 'left' | undefined;
-  readonly size?: SidePanelSize | undefined;
-  readonly footer?: ReactNode;
-  readonly closeOnBackdrop?: boolean | undefined;
-  readonly closeOnEscape?: boolean | undefined;
-  readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
-  readonly className?: string | undefined;
-  readonly bodyClassName?: string | undefined;
-  readonly children: ReactNode;
-}
-
-/** Supabase Studio slide-over drawer with sticky header, scrollable body, and pinned footer. */
-export function SidePanel({
-  open,
-  onClose,
-  title,
-  description,
-  side = 'right',
-  size = 'medium',
-  footer,
-  closeOnBackdrop = true,
-  closeOnEscape = true,
-  restoreFocusTo,
-  className,
-  bodyClassName,
-  children,
-}: SidePanelProps) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useFocusTrap(open, panelRef, {
-    ...(closeOnEscape ? { onEscape: onClose } : {}),
-    ...(restoreFocusTo ? { fallbackFocusRef: restoreFocusTo } : {}),
-  });
-  useBodyScrollLock(open);
-
-  if (!open || typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div
-      data-slot="side-panel-overlay"
-      className={cn(
-        'fixed inset-0 z-[var(--z-modal,100)] flex',
-        side === 'left' ? 'justify-start' : 'justify-end',
-      )}
-    >
-      <button
-        type="button"
-        aria-hidden="true"
-        tabIndex={-1}
-        onClick={closeOnBackdrop ? onClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px] motion-safe:animate-fade-in"
-      />
-      <aside
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        data-slot="side-panel"
-        data-side={side}
-        className={cn(
-          'relative flex h-full w-full flex-col bg-studio text-ink shadow-xl overscroll-contain',
-          side === 'left'
-            ? 'border-r border-border-default motion-safe:animate-sheet-in-left'
-            : 'border-l border-border-default motion-safe:animate-sheet-in-right',
-          SIDE_PANEL_SIZE[size],
-          className,
-        )}
-      >
-        <DialogHeader
-          id={titleId}
-          title={title}
-          description={description}
-          descriptionId={description ? descriptionId : undefined}
-          onClose={onClose}
-          closeLabel="Close panel"
-          className="bg-surface-100"
-        />
-        <div
-          data-slot="side-panel-body"
-          className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4', bodyClassName)}
-        >
-          {children}
-        </div>
-        {footer ? <DialogFooter>{footer}</DialogFooter> : null}
-      </aside>
-    </div>,
-    document.body,
   );
 }

@@ -36,19 +36,33 @@
   z-index: 1;
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--bg) 92%, transparent) 0%,
-    color-mix(in oklab, var(--bg) 78%, transparent) 44%,
-    color-mix(in oklab, var(--bg) 22%, transparent) 100%
+    color-mix(in oklab, var(--bg) 96%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 90%, transparent) 48%,
+    color-mix(in oklab, var(--bg) 68%, transparent) 72%,
+    color-mix(in oklab, var(--bg) 28%, transparent) 100%
   );
 }
 
 :root.dark .dash-diorama__hero-scrim {
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--bg) 92%, transparent) 0%,
-    color-mix(in oklab, var(--bg) 72%, transparent) 46%,
-    color-mix(in oklab, var(--bg) 18%, transparent) 100%
+    color-mix(in oklab, var(--bg) 96%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 88%, transparent) 48%,
+    color-mix(in oklab, var(--bg) 62%, transparent) 72%,
+    color-mix(in oklab, var(--bg) 24%, transparent) 100%
   );
+}
+
+@media (max-width: 640px) {
+  .dash-diorama__hero-scrim,
+  :root.dark .dash-diorama__hero-scrim {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--bg) 90%, transparent) 0%,
+      color-mix(in oklab, var(--bg) 92%, transparent) 68%,
+      color-mix(in oklab, var(--bg) 84%, transparent) 100%
+    );
+  }
 }
 
 .dash-diorama__hero-copy {

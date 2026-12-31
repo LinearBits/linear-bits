@@ -48,3 +48,20 @@ type ApplicationState struct {
 	Status        string `json:"status"`
 	Created       bool   `json:"created"`
 }
+
+// CompanyChoice is an ERP company a member administers, offered as a link target.
+type CompanyChoice struct {
+	TenantID           string `json:"tenantId"`
+	TenantName         string `json:"tenantName"`
+	CompanyID          string `json:"companyId"`
+	CompanyName        string `json:"companyName"`
+	Role               string `json:"role"`
+	RecruitmentEnabled bool   `json:"recruitmentEnabled"`
+}
+
+// EventApplicationLookup is the ERP resolution of a job-application event
+// emitted back toward Linear Jobs.
+type EventApplicationLookup struct {
+	SubmissionID string `json:"submissionId"`
+	Hired        bool   `json:"hired"`
+}

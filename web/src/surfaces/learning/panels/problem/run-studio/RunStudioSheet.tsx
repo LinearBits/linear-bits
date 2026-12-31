@@ -47,7 +47,7 @@ export function RunStudioSheet({
         aria-modal="true"
         aria-labelledby={titleId}
         className={cn(
-          'absolute inset-y-0 right-0 flex w-[min(100vw,32rem)] flex-col border-l border-line bg-panel text-ink shadow-xl',
+          'absolute inset-y-0 end-0 flex w-[min(100vw,32rem)] flex-col border-s border-line bg-panel text-ink shadow-xl',
           className,
         )}
       >
@@ -59,14 +59,16 @@ export function RunStudioSheet({
           <button
             tabIndex={0}
             type="button"
-            className="grid h-7 w-7 place-items-center rounded text-ink3 transition hover:bg-panel2 hover:text-ink"
+            className="grid h-7 w-7 place-items-center rounded text-ink3 transition hover:bg-panel2 hover:text-ink active:scale-[0.95] pointer-coarse:size-11"
             aria-label={`Close ${title}`}
             onClick={onClose}
           >
             <XIcon className="h-4 w-4" aria-hidden />
           </button>
         </header>
-        <div className="ws-scroll min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+        <div className="ws-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

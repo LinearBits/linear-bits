@@ -159,6 +159,32 @@ export {
   type RadioGroupStackedItemProps,
 } from '@linearbits/design/ui/FormCard';
 export {
+  DialogDiscardBar,
+  DialogShortcutHint,
+  DialogTemplateRail,
+  DialogTemplateToggle,
+  FormProgressPill,
+  LivePreviewBlock,
+  MultiPillChoiceGroup,
+  PillChoiceGroup,
+  QuickFillChips,
+  SyntaxClauseChip,
+  useDialogSubmitShortcut,
+  type DialogDiscardBarProps,
+  type DialogShortcutHintProps,
+  type DialogTemplateItem,
+  type DialogTemplateRailProps,
+  type DialogTemplateToggleProps,
+  type FormProgressPillProps,
+  type LivePreviewBlockProps,
+  type MultiPillChoiceGroupProps,
+  type PillChoiceGroupProps,
+  type PillChoiceOption,
+  type QuickFillChipsProps,
+  type QuickFillOption,
+  type SyntaxClauseChipProps,
+} from '@linearbits/design/ui/DialogStudio';
+export {
   DialogFooter,
   DialogHeader,
   DialogSection,
@@ -171,6 +197,11 @@ export {
   type DialogSize,
   type SectionedDialogProps,
   type TextConfirmDialogProps,
+} from '@linearbits/design/ui/SectionedDialog';
+export {
+  SidePanel,
+  type SidePanelProps,
+  type SidePanelSize,
 } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';
 export {

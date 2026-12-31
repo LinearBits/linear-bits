@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { TourOverlay } from './TourOverlay';
+import { clampSpotlightRect } from './tourPlacement';
 import { LEARN_FIRST_RUN_TOUR } from './tourScript';
 
 afterEach(cleanup);
@@ -59,5 +60,16 @@ describe('TourOverlay focus', () => {
 
     fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(last);
+  });
+
+  it('clamps spotlight rectangles inside the viewport so edge targets never clip offscreen', () => {
+    expect(
+      clampSpotlightRect({ x: 10, y: 2, width: 44, height: 44 }, { width: 390, height: 844 }),
+    ).toEqual({
+      x: 3,
+      y: 3,
+      width: 59,
+      height: 51,
+    });
   });
 });

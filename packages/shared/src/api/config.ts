@@ -11,6 +11,52 @@ export const UNUSABLE_PUBLIC_API_HOSTS = new Set(['api.linearbits.com', 'api-dev
 /** Canonical Learn origin that reverse-proxies pad. */
 export const LEARN_PAD_PUBLIC_ORIGIN = 'https://linearbits.com';
 
+export type ProductServiceScope = 'core' | 'learn' | 'erp' | 'jobs';
+
+function configuredServiceApiBase(scope: ProductServiceScope): string | null {
+  const env = import.meta.env as Record<string, string | undefined>;
+  const rawByScope: Record<ProductServiceScope, string | undefined> = {
+    core: env.VITE_CORE_API_URL,
+    learn: env.VITE_LEARN_API_URL,
+    erp: env.VITE_ERP_API_URL,
+    jobs: env.VITE_JOBS_API_URL,
+  };
+  const raw = rawByScope[scope]?.trim() || null;
+  if (!raw || typeof location === 'undefined') return raw;
+  try {
+    const apiHost = new URL(raw).hostname;
+    if (UNUSABLE_PUBLIC_API_HOSTS.has(apiHost)) {
+      return isLinearbitsHost(location.hostname)
+        ? (LINEARBITS_PRODUCTION_APPS?.pad ?? sameOriginFallback())
+        : sameOriginFallback();
+    }
+    if (
+      (apiHost === 'localhost' || apiHost === '127.0.0.1') &&
+      (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ) {
+      const url = new URL(raw);
+      url.hostname = location.hostname;
+      return trimTrailingSlash(url.href);
+    }
+  } catch {
+    return raw;
+  }
+  return trimTrailingSlash(raw);
+}
+
+/**
+ * Resolves the HTTP(S) base URL for a specific isolated LinearBits service
+ * (`core`, `learn`, `erp`, `jobs`), honoring explicit `VITE_<SCOPE>_API_URL`
+ * overrides while defaulting to `apiServerHttpBase()` (same-origin behind the
+ * `linearbits.com` edge proxy).
+ */
+export function serviceApiHttpBase(scope: ProductServiceScope): string {
+  const configured = configuredServiceApiBase(scope);
+  if (configured === '/') return sameOriginFallback();
+  if (configured) return trimTrailingSlash(configured);
+  return apiServerHttpBase();
+}
+
 /**
  * Subdomains that were retired when the apps folded into Learn and the API went
  * same-origin (2026-09-29). Every one is NXDOMAIN, so a `VITE_*_URL` still

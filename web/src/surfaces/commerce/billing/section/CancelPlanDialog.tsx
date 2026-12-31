@@ -133,7 +133,7 @@ export function CancelPlanDialog({
       aria-labelledby={titleId}
       aria-busy={busy !== null}
       data-testid="cancel-plan-dialog"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal,100)] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm motion-safe:animate-fade-in"
     >
       <div
         className={cn(

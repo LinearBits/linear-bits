@@ -23,6 +23,38 @@ func TestParseModulesAndOrder(t *testing.T) {
 		t.Fatalf("shop = %q", got)
 	}
 
+	core, err := ParseModules("core")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(core, ","); got != "base,identity,platform,billing,collab,video" {
+		t.Fatalf("core = %q", got)
+	}
+
+	learn, err := ParseModules("learn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(learn, ","); got != "base,learn" {
+		t.Fatalf("learn = %q", got)
+	}
+
+	erpMods, err := ParseModules("erp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(erpMods, ","); got != "base,erp" {
+		t.Fatalf("erp = %q", got)
+	}
+
+	jobsMods, err := ParseModules("jobs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(jobsMods, ","); got != "base,jobs" {
+		t.Fatalf("jobs = %q", got)
+	}
+
 	custom, err := ParseModules("erp,identity")
 	if err != nil {
 		t.Fatal(err)

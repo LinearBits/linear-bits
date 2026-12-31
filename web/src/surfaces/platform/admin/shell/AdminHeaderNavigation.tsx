@@ -3,7 +3,7 @@ import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { AppLauncherSlot } from '@/shell/chrome/AppLauncherSlot';
-import { HeaderFocusTimer } from '@/shell/chrome/HeaderFocusTimer';
+import { FocusTimerChip } from '@/shell/chrome/HeaderFocusTimer';
 import { HeaderQuickButton } from '@/shell/chrome/HeaderQuickButton';
 import { ModeSwitcher } from '@/shell/ModeSwitcher';
 import { getAdminModule, type AdminModule } from './adminRegistry';
@@ -69,7 +69,7 @@ export function AdminQuickActions({
             }}
           />
         ))}
-        <HeaderFocusTimer />
+        <FocusTimerChip onCleared={() => {}} />
       </div>
     </div>
   );

@@ -30,6 +30,7 @@ type Config struct {
 	PlatformAdmin PlatformAdmin
 	RunCeiling    RunCeiling
 	Origins       Origins
+	Federation    Federation
 	Ops           Ops
 	Cache         Cache
 	OTel          OTel
@@ -147,6 +148,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.PlatformAdmin = loadPlatformAdmin(get)
 	cfg.RunCeiling = loadRunCeiling(get)
 	cfg.Origins = loadOrigins(get)
+	cfg.Federation = loadFederation(get)
 	cfg.Ops = loadOps(get)
 	cfg.Cache = loadCache(get)
 	cfg.OTel = loadOTel(get, cfg.Env)

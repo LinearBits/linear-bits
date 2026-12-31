@@ -125,8 +125,10 @@
 .studio-content-card,
 .source-code-frame {
   background: var(--surface-100, var(--surface));
+  background-image: var(--card-sheen, none);
   border-color: var(--border-default, var(--border));
-  border-radius: var(--studio-card, var(--radius, 0.375rem));
+  border-radius: var(--card-radius, var(--studio-card, var(--radius, 0.375rem)));
+  box-shadow: var(--card-shadow, none);
 }
 
 .studio-content-card {

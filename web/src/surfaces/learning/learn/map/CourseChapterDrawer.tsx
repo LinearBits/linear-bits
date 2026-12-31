@@ -198,7 +198,7 @@ export function CourseChapterDrawer({
             <span>Open full syllabus</span>
             <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
-          <span className="ml-auto font-mono text-xs tabular-nums text-ink3">
+          <span className="ms-auto font-mono text-xs tabular-nums text-ink3">
             {chapter.optional ? 'Extra practice' : `${chapter.done}/${chapter.total} (${pct}%)`}
           </span>
         </div>

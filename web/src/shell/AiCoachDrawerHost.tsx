@@ -16,7 +16,7 @@ function CoachUnavailable({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="fixed bottom-4 right-4 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-edge bg-panel p-3 text-xs text-ink shadow-lg"
+      className="fixed bottom-4 end-4 z-[var(--z-modal,100)] w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-edge bg-panel p-3 text-xs text-ink shadow-lg"
     >
       <p>AI Coach stopped working. If trying again does not help, reload the page.</p>
       <div className="mt-2 flex gap-2">

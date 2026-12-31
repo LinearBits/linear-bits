@@ -72,6 +72,25 @@
       ]
     },
     {
+      "id": "linear-learn",
+      "role": "suite",
+      "path": "../linear-learn",
+      "description": "Linear Learn standalone product repository: visual memory rooms, courses, game dojos, code studio, study journal extension, and Go backend (`learn.*` schema).",
+      "verifyEnv": {
+        "GOWORK": "off",
+        "GOPROXY": "off"
+      },
+      "verifyCommands": [
+        ["go", "-C", "backend", "vet", "./..."],
+        ["go", "-C", "extensions/study-journal/backend", "vet", "./..."],
+        ["go", "-C", "backend", "test", "-short", "-count=1", "./..."],
+        ["go", "-C", "extensions/study-journal/backend", "test", "-count=1", "./..."],
+        ["go", "-C", "backend", "build", "./cmd/server", "./cmd/migrate"],
+        ["npm", "--prefix", "web", "run", "typecheck"],
+        ["npm", "--prefix", "web", "run", "test:standalone"]
+      ]
+    },
+    {
       "id": "linear-memory-language",
       "role": "content",
       "path": "../linear-memory-language",
@@ -82,7 +101,7 @@
       "id": "linear-mobile",
       "role": "mobile",
       "path": "../linear-mobile",
-      "description": "App-of-apps Expo/React Native iOS and Android suite under apps/ (linear-learn, linear-erp, and drive-companion), compiling shared Learn rules from linear-bits and bundled ERP shared contracts.",
+      "description": "App-of-apps Expo/React Native iOS and Android suite under apps/ (linear-learn, linear-jobs, linear-erp, and drive-companion), compiling shared Learn rules from linear-bits and bundled ERP shared contracts.",
       "verifyCommands": [
         ["npm", "run", "arch"],
         ["npm", "run", "typecheck"],

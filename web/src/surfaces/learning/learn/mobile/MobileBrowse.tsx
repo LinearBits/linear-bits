@@ -192,7 +192,7 @@ export function MobileBrowse({
               {it.title}
             </span>
             {it.summary && (
-              <span className="mt-0.5 block line-clamp-2 text-[length:var(--fs-xs)] leading-snug text-ink3">
+              <span className="mt-0.5 line-clamp-2 text-[length:var(--fs-xs)] leading-snug text-ink3">
                 {it.summary}
               </span>
             )}

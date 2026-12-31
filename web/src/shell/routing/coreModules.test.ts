@@ -4,10 +4,12 @@ import { CORE_MODULES } from '@/lib/extensions/coreModules';
 import { FEATURE_FLAGS } from '@/lib/featureFlags';
 import { ROUTE_FLAG_GATES } from '@/lib/navigation/routeDefs';
 
-const goCatalog = readFileSync(
-  new URL('../../../../backend/internal/app/core_modules.go', import.meta.url),
-  'utf8',
-);
+const goCatalog = [
+  '../../../../backend/internal/app/core_modules.go',
+  '../../../../backend/internal/app/learn_service_embedded.go',
+]
+  .map((rel) => readFileSync(new URL(rel, import.meta.url), 'utf8'))
+  .join('\n');
 const goModuleNames = new Set([...goCatalog.matchAll(/\{name: "([a-z0-9-]+)"/g)].map((m) => m[1]));
 
 describe('core module catalog', () => {

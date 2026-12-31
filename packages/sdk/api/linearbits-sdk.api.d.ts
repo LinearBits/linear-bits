@@ -304,12 +304,25 @@ export declare function SheetCancel({ size, onLeave, children, }: {
  * close icon and `SheetCancel` then ask before the edits are dropped. `busy`
  * keeps it open while a save runs.
  */
-export declare function Sheet({ open, onClose, title, subtitle, footer, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
+export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, footer, shortcutHint, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
     readonly open: boolean;
     readonly onClose: () => void;
     readonly title: string;
     readonly subtitle?: string | undefined;
+    readonly leading?: ReactNode;
+    readonly headerActions?: ReactNode;
     readonly footer?: ReactNode;
+    readonly shortcutHint?: ReactNode;
+    /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
+    readonly sideRail?: ReactNode;
+    readonly sideRailOpen?: boolean | undefined;
+    readonly defaultSideRailOpen?: boolean | undefined;
+    readonly onSideRailOpenChange?: ((open: boolean) => void) | undefined;
+    readonly sideRailToggleLabel?: string | undefined;
+    readonly sideRailCount?: number | undefined;
+    readonly sideRailPersistKey?: string | undefined;
+    /** Triggered by `⌘/Ctrl+Enter` or `⌘/Ctrl+S` (IME-safe). */
+    readonly onSubmitShortcut?: (() => void) | undefined;
     /** Subtle top-edge progress bar while saving or refreshing panel content. */
     readonly loading?: boolean | undefined;
     /** The form inside has edits that are not saved. */
@@ -4375,7 +4388,9 @@ export { PageBreadcrumbs, PageBreadcrumbsActions, PageBreadcrumbsItem, PageBread
 export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilters, InnerSideBarTitle, InnerSideMenu, InnerSideMenuCollapsible, InnerSideMenuItem, InnerSideMenuSeparator, type InnerSideBarEmptyPanelProps, type InnerSideBarFilterSearchInputProps, type InnerSideMenuCollapsibleProps, type InnerSideMenuItemProps, type InnerSideMenuProps, } from '@linearbits/design/ui/InnerSideMenu';
 export { Admonition, AdmonitionTypeIcon, type AdmonitionLayout, type AdmonitionProps, type AdmonitionType, } from '@linearbits/design/ui/Admonition';
 export { FormCard, FormCardContent, FormCardFooter, FormCardHeader, FormItemLayout, RadioGroupCard, RadioGroupCardItem, RadioGroupStacked, RadioGroupStackedItem, type FormCardContentProps, type FormCardFooterProps, type FormCardProps, type FormItemLayoutMode, type FormItemLayoutProps, type RadioGroupCardItemProps, type RadioGroupProps, type RadioGroupStackedItemProps, } from '@linearbits/design/ui/FormCard';
+export { DialogDiscardBar, DialogShortcutHint, DialogTemplateRail, DialogTemplateToggle, FormProgressPill, LivePreviewBlock, MultiPillChoiceGroup, PillChoiceGroup, QuickFillChips, SyntaxClauseChip, useDialogSubmitShortcut, type DialogDiscardBarProps, type DialogShortcutHintProps, type DialogTemplateItem, type DialogTemplateRailProps, type DialogTemplateToggleProps, type FormProgressPillProps, type LivePreviewBlockProps, type MultiPillChoiceGroupProps, type PillChoiceGroupProps, type PillChoiceOption, type QuickFillChipsProps, type QuickFillOption, type SyntaxClauseChipProps, } from '@linearbits/design/ui/DialogStudio';
 export { DialogFooter, DialogHeader, DialogSection, DialogSectionSeparator, SectionedDialog, SheetSection, SheetSeparator, TextConfirmDialog, type DialogHeaderProps, type DialogSize, type SectionedDialogProps, type TextConfirmDialogProps, } from '@linearbits/design/ui/SectionedDialog';
+export { SidePanel, type SidePanelProps, type SidePanelSize, } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';
 export { MetricCard, MetricCardContent, MetricCardDifferential, MetricCardHeader, MetricCardIcon, MetricCardLabel, MetricCardSparkline, MetricCardValue, StatusCode, TimestampInfo, type MetricCardProps, type StatusCodeProps, type TimestampInfoProps, } from '@linearbits/design/ui/TelemetryPrimitives';
 export { EmptyStatePresentational, ErrorDisplay, type EmptyStatePresentationalProps, type ErrorDisplayProps, } from '@linearbits/design/ui/StatePanels';

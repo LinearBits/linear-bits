@@ -412,6 +412,31 @@ function canonicalLandingUrl(url: string): string {
 }
 
 /**
+ * Resolve an isolated sibling product URL when `VITE_ISOLATED_PRODUCT_SHELLS=true`.
+ * Returns null for Core routes or when running in integrated monolith mode.
+ */
+export function resolveExternalProductUrl(target: string): string | null {
+  if (import.meta.env?.VITE_ISOLATED_PRODUCT_SHELLS !== 'true') return null;
+  if (!target.startsWith('/')) return null;
+  const pathname = target.split(/[?#]/, 1)[0] ?? '';
+  const suffix = target.slice(pathname.length);
+  const trimBase = (raw: string | undefined) => (raw ?? '').trim().replace(/\/+$/, '');
+  const learnOrigin = trimBase(import.meta.env?.VITE_LEARN_APP_URL as string | undefined);
+  const erpOrigin = trimBase(import.meta.env?.VITE_ERP_APP_URL as string | undefined);
+  const jobsOrigin = trimBase(import.meta.env?.VITE_JOBS_APP_URL as string | undefined);
+  if (/^\/(?:learn|courses|workspace|dojo|experiments|articles|games)(?:\/|$)/.test(pathname)) {
+    return `${learnOrigin}${pathname}${suffix}`;
+  }
+  if (/^\/(?:erp|accept-invite)(?:\/|$)/.test(pathname)) {
+    return `${erpOrigin}${pathname}${suffix}`;
+  }
+  if (/^\/(?:jobs|r|__runner)(?:\/|$)/.test(pathname)) {
+    return `${jobsOrigin}${pathname}${suffix}`;
+  }
+  return null;
+}
+
+/**
  * Replace the URL with a fully-built path and notify subscribers. For nested
  * routes `writeAppUrl` can't express (a course id or experiment section in the
  * path), so callers build the path but still emit through the seam.
@@ -421,6 +446,11 @@ function canonicalLandingUrl(url: string): string {
  * in-place rewrite of the same entry must not drop.
  */
 export function replaceAppUrl(target: string, state?: unknown): void {
+  const external = resolveExternalProductUrl(target);
+  if (external !== null) {
+    if (typeof window !== 'undefined') window.location.assign(external);
+    return;
+  }
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
   const url = canonicalLandingUrl(target);
   if (currentAppHref() === url) return;
@@ -436,6 +466,11 @@ export function replaceAppUrl(target: string, state?: unknown): void {
  * `state` is stored on the new entry (see `overlayRoute`).
  */
 export function pushAppUrl(target: string, state: unknown = null): void {
+  const external = resolveExternalProductUrl(target);
+  if (external !== null) {
+    if (typeof window !== 'undefined') window.location.assign(external);
+    return;
+  }
   if (typeof location === 'undefined' || typeof history === 'undefined') return;
   const url = canonicalLandingUrl(target);
   if (currentAppHref() === url) return;

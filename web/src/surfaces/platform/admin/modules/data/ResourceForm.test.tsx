@@ -340,9 +340,9 @@ describe('ResourceForm enum columns', () => {
 
     // A NULL column matched no option, so the browser painted "easy" as selected
     // and the dirty-diff then never sent the value the operator believed it saw.
-    const select = document.querySelector('select') as HTMLSelectElement;
-    expect(select.value).toBe('');
-    expect(screen.getByRole('option', { name: '(none)' })).toBeTruthy();
+    const noneRadio = screen.getByRole('radio', { name: '(none)' }) as HTMLInputElement;
+    expect(noneRadio.checked).toBe(true);
+    expect((screen.getByRole('radio', { name: 'easy' }) as HTMLInputElement).checked).toBe(false);
   });
 
   it('leaves an optional enum unset on create', async () => {
@@ -385,9 +385,7 @@ describe('ResourceForm enum columns', () => {
       </ToastProvider>,
     );
 
-    fireEvent.change(document.querySelector('select') as HTMLSelectElement, {
-      target: { value: '' },
-    });
+    fireEvent.click(screen.getByRole('radio', { name: '(none)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() =>
@@ -412,7 +410,7 @@ describe('ResourceForm enum columns', () => {
       </ToastProvider>,
     );
 
-    expect((document.querySelector('select') as HTMLSelectElement).value).toBe('easy');
+    expect((screen.getByRole('radio', { name: 'easy' }) as HTMLInputElement).checked).toBe(true);
   });
 });
 

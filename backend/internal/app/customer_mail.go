@@ -7,7 +7,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
 
@@ -38,33 +37,6 @@ func (a billingMailAdapter) SendNotification(ctx context.Context, to string, dat
 		ActionURL:  data.ActionURL,
 		ActionText: data.ActionText,
 		Reason:     reason,
-	})
-}
-
-type learningMailAdapter struct{ svc *mail.Service }
-
-func (a learningMailAdapter) Available() bool { return a.svc != nil && a.svc.Available() }
-
-func (a learningMailAdapter) SendNotification(ctx context.Context, to string, data learning.WalletMail) error {
-	if a.svc == nil {
-		return nil
-	}
-	actionURL, actionText := data.ActionURL, data.ActionText
-	// learning has no app-URL config of its own; fall back to the same base the
-	// welcome mail uses, so the notice still links somewhere useful even if the
-	// caller left it blank.
-	if actionURL == "" {
-		if base := strings.TrimRight(a.svc.AppBaseURL(), "/"); base != "" {
-			actionURL, actionText = base+mail.WithCampaign("/pricing", mail.EmailDripCampaign), "See Pro"
-		}
-	}
-	return a.svc.SendNotification(ctx, to, mail.NotificationData{
-		Label:          "Learn",
-		Title:          data.Title,
-		Message:        data.Message,
-		ActionURL:      actionURL,
-		ActionText:     actionText,
-		UnsubscribeURL: data.UnsubscribeURL,
 	})
 }
 

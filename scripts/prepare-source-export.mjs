@@ -73,7 +73,7 @@ export const REQUIRED_SOURCE_TERMS = [
   ...[
     'anim-animations', 'anim-runtime', 'arch-tools', 'block-editor', 'code-puzzle',
     'credentials-contracts', 'design', 'draft-editor', 'realtime', 'recording-tools',
-    'rooms-3d', 'sdk', 'shared', 'typealong',
+    'rooms-3d', 'sdk', 'shared', 'shell-kit', 'typealong',
   ].map((name) => `packages/${name}/LICENSE`),
 ];
 

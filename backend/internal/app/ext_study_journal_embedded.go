@@ -1,4 +1,4 @@
-//go:build ext_study_journal && !no_ext_study_journal
+//go:build ext_study_journal && !no_ext_study_journal && !no_learn
 
 package app
 

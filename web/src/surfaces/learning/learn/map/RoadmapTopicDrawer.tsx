@@ -167,13 +167,13 @@ export function RoadmapTopicDrawer({
               <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
-          <span className="ml-auto font-mono text-xs tabular-nums text-ink3">
+          <span className="ms-auto font-mono text-xs tabular-nums text-ink3">
             {node.solved}/{node.total} ({pct}%)
           </span>
         </div>
 
         {node.prereqIds.length > 0 || node.dependentIds.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {node.prereqIds.length > 0 ? (
               <>
                 <span className="text-ink3">Prereqs:</span>

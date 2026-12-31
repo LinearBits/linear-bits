@@ -90,6 +90,8 @@ KNOWN_TOP_PATHS = [
     "scripts/*",
     "linear-services/*",
     "Dockerfile",
+    "Dockerfile.shop",
+    "docker-compose.shop.yml",
     ".github/oxlint-rule-baselines.json",
     ".github/labeler.yml",
     "zizmor.yml",
@@ -280,7 +282,11 @@ def select(
             if path.startswith("scripts/release/"):
                 flags["web-changed"] = True
 
-        if path.startswith("linear-services/") or path == "Dockerfile":
+        if path.startswith("linear-services/") or path in {
+            "Dockerfile",
+            "Dockerfile.shop",
+            "docker-compose.shop.yml",
+        }:
             flags["web-changed"] = True
 
         if matching(BACKEND_PATHS, path) or path in {

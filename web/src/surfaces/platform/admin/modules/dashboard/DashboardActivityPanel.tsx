@@ -144,7 +144,7 @@ export function ActivityPanel({
                 <span className="ml-auto text-[10px] text-ink3">{stampedTime(r.created_at)}</span>
               </span>
               <span
-                className="block line-clamp-2 whitespace-normal text-xs text-ink2 [overflow-wrap:anywhere]"
+                className="line-clamp-2 whitespace-normal text-xs text-ink2 [overflow-wrap:anywhere]"
                 title={r.summary ?? ''}
               >
                 {r.summary ?? `${r.action} ${r.resource}`}

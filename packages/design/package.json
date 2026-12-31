@@ -141,6 +141,22 @@
       "types": "./dist/ui/DataInput.d.ts",
       "import": "./dist/ui/DataInput.js"
     },
+    "./ui/DialogChrome": {
+      "types": "./dist/ui/DialogChrome.d.ts",
+      "import": "./dist/ui/DialogChrome.js"
+    },
+    "./ui/DialogStudio": {
+      "types": "./dist/ui/DialogStudio.d.ts",
+      "import": "./dist/ui/DialogStudio.js"
+    },
+    "./ui/DialogStudioChoices": {
+      "types": "./dist/ui/DialogStudioChoices.d.ts",
+      "import": "./dist/ui/DialogStudioChoices.js"
+    },
+    "./ui/DialogStudioTemplates": {
+      "types": "./dist/ui/DialogStudioTemplates.d.ts",
+      "import": "./dist/ui/DialogStudioTemplates.js"
+    },
     "./ui/DisableInteraction": {
       "types": "./dist/ui/DisableInteraction.d.ts",
       "import": "./dist/ui/DisableInteraction.js"
@@ -248,6 +264,10 @@
     "./ui/ShortcutTooltip": {
       "types": "./dist/ui/ShortcutTooltip.d.ts",
       "import": "./dist/ui/ShortcutTooltip.js"
+    },
+    "./ui/SidePanel": {
+      "types": "./dist/ui/SidePanel.d.ts",
+      "import": "./dist/ui/SidePanel.js"
     },
     "./ui/SidebarControl": {
       "types": "./dist/ui/SidebarControl.d.ts",
@@ -411,6 +431,7 @@
     },
     "./components/ml-badge.css": "./dist/components/ml-badge.css",
     "./components/pro-lock-badge.css": "./dist/components/pro-lock-badge.css",
+    "./components/tailwind-theme.css": "./dist/components/tailwind-theme.css",
     "./components/tokens.css": "./dist/components/tokens.css",
     "./components/tooltip.css": "./dist/components/tooltip.css",
     "./ui/*": {
@@ -431,7 +452,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "npm run typecheck",
     "test": "vitest run",
-    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of ['ml-badge.css','pro-lock-badge.css','tokens.css','tooltip.css'])fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of ['ml-badge.css','pro-lock-badge.css','tailwind-theme.css','tokens.css','tooltip.css'])fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
     "gen:exports": "node scripts/update-exports.mjs",
     "check:exports": "node scripts/update-exports.mjs --check",
     "prepack": "npm run build"

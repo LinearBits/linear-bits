@@ -355,6 +355,28 @@ describe('AuthUserMenu account destinations', () => {
     }
   });
 
+  it('keeps theme controls in Appearance (and out of Help) on ERP workspace routes', () => {
+    const runtime = createTestRuntime();
+    setHeaderThemeHidden(true, runtime);
+    window.history.replaceState({}, '', '/erp/workspaces');
+    try {
+      const anchorRef = createRef<HTMLElement>();
+      render(
+        <RuntimeProvider runtime={runtime}>
+          <AuthUserMenu open onClose={() => {}} anchorRef={anchorRef} />
+        </RuntimeProvider>,
+      );
+      openSubmenu('Help');
+      expect(screen.queryByRole('button', { name: 'Dark theme' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Light theme' })).toBeNull();
+      openSubmenu('Appearance');
+      expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
+    } finally {
+      window.history.replaceState({}, '', '/');
+      setHeaderThemeHidden(false, runtime);
+    }
+  });
+
   it('switches to more contrast from the appearance section', () => {
     renderMenu(true);
     openSubmenu('Appearance');

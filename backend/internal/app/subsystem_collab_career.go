@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/LinearBits/linear-bits/internal/app/internalapi"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/career/company"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
@@ -22,9 +23,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -55,13 +53,11 @@ func openCollabAndCareer(
 	cfg config.Config,
 	authSvc *auth.Handler,
 	profileRepo *profile.Repository,
-	learningRepo *learning.Repository,
-	credentialRepo *credential.Repository,
+	learn *serviceLearnFields,
 	entEngine *entitlement.Engine,
 	mailSvc *mail.Service,
 	aiGuard *aispend.Guard,
 	hostedDraftSpendGuard *aispend.AccountGuard,
-	techskillsHandler *techskills.Handler,
 	billingHandler *billing.Handler,
 	lateProfile *lateProfileHooks,
 	lateHub *lateRoomHub,
@@ -71,6 +67,7 @@ func openCollabAndCareer(
 	limitsReader *runtimeconfig.Reader,
 	mediaStore storage.Storage,
 	erpHiring jobcontract.ERPHiring,
+	fed *internalapi.Federation,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(
 		db,
@@ -153,18 +150,18 @@ func openCollabAndCareer(
 	)
 
 	resumeHandler := resume.NewHandler(authSvc, resume.NewPythonParserClientFromEnv(), meteredOpenAIClient(aiGuard, "resume-ai"), flags)
+	jobsLearnEvidence, jobsTechSkills := jobsLearnPortsForSubsystem(learn)
 	jobsHub, err := openJobsSubsystem(
 		db,
 		cfg,
 		authSvc,
 		profileRepo,
-		learningRepo,
-		credentialRepo,
+		jobsLearnEvidence,
 		entEngine,
 		mailSvc,
 		meteredOpenAIClient(aiGuard, "jobs-ai"),
 		hostedDraftSpendGuard,
-		techskillsHandler,
+		jobsTechSkills,
 		flags,
 		withJobsFileStore(mediaStore),
 		withJobsERPHiring(erpHiring),
@@ -173,6 +170,13 @@ func openCollabAndCareer(
 		voicecloneHandler.Close()
 		return nil, err
 	}
+	var remoteJobsOwns interface {
+		OwnsApplication(ctx context.Context, ownerID, applicationID string) (bool, error)
+		OwnsJob(ctx context.Context, ownerID, jobID string) (bool, error)
+	}
+	if !jobsHub.Mounted() && fed != nil && fed.Jobs != nil {
+		remoteJobsOwns = fed.Jobs
+	}
 	calendlyHandler := calendly.NewHandler(calendlyRepo, authSvc, profileRepo, calendly.NewNotifierFromEnv(mailSvc),
 		calendly.WithFeatureGate(flags),
 		calendly.WithEventBus(events),
@@ -180,6 +184,7 @@ func openCollabAndCareer(
 		calendly.WithEntitlementEngine(entEngine),
 		calendly.WithLinkTargetVerifier(calendlyLinkOwnership{
 			jobs:       jobsHub,
+			remoteJobs: remoteJobsOwns,
 			interviews: interviewRepo,
 		}),
 	)

@@ -159,7 +159,7 @@ export function MemoryAlphabetContentPanels({
 
       {rulesOpen ? (
         <div
-          className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[var(--z-modal,100)] flex justify-end bg-black/50 backdrop-blur-[2px]"
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) onGoToMode('build');

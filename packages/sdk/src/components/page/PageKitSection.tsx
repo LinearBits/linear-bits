@@ -299,7 +299,7 @@ export function PageSection({
       className={cn(
         flush
           ? 'erp-section erp-section--flush border-t border-edge first:border-t-0'
-          : 'erp-panel erp-section rounded-[var(--erp-section-radius)] border border-edge bg-panel',
+          : 'erp-panel erp-section rounded-[var(--erp-section-radius)] border border-edge bg-panel shadow-[var(--card-shadow,none)]',
         className,
       )}
     >

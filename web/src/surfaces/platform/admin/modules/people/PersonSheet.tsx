@@ -222,13 +222,13 @@ export function PersonSheet({
               {humanWord(person.accountStatus)}
             </span>
             {person.createdAt ? (
-              <span className="text-[11px] text-ink3">
+              <span className="text-xs text-ink3">
                 Joined {formatDateTime(person.createdAt, READABLE_DATE_TIME)}
               </span>
             ) : null}
             <GuardedLink
               to={`/admin/users?open=${encodeURIComponent(profileId)}`}
-              className={cn(btnCls, 'ml-auto')}
+              className={cn(btnCls, 'ms-auto')}
             >
               Open in Accounts
             </GuardedLink>

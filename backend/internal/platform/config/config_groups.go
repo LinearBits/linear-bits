@@ -9,6 +9,7 @@ type CoreConfig struct {
 	Secrets             Secrets
 	PlatformAdmin       PlatformAdmin
 	Origins             Origins
+	Federation          Federation
 	Port                string
 	DatabaseURL         string
 	AllowedOrigins      []string
@@ -76,6 +77,7 @@ func (cfg Config) Core() CoreConfig {
 		Secrets:                  cfg.Secrets,
 		PlatformAdmin:            cfg.PlatformAdmin,
 		Origins:                  cfg.Origins,
+		Federation:               cfg.Federation,
 		Port:                     cfg.Port,
 		DatabaseURL:              cfg.DatabaseURL,
 		AllowedOrigins:           cfg.AllowedOrigins,

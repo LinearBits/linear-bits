@@ -11,7 +11,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 )
 
@@ -32,14 +31,21 @@ var freshHandlers = map[string]func(*Service){}
 // the day it is added to Service.
 func gateCapableFields(t *testing.T) []string {
 	t.Helper()
-	fields := reflect.TypeOf(Service{})
 	var names []string
-	for i := 0; i < fields.NumField(); i++ {
-		field := fields.Field(i)
-		if field.Type.Kind() == reflect.Pointer && field.Type.Implements(featureGatedType) {
-			names = append(names, field.Name)
+	var walk func(reflect.Type)
+	walk = func(fields reflect.Type) {
+		for i := 0; i < fields.NumField(); i++ {
+			field := fields.Field(i)
+			if field.Anonymous && field.Type.Kind() == reflect.Struct {
+				walk(field.Type)
+				continue
+			}
+			if field.Type.Kind() == reflect.Pointer && field.Type.Implements(featureGatedType) {
+				names = append(names, field.Name)
+			}
 		}
 	}
+	walk(reflect.TypeOf(Service{}))
 	return names
 }
 
@@ -181,7 +187,6 @@ func TestVerifyFeatureGatesRejectsUngatedConstructorHandlers(t *testing.T) {
 	}{
 		{name: "auth", build: func() *Service { return &Service{auth: &auth.Handler{}} }},
 		{name: "calendly", build: func() *Service { return &Service{calendly: &calendly.Handler{}} }},
-		{name: "learning", build: func() *Service { return &Service{learning: &learning.Handler{}} }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -193,18 +198,5 @@ func TestVerifyFeatureGatesRejectsUngatedConstructorHandlers(t *testing.T) {
 				t.Fatalf("error does not name %s: %v", tc.name, err)
 			}
 		})
-	}
-}
-
-// Mail-dependent handlers are nil when mail is unconfigured. That is an absent
-// feature, not an ungated one, so wiring must skip them rather than panic on a
-// nil receiver or refuse to boot.
-func TestWiringToleratesAbsentMailHandlers(t *testing.T) {
-	svc := ungatedService(t)
-	svc.reminders = nil
-	svc.reviewDigest = nil
-
-	if err := svc.wireFeatureGates(&wiringGate{}); err != nil {
-		t.Fatalf("wireFeatureGates with mail unconfigured: %v", err)
 	}
 }

@@ -179,7 +179,7 @@ export function ProblemSurfaceBar({
         {badge}
         <div className="min-w-0 leading-tight">
           <span
-            className={cn('block line-clamp-2 font-semibold text-ink', chromeText.sm)}
+            className={cn('line-clamp-2 font-semibold text-ink', chromeText.sm)}
             title={item.title}
           >
             {item.title}

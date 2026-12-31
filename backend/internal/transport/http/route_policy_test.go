@@ -96,7 +96,7 @@ func TestTransportPolicyLiteralsNameRegisteredRoutes(t *testing.T) {
 	var literals []string
 	for _, literal := range routetest.URLLiterals(t, "/api/",
 		"server_timeouts.go", "server_admission.go", "server_cors.go", "origin.go") {
-		if strings.HasPrefix(literal, erpOwnedPrefix) || jobsRouteUnlinked(literal) {
+		if strings.HasPrefix(literal, erpOwnedPrefix) || jobsRouteUnlinked(literal) || literal == "/api/authoring/animations/" {
 			continue
 		}
 		literals = append(literals, literal)

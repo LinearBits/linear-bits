@@ -11,7 +11,7 @@
  * form asks the right questions and sends the answers.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { FeedbackLauncher } from '@linearbits/shared';
 
 vi.mock('@linearbits/shared/feedback/screenshot', async (importOriginal) => {
@@ -214,7 +214,9 @@ describe('OperatorReportDialog', () => {
     renderOperator();
     await openDialog();
     typeTitle('Saved search alerts fire twice');
-    fireEvent.change(screen.getByLabelText('Area'), { target: { value: 'jobs' } });
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Area' })).getByRole('button', { name: 'jobs' }),
+    );
     fileTask();
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

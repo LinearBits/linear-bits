@@ -445,3 +445,5 @@ export {
   meterFromMe,
   contentKey,
 } from './billing';
+export * from './pwa/scope';
+export * from './utils';

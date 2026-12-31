@@ -8,9 +8,28 @@ export function isPwaSpaNavigation({
   if (request.mode !== 'navigate') return false;
   const path = url.pathname;
   return (
-    !/^\/(?:api|assets|downloads|catalog|fonts|erp-apps|admin|healthz|readyz)(?:\/|$)/.test(path) &&
+    !/^\/(?:api|assets|downloads|catalog|fonts|erp-apps|admin|healthz|readyz|erp|jobs)(?:\/|$)/.test(
+      path,
+    ) &&
     // The path alone: a dot in the query (`/?ref=news.ycombinator.com`) is not a file.
     !/^\/[^/]+\.[a-z0-9]+$/i.test(path)
+  );
+}
+
+/**
+ * Isolated Core SW matcher used once `/learn`, `/jobs`, and `/erp` each ship
+ * their own scoped PWA bundles on LinearBits' unified origin.
+ */
+export function isIsolatedCoreSpaNavigation({
+  request,
+  url,
+}: {
+  request: Pick<Request, 'mode'>;
+  url: URL;
+}): boolean {
+  if (!isPwaSpaNavigation({ request, url })) return false;
+  return !/^\/(?:learn|courses|workspace|dojo|experiments|articles|games|erp|accept-invite|jobs|r|__runner)(?:\/|$)/.test(
+    url.pathname,
   );
 }
 

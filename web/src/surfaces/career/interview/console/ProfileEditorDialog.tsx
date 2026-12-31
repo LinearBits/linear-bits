@@ -1,7 +1,12 @@
 /** Name a console profile and choose what applying it sets. */
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { RefreshCwIcon } from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
+import {
+  DialogShortcutHint,
+  MultiPillChoiceGroup,
+  PillChoiceGroup,
+} from '@linearbits/design/ui/DialogStudio';
 import { Btn, Field, INPUT_CLS, TextInput } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 import { RADIUS_SHELL } from '@linearbits/design/ui/typography';
@@ -39,6 +44,7 @@ export function ProfileEditorDialog({
   readonly onClose: () => void;
 }) {
   const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [draft, setDraft] = useState(profile);
   const [parts, setParts] = useState<readonly ProfilePart[]>(profile.parts ?? PROFILE_PARTS);
   const [nameError, setNameError] = useState(false);
@@ -104,14 +110,20 @@ export function ProfileEditorDialog({
   );
 
   return (
-    <SectionedDialog open onClose={onClose} labelledBy={titleId} closeOnBackdrop={false}>
+    <SectionedDialog
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      closeOnBackdrop={false}
+      onSubmitShortcut={() => formRef.current?.requestSubmit()}
+    >
       <DialogHeader
         id={titleId}
         title={isNew ? 'Save this setup' : 'Edit profile'}
         description="Applying a profile changes only what is checked here."
         onClose={onClose}
       />
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <form ref={formRef} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
           <Field label="Name" required {...(nameError ? { error: 'Name the profile' } : {})}>
             <TextInput
@@ -145,63 +157,57 @@ export function ProfileEditorDialog({
           {part(
             'scorecard',
             'Scorecard',
-            <select
-              value={rubric.id}
-              aria-label="Scorecard template"
-              onChange={(event) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  config: { ...prev.config, rubricTemplateId: event.target.value },
-                }))
-              }
-              className={INPUT_CLS}
-            >
-              {rubrics.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>,
+            rubrics.length <= 5 ? (
+              <PillChoiceGroup
+                aria-label="Scorecard template"
+                value={rubric.id}
+                onChange={(id) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    config: { ...prev.config, rubricTemplateId: id },
+                  }))
+                }
+                options={rubrics.map((item) => ({ value: item.id, label: item.label }))}
+              />
+            ) : (
+              <select
+                value={rubric.id}
+                aria-label="Scorecard template"
+                onChange={(event) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    config: { ...prev.config, rubricTemplateId: event.target.value },
+                  }))
+                }
+                className={INPUT_CLS}
+              >
+                {rubrics.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            ),
           )}
           {part(
             'plan',
             'Length and focus',
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <select
-                value={draft.durationMinutes}
+            <div className="flex flex-col gap-2.5">
+              <PillChoiceGroup
                 aria-label="Length"
-                onChange={(event) =>
-                  setDraft((prev) => ({ ...prev, durationMinutes: Number(event.target.value) }))
-                }
-                className={cn(INPUT_CLS, 'w-auto')}
-              >
-                {durations.map((minutes) => (
-                  <option key={minutes} value={minutes}>
-                    {minutes} minutes
-                  </option>
-                ))}
-              </select>
-              {FOCUS.map((item) => (
-                <label
-                  key={item.id}
-                  className="flex min-h-6 items-center gap-1.5 text-[13px] text-ink pointer-coarse:min-h-11"
-                >
-                  <input
-                    type="checkbox"
-                    className="accent-accent"
-                    checked={draft.focus.includes(item.id)}
-                    onChange={(event) =>
-                      setDraft((prev) => ({
-                        ...prev,
-                        focus: FOCUS.map((other) => other.id).filter((other) =>
-                          other === item.id ? event.target.checked : prev.focus.includes(other),
-                        ),
-                      }))
-                    }
-                  />
-                  {item.label}
-                </label>
-              ))}
+                value={String(draft.durationMinutes)}
+                onChange={(val) => setDraft((prev) => ({ ...prev, durationMinutes: Number(val) }))}
+                options={durations.map((minutes) => ({
+                  value: String(minutes),
+                  label: `${minutes}m`,
+                }))}
+              />
+              <MultiPillChoiceGroup
+                aria-label="Focus areas"
+                values={draft.focus}
+                onChange={(next) => setDraft((prev) => ({ ...prev, focus: next }))}
+                options={FOCUS.map((item) => ({ value: item.id, label: item.label }))}
+              />
             </div>,
           )}
           {isNew ? null : (
@@ -220,6 +226,7 @@ export function ProfileEditorDialog({
           ) : null}
         </div>
         <DialogFooter>
+          <DialogShortcutHint className="me-auto" />
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn type="submit" variant="primary">
             Save profile

@@ -83,7 +83,9 @@ export {
   linearJobAppUrl,
   memoryAppUrl,
   publicAppUrl,
+  serviceApiHttpBase,
 } from './config';
+export type { ProductServiceScope } from './config';
 export {
   absoluteVerifyUrl,
   appendFromParam,
@@ -99,6 +101,7 @@ export {
   REQUEST_TIMEOUT_MS,
   SERVER_ERROR_MESSAGE,
   apiUrl,
+  serviceApiUrl,
   hasRequiredKeys,
   isServerFailureStatus,
   parseJsonText,

@@ -586,13 +586,13 @@ describe('EventTypesPanel', () => {
     fireEvent.change(screen.getByLabelText('Guest name'), {
       target: { value: 'Alex Chen' },
     });
-    expect((screen.getByLabelText('Booking link') as HTMLInputElement).value).toContain(
-      'name=Alex',
-    );
+    expect(
+      (screen.getByRole('textbox', { name: 'Booking link' }) as HTMLInputElement).value,
+    ).toContain('name=Alex');
     fireEvent.click(screen.getByRole('button', { name: 'Close share options' }));
 
     fireEvent.click(screen.getByLabelText('Share Call 2'));
-    const url = (screen.getByLabelText('Booking link') as HTMLInputElement).value;
+    const url = (screen.getByRole('textbox', { name: 'Booking link' }) as HTMLInputElement).value;
     expect(url).toContain('token-2');
     expect(url).not.toContain('Alex');
   });

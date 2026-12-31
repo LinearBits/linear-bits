@@ -14,6 +14,11 @@
   ],
   "exclude": [
     "../../linear-erp/web/node_modules",
+    "../../linear-erp/web/dist",
+    "../../linear-erp/web/standalone",
+    "../../linear-erp/web/vite.config.ts",
+    "../../linear-erp/web/vitest.config.ts",
+    "../../linear-erp/web/tsconfig.standalone.json",
     "../../linear-erp/web/**/*.test.ts",
     "../../linear-erp/web/**/*.test.tsx"
   ]

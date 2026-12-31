@@ -1,4 +1,4 @@
-//go:build integration && erp_embedded && !no_erp
+//go:build integration && erp_embedded && !no_erp && !no_learn
 
 package erpbridge
 

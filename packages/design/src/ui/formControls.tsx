@@ -287,25 +287,94 @@ function linkControl(
  */
 export function Field({
   label,
+  afterLabel,
+  labelOptional,
   hint,
   error,
+  quickFill,
   children,
   dense,
   required = false,
   className,
 }: {
   readonly label?: string | undefined;
+  /** Inline syntax/context chip beside the label (e.g. `<SyntaxClauseChip>on</SyntaxClauseChip>`). */
+  readonly afterLabel?: ReactNode;
+  /** Optional muted marker beside the label (e.g. `"optional"`). */
+  readonly labelOptional?: ReactNode;
   readonly hint?: string | undefined;
   readonly error?: ReactNode;
+  /** Quick-fill suggestion row displayed directly below the input. */
+  readonly quickFill?: ReactNode;
   readonly children: ReactNode;
   readonly dense?: boolean | undefined;
   readonly required?: boolean | undefined;
   readonly className?: string | undefined;
 }): ReactNode {
+  const autoId = useId();
   const hintId = useId();
   const errorId = useId();
   const describedBy = error ? errorId : hint ? hintId : undefined;
   const gap = dense ? 'gap-0.5' : 'gap-1';
+  const hasExtras = Boolean(afterLabel || labelOptional);
+  const labelNode = label ? (
+    <Label className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}>
+      {label}
+      {required && (
+        <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
+          *
+        </span>
+      )}
+    </Label>
+  ) : null;
+
+  let body: ReactNode;
+  if (hasExtras && isValidElement<ControlProps>(children) && children.type !== Fragment) {
+    const existingId = typeof children.props['id'] === 'string' ? children.props['id'] : undefined;
+    const controlId = existingId ?? autoId;
+    const linked = linkControl(
+      existingId
+        ? children
+        : cloneElement(children as ReactElement<ControlProps>, { id: controlId }),
+      describedBy,
+      Boolean(error),
+      required,
+    );
+    body = (
+      <div className={cn('flex min-w-0 flex-col', gap)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {labelNode && (
+            <label htmlFor={controlId} className="inline-flex min-w-0 items-center">
+              {labelNode}
+            </label>
+          )}
+          {afterLabel}
+          {labelOptional && (
+            <span className="text-[12px] font-normal text-ink3">{labelOptional}</span>
+          )}
+        </div>
+        {linked}
+      </div>
+    );
+  } else {
+    body = (
+      <label className={cn('flex min-w-0 flex-col', gap)}>
+        {hasExtras ? (
+          <span className="flex flex-wrap items-center gap-1.5">
+            {labelNode}
+            {afterLabel}
+            {labelOptional && (
+              <span className="text-[12px] font-normal text-ink3">{labelOptional}</span>
+            )}
+          </span>
+        ) : (
+          labelNode
+        )}
+        {linkControl(children, describedBy, Boolean(error), required)}
+      </label>
+    );
+  }
+
   return (
     <div
       className={cn(
@@ -315,21 +384,8 @@ export function Field({
         className,
       )}
     >
-      <label className={cn('flex min-w-0 flex-col', gap)}>
-        {label && (
-          <Label
-            className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}
-          >
-            {label}
-            {required && (
-              <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
-                *
-              </span>
-            )}
-          </Label>
-        )}
-        {linkControl(children, describedBy, Boolean(error), required)}
-      </label>
+      {body}
+      {quickFill}
       {error ? (
         <span
           id={errorId}

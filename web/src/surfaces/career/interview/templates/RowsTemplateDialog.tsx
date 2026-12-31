@@ -5,6 +5,11 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
+import {
+  DialogShortcutHint,
+  PillChoiceGroup,
+  useDialogSubmitShortcut,
+} from '@linearbits/design/ui/DialogStudio';
 import { Btn, Field, INPUT_CLS, TextInput } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 import { RADIUS_SHELL } from '@linearbits/design/ui/typography';
@@ -97,7 +102,9 @@ export function RowsTemplateDialog({
   const [titleError, setTitleError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   useLayeredEscape(true, onClose);
+  const onSubmitShortcut = useDialogSubmitShortcut(() => formRef.current?.requestSubmit());
 
   const setCell = (key: string, field: string, value: string) => {
     setError(null);
@@ -164,12 +171,17 @@ export function RowsTemplateDialog({
       closeOnBackdrop={false}
     >
       <DialogHeader id={titleId} title={heading} onClose={onClose} />
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        onKeyDown={onSubmitShortcut}
+        className="flex min-h-0 flex-1 flex-col"
+      >
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
           <div
             className={cn(
               'grid gap-3',
-              categories.length > 0 && 'sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]',
+              categories.length > 5 && 'sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]',
             )}
           >
             <Field label="Name" required {...(titleError ? { error: 'Name the template' } : {})}>
@@ -184,7 +196,7 @@ export function RowsTemplateDialog({
                 }}
               />
             </Field>
-            {categories.length > 0 ? (
+            {categories.length > 5 ? (
               <Field label="Group">
                 <select
                   value={category}
@@ -200,6 +212,17 @@ export function RowsTemplateDialog({
               </Field>
             ) : null}
           </div>
+          {categories.length > 0 && categories.length <= 5 ? (
+            <div className="space-y-1.5">
+              <span className="text-[12px] font-medium text-ink2">Group</span>
+              <PillChoiceGroup
+                aria-label="Group"
+                value={category}
+                onChange={setCategory}
+                options={categories.map((item) => ({ value: item.id, label: item.label }))}
+              />
+            </div>
+          ) : null}
           <Field label="When to use it">
             <TextInput
               value={description}
@@ -312,6 +335,7 @@ export function RowsTemplateDialog({
           ) : null}
         </div>
         <DialogFooter>
+          <DialogShortcutHint className="me-auto" />
           <Btn onClick={onClose}>Cancel</Btn>
           <Btn type="submit" variant="primary">
             Save template

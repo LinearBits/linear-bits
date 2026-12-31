@@ -20,9 +20,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -91,8 +88,12 @@ func TestEveryAdminRouteDeclaresItsAccess(t *testing.T) {
 			adminRoutes++
 		}
 	}
-	if adminRoutes < 200 {
-		t.Fatalf("inventory holds %d /api/admin routes; the console registers over two hundred", adminRoutes)
+	minAdminRoutes := 200
+	if !learnBuilt {
+		minAdminRoutes = 50
+	}
+	if adminRoutes < minAdminRoutes {
+		t.Fatalf("inventory holds %d /api/admin routes; expected at least %d", adminRoutes, minAdminRoutes)
 	}
 	for _, violation := range adminAccessViolations(routes) {
 		t.Error(violation)
@@ -103,10 +104,20 @@ func TestEveryAdminRouteDeclaresItsAccess(t *testing.T) {
 		}
 	}
 	for pattern := range guardAnswersFirst {
+		if !learnBuilt && isLearnGuardWaiverRoute(pattern) {
+			continue
+		}
 		if route, ok := byPattern[pattern]; !ok || route.Options.Access != httproute.Staff {
 			t.Errorf("guardAnswersFirst lists %q, which is not a registered route declaring access=staff", pattern)
 		}
 	}
+}
+
+func isLearnGuardWaiverRoute(pattern string) bool {
+	return strings.Contains(pattern, "/api/admin/memory-room") ||
+		strings.Contains(pattern, "/api/admin/memory-scene") ||
+		strings.Contains(pattern, "/api/admin/content/metadata") ||
+		strings.Contains(pattern, "/api/admin/problems/")
 }
 
 // A route added under /api/admin without a declaration, or declared Public
@@ -346,10 +357,8 @@ func consoleHandlers(auth *accessTestAuth, flags featureflags.Gate) (*http.Serve
 	svc.engagement = engagement.NewHandler(nil, auth)
 	svc.youtubeStudio = youtubestudio.NewHandler(nil, nil, auth)
 	svc.feedback = feedback.NewHandler(nil, auth, nil, feedback.WithFeatureGate(flags))
-	svc.learning = learning.NewHandler(nil, auth, learning.WithFeatureGate(flags))
+	initConsoleLearnHandlers(svc, auth, flags)
 	svc.calendly = calendly.NewHandler(nil, auth, nil, nil, calendly.WithFeatureGate(flags))
-	svc.credential = credential.NewHandler(nil, auth, credential.WithFeatureGate(flags))
-	svc.techskills = techskills.NewHandler(nil, auth, techskills.WithFeatureGate(flags))
 	svc.people = people.NewHandler(nil, auth)
 	for _, handler := range svc.featureGatedHandlers() {
 		handler.SetFeatureGate(flags)

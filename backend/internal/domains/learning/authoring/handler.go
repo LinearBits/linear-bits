@@ -95,7 +95,7 @@ func Register(mux httproute.Router, auth ProfileLookup) {
 	mux.HandleFunc("GET /api/authoring/health", h.Health)
 	mux.HandleFunc("GET /api/authoring/animations", h.List)
 	mux.HandleFunc("GET /api/authoring/animations/{id}", h.Get)
-	httproute.With(mux, httproute.MaxBody(maxSourceBody)).HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
+	mux.HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
 	mux.HandleFunc("POST /api/authoring/problems/{id}/animations", h.AddVariant)
 	mux.HandleFunc("POST /api/authoring/build", h.Build)
 }

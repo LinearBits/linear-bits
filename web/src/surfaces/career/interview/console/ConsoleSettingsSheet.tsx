@@ -17,6 +17,7 @@ import {
   Volume2Icon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { PillChoiceGroup } from '@linearbits/design/ui/DialogStudio';
 import { chromeText } from '@/shell/chromeUi';
 import { COLOR_BLIND_PALETTE_LABEL } from '@/lib/chrome/appearanceLabels';
 import {
@@ -340,23 +341,38 @@ function FeaturesSection() {
           onClose={() => setBrowsing(null)}
         />
         {providers.length > 1 ? (
-          <label className="grid gap-1">
-            <StudioMetaLabel>Analysis engine</StudioMetaLabel>
-            <select
-              value={config.analysisProviderId}
-              onChange={(e) => patchConsoleConfig({ analysisProviderId: e.target.value }, runtime)}
-              className={cn(
-                'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
-                chromeText.sm,
-              )}
-            >
-              {providers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          providers.length <= 4 ? (
+            <div className="grid gap-1">
+              <StudioMetaLabel>Analysis engine</StudioMetaLabel>
+              <PillChoiceGroup
+                aria-label="Analysis engine"
+                value={config.analysisProviderId}
+                onChange={(value) => patchConsoleConfig({ analysisProviderId: value }, runtime)}
+                showIndicator={false}
+                options={providers.map((p) => ({ value: p.id, label: p.label }))}
+              />
+            </div>
+          ) : (
+            <label className="grid gap-1">
+              <StudioMetaLabel>Analysis engine</StudioMetaLabel>
+              <select
+                value={config.analysisProviderId}
+                onChange={(e) =>
+                  patchConsoleConfig({ analysisProviderId: e.target.value }, runtime)
+                }
+                className={cn(
+                  'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
+                  chromeText.sm,
+                )}
+              >
+                {providers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
         ) : null}
       </div>
 

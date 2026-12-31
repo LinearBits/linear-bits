@@ -1,4 +1,4 @@
-//go:build integration && jobs_embedded && !no_jobs
+//go:build integration && jobs_embedded && !no_jobs && !no_learn
 
 package app
 
@@ -64,7 +64,12 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	}
 	flags := featureflags.StaticGate{featureflags.Plans: true, featureflags.GlobalSearch: true, featureflags.Credentials: true, featureflags.JobsConnectors: true, featureflags.JobsCustomers: true, featureflags.Jobs: true}
 	hub := newJobsBridge(runtime, flags)
-	wireMCP(hub, platformMCP{flags: flags, search: repos.search, learning: repos.learning, credentials: repos.credentials, erp: &mcpSources{}})
+	wireMCP(hub, platformMCP{
+		flags:          flags,
+		search:         repos.search,
+		mcpLearnFields: mcpLearnFields{learning: repos.learning, credentials: repos.credentials},
+		erp:            &mcpSources{},
+	})
 	mux := http.NewServeMux()
 	hub.Register(mux)
 	const resource = "https://example.com/api/mcp"

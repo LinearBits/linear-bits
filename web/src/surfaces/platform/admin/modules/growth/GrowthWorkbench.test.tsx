@@ -357,10 +357,12 @@ describe('GrowthWorkbench', () => {
     expect(createPromoCode).not.toHaveBeenCalled();
 
     fireEvent.change(days, { target: { value: '21' } });
-    expect((within(sheet).getByRole('radio', { name: 'Custom' }) as HTMLInputElement).checked).toBe(
-      true,
-    );
-    fireEvent.click(within(sheet).getByRole('radio', { name: 'Two weeks free' }));
+    expect(
+      within(sheet)
+        .getByRole('button', { name: /Custom/ })
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    fireEvent.click(within(sheet).getByRole('button', { name: /Two weeks free/ }));
     expect((days as HTMLInputElement).value).toBe('14');
     expect(within(sheet).getByTestId('promo-preview').textContent).toContain(
       'pay nothing for 14 days; then Pro monthly or yearly renews',

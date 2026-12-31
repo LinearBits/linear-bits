@@ -5,113 +5,14 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/itemalias"
 	"github.com/LinearBits/linear-bits/shared/mcp"
 )
 
-func matchingCourseIDs(
-	ctx context.Context,
-	src interface {
-		ContentCatalog(context.Context) ([]content.ContentCourse, error)
-	},
-	val string,
-) []string {
-	if src == nil {
-		return []string{}
-	}
-	courses, err := src.ContentCatalog(ctx)
-	if err != nil {
-		return []string{}
-	}
-	prefix := strings.ToLower(strings.TrimSpace(val))
-	ids := make([]string, 0, len(courses))
-	for _, c := range courses {
-		if !c.Archived && (prefix == "" || strings.Contains(strings.ToLower(c.ID), prefix)) {
-			ids = append(ids, c.ID)
-		}
-	}
-	return ids
-}
-
 func (h platformMCP) resources(ctx context.Context, p *identitykit.Profile) []mcp.Resource {
 	on := func(key featureflags.Key) bool { return featureflags.Enabled(ctx, h.flags, key) }
-	var out []mcp.Resource
-
-	if h.learning != nil && on(featureflags.Learn) {
-		out = append(out, mcp.Resource{
-			URI:         "linearbits://learn/progress",
-			Name:        "learning_progress",
-			Title:       "Course enrollments & progress",
-			Description: "Current course enrollments and completion percentages.",
-			MIMEType:    "application/json",
-			Scope:       learnRead,
-			Read: func(rCtx context.Context, uri string) (*mcp.ResourceContents, error) {
-				if !mcpSignedInProfile(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				rows, err := h.learning.ListEnrollments(rCtx, p.ID, 25)
-				if err != nil {
-					return nil, err
-				}
-				raw, _ := json.MarshalIndent(map[string]any{"courses": rows}, "", "  ")
-				return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
-			},
-		})
-		if h.credentials != nil && on(featureflags.Credentials) {
-			out = append(out, mcp.Resource{
-				URI:         "linearbits://learn/credentials",
-				Name:        "earned_credentials",
-				Title:       "Earned credentials",
-				Description: "Issued, unrevoked LinearBits credentials.",
-				MIMEType:    "application/json",
-				Scope:       learnRead,
-				Read: func(rCtx context.Context, uri string) (*mcp.ResourceContents, error) {
-					if !mcpSignedInProfile(p) {
-						return nil, mcp.UserError("Sign in required.")
-					}
-					rows, err := h.credentials.List(rCtx, p.ID)
-					if err != nil {
-						return nil, err
-					}
-					items := []earnedCredential{}
-					for _, c := range rows {
-						if c.Status != credential.StatusIssued || c.RevokedAt != nil || c.ProfileID != p.ID {
-							continue
-						}
-						items = append(items, earnedCredential{c.SubjectKind, c.SubjectID, c.IssuedAt, c.VerifyPath})
-					}
-					raw, _ := json.MarshalIndent(map[string]any{"credentials": items}, "", "  ")
-					return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
-				},
-			})
-		}
-	}
-
-	if h.prep != nil && on(featureflags.Plans) {
-		out = append(out, mcp.Resource{
-			URI:         "linearbits://learn/plans",
-			Name:        "study_plans",
-			Title:       "Study plans",
-			Description: "Personal study plans and completion counts.",
-			MIMEType:    "application/json",
-			Scope:       learnRead,
-			Read: func(rCtx context.Context, uri string) (*mcp.ResourceContents, error) {
-				if !mcpSignedInProfile(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				plans, err := h.prep.ListPrepPlans(rCtx, p.ID)
-				if err != nil {
-					return nil, err
-				}
-				raw, _ := json.MarshalIndent(map[string]any{"plans": plans}, "", "  ")
-				return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
-			},
-		})
-	}
+	out := append([]mcp.Resource(nil), h.learnResources(ctx, p)...)
 
 	if h.canvas != nil && on(featureflags.StudyCanvas) {
 		out = append(out, mcp.Resource{
@@ -161,87 +62,7 @@ func (h platformMCP) resources(ctx context.Context, p *identitykit.Profile) []mc
 
 func (h platformMCP) resourceTemplates(ctx context.Context, p *identitykit.Profile) []mcp.ResourceTemplate {
 	on := func(key featureflags.Key) bool { return featureflags.Enabled(ctx, h.flags, key) }
-	var out []mcp.ResourceTemplate
-
-	if h.content != nil && on(featureflags.Learn) {
-		out = append(out, mcp.ResourceTemplate{
-			URITemplate: "linearbits://learn/course/{id}",
-			Name:        "course_overview",
-			Title:       "Course syllabus",
-			Description: "Topics and items for a LinearBits course.",
-			MIMEType:    "application/json",
-			Scope:       learnRead,
-			Match:       func(uri string) bool { return strings.HasPrefix(uri, "linearbits://learn/course/") },
-			Read: func(rCtx context.Context, uri string) (*mcp.ResourceContents, error) {
-				cid := itemalias.CanonicalCourse(strings.TrimPrefix(uri, "linearbits://learn/course/"))
-				courses, err := h.content.ContentCatalog(rCtx)
-				if err != nil {
-					return nil, err
-				}
-				for _, c := range courses {
-					if c.ID == cid && !c.Archived {
-						raw, _ := json.MarshalIndent(map[string]any{
-							"id": c.ID, "title": c.Title, "summary": c.Summary, "group": c.Group,
-							"family": c.Family, "problemCount": c.ProblemCount, "topics": courseOverviewTopics(c.Topics),
-						}, "", "  ")
-						return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
-					}
-				}
-				return nil, mcp.UserError("Course not found.")
-			},
-			Complete: func(rCtx context.Context, argName, val string) ([]string, error) {
-				if argName != "id" {
-					return []string{}, nil
-				}
-				return matchingCourseIDs(rCtx, h.content, val), nil
-			},
-		})
-	}
-
-	if h.prep != nil && on(featureflags.Plans) {
-		out = append(out, mcp.ResourceTemplate{
-			URITemplate: "linearbits://learn/plan/{id}",
-			Name:        "study_plan",
-			Title:       "Study plan details",
-			Description: "Items and progress for a personal study plan.",
-			MIMEType:    "application/json",
-			Scope:       learnRead,
-			Match:       func(uri string) bool { return strings.HasPrefix(uri, "linearbits://learn/plan/") },
-			Read: func(rCtx context.Context, uri string) (*mcp.ResourceContents, error) {
-				if !mcpSignedInProfile(p) {
-					return nil, mcp.UserError("Sign in required.")
-				}
-				id := strings.TrimPrefix(uri, "linearbits://learn/plan/")
-				plan, err := h.prep.GetPrepPlan(rCtx, id, p.ID)
-				if err != nil {
-					return nil, err
-				}
-				if plan == nil {
-					return nil, mcp.UserError("Study plan not found.")
-				}
-				raw, _ := json.MarshalIndent(plan, "", "  ")
-				return &mcp.ResourceContents{URI: uri, MIMEType: "application/json", Text: string(raw)}, nil
-			},
-			Complete: func(rCtx context.Context, argName, val string) ([]string, error) {
-				if argName != "id" || !mcpSignedInProfile(p) {
-					return []string{}, nil
-				}
-				plans, err := h.prep.ListPrepPlans(rCtx, p.ID)
-				if err != nil {
-					//nolint:nilerr // autocomplete degrades to empty list on error
-					return []string{}, nil
-				}
-				prefix := strings.ToLower(strings.TrimSpace(val))
-				ids := make([]string, 0, len(plans))
-				for _, pl := range plans {
-					if prefix == "" || strings.Contains(strings.ToLower(pl.ID), prefix) {
-						ids = append(ids, pl.ID)
-					}
-				}
-				return ids, nil
-			},
-		})
-	}
+	out := append([]mcp.ResourceTemplate(nil), h.learnResourceTemplates(ctx, p)...)
 
 	if h.canvas != nil && on(featureflags.StudyCanvas) {
 		out = append(out, mcp.ResourceTemplate{

@@ -8,6 +8,11 @@ import {
   useAccountQuery,
 } from '@/platform/api/query/accountQuery';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
+import {
+  LivePreviewBlock,
+  QuickFillChips,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
@@ -250,15 +255,49 @@ export function CreditSheet({
         </div>
         {canAdjust ? (
           <>
-            <Field label="Amount">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[12px] font-semibold text-ink2">Amount</span>
+                <SyntaxClauseChip>delta</SyntaxClauseChip>
+              </div>
               <input
+                aria-label="Amount"
                 className={inputCls}
                 type="number"
                 min={1}
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
               />
-            </Field>
+              <QuickFillChips
+                label="Quick credit amounts"
+                activeValue={amount}
+                onPick={setAmount}
+                options={[
+                  { label: '±1', value: '1' },
+                  { label: '±5', value: '5' },
+                  { label: '±10', value: '10' },
+                  { label: '±25', value: '25' },
+                  { label: '±50', value: '50' },
+                  { label: '±100', value: '100' },
+                ]}
+              />
+            </div>
+            {balance !== null && Number.isInteger(Number(amount)) && Number(amount) > 0 ? (
+              <LivePreviewBlock label="Balance impact">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+                  <span className="text-good">
+                    Grant: {balance.toLocaleString()} →{' '}
+                    {(balance + Number(amount)).toLocaleString()}
+                  </span>
+                  <span className={Number(amount) > balance ? 'text-bad' : 'text-ink2'}>
+                    Deduct: {balance.toLocaleString()} →{' '}
+                    {Number(amount) > balance
+                      ? 'exceeds balance'
+                      : (balance - Number(amount)).toLocaleString()}
+                  </span>
+                </div>
+              </LivePreviewBlock>
+            ) : null}
             <Field label="Reason" required hint="Required for the audit ledger">
               <input
                 className={inputCls}

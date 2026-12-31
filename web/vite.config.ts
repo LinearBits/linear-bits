@@ -27,6 +27,7 @@ import {
 } from './scripts/viteCodeRunnerProxy.mts';
 import { preloadImageUrl } from './scripts/criticalRoutePreload.mjs';
 import {
+  isIsolatedCoreSpaNavigation,
   isPwaHashedMedia,
   isPwaLazyAsset,
   isPwaPublicMedia,
@@ -250,6 +251,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
       : undefined;
   const operator = siteOperator(publicAppUrl, env.VITE_PUBLIC_OPERATOR);
   const analyze = isEnabled(env.ANALYZE);
+  const isolatedProductShells = isEnabled(env.VITE_ISOLATED_PRODUCT_SHELLS);
   const runnerEnabled = !codeRunnerDisabled(env);
   const localCodeRunner = runnerEnabled && isEnabled(env.VITE_LOCAL_CODE_RUNNER);
   // Prefer the macOS sandbox when enabled; otherwise proxy to CODE_RUNNER_URL
@@ -888,13 +890,24 @@ export default defineConfig(({ command, mode }): UserConfig => {
           clientsClaim: true,
           navigateFallback: null,
           runtimeCaching: [
-            {
-              // Online navigations must fetch the current module graph. An old
-              // precached index can point to chunks removed by a deploy.
-              urlPattern: isPwaSpaNavigation,
-              handler: 'NetworkOnly',
-              options: { precacheFallback: { fallbackURL: '/index.html' } },
-            },
+            ...(isolatedProductShells
+              ? [
+                  {
+                    // Isolated Core SW excludes standalone Learn, Jobs, and ERP routes.
+                    urlPattern: isIsolatedCoreSpaNavigation,
+                    handler: 'NetworkOnly' as const,
+                    options: { precacheFallback: { fallbackURL: '/index.html' } },
+                  },
+                ]
+              : [
+                  {
+                    // Online navigations must fetch the current module graph. An old
+                    // precached index can point to chunks removed by a deploy.
+                    urlPattern: isPwaSpaNavigation,
+                    handler: 'NetworkOnly' as const,
+                    options: { precacheFallback: { fallbackURL: '/index.html' } },
+                  },
+                ]),
             {
               // Keep the POS web manifest available when a paired terminal reloads offline.
               urlPattern: ({ url, sameOrigin }) =>

@@ -185,7 +185,7 @@ describe('buildAccountMenuSections', () => {
     expect(sections.map((section) => section.id)).toEqual(['study']);
   });
 
-  it('omits Study tools, Explore, Learn billing/invite rows, and tours in erp and jobs modes', () => {
+  it('omits Study tools, Explore, Learn billing/invite rows, tours, and excludeIds in erp and jobs modes', () => {
     for (const mode of ['erp', 'jobs'] as const) {
       const sections = buildAccountMenuSections({
         primary: [item('my-learning'), item('courses')],
@@ -194,8 +194,17 @@ describe('buildAccountMenuSections', () => {
           group('practice', 'scenes'),
           group('knowledge', 'problems'),
           group('account', 'profile', 'invite-friends', 'store', 'pricing', 'admin'),
-          group('support', 'feedback', 'shortcuts', 'replay-walkthrough', 'page-tour', 'about'),
+          group(
+            'support',
+            'feedback',
+            'shortcuts',
+            'theme',
+            'replay-walkthrough',
+            'page-tour',
+            'about',
+          ),
         ],
+        excludeIds: new Set(['theme']),
         signedIn: true,
         mode,
       });

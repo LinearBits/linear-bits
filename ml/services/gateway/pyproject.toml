@@ -15,7 +15,6 @@ dependencies = [
   "linearml-core",
   "httpx>=0.28,<1",
   "linearml-pad",
-  "linearml-resume",
   "uvicorn[standard]>=0.35,<1",
 ]
 

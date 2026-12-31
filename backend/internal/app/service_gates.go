@@ -65,19 +65,12 @@ func (s *Service) wireFeatureGates(gate featureflags.Gate) error {
 // handler that can hold a feature gate (whether constructor-injected via
 // WithFeatureGate or setter-injected via SetFeatureGate) but holds none.
 func (s *Service) verifyFeatureGates() error {
-	value := reflect.ValueOf(s).Elem()
-	fields := value.Type()
-	for i := 0; i < fields.NumField(); i++ {
-		field := value.Field(i)
-		if field.Kind() != reflect.Pointer || field.IsNil() {
-			continue
-		}
-		isSetterGated := field.Type().Implements(featureGatedType)
-		elem := field.Elem()
+	for _, entry := range structPointerFields(reflect.ValueOf(s).Elem()) {
+		isSetterGated := entry.val.Type().Implements(featureGatedType)
+		elem := entry.val.Elem()
 		if elem.Kind() != reflect.Struct {
 			continue
 		}
-		name := fields.Field(i).Name
 		gate := elem.FieldByName(featureGateField)
 		hasGateField := gate.IsValid() && gate.Type() == featureGateType
 		if !isSetterGated && !hasGateField {
@@ -86,12 +79,12 @@ func (s *Service) verifyFeatureGates() error {
 		if !hasGateField {
 			return fmt.Errorf(
 				"feature gate wiring: %s (%s) accepts a feature gate but has no %q field of type featureflags.Gate, so the wiring cannot be verified",
-				name, field.Type(), featureGateField)
+				entry.name, entry.val.Type(), featureGateField)
 		}
 		if gate.IsNil() {
 			return fmt.Errorf(
 				"feature gate wiring: %s (%s) reached the service without a feature gate — it would serve its flag's catalog default forever; pass WithFeatureGate (or add it to coreModules/featureGatedHandlers)",
-				name, field.Type())
+				entry.name, entry.val.Type())
 		}
 	}
 	for _, mod := range s.modules {
@@ -111,4 +104,28 @@ func (s *Service) verifyFeatureGates() error {
 		}
 	}
 	return nil
+}
+
+type structPointerField struct {
+	name  string
+	field reflect.StructField
+	val   reflect.Value
+}
+
+func structPointerFields(v reflect.Value) []structPointerField {
+	var out []structPointerField
+	t := v.Type()
+	for i := 0; i < t.NumField(); i++ {
+		sf := t.Field(i)
+		fv := v.Field(i)
+		if sf.Anonymous && sf.Type.Kind() == reflect.Struct {
+			out = append(out, structPointerFields(fv)...)
+			continue
+		}
+		if sf.Type.Kind() != reflect.Pointer || fv.IsNil() {
+			continue
+		}
+		out = append(out, structPointerField{name: sf.Name, field: sf, val: fv})
+	}
+	return out
 }

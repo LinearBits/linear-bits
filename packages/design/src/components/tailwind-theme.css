@@ -1,0 +1,396 @@
+/*
+ * Tailwind CSS v4 theme shared by the critical boot sheet (src/index.css),
+ * the deferred utility sheet (src/styles/app-utilities.css), and the Creators
+ * extension in linear-extensions. Each entry imports Tailwind's default theme
+ *
+ * `inline reference` bakes every value into the utilities and emits no theme
+ * variables, so `bg-panel` compiles to `var(--surface)` and Tailwind neither
+ * reads nor defines a `--color-*`, `--shadow-*`, `--radius-*`, `--font-*` or
+ * `--spacing` variable at runtime. The app's tokens and theme files own those
+ * names.
+ *
+ * Opacity modifiers work on every colour (`bg-good/10` mixes `var(--good)` with
+ * transparent); v3 needed a function per colour for that.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline reference {
+  --text-color-accent: var(--accent-text);
+  --text-color-primary: var(--accent-text);
+  --text-color-good: var(--good-text);
+  --text-color-bad: var(--bad-text);
+  --text-color-warn: var(--warn-text);
+  --text-color-danger: var(--bad-text);
+  --text-color-destructive: var(--bad-text);
+  --color-bg: var(--bg);
+  --color-canvas: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface-2);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+  --color-surface-75: var(--surface-75);
+  --color-surface-100: var(--surface-100);
+  --color-surface-200: var(--surface-200);
+  --color-surface-300: var(--surface-300);
+  --color-studio: var(--studio);
+  --color-alternative: var(--alternative);
+  --color-overlay: var(--overlay);
+  --color-dash-sidebar: var(--dash-sidebar);
+  --color-field: var(--field);
+  --color-control: var(--control);
+  --color-border-default: var(--border-default);
+  --color-border-muted: var(--border-muted);
+  --color-border-strong: var(--border-strong);
+  --color-border-stronger: var(--border-stronger);
+  --color-border-control: var(--border-control);
+  --color-border-control-hover: var(--border-control-hover);
+  --color-border-overlay: var(--border-overlay);
+  --color-border-brand: var(--border-brand);
+  --color-border-warning: var(--border-warning);
+  --color-border-destructive: var(--border-destructive);
+  --color-border-info: var(--border-info);
+  --color-foreground-light: var(--foreground-light);
+  --color-foreground-lighter: var(--foreground-lighter);
+  --color-foreground-muted: var(--foreground-muted);
+  --color-tertiary-foreground: var(--tertiary-foreground);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-solid-foreground: var(--primary-solid-foreground);
+  --color-primary-bright: var(--primary-bright);
+  --color-brand: var(--brand-default);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-warning-200: var(--warning-200);
+  --color-warning-300: var(--warning-300);
+  --color-warning-400: var(--warning-400);
+  --color-warning-500: var(--warning-500);
+  --color-warning-600: var(--warning-600);
+  --color-destructive-200: var(--destructive-200);
+  --color-destructive-300: var(--destructive-300);
+  --color-destructive-400: var(--destructive-400);
+  --color-destructive-500: var(--destructive-500);
+  --color-destructive-600: var(--destructive-600);
+  --color-selection: var(--selection);
+  --color-surface-raised: var(--surface-2);
+  --color-surface-hover: var(--surface-2);
+  --color-hover: var(--surface-2);
+  --color-line: var(--border);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-text-muted: var(--text-3);
+  --color-ink-soft: var(--text-3);
+  --color-danger: var(--bad);
+  --color-panel: var(--surface);
+  --color-panel2: var(--surface-2);
+  --color-panelup: color-mix(in srgb, var(--text) 6%, var(--surface));
+  --color-edge: var(--border);
+  --color-edge2: var(--border-strong);
+  --color-ink: var(--text);
+  --color-ink2: var(--text-2);
+  --color-ink3: var(--text-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-contrast);
+  --color-accentbg: var(--accent-bg);
+  /* Readable ink on an accent fill. The learner app reaches it through the
+     `primary` alias; the admin console names it directly. */
+  --color-accent-contrast: var(--accent-contrast);
+  --color-good: var(--good);
+  --color-good-foreground: var(--good-contrast);
+  --color-goodbg: var(--good-bg);
+  --color-warn: var(--warn);
+  --color-warn-foreground: var(--warn-contrast);
+  --color-warnbg: var(--warn-bg);
+  --color-bad: var(--bad);
+  --color-bad-foreground: var(--bad-contrast);
+  --color-badbg: var(--bad-bg);
+  /* shadcn / Strudel semantic aliases */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-contrast);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--bad);
+  --color-destructive-foreground: var(--bad-contrast);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+
+  --text-2xs: max(0.625rem, 10px);
+  --text-2xs--line-height: 0.875rem;
+  --text-hero-xl: clamp(2.5rem, 8vw, 6.5rem);
+  --text-hero-xl--line-height: 0.9;
+  --text-hero-xl--letter-spacing: -0.08em;
+
+  --radius-theme: var(--radius);
+
+  --background-image-app-grid:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--border) 20%, transparent) 0 1px,
+      transparent 1px 56px
+    ),
+    linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--border) 16%, transparent) 0 1px,
+      transparent 1px 56px
+    );
+  --background-image-brand-radial: radial-gradient(
+    circle at 18% 0%,
+    color-mix(in srgb, var(--accent) 32%, transparent),
+    transparent 30rem
+  );
+  --background-image-brand-surface: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent-bg) 52%, transparent),
+    transparent 38%,
+    color-mix(in srgb, var(--surface-2) 56%, transparent)
+  );
+
+  --shadow-theme: var(--shadow-lg);
+  --shadow-theme-xs: var(--shadow-xs, var(--shadow-sm));
+  --shadow-theme-sm: var(--shadow-sm);
+  --shadow-theme-md: var(--shadow-md);
+  --shadow-theme-lg: var(--shadow-lg);
+  --shadow-theme-xl: var(--shadow-xl);
+  --shadow-glow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 8px 30px -8px color-mix(in srgb, var(--accent) 35%, transparent);
+
+  --ease-productive: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-precise: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-flip: var(--viz-ease);
+
+  /*
+   * v3 values for the sizes v4 renamed, so classes written for v3 keep their
+   * look: `shadow-sm`, `rounded-sm`, `blur-sm`/`backdrop-blur-sm` and
+   * `drop-shadow-sm` were one step smaller, and a bare `ring` was 3px of
+   * translucent blue.
+   */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --radius-sm: 0.125rem;
+  --blur-sm: 4px;
+  --drop-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.05);
+  --default-ring-width: 3px;
+  --default-ring-color: var(--ring);
+
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up: accordion-up 0.2s ease-out;
+  --animate-auth-in: auth-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-auth-backdrop-in: auth-backdrop-in 0.2s ease-out;
+  --animate-auth-popover-in: auth-popover-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-countdown-pop: countdown-pop 0.6s ease-out both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-rise: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+  --animate-loading-line: lb-loading-line 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  /* Supabase Studio modality motion: dialogs fade + zoom from 96%, sheets slide from their edge. */
+  --animate-dialog-in: lb-dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-sheet-in-right: lb-sheet-in-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-sheet-in-left: lb-sheet-in-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Keyframes for the `animate-*` values above. */
+@keyframes accordion-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+@keyframes accordion-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+@keyframes auth-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes auth-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes auth-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes countdown-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes lb-dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes lb-sheet-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes lb-sheet-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes lb-loading-line {
+  0% {
+    transform: translateX(-100%);
+  }
+  50% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+/* Supabase typography utility grammar (packages/config/typography.css) */
+@utility heading-title {
+  scroll-margin: 5rem;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+
+@utility heading-section {
+  scroll-margin: 5rem;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+@utility heading-subSection {
+  scroll-margin: 5rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 500;
+}
+
+@utility heading-default {
+  scroll-margin: 5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+}
+
+@utility heading-compact {
+  scroll-margin: 5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+}
+
+@utility heading-meta {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@utility text-link {
+  color: var(--foreground-light, var(--text-2));
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition:
+    color 150ms ease,
+    text-decoration-color 150ms ease;
+}
+
+@utility text-link-table-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition:
+    color 100ms ease,
+    text-decoration-color 100ms ease;
+}

@@ -1,5 +1,5 @@
 # Shrink-only: see internal/archtest/package_size_ratchet_test.go. <kind> <package> <count>
-files internal/app 74
+files internal/app 72
 files internal/domains/admin/admin 155
 files internal/domains/commerce/billing 71
 files internal/domains/learning/content 83

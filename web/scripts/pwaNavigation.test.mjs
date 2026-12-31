@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  isIsolatedCoreSpaNavigation,
   isPwaHashedMedia,
   isPwaLazyAsset,
   isPwaPublicMedia,
@@ -63,11 +64,55 @@ describe('PWA navigation offline fallback', () => {
     }
   });
 
-  it('handles only document navigations', () => {
+  it('handles only document navigations and excludes isolated ERP/Jobs mounts', () => {
     assert.equal(
       isPwaSpaNavigation({ request: { mode: 'no-cors' }, url: new URL('https://linearbits.com/') }),
       false,
     );
+    assert.equal(receivesAppShell('/erp'), false);
+    assert.equal(receivesAppShell('/erp/finance'), false);
+    assert.equal(receivesAppShell('/jobs'), false);
+    assert.equal(receivesAppShell('/jobs/tracker'), false);
+    assert.equal(
+      isIsolatedCoreSpaNavigation({
+        request: { mode: 'navigate' },
+        url: new URL('/learn/memory', 'https://linearbits.com'),
+      }),
+      false,
+    );
+    for (const isolatedPath of [
+      '/learn',
+      '/courses/algorithms',
+      '/workspace',
+      '/dojo',
+      '/experiments/trees',
+      '/articles',
+      '/games',
+      '/erp/finance',
+      '/accept-invite/tok-123',
+      '/jobs',
+      '/r/abc',
+      '/__runner/py',
+    ]) {
+      assert.equal(
+        isIsolatedCoreSpaNavigation({
+          request: { mode: 'navigate' },
+          url: new URL(isolatedPath, 'https://linearbits.com'),
+        }),
+        false,
+        `isolatedPath=${isolatedPath}`,
+      );
+    }
+    for (const corePath of ['/', '/pricing', '/interviews', '/profile', '/ext']) {
+      assert.equal(
+        isIsolatedCoreSpaNavigation({
+          request: { mode: 'navigate' },
+          url: new URL(corePath, 'https://linearbits.com'),
+        }),
+        true,
+        `corePath=${corePath}`,
+      );
+    }
   });
 });
 

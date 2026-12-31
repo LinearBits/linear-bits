@@ -18,10 +18,6 @@ import (
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/games"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
@@ -186,7 +182,7 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 		s.auth.WaitNotifications()
 		s.billing.WaitNotifications()
 		s.company.WaitNotifications()
-		s.learning.WaitNotifications()
+		s.waitLearnNotifications()
 	})
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
@@ -201,13 +197,25 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 // (domainevents.PublishDurable) to the bus's subscribers. It stands down when
 // there is no database behind the bus.
 func (s *Service) StartEventOutboxRelay(ctx context.Context) {
-	if s == nil || s.eventOutbox == nil {
+	if s == nil {
 		return
 	}
-	s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
-	if s.eventOutboxStore != nil {
+	if s.eventOutbox != nil {
+		s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
+	}
+	if s.outboxWebhooks != nil {
+		s.runWorker(ctx, "event-outbox-webhooks", s.outboxWebhooks.Run)
+	}
+	if s.eventOutboxStore != nil && (s.eventOutbox != nil || s.outboxWebhooks != nil) {
 		s.runWorker(ctx, "event-outbox-listen", func(wctx context.Context) {
-			s.eventOutboxStore.Listen(wctx, s.eventOutbox.Wake)
+			s.eventOutboxStore.Listen(wctx, func() {
+				if s.eventOutbox != nil {
+					s.eventOutbox.Wake()
+				}
+				if s.outboxWebhooks != nil {
+					s.outboxWebhooks.Wake()
+				}
+			})
 		})
 	}
 }
@@ -231,25 +239,6 @@ func (s *Service) StartTelemetryLogs(context.Context) {
 	s.platform.StartTelemetryLogs()
 }
 
-// StartContentEmbeddingWorker keeps Learn's semantic "similar items" catalog
-// embedded and fresh. Job embeddings are a separate Jobs worker
-// (jobhub.Hub.Workers).
-//
-// The worker runs when the existing hosted embeddings provider is configured.
-func (s *Service) StartContentEmbeddingWorker(ctx context.Context) {
-	if s == nil || !s.Enabled() {
-		return
-	}
-	s.runWorker(ctx, "content-embedding", func(ctx context.Context) {
-		learning.StartContentEmbeddingWorker(
-			ctx,
-			NewLearningRepository(s.db),
-			meteredOpenAIClient(s.aiGuard, "embeddings"),
-			s.learning.InvalidateEmbeddedCatalog,
-		)
-	})
-}
-
 // StartRetentionSweeper deletes spent or expired sign-in tokens and delivered
 // notification mail once they are past their windows. Nothing else removes them,
 // and they hold token hashes and recipient addresses.
@@ -257,23 +246,22 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 	if s == nil || !s.Enabled() {
 		return
 	}
-	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},
+	targets := []retention.Target{
 		retention.ContactLeadsTarget(company.PurgeOldLeadsBatch),
 		retention.AuthTokenTarget("password_reset_tokens", auth.PurgePasswordResetTokens),
 		retention.AuthTokenTarget("email_activation_tokens", auth.PurgeEmailActivationTokens),
-		retention.AuthTokenTarget("daily_challenge_attempts", games.PurgeDailyChallengeAttempts),
 		retention.OutboxTarget("notification_email_outbox", notificationemail.PurgeFinishedOutbox),
 		retention.OutboxTarget("calendly_booking_outbox", calendly.PurgeFinishedBookingOutbox),
 		retention.EngagementTarget(engagement.PurgeProductEngagementEvents),
-		retention.OutboxTarget("learning_email_preference_changes", reminders.PurgeEmailPreferenceChanges),
 		retention.OutboxTarget("admin_feedback_digest_deliveries", engagement.PurgeFeedbackDigestDeliveries),
 		retention.OutboxTarget("admin_product_update_campaigns", engagement.PurgeProductUpdateCampaigns),
-		retention.ProblemCanvasVersionsTarget(problemcanvas.PurgeVersionsWithStorage(s.mediaStore)),
 		retention.AuthTokenTarget("mcp_oauth_codes", hostmcp.PurgeExpiredCodes),
 		retention.AuthTokenTarget("mcp_oauth_tokens", hostmcp.PurgeExpiredTokens),
 		retention.MCPClientTarget(hostmcp.PurgeUnusedClients),
 		retention.MCPAuditTarget(hostmcp.PurgeAuditLogs),
-	).Run)
+	}
+	targets = append(targets, s.learnRetentionTargets()...)
+	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier}, targets...).Run)
 }
 
 // StartOpsAlertWorker pages an operator on a 5xx burst, a probe target that

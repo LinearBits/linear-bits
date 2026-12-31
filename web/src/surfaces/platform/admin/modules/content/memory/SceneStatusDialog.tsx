@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react';
+import { DialogShortcutHint } from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
@@ -62,6 +63,8 @@ export function SceneStatusDialog({
       onClose={busy ? () => undefined : onClose}
       title={publish ? `Publish ${scene.title}?` : `Unpublish ${scene.title}?`}
       description={description}
+      onSubmitShortcut={busy ? undefined : () => void submit()}
+      shortcutHint={<DialogShortcutHint label={publish ? 'to publish' : 'to unpublish'} />}
       footer={
         <>
           <button

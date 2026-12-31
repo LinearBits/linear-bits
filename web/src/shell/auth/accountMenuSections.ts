@@ -140,12 +140,13 @@ export function buildAccountMenuSections({
       .filter(
         (item) =>
           (signedIn || !SIGNED_IN_ONLY_IDS.has(item.id)) &&
-          !ACCOUNT_OMIT_NON_LEARN_IDS.has(item.id),
+          !ACCOUNT_OMIT_NON_LEARN_IDS.has(item.id) &&
+          !excludeIds?.has(item.id),
       );
     const supportItems = groups
       .filter((group) => group.id === 'support')
       .flatMap((group) => group.items)
-      .filter((item) => !SUPPORT_OMIT_NON_LEARN_IDS.has(item.id));
+      .filter((item) => !SUPPORT_OMIT_NON_LEARN_IDS.has(item.id) && !excludeIds?.has(item.id));
     const result: AccountMenuSection[] = [];
     if (accountItems.length > 0) {
       result.push({

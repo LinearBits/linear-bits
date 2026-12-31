@@ -239,4 +239,30 @@ describe('Sheet with a form inside', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(queryByRole('alertdialog')).toBeNull();
   });
+
+  it('toggles a collapsible sideRail and fires onSubmitShortcut', () => {
+    const onSubmitShortcut = vi.fn();
+    const { getByRole, queryByText, getByText, getByLabelText } = render(
+      <Sheet
+        open
+        title="New policy"
+        onClose={() => undefined}
+        sideRail={<div>Template catalog</div>}
+        sideRailCount={3}
+        onSubmitShortcut={onSubmitShortcut}
+        footer={
+          <button tabIndex={0} type="submit">
+            Save
+          </button>
+        }
+      >
+        <input aria-label="Policy name" />
+      </Sheet>,
+    );
+    expect(queryByText('Template catalog')).toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Show templates' }));
+    expect(getByText('Template catalog')).toBeTruthy();
+    fireEvent.keyDown(getByLabelText('Policy name'), { key: 'Enter', metaKey: true });
+    expect(onSubmitShortcut).toHaveBeenCalledTimes(1);
+  });
 });

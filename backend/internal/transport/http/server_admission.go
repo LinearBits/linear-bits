@@ -196,5 +196,10 @@ func tableMaxRequestBodyBytes(r *http.Request) int64 {
 	if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/problem-canvases/") {
 		limit = 3 << 20
 	}
+	// An authoring animation save sends JSON-escaped TSX; the handler enforces
+	// its own 3,000,000-byte cap, which the 2 MB default made unreachable.
+	if r.Method == http.MethodPut && strings.HasPrefix(r.URL.Path, "/api/authoring/animations/") {
+		limit = 3 << 20
+	}
 	return limit
 }
