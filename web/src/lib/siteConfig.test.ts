@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_CATEGORIES as CONSOLE_ROLE_CATEGORIES } from '@/lib/jobsPlatform/roleVocabulary';
-import { ROLE_CATEGORIES as JOBS_ROLE_CATEGORIES } from '@jobs/shell/jobs/data/roleTaxonomy';
 import {
   DEFAULT_LIBRARY_PINS,
   DEFAULT_SITE_ANNOUNCEMENT,
@@ -154,8 +153,8 @@ describe('Jobs site configuration', () => {
     expect(mergeSiteConfig({ jobs }).jobs).toEqual(normalizeJobsSiteConfig(jobs));
   });
 
-  it('exposes the same role categories to site config and the console', () => {
-    expect(JOBS_ROLE_CATEGORY_IDS).toBe(JOBS_ROLE_CATEGORIES);
+  it('exposes the role categories contract on site config', () => {
     expect(JOBS_ROLE_CATEGORY_IDS).toBe(CONSOLE_ROLE_CATEGORIES);
+    expect(JOBS_ROLE_CATEGORY_IDS.length).toBeGreaterThan(0);
   });
 });

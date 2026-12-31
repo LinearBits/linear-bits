@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app/internalapi"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
@@ -138,6 +139,8 @@ type Service struct {
 	events           *domainevents.Bus
 	eventOutbox      *domainevents.Outbox
 	eventOutboxStore *outboxpg.Store
+	outboxWebhooks   *outboxpg.WebhookDispatcher
+	federation       *internalapi.Federation
 	extStorage       *extstorage.Handler
 	roomHub          *lateRoomHub
 	adminInspectors  *lateAdminInspectors
@@ -268,28 +271,19 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	if erpHandler == nil {
 		erpHandler = newUnmountedERPHandler(db, identity.authSvc, flagService)
 	}
+	fedClients, err := internalapi.OpenFederation(cfg.Core())
+	if err != nil {
+		return nil, fmt.Errorf("federation clients: %w", err)
+	}
+	internalapi.LogFederationSummary(ctx, cfg.Federation)
+	outboxWebhooks := internalapi.OpenOutboxWebhooks(db, cfg.Core(), fedClients)
 	careerBundle, err := openCollabAndCareer(
-		backgroundCtx,
-		db,
-		cfg,
-		identity.authSvc,
-		identity.profileRepo,
-		learnBundle.learningRepo,
-		learnBundle.credRepo,
-		identity.entEngine,
-		mailSvc,
-		identity.aiGuard,
-		identity.hostedDraftSpendGuard,
-		learnBundle.techskillsHandler,
-		identity.billingHandler,
-		lateProfile,
-		lateHub,
-		callbacks,
-		events,
-		flagService,
-		limitsReader,
-		openCfg.mediaStore,
-		jobsERPHiring{bridge: erpHandler},
+		backgroundCtx, db, cfg, identity.authSvc, identity.profileRepo,
+		learnBundle.learningRepo, learnBundle.credRepo, identity.entEngine,
+		mailSvc, identity.aiGuard, identity.hostedDraftSpendGuard,
+		learnBundle.techskillsHandler, identity.billingHandler, lateProfile,
+		lateHub, callbacks, events, flagService, limitsReader,
+		openCfg.mediaStore, jobsERPHiring{bridge: erpHandler}, fedClients,
 	)
 	if err != nil {
 		return nil, err
@@ -299,11 +293,16 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		lateJobs.hostedDraft = careerBundle.jobsHub.HostedResumeDraftUsage
 		if careerBundle.jobsHub.Mounted() {
 			lateJobs.progress = careerBundle.jobsHub
+		} else if fedClients != nil && fedClients.Jobs != nil {
+			lateJobs.progress = internalapi.BillingJobsSource{Client: fedClients.Jobs}
 		}
+	} else if fedClients != nil && fedClients.Jobs != nil {
+		lateJobs.progress = internalapi.BillingJobsSource{Client: fedClients.Jobs}
 	}
 
+	remotePrivacy := privacy.NewRemoteCoordinator(internalapi.RemotePrivacyParticipants(fedClients, careerBundle.jobsHub.Mounted())...)
 	storedFiles := newAccountStoredFileWiring(
-		identity.profileRepo, careerBundle.jobsHub, identity.feedbackRepo, learnBundle.problemCanvasRepo, lateProfile,
+		identity.profileRepo, careerBundle.jobsHub, identity.feedbackRepo, learnBundle.problemCanvasRepo, lateProfile, remotePrivacy,
 	)
 	adminInspectors := &lateAdminInspectors{}
 	adminOpts := []admin.HandlerOption{
@@ -313,19 +312,12 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		admin.WithCoreModulesInspector(adminInspectors.inspectCore),
 		admin.WithERPModulesInspector(adminInspectors.inspectERP),
 		admin.WithLessonMediaStorage(openCfg.mediaStore),
+		admin.WithPublicAppURLs(admin.PublicAppURLs{
+			Core: cfg.AppURL, Learn: cfg.Federation.LearnPublicURL,
+			ERP: cfg.Federation.ERPPublicURL, Jobs: cfg.Federation.JobsPublicURL,
+		}),
 	}
-	var erpDetach profile.ERPDetachHook
-	if erpHandler.Mounted() {
-		adminOpts = append(adminOpts,
-			admin.WithERPSyncHook(erpHandler.SyncPadProfile),
-			admin.WithERPRevenueReader(erpHandler),
-		)
-		lateProfile.erpSync = erpHandler.SyncPadProfile
-		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
-		lateProfile.erpDetach = erpHandler.DetachPadProfile
-		lateProfile.erpExport = erpHandler.ExportWorkspacesForProfile
-		erpDetach = erpHandler.DetachPadProfile
-	}
+	erpDetach := wireERPFederationHooks(erpHandler, fedClients, lateProfile, &adminOpts, careerBundle.jobsHub.Mounted())
 	adminOpts = append(adminOpts, admin.WithAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach)))
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
 		origins:         cfg.Origins,
@@ -362,7 +354,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	notificationsHandler.Subscribe(events)
 	searchRepo := newWiredSearchRepository(db, learnBundle.prepRepo, learnBundle.gamesRepo)
 	peopleHandler, searchHandler := wireCrossModule(db, identity.authSvc, searchRepo, identity.authSvc, flagService, learnBundle.learningRepo, learnBundle.credRepo,
-		careerBundle.jobsHub, erpHandler, events)
+		careerBundle.jobsHub, erpHandler, events, fedClients)
 	var mcpContent interface {
 		ContentCatalog(context.Context) ([]content.ContentCourse, error)
 		PublicContentItemByID(context.Context, string) (*content.ContentItem, error)
@@ -402,11 +394,20 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
-	internalAPI, err := openInternalAPIHandler(
-		cfg.Core(), identity.authSvc, identity.profileRepo,
-		learnBundle.learningRepo, learnBundle.credRepo, identity.entEngine,
-		learnBundle.techskillsHandler, events,
-	)
+	internalAPI, err := openInternalAPIHandler(internalAPIConfig{
+		Core:         cfg,
+		Database:     db,
+		AuthSvc:      identity.authSvc,
+		ProfileRepo:  identity.profileRepo,
+		LearningRepo: learnBundle.learningRepo,
+		CredRepo:     learnBundle.credRepo,
+		EntEngine:    identity.entEngine,
+		TechSkills:   learnBundle.techskillsHandler,
+		Events:       events,
+		Flags:        flagService,
+		BillingRepo:  identity.billingRepo,
+		ContentRepo:  learnBundle.contentRepo,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("internal API: %w", err)
 	}
@@ -479,6 +480,8 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		events:           events,
 		eventOutbox:      eventOutbox,
 		eventOutboxStore: eventOutboxStore,
+		outboxWebhooks:   outboxWebhooks,
+		federation:       fedClients,
 		catalogWG:        identity.catalogWG,
 		extStorage:       extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 		roomHub:          lateHub,

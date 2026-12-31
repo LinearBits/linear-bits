@@ -113,21 +113,31 @@ func (a calendlyInterviewAdapter) CreateInterviewSessionForBooking(ctx context.C
 // applications through jobs (same database).
 type calendlyLinkOwnership struct {
 	jobs       *jobsBridge
+	remoteJobs interface {
+		OwnsApplication(ctx context.Context, ownerID, applicationID string) (bool, error)
+		OwnsJob(ctx context.Context, ownerID, jobID string) (bool, error)
+	}
 	interviews *interview.Repository
 }
 
 func (a calendlyLinkOwnership) OwnsApplication(ctx context.Context, ownerID, applicationID string) (bool, error) {
-	if a.jobs == nil {
-		return false, nil
+	if a.jobs != nil && a.jobs.Mounted() {
+		return a.jobs.OwnsApplication(ctx, ownerID, applicationID)
 	}
-	return a.jobs.OwnsApplication(ctx, ownerID, applicationID)
+	if a.remoteJobs != nil {
+		return a.remoteJobs.OwnsApplication(ctx, ownerID, applicationID)
+	}
+	return false, nil
 }
 
 func (a calendlyLinkOwnership) OwnsJob(ctx context.Context, ownerID, jobID string) (bool, error) {
-	if a.jobs == nil {
-		return false, nil
+	if a.jobs != nil && a.jobs.Mounted() {
+		return a.jobs.OwnsJob(ctx, ownerID, jobID)
 	}
-	return a.jobs.OwnsJob(ctx, ownerID, jobID)
+	if a.remoteJobs != nil {
+		return a.remoteJobs.OwnsJob(ctx, ownerID, jobID)
+	}
+	return false, nil
 }
 
 func (a calendlyLinkOwnership) OwnsInterviewSession(ctx context.Context, ownerID, sessionID string) (bool, error) {

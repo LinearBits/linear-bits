@@ -44,6 +44,11 @@ func WithERPRevenueReader(r erpcontract.SaaSRevenueReader) HandlerOption {
 	return func(h *Handler) { h.erpRevenue = r }
 }
 
+// WithPublicAppURLs configures the public origin/path URLs returned by GET /api/config/apps.
+func WithPublicAppURLs(urls PublicAppURLs) HandlerOption {
+	return func(h *Handler) { h.publicAppURLs = urls }
+}
+
 // WithFreeAccessService wires the curated free set into the admin routes.
 // Without it the endpoints answer 503 rather than 404.
 func WithFreeAccessService(svc *freeaccess.Service) HandlerOption {

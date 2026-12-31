@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/LinearBits/linear-bits/internal/app/internalapi"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/career/company"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
@@ -71,6 +72,7 @@ func openCollabAndCareer(
 	limitsReader *runtimeconfig.Reader,
 	mediaStore storage.Storage,
 	erpHiring jobcontract.ERPHiring,
+	fed *internalapi.Federation,
 ) (*collabCareerBundle, error) {
 	interviewRepo := interview.NewRepository(
 		db,
@@ -173,6 +175,13 @@ func openCollabAndCareer(
 		voicecloneHandler.Close()
 		return nil, err
 	}
+	var remoteJobsOwns interface {
+		OwnsApplication(ctx context.Context, ownerID, applicationID string) (bool, error)
+		OwnsJob(ctx context.Context, ownerID, jobID string) (bool, error)
+	}
+	if !jobsHub.Mounted() && fed != nil && fed.Jobs != nil {
+		remoteJobsOwns = fed.Jobs
+	}
 	calendlyHandler := calendly.NewHandler(calendlyRepo, authSvc, profileRepo, calendly.NewNotifierFromEnv(mailSvc),
 		calendly.WithFeatureGate(flags),
 		calendly.WithEventBus(events),
@@ -180,6 +189,7 @@ func openCollabAndCareer(
 		calendly.WithEntitlementEngine(entEngine),
 		calendly.WithLinkTargetVerifier(calendlyLinkOwnership{
 			jobs:       jobsHub,
+			remoteJobs: remoteJobsOwns,
 			interviews: interviewRepo,
 		}),
 	)

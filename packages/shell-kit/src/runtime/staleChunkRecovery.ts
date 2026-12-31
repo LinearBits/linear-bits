@@ -37,6 +37,6 @@ export function clearStaleChunkReloadFlag(): void {
   try {
     safeSessionStorage()?.removeItem(STALE_RELOAD_KEY);
   } catch {
-    // Ignore restricted sessionStorage.
+    return;
   }
 }

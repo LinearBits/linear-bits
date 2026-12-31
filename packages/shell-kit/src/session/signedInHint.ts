@@ -49,6 +49,6 @@ export function writeSignedInHint(signedIn: boolean, ownerId?: string): void {
       }
     }
   } catch {
-    // Ignore restricted storage environments.
+    return;
   }
 }

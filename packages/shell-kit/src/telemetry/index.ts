@@ -30,7 +30,7 @@ export function reportCrash(error: unknown, context: TelemetryErrorContext): voi
       crashSink(error, context);
       return;
     } catch {
-      // Fall through cleanly.
+      return;
     }
   }
 }
@@ -40,7 +40,7 @@ export function track(event: string, properties?: Record<string, unknown>): void
   try {
     trackSink(event, properties);
   } catch {
-    // Telemetry never throws into UI flows.
+    return;
   }
 }
 

@@ -121,6 +121,7 @@ type Handler struct {
 	coreInspector     CoreModulesInspector
 	erpInspector      ERPModulesInspector
 	erpRevenue        erpcontract.SaaSRevenueReader
+	publicAppURLs     PublicAppURLs
 	erpSync           func(ctx context.Context, profileID, email, displayName string)
 	erpSyncState      erpSyncDispatcher
 	templateTestSends testSendLimiter

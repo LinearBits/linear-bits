@@ -146,7 +146,12 @@ export function useAppHeader(options?: Partial<AppHeaderState> & { enabled?: boo
 
   useEffect(() => {
     if (!api || !enabled || !options) return;
-    const { enabled: _enabled, ...patch } = options;
+    const patch: Partial<AppHeaderState> = {
+      ...(options.title !== undefined ? { title: options.title } : {}),
+      ...(options.onBack !== undefined ? { onBack: options.onBack } : {}),
+      ...(options.backLabel !== undefined ? { backLabel: options.backLabel } : {}),
+      ...(options.variant !== undefined ? { variant: options.variant } : {}),
+    };
     if (Object.keys(patch).length > 0) api.setState(patch);
     return () => {
       api.setState(DEFAULT_STATE);

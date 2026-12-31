@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"github.com/LinearBits/linear-bits/internal/app/internalapi"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/search"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/people"
@@ -363,13 +364,26 @@ func wireCrossModule(
 	jobsHub *jobsBridge,
 	erpHandler *erpbridge.Handler,
 	events *domainevents.Bus,
+	fed *internalapi.Federation,
 ) (*people.Handler, *search.Handler) {
+	var learnSource people.LearnSource = peopleLearnSource{flags: flags, learning: learningRepo, credentials: credentials}
+	if fed != nil && fed.Learn != nil && learningRepo == nil {
+		learnSource = internalapi.PeopleLearnSource{Flags: flags, Client: fed.Learn}
+	}
 	var erpSource people.ERPSource
-	if erpHandler != nil {
+	if erpHandler != nil && erpHandler.Mounted() {
+		erpSource = peopleERPSource{bridge: erpHandler}
+	} else if fed != nil && fed.ERP != nil {
+		erpSource = internalapi.PeopleERPSource{Flags: flags, Client: fed.ERP}
+	} else if erpHandler != nil {
 		erpSource = peopleERPSource{bridge: erpHandler}
 	}
 	var jobsSource people.JobsSource
-	if jobsHub != nil {
+	if jobsHub != nil && jobsHub.Mounted() {
+		jobsSource = peopleJobsSource{flags: flags, hub: jobsHub}
+	} else if fed != nil && fed.Jobs != nil {
+		jobsSource = internalapi.PeopleJobsSource{Flags: flags, Client: fed.Jobs}
+	} else if jobsHub != nil {
 		jobsSource = peopleJobsSource{flags: flags, hub: jobsHub}
 	}
 	peopleHandler := people.NewHandler(
@@ -377,17 +391,25 @@ func wireCrossModule(
 		peopleAuth,
 		people.WithProfileDirectory(NewPeopleDirectory(db)),
 		people.WithSources(
-			peopleLearnSource{flags: flags, learning: learningRepo, credentials: credentials},
+			learnSource,
 			jobsSource,
 			erpSource,
 		),
 	)
 	var sJobs search.JobsSearcher
-	if jobsHub != nil {
+	if jobsHub != nil && jobsHub.Mounted() {
+		sJobs = searchJobsSource{flags: flags, hub: jobsHub}
+	} else if fed != nil && fed.Jobs != nil {
+		sJobs = internalapi.SearchJobsSource{Flags: flags, Client: fed.Jobs}
+	} else if jobsHub != nil {
 		sJobs = searchJobsSource{flags: flags, hub: jobsHub}
 	}
 	var sERP search.ERPSearcher
-	if erpHandler != nil {
+	if erpHandler != nil && erpHandler.Mounted() {
+		sERP = searchERPSource{bridge: erpHandler}
+	} else if fed != nil && fed.ERP != nil {
+		sERP = internalapi.SearchERPSource{Flags: flags, Client: fed.ERP}
+	} else if erpHandler != nil {
 		sERP = searchERPSource{bridge: erpHandler}
 	}
 	var sPeople search.PeopleSearcher

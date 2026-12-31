@@ -8,15 +8,21 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/app/internalapi"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
@@ -77,31 +83,48 @@ func (w *statusCaptureWriter) WriteHeader(code int) {
 	w.status = code
 }
 
-func openInternalAPIHandler(
-	cfg config.CoreConfig,
-	authSvc *auth.Handler,
-	profileRepo *profile.Repository,
-	learningRepo *learning.Repository,
-	credentialRepo *credential.Repository,
-	entEngine *entitlement.Engine,
-	techskillsHandler *techskills.Handler,
-	events *domainevents.Bus,
-) (*internalAPIHandler, error) {
-	secret := strings.TrimSpace(cfg.InternalServiceJWTSecret)
+type internalAPIConfig struct {
+	Core         config.Config
+	Database     *database.DB
+	AuthSvc      *auth.Handler
+	ProfileRepo  *profile.Repository
+	LearningRepo *learning.Repository
+	CredRepo     *credential.Repository
+	EntEngine    *entitlement.Engine
+	TechSkills   *techskills.Handler
+	Events       *domainevents.Bus
+	Flags        *featureflags.Service
+	BillingRepo  *billing.Repository
+	ContentRepo  *content.Repository
+}
+
+type internalResolvedSession struct {
+	*erpcontract.PadIdentity
+	AdminRole    string            `json:"admin_role,omitempty"`
+	AdminModules map[string]string `json:"admin_modules,omitempty"`
+	IsAdmin      bool              `json:"is_admin"`
+	IsTest       bool              `json:"is_test,omitempty"`
+	PlanID       string            `json:"plan_id,omitempty"`
+}
+
+func openInternalAPIHandler(cfg internalAPIConfig) (*internalAPIHandler, error) {
+	secret := strings.TrimSpace(cfg.Core.InternalServiceJWTSecret)
 	if secret == "" {
 		return nil, nil
 	}
 	verifier, err := serviceauth.NewVerifierWithIssuerScopes(secret, "linear-core", map[string][]string{
-		"linear-jobs": {"jobs"},
-		"linear-erp":  {"erp"},
+		"linear-jobs":  {"jobs"},
+		"linear-erp":   {"erp"},
+		"linear-learn": {"learn"},
 	})
 	if err != nil {
 		return nil, err
 	}
 	var resolver func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error)
-	if authSvc != nil {
-		padRes := erpbridge.NewPadSessionResolver(authSvc)
-		resolver = func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error) {
+	var fullResolver func(ctx context.Context, cookieHeader string) (*internalResolvedSession, int, string, error)
+	if cfg.AuthSvc != nil {
+		padRes := erpbridge.NewPadSessionResolver(cfg.AuthSvc)
+		fullResolver = func(ctx context.Context, cookieHeader string) (*internalResolvedSession, int, string, error) {
 			req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
 			if reqErr != nil {
 				return nil, http.StatusInternalServerError, "session lookup failed", reqErr
@@ -111,6 +134,7 @@ func openInternalAPIHandler(
 			}
 			var (
 				ident  *erpcontract.PadIdentity
+				prof   *identitykit.Profile
 				status int
 				msg    string
 				called bool
@@ -119,22 +143,41 @@ func openInternalAPIHandler(
 			// Cookie into the request context (ProfileFromRequest never parses
 			// Cookie headers directly and returns 401 without an SCS context).
 			rec := &statusCaptureWriter{}
-			loaded := authSvc.SessionContextMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, sr *http.Request) {
+			loaded := cfg.AuthSvc.SessionContextMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, sr *http.Request) {
 				called = true
 				ident, status, msg = padRes(sr.Context(), sr)
+				prof, _, _ = cfg.AuthSvc.ProfileFromRequest(sr.Context(), sr)
 			}))
 			loaded.ServeHTTP(rec, req)
 			if !called || rec.status >= http.StatusInternalServerError {
 				return nil, http.StatusServiceUnavailable, "session lookup unavailable", nil
 			}
-			return ident, status, msg, nil
+			if ident == nil {
+				return nil, status, msg, nil
+			}
+			out := &internalResolvedSession{PadIdentity: ident}
+			if prof != nil {
+				out.AdminRole = prof.AdminRole
+				out.AdminModules = prof.AdminModules
+				out.IsAdmin = prof.IsAdmin
+				out.IsTest = prof.IsTest
+				out.PlanID = prof.PlanID
+			}
+			return out, status, msg, nil
+		}
+		resolver = func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error) {
+			res, status, msg, err := fullResolver(ctx, cookieHeader)
+			if res == nil {
+				return nil, status, msg, err
+			}
+			return res.PadIdentity, status, msg, err
 		}
 	}
 	var publish func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
-	if events != nil {
+	if cfg.Events != nil {
 		publish = func(_ context.Context, eventType, tenantID, entityID string, payload map[string]any) error {
 			companyID, _ := payload["company_id"].(string)
-			domainevents.Publish(events, domainevents.ERPDomainEvent, "", domainevents.ERPDomainEventPayload{
+			domainevents.Publish(cfg.Events, domainevents.ERPDomainEvent, "", domainevents.ERPDomainEventPayload{
 				EventType: eventType,
 				TenantID:  tenantID,
 				CompanyID: companyID,
@@ -144,28 +187,53 @@ func openInternalAPIHandler(
 		}
 	}
 	var studyEvents studyEventCounter
-	if learningRepo != nil {
-		studyEvents = learningRepo
+	if cfg.LearningRepo != nil {
+		studyEvents = cfg.LearningRepo
 	}
 	var (
-		userFiles  jobcontract.UserFileStorePort
-		aiPlatform internalAIPlatformPort
+		userFiles   jobcontract.UserFileStorePort
+		aiPlatform  internalAIPlatformPort
+		aiProviders internalapi.AIProvidersPort
+		storagePort internalapi.ActiveStoragePort
 	)
-	if profileRepo != nil {
-		userFiles = internalUserFileStoreAdapter{jobsUserFileStoreAdapter{repo: profileRepo}}
-		aiPlatform = newJobsProfileStoreAdapter(profileRepo)
+	if cfg.ProfileRepo != nil {
+		store := newJobsProfileStoreAdapter(cfg.ProfileRepo)
+		userFiles = internalUserFileStoreAdapter{jobsUserFileStoreAdapter{repo: cfg.ProfileRepo}}
+		aiPlatform = store
+		aiProviders = store
+		storagePort = store
 	}
+	var refundFeed erpbridge.RevenueRefundFeed
+	if cfg.BillingRepo != nil {
+		refundFeed = billingRefundFeedAdapter{repo: cfg.BillingRepo}
+	}
+	erpPorts := newERPBridgeOwnershipPorts(cfg.Database)
+	extra := internalapi.NewServer(internalapi.BuildDeps(internalapi.BuildConfig{
+		Core:        cfg.Core,
+		Database:    cfg.Database,
+		Flags:       cfg.Flags,
+		ProfileRepo: cfg.ProfileRepo,
+		ContentRepo: cfg.ContentRepo,
+		BillingRepo: cfg.BillingRepo,
+		ERPPorts:    erpPorts,
+		AIProviders: aiProviders,
+		StoragePort: storagePort,
+		RefundFeed:  refundFeed,
+	}))
 	return newInternalAPIHandler(InternalCoreDeps{
-		Verifier:         verifier,
-		Profiles:         newJobsProfileLookupAdapter(profileRepo),
-		ProfileSnapshots: newJobsProfileStoreAdapter(profileRepo),
-		AIPlatform:       aiPlatform,
-		UserFiles:        userFiles,
-		LearningEvidence: newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
-		SkillPrep:        newJobsTechSkillsAdapter(techskillsHandler),
-		Entitlements:     newJobsEntitlementAdapter(entEngine),
-		ResolveSession:   resolver,
-		PublishERPEvent:  publish,
+		Verifier:           verifier,
+		Profiles:           newJobsProfileLookupAdapter(cfg.ProfileRepo),
+		ProfileSnapshots:   newJobsProfileStoreAdapter(cfg.ProfileRepo),
+		AIPlatform:         aiPlatform,
+		UserFiles:          userFiles,
+		LearningEvidence:   newJobsLearningEvidenceAdapter(studyEvents, cfg.LearningRepo, cfg.CredRepo),
+		SkillPrep:          newJobsTechSkillsAdapter(cfg.TechSkills),
+		Entitlements:       newJobsEntitlementAdapter(cfg.EntEngine),
+		Extra:              extra,
+		ResolveSession:     resolver,
+		ResolveFullSession: fullResolver,
+		PublishERPEvent:    publish,
+		RevenuePostings:    internalapi.RevenuePostingsList(cfg.Database, erpPorts),
 	}), nil
 }
 
@@ -176,7 +244,7 @@ type internalAIPlatformPort interface {
 }
 
 // InternalCoreDeps supplies transport-agnostic ports backing /api/internal/v1/*
-// so standalone ERP and Jobs services can call Core Platform over HTTP with
+// so standalone Learn, ERP, and Jobs services can call Core Platform over HTTP with
 // short-lived HS256 serviceauth JWTs.
 type InternalCoreDeps struct {
 	Verifier         *serviceauth.Verifier
@@ -184,14 +252,16 @@ type InternalCoreDeps struct {
 	ProfileSnapshots interface {
 		ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error)
 	}
-	AIPlatform       internalAIPlatformPort
-	UserFiles        jobcontract.UserFileStorePort
-	LearningEvidence jobcontract.LearningEvidencePort
-	SkillPrep        jobcontract.SkillPrepProvider
-	Entitlements     jobcontract.EntitlementEngine
-	ResolveSession   func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error)
-	PublishERPEvent  func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
-	RevenuePostings  func(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error)
+	AIPlatform         internalAIPlatformPort
+	UserFiles          jobcontract.UserFileStorePort
+	LearningEvidence   jobcontract.LearningEvidencePort
+	SkillPrep          jobcontract.SkillPrepProvider
+	Entitlements       jobcontract.EntitlementEngine
+	Extra              *internalapi.Server
+	ResolveSession     func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error)
+	ResolveFullSession func(ctx context.Context, cookieHeader string) (*internalResolvedSession, int, string, error)
+	PublishERPEvent    func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
+	RevenuePostings    func(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error)
 }
 
 // internalAPIHandler serves /api/internal/v1/* behind serviceauth.Middleware.
@@ -227,21 +297,32 @@ func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
 	}
 	erpOnly := serviceauth.RequireIssuers([]string{"linear-erp"}, forbidden)
 	jobsOnly := serviceauth.RequireIssuers([]string{"linear-jobs"}, forbidden)
-	erpOrJobs := serviceauth.RequireIssuers([]string{"linear-erp", "linear-jobs"}, forbidden)
+	learnOrJobs := serviceauth.RequireIssuers([]string{"linear-learn", "linear-jobs"}, forbidden)
+	allServices := serviceauth.RequireIssuers([]string{"linear-learn", "linear-erp", "linear-jobs"}, forbidden)
 	wrap := func(mw func(http.Handler) http.Handler, fn http.HandlerFunc) http.Handler {
 		return mw(fn)
 	}
 
 	inner := http.NewServeMux()
-	// Shared session resolution (ERP & Jobs)
-	inner.Handle("POST /api/internal/v1/auth/resolve-session", wrap(erpOrJobs, h.handleResolveSession))
+	// Shared session resolution (Learn, ERP & Jobs)
+	inner.Handle("POST /api/internal/v1/auth/resolve-session", wrap(allServices, h.handleResolveSession))
 	// ERP -> Core
 	inner.Handle("POST /api/internal/v1/events/erp", wrap(erpOnly, h.handlePublishERPEvent))
 	inner.Handle("GET /api/internal/v1/billing/revenue-postings", wrap(erpOnly, h.handleListRevenuePostings))
+	// Extended Core/Learn/AI/Storage/Notifications/Audit/Billing routes
+	if h.deps.Extra != nil {
+		h.deps.Extra.Mount(inner, internalapi.Guards{
+			ERPOnly:     erpOnly,
+			JobsOnly:    jobsOnly,
+			LearnOnly:   serviceauth.RequireIssuers([]string{"linear-learn"}, forbidden),
+			LearnOrJobs: learnOrJobs,
+			AllServices: allServices,
+		})
+	}
 	// Jobs -> Core (Profiles)
 	inner.Handle("GET /api/internal/v1/profiles/by-verified-email", wrap(jobsOnly, h.handleProfileByVerifiedEmail))
 	inner.Handle("GET /api/internal/v1/profiles/with-email", wrap(jobsOnly, h.handleProfilesWithEmail))
-	inner.Handle("GET /api/internal/v1/profiles/search", wrap(jobsOnly, h.handleSearchProfiles))
+	inner.Handle("GET /api/internal/v1/profiles/search", wrap(learnOrJobs, h.handleSearchProfiles))
 	inner.Handle("POST /api/internal/v1/profiles/summaries", wrap(jobsOnly, h.handleProfileSummaries))
 	inner.Handle("GET /api/internal/v1/profiles/{id}/summary", wrap(jobsOnly, h.handleProfileSummary))
 	inner.Handle("GET /api/internal/v1/profiles/{id}/ai-platform-eligible", wrap(jobsOnly, h.handleIsAIPlatformEligible))
@@ -293,7 +374,7 @@ func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
 }
 
 func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http.Request) {
-	if h.deps.ResolveSession == nil {
+	if h.deps.ResolveFullSession == nil && h.deps.ResolveSession == nil {
 		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "session resolver unavailable")
 		return
 	}
@@ -307,7 +388,24 @@ func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http
 		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_cookie", "invalid cookie header")
 		return
 	}
-	ident, status, msg, err := h.deps.ResolveSession(r.Context(), req.Cookie)
+	var (
+		payload any
+		hasID   bool
+		status  int
+		msg     string
+		err     error
+	)
+	if h.deps.ResolveFullSession != nil {
+		var full *internalResolvedSession
+		full, status, msg, err = h.deps.ResolveFullSession(r.Context(), req.Cookie)
+		hasID = full != nil
+		payload = full
+	} else {
+		var ident *erpcontract.PadIdentity
+		ident, status, msg, err = h.deps.ResolveSession(r.Context(), req.Cookie)
+		hasID = ident != nil
+		payload = ident
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "session lookup failed")
 		return
@@ -327,11 +425,11 @@ func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http
 		httputil.WriteErrForRequest(w, r, http.StatusForbidden, "forbidden", msg)
 		return
 	}
-	if ident == nil {
+	if !hasID {
 		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "unauthorized", "no valid session")
 		return
 	}
-	httputil.WriteJSON(w, http.StatusOK, ident)
+	httputil.WriteJSON(w, http.StatusOK, payload)
 }
 
 func (h *internalAPIHandler) handlePublishERPEvent(w http.ResponseWriter, r *http.Request) {

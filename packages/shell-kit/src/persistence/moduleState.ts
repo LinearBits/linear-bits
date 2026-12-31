@@ -142,8 +142,8 @@ export function createModuleStateStore(
           ? baseKey(key)
           : accountLocalKey(baseKey(key), (scope ?? currentAccountSession()).accountId);
         backing()?.removeItem(keyName);
-      } catch {
-        // Best-effort cleanup.
+      } catch (error) {
+        options.onError?.(error);
       }
     },
     async readCloud<T = unknown>(key: string, signal?: AbortSignal): Promise<T | null> {
@@ -154,7 +154,8 @@ export function createModuleStateStore(
         ...(signal ? { signal } : {}),
       });
       if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`Failed to read cloud state for ${moduleId}/${key} (${res.status})`);
+      if (!res.ok)
+        throw new Error(`Failed to read cloud state for ${moduleId}/${key} (${res.status})`);
       const data = (await res.json()) as { value?: T } | null;
       return (data && 'value' in data ? data.value : (data as T | null)) ?? null;
     },
@@ -190,11 +191,14 @@ export function createModuleStateStore(
       if (!isAvailable()) return;
       const existing = pendingWrites.get(key);
       if (existing !== undefined) clearTimeout(existing);
-      const timer = setTimeout(() => {
-        pendingWrites.delete(key);
-        if (!isAvailable()) return;
-        void store.writeCloud(key, value, scope?.signal);
-      }, Math.max(0, debounceMs));
+      const timer = setTimeout(
+        () => {
+          pendingWrites.delete(key);
+          if (!isAvailable()) return;
+          void store.writeCloud(key, value, scope?.signal);
+        },
+        Math.max(0, debounceMs),
+      );
       pendingWrites.set(key, timer);
     },
     hydrate<T>(key: string, applyRemote: (remote: T, accountId: string) => void): () => void {

@@ -201,13 +201,25 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 // (domainevents.PublishDurable) to the bus's subscribers. It stands down when
 // there is no database behind the bus.
 func (s *Service) StartEventOutboxRelay(ctx context.Context) {
-	if s == nil || s.eventOutbox == nil {
+	if s == nil {
 		return
 	}
-	s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
-	if s.eventOutboxStore != nil {
+	if s.eventOutbox != nil {
+		s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
+	}
+	if s.outboxWebhooks != nil {
+		s.runWorker(ctx, "event-outbox-webhooks", s.outboxWebhooks.Run)
+	}
+	if s.eventOutboxStore != nil && (s.eventOutbox != nil || s.outboxWebhooks != nil) {
 		s.runWorker(ctx, "event-outbox-listen", func(wctx context.Context) {
-			s.eventOutboxStore.Listen(wctx, s.eventOutbox.Wake)
+			s.eventOutboxStore.Listen(wctx, func() {
+				if s.eventOutbox != nil {
+					s.eventOutbox.Wake()
+				}
+				if s.outboxWebhooks != nil {
+					s.outboxWebhooks.Wake()
+				}
+			})
 		})
 	}
 }

@@ -4,8 +4,8 @@ export function backendHealthProbePath(scope: ProductServiceScope = 'core'): str
   if (typeof location === 'undefined') return '/healthz';
   try {
     if (new URL(serviceApiHttpBase(scope)).origin === location.origin) return '/api/healthz';
+    return '/healthz';
   } catch {
-    // Explicit non-origin URL keeps /healthz.
+    return '/healthz';
   }
-  return '/healthz';
 }
