@@ -142,6 +142,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
       className="idea-sketch__deep-drawer nodrag"
       data-testid="sketch-deep-thoughts-drawer"
       role="dialog"
+      aria-modal="false"
       aria-label="Staff+ Deep Thoughts Architecture Dossier"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}

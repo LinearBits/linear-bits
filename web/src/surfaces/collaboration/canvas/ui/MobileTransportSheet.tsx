@@ -29,7 +29,7 @@ export function MobileTransportSheet({ open, onClose }: { open: boolean; onClose
   return (
     <>
       <div
-        className="mobile-transport-sheet__backdrop fixed inset-0 z-40 bg-bg/60 backdrop-blur-sm md:hidden"
+        className="mobile-transport-sheet__backdrop fixed inset-0 z-[calc(var(--z-modal,100)-1)] bg-bg/60 backdrop-blur-sm md:hidden"
         style={{ touchAction: 'none' }}
         onClick={onClose}
         aria-hidden
@@ -37,8 +37,8 @@ export function MobileTransportSheet({ open, onClose }: { open: boolean; onClose
       <div
         ref={sheetRef}
         className={cn(
-          'mobile-transport-sheet fixed inset-x-0 bottom-0 z-50 rounded-t-3xl border-t border-edge bg-[var(--surface-glass)] p-3 shadow-theme-xl backdrop-blur-xl md:hidden',
-          'animate-in slide-in-from-bottom duration-200',
+          'mobile-transport-sheet fixed inset-x-0 bottom-0 z-[var(--z-modal,100)] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-edge bg-[var(--surface-glass)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-theme-xl backdrop-blur-xl md:hidden',
+          'motion-safe:animate-in motion-safe:slide-in-from-bottom motion-safe:duration-200',
         )}
         role="dialog"
         aria-modal="true"
