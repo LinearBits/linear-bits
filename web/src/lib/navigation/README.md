@@ -52,3 +52,5 @@ BigO City uses `#c/{characterId}` for its character viewer. Opening a portrait o
 character link brings the viewer into focus and into the viewport. Returning to the gallery
 restores focus to the portrait that opened it when there is one. Section anchors still scroll
 to their own targets.
+
+The retired Code to Pattern links at `/code-to-pattern` and `/learn/memory/code-to-pattern` redirect to the Memory dashboard at `/learn/memory`.

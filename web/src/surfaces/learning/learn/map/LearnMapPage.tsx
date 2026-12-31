@@ -49,8 +49,6 @@ import {
   summarizeTrack,
   topicsByTrack,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
-import { CompassIcon } from 'lucide-react';
-import { WorkspacePageHeader } from '@linearbits/design';
 
 void ensureLearnStudioCssLoaded();
 
@@ -497,15 +495,10 @@ export function LearnMapPage() {
   if (!course) {
     return (
       <div className="flex h-full w-full min-h-0 flex-col bg-studio">
-        <WorkspacePageHeader
-          containerSize="full"
-          icon={<CompassIcon className="h-4 w-4" aria-hidden />}
-          title="Courses"
-          subtitle={atlasSubtitle}
-        />
         <div className="min-h-0 flex-1 overflow-hidden">
           <Suspense fallback={<p role="status">Loading courses…</p>}>
             <CourseAtlas
+              accessLine={atlasSubtitle}
               courses={catalog.courses}
               inputs={inputs}
               labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}

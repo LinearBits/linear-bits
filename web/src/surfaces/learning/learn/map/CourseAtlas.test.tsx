@@ -78,7 +78,11 @@ vi.mock('@/content/taxonomyLive', async (importOriginal) => {
     useLiveTaxonomy: () => ({
       tracks: [],
       categories: [
-        { id: 'arrays', title: 'Arrays', sources: [{ courseId: 'arrays' }] },
+        {
+          id: 'arrays',
+          title: 'Arrays',
+          sources: [{ courseId: 'arrays' }, { courseId: 'guided-arrays' }],
+        },
         { id: 'trees', title: 'Trees', sources: [{ courseId: 'trees' }] },
         { id: 'golang-tiny', title: 'Go Foundations', sources: [{ courseId: 'golang-tiny' }] },
         { id: 'ext-calculus', title: 'Calculus', sources: [{ courseId: 'ext-calculus' }] },
@@ -275,6 +279,7 @@ describe('CourseAtlas', () => {
           onOpenProblem={vi.fn()}
         />,
       );
+      fireEvent.click(screen.getByRole('button', { name: 'Study and review' }));
       fireEvent.click(screen.getByRole('button', { name: /Mock interview/ }));
       expect(location.pathname + location.search + location.hash).toBe(url);
     },
@@ -298,12 +303,9 @@ describe('CourseAtlas', () => {
     expect(screen.getByRole('button', { name: /Mock interview.*4 problems.*70 min/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Encyclopedia' })).toBeTruthy();
     expect(screen.getByTestId('atlas-rail-dsa-roadmap')).toBeTruthy();
-    // No progress filter pills when the learner hasn't started anything yet.
-    expect(screen.queryByRole('group', { name: 'Filter by progress' })).toBeNull();
-    // CS & Math Foundations is visible directly without an accordion.
+    expect(screen.queryByRole('combobox', { name: 'Filter by progress' })).toBeNull();
     expect(screen.getByText('CS & Math Foundations')).toBeTruthy();
     expect(screen.getByTestId('atlas-rail-course-ext-calculus')).toBeTruthy();
-    // Pattern Flowchart lives cleanly inside the left catalog rail.
     expect(screen.getByTestId('atlas-rail-pattern-flowchart')).toBeTruthy();
   });
 
@@ -320,6 +322,7 @@ describe('CourseAtlas', () => {
         onOpenProblem={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Study and review' }));
     const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
     const question = await reviews.findByRole('button', { name: /amortized.*Interview question/i });
     expect(reviews.getAllByRole('button')[0]).toBe(question);
@@ -344,6 +347,7 @@ describe('CourseAtlas', () => {
         onOpenProblem={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Study and review' }));
     const study = within(screen.getByRole('region', { name: 'Study next' }));
     const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
     const resume = study.getAllByRole('button')[0]!;
@@ -374,6 +378,7 @@ describe('CourseAtlas', () => {
         onOpenProblem={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Course details' }));
     const preview = within(screen.getByRole('region', { name: 'Course preview' }));
     const locked = preview.getByRole('button', { name: /arrays-2 title/ });
     expect(locked.textContent).toContain('After arrays-1 title');
@@ -395,6 +400,7 @@ describe('CourseAtlas', () => {
         onOpenProblem={vi.fn()}
       />,
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Course details' }));
     const preview = within(screen.getByRole('region', { name: 'Course preview' }));
     const search = preview.getByRole('searchbox', { name: 'Search course steps' });
     const filter = preview.getByRole('combobox', { name: 'Filter course steps' });
@@ -411,7 +417,7 @@ describe('CourseAtlas', () => {
     expect(onOpenItem).not.toHaveBeenCalled();
   });
 
-  it('previews a course with progress before opening its chapter inspector drawer', () => {
+  it('keeps a single canvas while exploring a course and opening its real chapter actions', () => {
     activity.stats = { 'go-1': { lastAttemptAt: 500 } };
     const onOpenItem = vi.fn();
     const onOpenCourse = vi.fn();
@@ -426,11 +432,19 @@ describe('CourseAtlas', () => {
       />,
     );
 
-    // Progress filter pills appear once progress exists.
-    expect(screen.getByRole('group', { name: 'Filter by progress' })).toBeTruthy();
+    const atlas = screen.getByTestId('course-atlas');
+    const canvas = atlas.querySelector('.react-flow');
+    expect(canvas).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Filter by progress' })).toBeTruthy();
     fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
+    expect(atlas.querySelectorAll('.react-flow')).toHaveLength(1);
+    expect(atlas.querySelector('.react-flow')).toBe(canvas);
+    expect(screen.getByTestId('course-chapter-map')).toBeTruthy();
+    expect(screen.getByTestId('chapter-node-go-values').getAttribute('aria-label')).toContain(
+      '1 of 2 required steps complete',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Course details' }));
     expect(screen.getByRole('region', { name: 'Course preview' })).toBeTruthy();
-    expect(screen.queryByTestId('course-chapter-map')).toBeNull();
     expect(onOpenItem).not.toHaveBeenCalled();
 
     // Primary Resume CTA launches the next step directly.
@@ -439,17 +453,28 @@ describe('CourseAtlas', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
     expect(screen.getByTestId('course-chapter-map')).toBeTruthy();
-    // Clicking a chapter node opens the slide-over chapter drawer.
+    expect(location.search).toBe('?topic=golang-tiny&graph=1');
     fireEvent.click(screen.getByTestId('chapter-node-go-values'));
     const drawer = screen.getByTestId('course-chapter-drawer');
     expect(drawer.textContent).toContain('Values & Types');
     expect(drawer.textContent).toContain('go-2 title');
 
-    fireEvent.click(within(drawer).getByRole('button', { name: /Open full syllabus/i }));
+    fireEvent.click(within(drawer).getByRole('button', { name: /go-2 title/ }));
+    expect(onOpenItem).toHaveBeenLastCalledWith('go-2', 'golang-tiny');
+    fireEvent.click(screen.getByTestId('chapter-node-go-loops'));
+    const checkpoint = within(screen.getByTestId('course-chapter-drawer'));
+    fireEvent.click(checkpoint.getByRole('button', { name: /go-3 title/ }));
+    expect(onOpenItem).toHaveBeenLastCalledWith('go-3', 'golang-tiny');
+    fireEvent.click(screen.getByTestId('chapter-node-go-values'));
+    fireEvent.click(
+      within(screen.getByTestId('course-chapter-drawer')).getByRole('button', {
+        name: /Open full syllabus/i,
+      }),
+    );
     expect(onOpenCourse).toHaveBeenCalledWith('golang-tiny', 'go-values');
   });
 
-  it('switches to Pattern Flowchart via rail or initialView and jumps back to the DSA Skill Map', () => {
+  it('restores the Pattern Flowchart URL and switches to course maps inside the same canvas', () => {
     window.history.replaceState(null, '', '/learn/map?view=flowchart');
 
     render(
@@ -464,32 +489,60 @@ describe('CourseAtlas', () => {
 
     expect(screen.getByTestId('pattern-flowchart-view')).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
-    expect(screen.getByRole('region', { name: 'Course preview' })).toBeTruthy();
+    const canvas = screen.getByTestId('course-atlas').querySelector('.react-flow');
+    const switcher = screen.getByRole('combobox', { name: 'Switch course' });
+    fireEvent.change(switcher, { target: { value: 'golang-tiny' } });
+    expect(screen.getByTestId('chapter-node-go-values')).toBeTruthy();
     expect(location.search).toBe('?topic=golang-tiny');
 
-    fireEvent.click(screen.getByTestId('atlas-rail-dsa-roadmap'));
+    fireEvent.change(switcher, { target: { value: 'dsa-roadmap' } });
+    expect(screen.getByTestId('course-atlas').querySelector('.react-flow')).toBe(canvas);
     expect(screen.getByTestId('skill-roadmap-view')).toBeTruthy();
     expect(location.search).toBe('?view=roadmap');
   });
 
   it('focuses the DSA Skill Map when a DSA track like Data Structures is selected', () => {
+    const onOpenItem = vi.fn();
+    const onOpenCourse = vi.fn();
+    const guide: Course = {
+      id: 'guided-arrays',
+      title: 'Guided array lessons',
+      topics: [
+        {
+          id: 'traversal',
+          courseId: 'guided-arrays',
+          title: 'Traversal',
+          items: [makeItem('array-traversal', 'guided-arrays', 'traversal', 'reading')],
+        },
+      ],
+    };
     render(
       <CourseAtlas
-        courses={COURSES}
+        courses={[...COURSES, guide]}
         inputs={makeInputs()}
-        onOpenCourse={vi.fn()}
-        onOpenItem={vi.fn()}
+        onOpenCourse={onOpenCourse}
+        onOpenItem={onOpenItem}
         onOpenProblem={vi.fn()}
       />,
     );
 
     fireEvent.click(screen.getByTestId('atlas-rail-course-data-structures'));
-    fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
+    expect(location.search).toBe('?topic=data-structures');
     expect(screen.getByTestId('skill-roadmap-view')).toBeTruthy();
     const scopeGroup = screen.getByRole('group', { name: 'Map scope' });
     expect(within(scopeGroup).getByRole('button', { name: 'Data Structures' })).toBeTruthy();
     expect(within(scopeGroup).getByRole('button', { name: 'All DSA' })).toBeTruthy();
+    fireEvent.click(screen.getByTestId('chapter-node-guided-arrays'));
+    const guideSheet = within(screen.getByTestId('course-chapter-drawer'));
+    fireEvent.click(guideSheet.getByRole('button', { name: /array-traversal title/ }));
+    expect(onOpenItem).toHaveBeenCalledWith('array-traversal', 'guided-arrays');
+    fireEvent.click(screen.getByTestId('chapter-node-guided-arrays'));
+    fireEvent.click(
+      within(screen.getByTestId('course-chapter-drawer')).getByRole('button', {
+        name: /Open full syllabus/i,
+      }),
+    );
+    expect(onOpenCourse).toHaveBeenCalledWith('guided-arrays', undefined);
   });
 
   it('filters catalog entries with search and clears filters cleanly', () => {
@@ -527,7 +580,6 @@ describe('CourseAtlas', () => {
     );
 
     fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
-    fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
     fireEvent.click(screen.getByTestId('chapter-node-go-values'));
     const drawer = screen.getByTestId('course-chapter-drawer') as HTMLDialogElement;
     expect(drawer.hasAttribute('open')).toBe(true);

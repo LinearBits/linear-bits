@@ -1,5 +1,5 @@
 import { useId, type CSSProperties } from 'react';
-import { Loader2Icon, LockIcon, PlusIcon } from 'lucide-react';
+import { Loader2Icon, LockIcon, ArrowUpRightIcon } from 'lucide-react';
 import {
   useLiveProblemUnlockBalance,
   useLiveProblemUnlockCost,
@@ -45,7 +45,7 @@ import { usePlanTemplateImpression } from '../usePlanTemplateImpression';
 
 /**
  * Gallery card for a starter template. The whole card is one button (single
- * tab stop); the "Use plan" pill is decorative and revealed on hover/focus.
+ * tab stop); opening its sheet keeps the learner in the collection gallery.
  */
 export function PlanTemplateCard({
   template,
@@ -68,7 +68,8 @@ export function PlanTemplateCard({
 }) {
   const impressionRef = usePlanTemplateImpression<HTMLDivElement>(template.id);
   const companyDescriptionId = useId();
-  const accent = template.accent ?? FALLBACK_TINTS[index % FALLBACK_TINTS.length];
+  const accent =
+    template.accent ?? FALLBACK_TINTS[index % FALLBACK_TINTS.length] ?? 'var(--accent)';
   const minutesLabel =
     template.totalEstimatedMinutes > 0
       ? `, about ${formatMinutes(template.totalEstimatedMinutes)}`
@@ -98,13 +99,15 @@ export function PlanTemplateCard({
         type="button"
         onClick={() => onUse(template)}
         disabled={disabled || busy || template.itemIds.length === 0}
-        aria-label={`Use plan: ${template.title} — ${countLabel(template.problemCount, 'problem')}${minutesLabel}${plansLocked ? ', Pro' : lockedLabel}`}
+        aria-haspopup="dialog"
+        aria-label={`Explore set: ${template.title} — ${countLabel(template.problemCount, 'problem')}${minutesLabel}${plansLocked ? ', Pro' : lockedLabel}`}
         aria-describedby={companyDescriptionId}
         className="plan-art-card__hit flex w-full flex-col text-left disabled:cursor-not-allowed"
       >
         <div className="relative aspect-[16/9] w-full overflow-hidden">
           <PlanArt
             artId={template.id}
+            accent={accent}
             animated={false}
             className="absolute inset-0 h-full w-full transition-transform duration-300 motion-safe:group-hover:scale-105"
           />
@@ -124,9 +127,9 @@ export function PlanTemplateCard({
             ) : plansLocked ? (
               <LockIcon className="h-3.5 w-3.5" />
             ) : (
-              <PlusIcon className="h-3.5 w-3.5" />
+              <ArrowUpRightIcon className="h-3.5 w-3.5" />
             )}
-            {plansLocked ? 'Pro plan' : 'Use plan'}
+            {plansLocked ? 'Pro set' : 'Explore set'}
           </span>
         </div>
         <div className="flex w-full flex-col gap-1 p-4">

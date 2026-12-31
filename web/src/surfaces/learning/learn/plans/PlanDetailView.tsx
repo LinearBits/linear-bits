@@ -35,8 +35,10 @@ export function PlanDetailView({
   onDelete,
   onStart,
   onOpenCompanyLoop,
+  inSheet = false,
 }: {
   onBack: () => void;
+  inSheet?: boolean;
   onDelete: () => void;
   onStart: () => void;
   onOpenCompanyLoop?: ((companyId: string, level?: CompanyLoopLevel) => void) | undefined;
@@ -85,11 +87,11 @@ export function PlanDetailView({
     <div className="flex h-full flex-col">
       <WorkspacePageHeader
         id="plan-detail-title"
-        onBack={onBack}
+        onBack={inSheet ? undefined : onBack}
         backLabel="Back to Practice"
         icon={<BookMarkedIcon />}
         title={activePlan.title}
-        subtitle="Practice"
+        subtitle={inSheet ? undefined : 'Practice'}
         meta={
           saving ? (
             <Loader2Icon
@@ -176,42 +178,36 @@ export function PlanDetailView({
               <PlanProblemsTable />
             </div>
           </section>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={onStart}
-              disabled={itemIds.length === 0}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:opacity-40"
-            >
-              <PlayIcon className="h-3.5 w-3.5" />
-              Start run
-            </button>
-            <Tooltip label="Practise the set in a random order" side="top">
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={shufflePractice}
-                disabled={reachable.total === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-edge px-3 py-1.5 text-sm font-medium text-ink2 transition hover:bg-panel2 hover:text-ink disabled:opacity-40"
-              >
-                <ShuffleIcon className="h-3.5 w-3.5" />
-                Shuffle
-              </button>
-            </Tooltip>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={onDelete}
-              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-edge px-3 py-1.5 text-sm font-medium text-ink3 transition hover:border-bad/50 hover:bg-panel2 hover:text-bad"
-            >
-              <Trash2Icon className="h-3.5 w-3.5" />
-              Delete session
-            </button>
-          </div>
         </div>
       </section>
+      <div className="saved-plan-sheet__actions">
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={onStart}
+          disabled={itemIds.length === 0}
+          className="saved-plan-sheet__start"
+        >
+          <PlayIcon className="h-3.5 w-3.5" />
+          {reachable.completed > 0 && !allDone ? 'Continue run' : 'Start run'}
+        </button>
+        <Tooltip label="Practise the set in a random order" side="top">
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={shufflePractice}
+            disabled={reachable.total === 0}
+            className="saved-plan-sheet__shuffle"
+          >
+            <ShuffleIcon className="h-3.5 w-3.5" />
+            Shuffle
+          </button>
+        </Tooltip>
+        <button tabIndex={0} type="button" onClick={onDelete} className="saved-plan-sheet__delete">
+          <Trash2Icon className="h-3.5 w-3.5" />
+          Delete session
+        </button>
+      </div>
     </div>
   );
 }

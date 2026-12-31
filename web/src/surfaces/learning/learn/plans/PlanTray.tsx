@@ -29,7 +29,8 @@ import { requestPlanProblemAccess } from './planProblemAccessRequest';
 import { nextIncompleteIndex, nextReachableIndex } from './planRunAdvance';
 import { usePlanReachable } from './usePlanReachable';
 import { isUnknownCatalogItem } from '@/store/navigation/shareState';
-import { useWorkspaceChrome } from '@/store/workspace';
+import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
+import { useGalleryPagerSession } from '@/store/study/galleryPagerSession';
 import { usePracticeProblemOpener } from './practicePagerScope';
 
 // ─── One item row ───────────────────────────────────────────────────────────────
@@ -364,6 +365,15 @@ type ReactIcon = typeof XCircleIcon;
 export function PlanTray() {
   const { activePlan, isBuilding, isRunning, closePlan } = usePlan();
   const { isMobile } = useWorkspaceChrome();
+  const { problemFocused, activeItemId } = useWorkspaceNavigation();
+  const session = useGalleryPagerSession();
+  const anotherCollection =
+    problemFocused &&
+    activeItemId &&
+    session?.source === 'practice' &&
+    session.planId !== activePlan?.id &&
+    session.itemIds.includes(activeItemId);
+  const visible = Boolean(isBuilding && !isRunning && activePlan && !anotherCollection);
   const compactViewport = useMediaQuery('(max-width: 1279px)');
   const compact = isMobile || compactViewport;
   const openProblem = usePracticeProblemOpener();
@@ -372,13 +382,13 @@ export function PlanTray() {
   const closeSheet = useCallback(() => setMobileOpen(false), []);
   // The expand pill unmounts as the sheet opens, so the trap would otherwise
   // record <body> as the opener and leave keyboard focus there on close.
-  useFocusTrap(compact && mobileOpen, sheetRef, {
+  useFocusTrap(visible && compact && mobileOpen, sheetRef, {
     onEscape: closeSheet,
     restoreFocusSelector: '[data-plan-tray-expand]',
   });
   useEffect(() => {
-    if (!compact) setMobileOpen(false);
-  }, [compact]);
+    if (!compact || !visible) setMobileOpen(false);
+  }, [compact, visible]);
 
   const openPlanItem = useCallback(
     (itemId: string) => {
@@ -388,8 +398,7 @@ export function PlanTray() {
     [openProblem, compact],
   );
 
-  // Hide the tray during a run (the runner bar takes over) or when nothing loaded.
-  if (!isBuilding || isRunning || !activePlan) return null;
+  if (!visible || !activePlan) return null;
 
   // ── Mobile: collapsible bottom sheet with a compact pill ──
   if (compact) {

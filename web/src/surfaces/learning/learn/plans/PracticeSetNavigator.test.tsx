@@ -11,10 +11,11 @@ import { publishPlanScope, resetPlanRunningForTests } from '@/store/study/planRu
 import { PracticeSetNavigator } from './PracticeSetNavigator';
 
 const enterPlans = vi.hoisted(() => vi.fn());
+const navigateToAppUrl = vi.hoisted(() => vi.fn());
 const locked = vi.hoisted(() => new Set<string>());
 
 vi.mock('@/store/workspace', () => ({
-  useWorkspaceNavigation: () => ({ enterPlans }),
+  useWorkspaceNavigation: () => ({ enterPlans, navigateToAppUrl }),
 }));
 vi.mock('@/content/catalogLive', () => ({
   useCatalog: () => ({
@@ -41,7 +42,6 @@ function renderNavigator(activeItemId = 'b') {
   const onClose = vi.fn();
   const view = render(
     <PracticeSetNavigator
-      anchor={anchor}
       session={session()}
       activeItemId={activeItemId}
       onOpen={onOpen}
@@ -82,7 +82,7 @@ describe('PracticeSetNavigator', () => {
 
   it('lists the whole set with progress and lands focus on the open problem', () => {
     renderNavigator('b');
-    expect(screen.getByRole('dialog', { name: 'Practice set: Graphs week' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Graphs week' })).toBeTruthy();
     expect(screen.getByText('2/4 done')).toBeTruthy();
     const items = screen.getAllByRole('menuitem');
     expect(items.map((item) => item.getAttribute('aria-label'))).toEqual([
@@ -94,18 +94,20 @@ describe('PracticeSetNavigator', () => {
     expect(document.activeElement).toBe(items[1]);
   });
 
-  it('opens upward from a pager at the foot of the page, resting right above it', () => {
-    const rect = vi
-      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
-      .mockReturnValue(new DOMRect(400, window.innerHeight - 40, 60, 30));
-    try {
-      renderNavigator('b');
-      const { style } = screen.getByTestId('practice-set-navigator');
-      expect(style.top).toBe('');
-      expect(style.bottom).toBe('46px');
-    } finally {
-      rect.mockRestore();
-    }
+  it('returns an unsaved collection to its source sheet', () => {
+    const scope = '/learn/plans?practiceSet=google';
+    recordGalleryPagerSession({
+      source: 'practice',
+      itemIds: IDS,
+      filterDescription: 'Google',
+      scope,
+    });
+    const { onClose } = renderNavigator();
+    expect(screen.getByRole('dialog', { name: 'Google' }).getAttribute('aria-modal')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Shuffle' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to collection' }));
+    expect(onClose).toHaveBeenCalledWith({ restoreFocus: false });
+    expect(navigateToAppUrl).toHaveBeenCalledWith(scope);
   });
 
   it('jumps to the next problem still to do, past done and locked ones', () => {

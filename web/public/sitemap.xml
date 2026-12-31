@@ -401,13 +401,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/worlds/graph-manor" />
   </url>
   <url>
-    <loc>https://linearbits.com/learn/memory/code-to-pattern</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-    <xhtml:link rel="alternate" hreflang="en" href="https://linearbits.com/learn/memory/code-to-pattern" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://linearbits.com/learn/memory/code-to-pattern" />
-  </url>
-  <url>
     <loc>https://linearbits.com/learn/dojo/duel</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>

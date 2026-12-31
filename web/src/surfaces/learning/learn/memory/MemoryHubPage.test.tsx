@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_FEATURE_FLAGS, type FeatureFlagKey } from '@/lib/siteConfig';
 
 const flags = vi.hoisted(() => ({}) as Partial<Record<FeatureFlagKey, boolean>>);
@@ -51,17 +51,41 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
   loadMemoryHubPatternVerse: () => import('../pattern-verse/PatternVerseGallery'),
   loadMemoryHubBible: async () => ({
     default: ({
+      onCloseSection,
       activeChapterId,
+      onCloseChapter,
       onOpenChapter,
+      section,
+      canvas,
       onOpenGrammarSpec,
       onExploreRooms,
     }: {
+      onCloseSection: () => void;
       activeChapterId: string | null;
+      section?: string;
+      canvas?: import('react').ReactNode;
       onOpenChapter: (id: string) => void;
+      onCloseChapter: () => void;
       onOpenGrammarSpec?: () => void;
       onExploreRooms: () => void;
     }) => (
-      <div data-testid="hub-bible-view" data-chapter={activeChapterId ?? ''}>
+      <div
+        data-testid="hub-bible-view"
+        data-chapter={activeChapterId ?? ''}
+        data-section={section ?? ''}
+      >
+        {canvas}
+        <a href="#memory-language-quiz-panel">Passport chapters</a>
+        {section && (
+          <button type="button" tabIndex={0} onClick={onCloseSection}>
+            Close collection
+          </button>
+        )}
+        {activeChapterId && (
+          <button type="button" tabIndex={0} onClick={onCloseChapter}>
+            Close chapter
+          </button>
+        )}
         <button tabIndex={0} type="button" onClick={() => onOpenChapter('search-and-order')}>
           Open Chapter 2
         </button>
@@ -193,8 +217,8 @@ describe('MemoryHubPage', () => {
     const bible = await screen.findByTestId('hub-bible-view');
     expect(bible.getAttribute('data-chapter')).toBe('');
 
-    const grammarTab = screen.getByRole('link', { name: 'Grammar' });
-    expect(grammarTab.getAttribute('aria-current')).toBe('page');
+    const overview = screen.getByRole('link', { name: 'Atlas overview' });
+    expect(overview.getAttribute('aria-current')).toBe('page');
 
     fireEvent.click(screen.getByRole('button', { name: 'Open Chapter 2' }));
     expect(window.location.pathname).toBe('/learn/memory/grammar/search-and-order');
@@ -214,7 +238,7 @@ describe('MemoryHubPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Close Spec' }));
     expect(window.location.pathname).toBe('/learn/memory');
-    expect(window.location.search).toBe('');
+    await waitFor(() => expect(window.location.search).toBe(''));
   });
 
   it('switches across all 4 consolidated tabs and updates pathname and SEO', async () => {
@@ -231,6 +255,12 @@ describe('MemoryHubPage', () => {
       }),
     );
 
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Rooms & Scenes' })).getByRole('button', {
+        name: 'Close to Memory atlas',
+      }),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByRole('link', { name: '2D/3D Worlds' }));
     expect(window.location.pathname).toBe('/learn/memory/worlds');
     expect(pageSeoSpy).toHaveBeenLastCalledWith(
@@ -252,6 +282,8 @@ describe('MemoryHubPage', () => {
     expect(screen.getByText('Big O City')).toBeTruthy();
     expect(screen.queryByText('Array City')).toBeNull();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Close to Memory atlas' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.click(screen.getByRole('link', { name: 'Mind Maps & Alphabet' }));
     expect(window.location.pathname).toBe('/learn/memory/recall');
     expect(screen.getByTestId('hub-mind-maps')).toBeTruthy();
@@ -261,16 +293,48 @@ describe('MemoryHubPage', () => {
     expect(window.location.search).toBe('?view=alphabet');
     expect(screen.getByTestId('hub-alphabet')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('link', { name: 'Code to Pattern' }));
-    expect(window.location.pathname).toBe('/learn/memory/code-to-pattern');
-    expect(pageSeoSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        path: '/learn/memory/code-to-pattern',
-        title: 'Code to Pattern · LinearBits',
-        robots: 'index,follow',
-      }),
-    );
-    expect(await screen.findByTestId('code-to-pattern-tool')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Code to Pattern' })).toBeNull();
+  });
+
+  it('finds chapter names and opens the selected catalog material from a fragment or Back', async () => {
+    render(<MemoryHubPage />);
+    const bible = await screen.findByTestId('hub-bible-view');
+    const search = screen.getByRole('searchbox', { name: 'Search Memory catalog' });
+    fireEvent.change(search, { target: { value: 'Tell the searches apart' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Tell the searches apart' }));
+    expect(bible.getAttribute('data-chapter')).toBe('search-and-order');
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Palace wings' }));
+    expect(bible.getAttribute('data-section')).toBe('wings');
+    window.history.pushState(null, '', '/learn/memory#appliance-sliding-window');
+    fireEvent(window, new Event('hashchange'));
+    expect(bible.getAttribute('data-section')).toBe('appliances');
+    window.history.replaceState(null, '', '/learn/memory#cast');
+    fireEvent(window, new Event('popstate'));
+    expect(bible.getAttribute('data-section')).toBe('cast');
+  });
+
+  it('returns from a chapter to the collection that opened it', async () => {
+    render(<MemoryHubPage />);
+    const reader = await screen.findByTestId('hub-bible-view');
+    fireEvent.click(screen.getByRole('link', { name: 'Palace wings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open Chapter 2' }));
+    expect(window.location.pathname).toBe('/learn/memory/grammar/search-and-order');
+    fireEvent.click(screen.getByRole('button', { name: 'Close chapter' }));
+    await waitFor(() => expect(window.location.pathname).toBe('/learn/memory'));
+    expect(reader.getAttribute('data-section')).toBe('wings');
+    expect(reader.getAttribute('data-chapter')).toBe('');
+  });
+
+  it('returns a passport fragment to its original atlas entry with tracking parameters', async () => {
+    window.history.replaceState(null, '', '/learn/memory?utm_source=reader');
+    render(<MemoryHubPage />);
+    const reader = await screen.findByTestId('hub-bible-view');
+    fireEvent.click(screen.getByRole('link', { name: 'Passport chapters' }));
+    expect(reader.getAttribute('data-section')).toBe('chapters');
+    fireEvent.click(screen.getByRole('button', { name: 'Close collection' }));
+    await waitFor(() => expect(window.location.hash).toBe(''));
+    expect(window.location.search).toBe('?utm_source=reader');
   });
 
   it('uses the selected 2D palace title and still rejects unknown worlds', async () => {

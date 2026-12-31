@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { Panel } from '@xyflow/react';
+import { SidePanel } from '@linearbits/design/ui/SectionedDialog';
+import { PatternCanvasGraph } from './PatternCanvasGraph';
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -54,16 +57,21 @@ export function PatternFlowchartView({
   const catalog = useLiveCatalog();
   const learningStateFor = useLearningStateResolver();
   const [trail, setTrail] = useState<string[]>(['root']);
+  const [inspecting, setInspecting] = useState(false);
   const { copiedKey: copiedId, copy: copyWithFeedback } = useKeyedCopyFeedback<string>(1600);
   const { push: pushToast } = useToast();
 
   const currentId = trail[trail.length - 1] ?? 'root';
   const currentNode = PATTERN_FLOWCHART_NODES[currentId] ?? PATTERN_FLOWCHART_NODES.root!;
 
-  const stepTo = (nextId: string) => {
+  const stepTo = useCallback((nextId: string) => {
     if (!PATTERN_FLOWCHART_NODES[nextId]) return;
-    setTrail((prev) => [...prev, nextId]);
-  };
+    setTrail((prev) => {
+      const prior = prev.lastIndexOf(nextId);
+      return prior < 0 ? [...prev, nextId] : prev.slice(0, prior + 1);
+    });
+    setInspecting(true);
+  }, []);
 
   const stepBack = () => {
     setTrail((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
@@ -74,6 +82,7 @@ export function PatternFlowchartView({
   const jumpDirect = (resultId: string) => {
     if (!PATTERN_FLOWCHART_NODES[resultId]) return;
     setTrail(['root', resultId]);
+    setInspecting(true);
   };
 
   const sampleItems = useMemo(() => {
@@ -108,281 +117,323 @@ export function PatternFlowchartView({
   };
 
   return (
-    <div
-      data-testid="pattern-flowchart-view"
-      className={cn(
-        'mx-auto w-full space-y-4',
-        embedded ? 'max-w-[1040px] px-4 py-4 sm:px-6' : 'max-w-6xl px-4 py-5 sm:px-6',
-      )}
-    >
-      {/* Constraint → Big-O Cheat Strip */}
-      <div className="space-y-3 rounded-lg border border-border-default bg-surface-100 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            {!embedded ? (
-              <h2 className="m-0 text-base font-semibold tracking-tight text-ink">
-                Pattern Decision Flowchart
-              </h2>
-            ) : null}
-            <p className="m-0 text-xs text-ink2">
-              Match input bounds to target complexity, then narrow by data structure and goal.
-            </p>
-          </div>
+    <>
+      <PatternCanvasGraph currentId={currentId} onSelect={stepTo} />
+      <Panel
+        position="top-left"
+        className="course-canvas__map-tools"
+        data-testid="pattern-flowchart-view"
+      >
+        <div className="flex flex-wrap items-center gap-1.5">
           {trail.length > 1 ? (
-            <div className="flex items-center gap-1.5">
-              <button tabIndex={0} type="button" onClick={stepBack} className="atlas-btn">
-                <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                Back
-              </button>
-              <button tabIndex={0} type="button" onClick={reset} className="atlas-btn">
-                <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                Start over
-              </button>
-            </div>
+            <button tabIndex={0} type="button" className="atlas-btn" onClick={stepBack}>
+              <ArrowLeftIcon size={13} /> Back
+            </button>
           ) : null}
+          <button
+            tabIndex={0}
+            type="button"
+            className="atlas-btn"
+            onClick={() => setInspecting(true)}
+          >
+            Decision guide
+          </button>
+          <select
+            tabIndex={0}
+            aria-label="Jump to pattern"
+            value={currentNode.kind === 'result' ? currentId : ''}
+            onChange={(event) => {
+              if (event.target.value) jumpDirect(event.target.value);
+            }}
+            className="atlas-btn max-w-48"
+          >
+            <option value="">Jump to pattern…</option>
+            {ALL_RESULTS.map((result) => (
+              <option key={result.id} value={result.id}>
+                {result.pattern}
+              </option>
+            ))}
+          </select>
         </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {CONSTRAINT_COMPLEXITY_RULES.map((rule) => (
-            <div
-              key={rule.bound}
-              className="flex flex-col gap-1 rounded-md border border-border-muted bg-studio px-2.5 py-2 text-xs"
-            >
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-                <span className="font-mono font-semibold text-ink">{rule.bound}</span>
-                <span className="font-mono text-[10px] text-accent">{rule.targetBigO}</span>
-              </div>
-              <div className="line-clamp-2 text-[11px] leading-snug text-ink3">
-                {rule.likelyPatterns.join(' · ')}
-              </div>
+      </Panel>
+      <SidePanel
+        open={inspecting}
+        onClose={() => setInspecting(false)}
+        size="large"
+        title={currentNode.kind === 'question' ? 'Pattern decision guide' : currentNode.pattern}
+        bodyClassName="space-y-4"
+      >
+        <div className="space-y-3 rounded-lg border border-border-default bg-surface-100 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              {!embedded ? (
+                <h2 className="m-0 text-base font-semibold tracking-tight text-ink">
+                  Pattern Decision Flowchart
+                </h2>
+              ) : null}
+              <p className="m-0 text-xs text-ink2">
+                Match input bounds to target complexity, then narrow by data structure and goal.
+              </p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Interactive Decision Node or Pattern Diagnosis */}
-      {currentNode.kind === 'question' ? (
-        <section className="space-y-4 rounded-lg border border-border-default bg-surface-100 p-5">
-          <div>
-            <span className="font-mono text-[11px] uppercase tracking-wider text-ink3">
-              Step {trail.length} of 2
-            </span>
-            <h3 className="m-0 mt-1 text-base font-semibold text-ink">{currentNode.prompt}</h3>
-            <p className="m-0 mt-1 text-xs text-ink2">{currentNode.subprompt}</p>
+            {trail.length > 1 ? (
+              <div className="flex items-center gap-1.5">
+                <button tabIndex={0} type="button" onClick={stepBack} className="atlas-btn">
+                  <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Back
+                </button>
+                <button tabIndex={0} type="button" onClick={reset} className="atlas-btn">
+                  <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Start over
+                </button>
+              </div>
+            ) : null}
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {currentNode.choices.map((choice) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {CONSTRAINT_COMPLEXITY_RULES.map((rule) => (
+              <div
+                key={rule.bound}
+                className="flex flex-col gap-1 rounded-md border border-border-muted bg-studio px-2.5 py-2 text-xs"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <span className="font-mono font-semibold text-ink">{rule.bound}</span>
+                  <span className="font-mono text-[10px] text-accent">{rule.targetBigO}</span>
+                </div>
+                <div className="line-clamp-2 text-[11px] leading-snug text-ink3">
+                  {rule.likelyPatterns.join(' · ')}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Interactive Decision Node or Pattern Diagnosis */}
+        {currentNode.kind === 'question' ? (
+          <section className="space-y-4 rounded-lg border border-border-default bg-surface-100 p-5">
+            <div>
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink3">
+                Step {trail.length} of 2
+              </span>
+              <h3 className="m-0 mt-1 text-base font-semibold text-ink">{currentNode.prompt}</h3>
+              <p className="m-0 mt-1 text-xs text-ink2">{currentNode.subprompt}</p>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {currentNode.choices.map((choice) => (
+                <button
+                  tabIndex={0}
+                  key={choice.nextId}
+                  type="button"
+                  onClick={() => stepTo(choice.nextId)}
+                  className="group flex flex-col justify-start gap-1.5 rounded-lg border border-border-default bg-studio p-3.5 text-left transition hover:border-border-control-hover hover:bg-surface-75"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-ink group-hover:text-accent">
+                      {choice.label}
+                    </span>
+                    <ArrowRightIcon
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-accent"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <p className="m-0 text-xs text-ink3">{choice.hint}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <section
+            data-testid={`flowchart-result-${currentNode.id}`}
+            className="grid gap-4 rounded-lg border border-border-default bg-surface-100 p-5 lg:grid-cols-12"
+          >
+            <div className="space-y-4 lg:col-span-7">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                    Recommended pattern
+                  </span>
+                  <span className="rounded border border-border-default bg-studio px-2 py-0.5 font-mono text-[11px] text-ink2">
+                    {currentNode.complexity}
+                  </span>
+                </div>
+                <h3 className="m-0 mt-2 text-lg font-semibold text-ink">{currentNode.pattern}</h3>
+                <p className="m-0 mt-1 text-xs leading-relaxed text-ink2">{currentNode.summary}</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                  How to spot it
+                </div>
+                <ul className="m-0 list-none space-y-1 p-0 text-xs text-ink2">
+                  {currentNode.signals.map((sig) => (
+                    <li key={sig} className="flex items-start gap-2">
+                      <CheckIcon
+                        className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good"
+                        aria-hidden="true"
+                      />
+                      <span>{sig}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                    Reusable skeleton template
+                  </span>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    onClick={() => void copyTemplate(currentNode)}
+                    className="inline-flex items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[11px] text-ink2 transition hover:border-border-stronger hover:text-ink"
+                  >
+                    {copiedId === currentNode.id ? (
+                      <>
+                        <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="h-3 w-3" aria-hidden="true" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="m-0 overflow-x-auto rounded-md border border-border-muted bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
+                  <code>{currentNode.template}</code>
+                </pre>
+              </div>
+
+              <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warnbg p-3 text-xs text-ink2">
+                <AlertTriangleIcon
+                  className="mt-0.5 h-4 w-4 shrink-0 text-warn"
+                  aria-hidden="true"
+                />
+                <div>
+                  <strong className="text-ink">Classic trap: </strong>
+                  {currentNode.pitfall}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                    Drill this pattern ({sampleItems.length})
+                  </span>
+                  {onJumpToRoadmapTopic ? (
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      onClick={() => onJumpToRoadmapTopic(currentNode.categoryId)}
+                      className="text-xs font-medium text-accent hover:underline"
+                    >
+                      View on Skill Map →
+                    </button>
+                  ) : null}
+                </div>
+
+                {sampleItems.length === 0 ? (
+                  <div className="space-y-2 rounded-md border border-dashed border-border-default bg-surface-100 p-3 text-xs text-ink3">
+                    <p className="m-0">
+                      No matching problems loaded in the current catalog subset for this pattern.
+                    </p>
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      onClick={() =>
+                        navigateToAppUrl(
+                          `/learn/studio?pattern=${encodeURIComponent(currentNode.pattern)}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
+                    >
+                      Browse {currentNode.pattern} in Library →
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="m-0 list-none space-y-1.5 p-0">
+                    {sampleItems.map((item) => {
+                      const st = learningStateFor(item);
+                      const solved = st.completed || st.mastered;
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-center gap-2 rounded-md border border-border-muted bg-surface-100 px-2.5 py-2"
+                        >
+                          {solved ? (
+                            <CheckCircle2Icon
+                              className="h-3.5 w-3.5 shrink-0 text-good"
+                              aria-label="Solved"
+                            />
+                          ) : (
+                            <CircleIcon
+                              className="h-3.5 w-3.5 shrink-0 text-ink3/50"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            onClick={() => onOpenProblem(item.id)}
+                            className="min-w-0 flex-1 truncate text-left text-xs font-medium text-ink hover:text-accent"
+                          >
+                            {item.title}
+                          </button>
+                          {item.difficulty ? (
+                            <span
+                              className={cn(
+                                'shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px]',
+                                DIFF_TONE[item.difficulty],
+                              )}
+                            >
+                              {item.difficulty}
+                            </span>
+                          ) : null}
+                          <ProblemListPickerPopover itemId={item.id} variant="row" />
+                          <ProblemSaveButton itemId={item.id} variant="row" />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              <button tabIndex={0} type="button" onClick={reset} className="atlas-btn w-full">
+                Diagnose another problem
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* All Patterns Quick Jump Index */}
+        <div className="space-y-2 rounded-lg border border-border-default bg-surface-100 p-4">
+          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+            Jump to pattern ({ALL_RESULTS.length})
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {ALL_RESULTS.map((res) => (
               <button
                 tabIndex={0}
-                key={choice.nextId}
+                key={res.id}
                 type="button"
-                onClick={() => stepTo(choice.nextId)}
-                className="group flex flex-col justify-start gap-1.5 rounded-lg border border-border-default bg-studio p-3.5 text-left transition hover:border-border-control-hover hover:bg-surface-75"
+                onClick={() => jumpDirect(res.id)}
+                className={cn(
+                  'rounded-md border px-2.5 py-1 text-xs font-medium transition',
+                  currentId === res.id
+                    ? 'border-border-stronger bg-surface-200 text-ink'
+                    : 'border-border-muted bg-studio text-ink2 hover:border-border-stronger hover:text-ink',
+                )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[13px] font-semibold text-ink group-hover:text-accent">
-                    {choice.label}
-                  </span>
-                  <ArrowRightIcon
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3 transition group-hover:translate-x-0.5 group-hover:text-accent"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="m-0 text-xs text-ink3">{choice.hint}</p>
+                {res.pattern}
               </button>
             ))}
           </div>
-        </section>
-      ) : (
-        <section
-          data-testid={`flowchart-result-${currentNode.id}`}
-          className="grid gap-4 rounded-lg border border-border-default bg-surface-100 p-5 lg:grid-cols-12"
-        >
-          <div className="space-y-4 lg:col-span-7">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                  Recommended pattern
-                </span>
-                <span className="rounded border border-border-default bg-studio px-2 py-0.5 font-mono text-[11px] text-ink2">
-                  {currentNode.complexity}
-                </span>
-              </div>
-              <h3 className="m-0 mt-2 text-lg font-semibold text-ink">{currentNode.pattern}</h3>
-              <p className="m-0 mt-1 text-xs leading-relaxed text-ink2">{currentNode.summary}</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-                How to spot it
-              </div>
-              <ul className="m-0 list-none space-y-1 p-0 text-xs text-ink2">
-                {currentNode.signals.map((sig) => (
-                  <li key={sig} className="flex items-start gap-2">
-                    <CheckIcon
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0 text-good"
-                      aria-hidden="true"
-                    />
-                    <span>{sig}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-                  Reusable skeleton template
-                </span>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => void copyTemplate(currentNode)}
-                  className="inline-flex items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[11px] text-ink2 transition hover:border-border-stronger hover:text-ink"
-                >
-                  {copiedId === currentNode.id ? (
-                    <>
-                      <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="h-3 w-3" aria-hidden="true" />
-                      Copy
-                    </>
-                  )}
-                </button>
-              </div>
-              <pre className="m-0 overflow-x-auto rounded-md border border-border-muted bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
-                <code>{currentNode.template}</code>
-              </pre>
-            </div>
-
-            <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warnbg p-3 text-xs text-ink2">
-              <AlertTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" />
-              <div>
-                <strong className="text-ink">Classic trap: </strong>
-                {currentNode.pitfall}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-                  Drill this pattern ({sampleItems.length})
-                </span>
-                {onJumpToRoadmapTopic ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    onClick={() => onJumpToRoadmapTopic(currentNode.categoryId)}
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    View on Skill Map →
-                  </button>
-                ) : null}
-              </div>
-
-              {sampleItems.length === 0 ? (
-                <div className="space-y-2 rounded-md border border-dashed border-border-default bg-surface-100 p-3 text-xs text-ink3">
-                  <p className="m-0">
-                    No matching problems loaded in the current catalog subset for this pattern.
-                  </p>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    onClick={() =>
-                      navigateToAppUrl(
-                        `/learn/studio?pattern=${encodeURIComponent(currentNode.pattern)}`,
-                      )
-                    }
-                    className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
-                  >
-                    Browse {currentNode.pattern} in Library →
-                  </button>
-                </div>
-              ) : (
-                <ul className="m-0 list-none space-y-1.5 p-0">
-                  {sampleItems.map((item) => {
-                    const st = learningStateFor(item);
-                    const solved = st.completed || st.mastered;
-                    return (
-                      <li
-                        key={item.id}
-                        className="flex items-center gap-2 rounded-md border border-border-muted bg-surface-100 px-2.5 py-2"
-                      >
-                        {solved ? (
-                          <CheckCircle2Icon
-                            className="h-3.5 w-3.5 shrink-0 text-good"
-                            aria-label="Solved"
-                          />
-                        ) : (
-                          <CircleIcon
-                            className="h-3.5 w-3.5 shrink-0 text-ink3/50"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <button
-                          tabIndex={0}
-                          type="button"
-                          onClick={() => onOpenProblem(item.id)}
-                          className="min-w-0 flex-1 truncate text-left text-xs font-medium text-ink hover:text-accent"
-                        >
-                          {item.title}
-                        </button>
-                        {item.difficulty ? (
-                          <span
-                            className={cn(
-                              'shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px]',
-                              DIFF_TONE[item.difficulty],
-                            )}
-                          >
-                            {item.difficulty}
-                          </span>
-                        ) : null}
-                        <ProblemListPickerPopover itemId={item.id} variant="row" />
-                        <ProblemSaveButton itemId={item.id} variant="row" />
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            <button tabIndex={0} type="button" onClick={reset} className="atlas-btn w-full">
-              Diagnose another problem
-            </button>
-          </div>
-        </section>
-      )}
-
-      {/* All Patterns Quick Jump Index */}
-      <div className="space-y-2 rounded-lg border border-border-default bg-surface-100 p-4">
-        <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
-          Jump to pattern ({ALL_RESULTS.length})
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {ALL_RESULTS.map((res) => (
-            <button
-              tabIndex={0}
-              key={res.id}
-              type="button"
-              onClick={() => jumpDirect(res.id)}
-              className={cn(
-                'rounded-md border px-2.5 py-1 text-xs font-medium transition',
-                currentId === res.id
-                  ? 'border-border-stronger bg-surface-200 text-ink'
-                  : 'border-border-muted bg-studio text-ink2 hover:border-border-stronger hover:text-ink',
-              )}
-            >
-              {res.pattern}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
+      </SidePanel>
+    </>
   );
 }

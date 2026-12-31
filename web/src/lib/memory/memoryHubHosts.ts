@@ -1,6 +1,12 @@
 import type { ComponentType, ReactNode } from 'react';
 
+export type MemoryReaderSection =
+  'chapters' | 'cast' | 'wings' | 'appliances' | 'crafted' | 'pillars';
+
 interface MemoryLanguageBiblePageProps {
+  readonly canvas?: ReactNode;
+  readonly section?: MemoryReaderSection | undefined;
+  readonly onCloseSection?: (() => void) | undefined;
   readonly embedded?: boolean | undefined;
   readonly activeChapterId?: string | null | undefined;
   readonly onOpenChapter?: ((chapterId: string) => void) | undefined;

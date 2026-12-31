@@ -48,10 +48,6 @@ import { DOJO_GAMES } from '@/content/dojo/dojoRegistry';
 import { DOJO_TAB_SEO, buildDojoSeo } from '@/surfaces/learning/dojo/dojoSeo';
 import { buildLearnMapSeo } from '@/surfaces/learning/learn/map/learnMapSeo';
 import {
-  CODE_TO_PATTERN_PATH,
-  buildCodeToPatternSeo,
-} from '@/surfaces/learning/learn/memory/codeToPatternSeo';
-import {
   MEMORY_WORLDS_HUB_PATH,
   buildMemoryWorldsSeo,
   memoryWorldPath,
@@ -378,7 +374,7 @@ export async function buildSeoRouteShells(
   shells[memoryRoute.path] = shellFromSeo(
     origin,
     memoryHubSeo,
-    `<section class="seo-prerender"><p class="seo-prerender__eyebrow">${escapeHtml(MEMORY_LANGUAGE_HUB_EYEBROW)}</p><h1>${escapeHtml(MEMORY_LANGUAGE_HUB_H1)}</h1><p>${escapeHtml(MEMORY_LANGUAGE_HUB_LEDE)}</p><h2>Memory Language Chapters</h2><ol>${MEMORY_LANGUAGE_CHAPTERS.map((chapter) => `<li><a href="${memoryLanguageChapterPath(chapter.id)}">${escapeHtml(chapter.title)}</a> <span>${escapeHtml(chapter.summary)}</span></li>`).join('')}</ol><h2>City Cast</h2><ul>${castList}</ul><p><a href="/learn/memory/rooms">Walk Memory Rooms &amp; Scenes</a> · <a href="/learn/memory/worlds">Explore 2D/3D Worlds</a> · <a href="/learn/memory/recall">Open Mind Maps &amp; Alphabet</a> · <a href="/learn/memory/code-to-pattern">Code to Pattern</a></p></section>`,
+    `<section class="seo-prerender"><p class="seo-prerender__eyebrow">${escapeHtml(MEMORY_LANGUAGE_HUB_EYEBROW)}</p><h1>${escapeHtml(MEMORY_LANGUAGE_HUB_H1)}</h1><p>${escapeHtml(MEMORY_LANGUAGE_HUB_LEDE)}</p><h2>Memory Language Chapters</h2><ol>${MEMORY_LANGUAGE_CHAPTERS.map((chapter) => `<li><a href="${memoryLanguageChapterPath(chapter.id)}">${escapeHtml(chapter.title)}</a> <span>${escapeHtml(chapter.summary)}</span></li>`).join('')}</ol><h2>City Cast</h2><ul>${castList}</ul><p><a href="/learn/memory/rooms">Walk Memory Rooms &amp; Scenes</a> · <a href="/learn/memory/worlds">Explore 2D/3D Worlds</a> · <a href="/learn/memory/recall">Open Mind Maps &amp; Alphabet</a></p></section>`,
   );
 
   for (const chapter of MEMORY_LANGUAGE_CHAPTERS) {
@@ -499,13 +495,6 @@ export async function buildSeoRouteShells(
       `<article class="seo-prerender"><nav aria-label="Breadcrumb"><a href="${memoryRoute.path}">Memory system</a> / <a href="${MEMORY_WORLDS_HUB_PATH}">2D &amp; 3D Worlds</a> / ${escapeHtml(palace.name)}</nav><p class="seo-prerender__eyebrow">${escapeHtml(palace.tagline)}</p><h1>${escapeHtml(palace.name)}</h1><p>${escapeHtml(palace.description)}</p><section><h2>Rooms in ${escapeHtml(palace.name)}</h2><ol>${roomItems}</ol></section><section><h2>Other worlds</h2><ul>${otherWorlds}</ul></section>${siteNavHtml(worldPath)}</article>`,
     );
   }
-
-  const codeToPatternSeo = buildCodeToPatternSeo({ origin, route: memoryRoute });
-  shells[CODE_TO_PATTERN_PATH] = shellFromSeo(
-    origin,
-    codeToPatternSeo,
-    `<article class="seo-prerender"><nav aria-label="Breadcrumb"><a href="${memoryRoute.path}">Memory system</a> / Code to Pattern</nav><h1>Code to Pattern</h1><p>${escapeHtml(codeToPatternSeo.description ?? '')}</p><section><h2>How it works</h2><ul><li>Paste a JavaScript, Python, Go, or Java snippet up to 20,000 characters.</li><li>Inspect structural cues such as nested loops, recursion, monotonic stacks, sliding windows, and hash maps.</li><li>Jump straight to the matching <a href="/learn/memory/rooms">Memory Room</a> or <a href="/learn/map">Course map</a> topic to practice the pattern.</li></ul></section><section><h2>Common signals recognized</h2><ul><li>Two pointers and converging indices on sorted sequences.</li><li>Sliding windows expanding and shrinking over contiguous ranges.</li><li>Monotonic stacks resolving next greater or smaller elements.</li><li>Recursion, memoization, and dynamic programming transitions.</li></ul></section>${siteNavHtml(CODE_TO_PATTERN_PATH)}</article>`,
-  );
 
   const dojoRoute = seoRoute('learn-dojo');
   if (isRouteShipped(dojoRoute)) {

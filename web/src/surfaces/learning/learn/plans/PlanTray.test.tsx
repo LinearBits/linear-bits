@@ -2,8 +2,19 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
-import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render as rtlRender,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import {
+  recordGalleryPagerSession,
+  clearGalleryPagerSession,
+} from '@/store/study/galleryPagerSession';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 let testRuntime = createTestRuntime();
 function render(ui: ReactElement) {
@@ -31,6 +42,7 @@ const mockCatalog = vi.hoisted(() => ({
 const catalogStatus = vi.hoisted(() => ({ source: 'api' as 'api' | 'static', loading: false }));
 const mockFreeSet = vi.hoisted(() => ({ current: null as unknown }));
 const chrome = vi.hoisted(() => ({ isMobile: false }));
+const workspace = vi.hoisted(() => ({ problemFocused: true, activeItemId: 'two-sum' }));
 const compactViewport = { current: false };
 
 vi.mock('./PlanContext', () => ({
@@ -59,7 +71,7 @@ vi.mock('./PlanContext', () => ({
 }));
 
 vi.mock('@/store/workspace', () => ({
-  useWorkspaceNavigation: () => ({ openProblem }),
+  useWorkspaceNavigation: () => ({ openProblem, ...workspace }),
   useWorkspaceChrome: () => ({ isMobile: chrome.isMobile }),
 }));
 
@@ -126,6 +138,27 @@ describe('PlanTray', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('gives the open collection the solver width while keeping its own saved tray available', () => {
+    recordGalleryPagerSession(
+      { source: 'practice', itemIds: ['two-sum', 'valid-palindrome'], filterDescription: 'Google' },
+      testRuntime,
+    );
+    try {
+      render(<PlanTray />);
+      expect(document.querySelector('.plan-tray-desktop')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start run' })).toBeNull();
+      act(() =>
+        recordGalleryPagerSession(
+          { source: 'practice', planId: 'plan-1', itemIds: planItemIds.current },
+          testRuntime,
+        ),
+      );
+      expect(screen.getByRole('button', { name: 'Start run' })).toBeTruthy();
+    } finally {
+      act(() => clearGalleryPagerSession(testRuntime));
+    }
   });
 
   it('opens the compact plan sheet at tablet width without docking beside Studio', () => {

@@ -1,23 +1,15 @@
-import {
-  ArchiveIcon,
-  BookMarkedIcon,
-  CompassIcon,
-  Loader2Icon,
-  LockIcon,
-  PlayIcon,
-  SearchIcon,
-} from 'lucide-react';
+import { ArrowUpRightIcon, CompassIcon, LockIcon } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useCatalog } from '@/content/catalogLive';
 import { useCatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { navigateToAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
+import { closeOverlay, openOverlay } from '@/lib/navigation/overlayRoute';
 import { useAppSearch } from '@/lib/navigation/useAppLocation';
 import { useProgressStats } from '@/store/persistence/progress';
 import { useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { normalizeLearningProfile } from '@/domain/learn/learnProfile';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { studioChrome } from '@/shell/studioChrome';
 import { isPrepPlanArchived, type PrepPlan, type PrepPlanSummary } from './data/prepPlansApi';
 import {
   isFreePracticeTemplate,
@@ -26,7 +18,7 @@ import {
 } from './data/planTemplatesApi';
 import { PlanArt } from './planArt';
 import { planItemsAccessFor, type PlanItemsAccess } from './planState/usePlanItemsAccess';
-import { PlanCard } from './cards/PlanCard';
+import { PlansSessionQueue } from './PlansSessionQueue';
 import { PlanTemplateCard } from './cards/PlanTemplateCard';
 import { SessionBuilder } from './session/SessionBuilder';
 import { MultiWeekScheduleBuilder } from './session/MultiWeekScheduleBuilder';
@@ -34,25 +26,18 @@ import { CustomListsShelf } from './CustomListsShelf';
 import { countLabel } from '@/lib/utils/plural';
 import { FreePracticeHero } from './FreePracticeHero';
 import { FeaturePlanGate } from '@/surfaces/learning/learn/premium/FeaturePlanGate';
-import { PlansHubMasthead } from './PlansHubMasthead';
+import { PracticeDetailSheet } from './PracticeDetailSheet';
+import { PracticeTemplateSheet } from './PracticeTemplateSheet';
+import { PlansHubMasthead, type PracticeView } from './PlansHubMasthead';
 import { CompanyShelf, ShelfHead } from './PlansHubShelves';
-import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './plans-hub.css';
+import './practice-collections.css';
 
-const SESSION_PREVIEW_COUNT = 5;
-type ProgressFilter = 'all' | 'new' | 'started' | 'complete';
-
-function progressState(plan: PrepPlanSummary): Exclude<ProgressFilter, 'all'> {
-  if (plan.itemCount <= 0 || plan.completedCount <= 0) return 'new';
-  return plan.completedCount >= plan.itemCount ? 'complete' : 'started';
-}
-
-function updatePracticeView(key: 'practiceSet' | 'practiceView', value: string | null) {
+function practiceUrl(view: PracticeView) {
   const params = new URLSearchParams(location.search);
-  if (value) params.set(key, value);
-  else params.delete(key);
-  const query = params.toString();
-  replaceAppUrl(`${location.pathname}${query ? `?${query}` : ''}${location.hash}`);
+  params.set('practiceView', view);
+  params.delete('practiceSet');
+  return `${location.pathname}?${params}${location.hash}`;
 }
 
 export function PlansHub({
@@ -73,6 +58,7 @@ export function PlansHub({
   onOpenProblem,
   studyTools,
   plansLocked = false,
+  detailOpen = false,
 }: {
   loading: boolean;
   plans: PrepPlanSummary[];
@@ -94,6 +80,7 @@ export function PlansHub({
   studyTools?: ReactNode;
   /** True when the viewer lacks the `plans` entitlement (Free Practice & Junior loops stay open). */
   plansLocked?: boolean;
+  detailOpen?: boolean;
 }) {
   const { templates, loading: templatesLoading } = usePlanTemplates();
   // One catalog + viewer verdict for the whole hub: every card used to open its
@@ -136,79 +123,71 @@ export function PlansHub({
     !learnerProfile.targetCompanyId &&
     !learnerProfile.interviewDate;
   const hasCompanies = companyTemplates.length > 0;
+  const selectedTemplate = templates.find((template) => template.id === params.get('practiceSet'));
+  const defaultView = !hasCompanies || prefersFundamentals || forMock ? 'sets' : 'companies';
+  const templateView = selectedTemplate?.companyId ? 'companies' : 'sets';
+  const requestedView = selectedView ?? (selectedTemplate ? templateView : defaultView);
   const view =
-    selectedView === 'sessions'
-      ? 'sessions'
-      : selectedView === 'companies'
-        ? hasCompanies
-          ? 'companies'
-          : 'sets'
-        : selectedView === 'sets' || !hasCompanies || prefersFundamentals || plansLocked
-          ? 'sets'
-          : 'companies';
-  const [sessionQuery, setSessionQuery] = useState('');
-  const [progressFilter, setProgressFilter] = useState<ProgressFilter>('all');
-  const [visibleSessionCount, setVisibleSessionCount] = useState(SESSION_PREVIEW_COUNT);
-  // Archived sessions leave the working queue but stay one click away under
-  // Archived, where they can be opened or restored.
-  const [showArchived, setShowArchived] = useState(false);
+    requestedView === 'sets' || requestedView === 'sessions'
+      ? requestedView
+      : hasCompanies
+        ? 'companies'
+        : 'sets';
+  const sheetTemplate =
+    selectedTemplate && view === (selectedTemplate.companyId ? 'companies' : 'sets')
+      ? selectedTemplate
+      : null;
+  const changeView = (next: PracticeView) => replaceAppUrl(practiceUrl(next));
+  const selectTemplate = (template: PlanTemplateView) => {
+    changeView(template.companyId ? 'companies' : 'sets');
+    openOverlay('practiceSet', template.id);
+  };
+  const closeTemplate = () => {
+    closeOverlay('practiceSet');
+    if (!selectedView && view !== defaultView) changeView(view);
+  };
+  const exploreCompanies = () => {
+    changeView('companies');
+    requestAnimationFrame(() => {
+      const section = document.getElementById('practice-companies');
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: 'start' });
+    });
+  };
+  const [builder, setBuilder] = useState<'drill' | 'schedule' | null>(null);
   const { activePlans, archivedPlans } = useMemo(() => {
     const active: PrepPlanSummary[] = [];
     const archived: PrepPlanSummary[] = [];
     for (const plan of plans) (isPrepPlanArchived(plan) ? archived : active).push(plan);
     return { activePlans: active, archivedPlans: archived };
   }, [plans]);
-  const queueTotals = useMemo(() => {
-    let done = 0;
-    let total = 0;
-    for (const plan of activePlans) {
-      done += Math.min(plan.completedCount, plan.itemCount);
-      total += plan.itemCount;
-    }
-    return { done, total };
-  }, [activePlans]);
-  const queuePlans = showArchived ? archivedPlans : activePlans;
-  const matchingSessions = useMemo(() => {
-    const query = sessionQuery.trim().toLocaleLowerCase();
-    return queuePlans.filter(
-      (plan) =>
-        (progressFilter === 'all' || progressState(plan) === progressFilter) &&
-        plan.title.toLocaleLowerCase().includes(query),
-    );
-  }, [queuePlans, sessionQuery, progressFilter]);
-  const filtering = !!sessionQuery.trim() || progressFilter !== 'all';
+  const finishBuilder =
+    (action: (plan: PrepPlan) => void | Promise<void>) => async (plan: PrepPlan) => {
+      await action(plan);
+      setBuilder(null);
+    };
 
   return (
     <section aria-label="Practice" className="plans-hub flex min-h-0 flex-1 flex-col">
-      <PlansHubMasthead
-        view={view}
-        onChange={(next) =>
-          updatePracticeView(
-            'practiceView',
-            next === 'companies' && !prefersFundamentals ? null : next,
-          )
-        }
-        hasCompanies={hasCompanies}
-        sessionCount={activePlans.length}
-      />
       <div className="plans-hub__scroll min-h-0 flex-1">
         <div className="plans-hub__frame">
+          <PlansHubMasthead
+            view={view}
+            onChange={changeView}
+            onExplore={exploreCompanies}
+            onOpenFree={freeTemplate ? () => selectTemplate(freeTemplate) : undefined}
+            hasCompanies={hasCompanies}
+            sessionCount={activePlans.length}
+          />
           {hasCompanies && (
-            <div id="practice-companies" hidden={view !== 'companies'}>
+            <div id="practice-companies" tabIndex={-1} hidden={view !== 'companies'}>
               <CompanyShelf
                 templates={companyTemplates}
-                selection={params.get('practiceSet')}
-                onSelect={(id) => updatePracticeView('practiceSet', id)}
-                creatingTemplate={creatingTemplate}
-                accessFor={accessFor}
-                catalog={catalog}
-                verdictFor={verdictFor}
-                progressStats={progressStats}
-                plans={activePlans}
-                onUse={onUseTemplate}
-                onOpenProblem={onOpenProblem}
-                onOpenPlaybook={onOpenCompanyLoop}
                 plansLocked={plansLocked}
+                onSelect={selectTemplate}
+                catalog={catalog}
+                progressStats={progressStats}
+                onOpenPlaybook={onOpenCompanyLoop}
               />
             </div>
           )}
@@ -219,8 +198,13 @@ export function PlansHub({
             className="plans-hub__desk"
             aria-label="Your practice"
           >
+            <ShelfHead
+              title="Drill sessions"
+              titleId="drill-sessions-title"
+              description="Pick up a saved session or build a practice run around your time and topics."
+            />
             {plansLocked ? (
-              <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 py-6">
+              <div className="plans-session-gate flex w-full flex-col items-start gap-3">
                 <FeaturePlanGate
                   feature="plans"
                   variant="inline"
@@ -232,7 +216,7 @@ export function PlansHub({
                 <button
                   tabIndex={0}
                   type="button"
-                  onClick={() => updatePracticeView('practiceView', 'sets')}
+                  onClick={() => (freeTemplate ? selectTemplate(freeTemplate) : changeView('sets'))}
                   className="text-sm font-medium text-accent underline"
                 >
                   Open the Free Practice Plan
@@ -240,256 +224,59 @@ export function PlansHub({
               </div>
             ) : (
               <>
-                <SessionBuilder
-                  onPlanCreated={onSessionPlanCreated}
-                  onStartRun={onSessionStartRun}
+                <PlansSessionQueue
+                  activePlans={activePlans}
+                  archivedPlans={archivedPlans}
+                  queueBusy={queueBusy}
+                  freeTemplate={freeTemplate}
+                  creatingTemplate={creatingTemplate}
+                  loadFailed={loadFailed}
+                  onRetryLoad={onRetryLoad}
+                  onOpenPlan={onOpenPlan}
+                  onStartPlan={onStartPlan}
+                  onDeletePlan={onDeletePlan}
+                  onArchivePlan={onArchivePlan}
+                  onExploreFree={freeTemplate ? () => selectTemplate(freeTemplate) : undefined}
                 />
-                <MultiWeekScheduleBuilder
-                  onPlanCreated={onSessionPlanCreated}
-                  onStartRun={onSessionStartRun}
-                  verdictFor={verdictFor}
-                />
+                <div className="practice-session-actions">
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    aria-haspopup="dialog"
+                    onClick={() => setBuilder('drill')}
+                  >
+                    <PlanArt
+                      artId="session-sprint"
+                      animated={false}
+                      accent="#c58348"
+                      fit="contain"
+                    />
+                    <span>
+                      <strong>Build a drill</strong>
+                      <small>Choose a time budget and topics for today.</small>
+                    </span>
+                    <ArrowUpRightIcon aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    tabIndex={0}
+                    aria-haspopup="dialog"
+                    onClick={() => setBuilder('schedule')}
+                  >
+                    <PlanArt
+                      artId="linearbits-75"
+                      animated={false}
+                      accent="#9985b6"
+                      fit="contain"
+                    />
+                    <span>
+                      <strong>Plan a schedule</strong>
+                      <small>Spread your problems across several weeks.</small>
+                    </span>
+                    <ArrowUpRightIcon aria-hidden />
+                  </button>
+                </div>
                 <CustomListsShelf plans={templates} />
-
-                <section
-                  className="plans-hub__queue studio-surface-card"
-                  aria-labelledby="plans-queue-title"
-                  {...tourAnchor(TOUR_ANCHORS.practiceQueue)}
-                >
-                  <div className="studio-surface-card__head">
-                    <div>
-                      <span className={studioChrome.metaLabel}>prep queue</span>
-                      <h2 id="plans-queue-title">Your sessions</h2>
-                    </div>
-                    {queueBusy ? (
-                      <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" />
-                    ) : queuePlans.length > 0 ? (
-                      <span
-                        className={cn('font-mono tabular-nums text-ink3', chromeText.xs)}
-                        role="status"
-                      >
-                        {filtering ? `${matchingSessions.length} of ` : ''}
-                        {countLabel(
-                          queuePlans.length,
-                          showArchived ? 'archived session' : 'session',
-                        )}
-                      </span>
-                    ) : (
-                      <BookMarkedIcon className="h-3.5 w-3.5 text-accent" />
-                    )}
-                  </div>
-                  <div className="plans-hub__queue-body studio-surface-card__body">
-                    {!queueBusy && plans.length === 0 ? (
-                      <div className="plans-hub__empty">
-                        <div className="plans-hub__empty-art">
-                          <PlanArt
-                            artId="empty"
-                            animated={false}
-                            className="absolute inset-0 h-full w-full"
-                          />
-                        </div>
-                        <div>
-                          {loadFailed ? (
-                            <>
-                              <p className="font-semibold text-ink">Couldn't load your sessions</p>
-                              <p className={cn('mt-1 text-ink3', chromeText.sm)}>
-                                The queue didn't load. Try again.
-                              </p>
-                              <button
-                                tabIndex={0}
-                                type="button"
-                                className="mt-2 rounded-lg border border-edge px-2.5 py-1 text-sm font-medium text-ink"
-                                onClick={onRetryLoad}
-                              >
-                                Retry
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <p className="font-semibold text-ink">No sessions yet</p>
-                              <p className={cn('mt-1 text-ink3', chromeText.sm)}>
-                                Build a session, or start a curated set to track progress.
-                              </p>
-                              {freeTemplate ? (
-                                // The one start that needs no choosing, offered where a
-                                // newcomer's eye lands first: their empty queue.
-                                <button
-                                  tabIndex={0}
-                                  type="button"
-                                  onClick={() => onUseTemplate(freeTemplate)}
-                                  disabled={
-                                    creatingTemplate !== null || freeTemplate.problemCount === 0
-                                  }
-                                  className="plans-hub__empty-cta"
-                                >
-                                  {creatingTemplate === freeTemplate.id ? (
-                                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                                  ) : (
-                                    <PlayIcon className="h-3.5 w-3.5" aria-hidden />
-                                  )}
-                                  Start with the free set
-                                </button>
-                              ) : null}
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="plans-hub__filters">
-                          <label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-ink3 focus-within:border-accent">
-                            <SearchIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                            <span className="sr-only">Find a session</span>
-                            <input
-                              type="search"
-                              value={sessionQuery}
-                              onChange={(event) => {
-                                setSessionQuery(event.target.value);
-                                setVisibleSessionCount(SESSION_PREVIEW_COUNT);
-                              }}
-                              placeholder="Find a session"
-                              className={cn(
-                                'min-w-0 w-full bg-transparent text-ink outline-none',
-                                chromeText.sm,
-                              )}
-                            />
-                          </label>
-                          <select
-                            aria-label="Filter sessions by progress"
-                            value={progressFilter}
-                            onChange={(event) => {
-                              setProgressFilter(event.target.value as ProgressFilter);
-                              setVisibleSessionCount(SESSION_PREVIEW_COUNT);
-                            }}
-                          >
-                            <option value="all">All progress</option>
-                            <option value="new">Not started</option>
-                            <option value="started">In progress</option>
-                            <option value="complete">Completed</option>
-                          </select>
-                          {archivedPlans.length > 0 || showArchived ? (
-                            <button
-                              tabIndex={0}
-                              type="button"
-                              aria-pressed={showArchived}
-                              onClick={() => {
-                                setShowArchived((open) => !open);
-                                setVisibleSessionCount(SESSION_PREVIEW_COUNT);
-                              }}
-                              title={
-                                showArchived ? 'Back to your sessions' : 'Show archived sessions'
-                              }
-                              data-testid="plans-filter-archived"
-                              className={cn(
-                                'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 transition',
-                                showArchived
-                                  ? 'border-accent bg-accent/10 text-ink'
-                                  : 'border-edge text-ink3 hover:bg-panel2 hover:text-ink',
-                                chromeText.xs,
-                              )}
-                            >
-                              <ArchiveIcon className="h-3.5 w-3.5" aria-hidden />
-                              Archived
-                              <span className="font-mono tabular-nums">{archivedPlans.length}</span>
-                            </button>
-                          ) : null}
-                        </div>
-                        {filtering ? (
-                          <button
-                            tabIndex={0}
-                            type="button"
-                            className="plans-hub__reset"
-                            onClick={() => {
-                              setSessionQuery('');
-                              setProgressFilter('all');
-                              setVisibleSessionCount(SESSION_PREVIEW_COUNT);
-                            }}
-                          >
-                            Clear session filters
-                          </button>
-                        ) : null}
-                        {matchingSessions.length === 0 ? (
-                          <p className={cn('py-4 text-center text-ink3', chromeText.sm)}>
-                            {progressFilter !== 'all'
-                              ? 'No sessions match these filters.'
-                              : sessionQuery.trim()
-                                ? 'No sessions match your search.'
-                                : showArchived
-                                  ? 'No archived sessions.'
-                                  : 'No active sessions. Archived sessions stay under Archived.'}
-                          </p>
-                        ) : (
-                          <>
-                            <div className="plans-hub__queue-list">
-                              {matchingSessions.slice(0, visibleSessionCount).map((plan, i) => (
-                                <PlanCard
-                                  key={plan.id}
-                                  plan={plan}
-                                  index={i}
-                                  layout="row"
-                                  onOpen={() => onOpenPlan(plan.id)}
-                                  onStart={() => onStartPlan(plan.id)}
-                                  onDelete={() => onDeletePlan(plan.id)}
-                                  onArchive={
-                                    onArchivePlan
-                                      ? () => onArchivePlan(plan.id, !isPrepPlanArchived(plan))
-                                      : undefined
-                                  }
-                                />
-                              ))}
-                            </div>
-                            {matchingSessions.length > visibleSessionCount ? (
-                              <button
-                                tabIndex={0}
-                                type="button"
-                                onClick={() =>
-                                  setVisibleSessionCount((count) => count + SESSION_PREVIEW_COUNT)
-                                }
-                                className={cn(
-                                  'w-full rounded-lg border border-edge py-2 text-ink2 hover:bg-panel2',
-                                  chromeText.sm,
-                                )}
-                              >
-                                Show more sessions ({matchingSessions.length - visibleSessionCount}{' '}
-                                remaining)
-                              </button>
-                            ) : null}
-                            {visibleSessionCount > SESSION_PREVIEW_COUNT ? (
-                              <button
-                                tabIndex={0}
-                                type="button"
-                                onClick={() => setVisibleSessionCount(SESSION_PREVIEW_COUNT)}
-                                className={cn(
-                                  'w-full py-1.5 text-ink3 hover:text-ink',
-                                  chromeText.sm,
-                                )}
-                              >
-                                Show fewer sessions
-                              </button>
-                            ) : null}
-                          </>
-                        )}
-                        {!showArchived && queueTotals.total > 0 ? (
-                          <div className="plans-hub__queue-total">
-                            <div className="flex items-baseline justify-between gap-2">
-                              <span>Across your sessions</span>
-                              <span className="font-mono tabular-nums text-ink2">
-                                {queueTotals.done}/{queueTotals.total} solved
-                              </span>
-                            </div>
-                            <div className="plans-hub__queue-bar" aria-hidden>
-                              <span
-                                style={{
-                                  width: `${(queueTotals.done / queueTotals.total) * 100}%`,
-                                }}
-                              />
-                            </div>
-                          </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                </section>
 
                 {studyTools ? <div className="plans-hub__tools">{studyTools}</div> : null}
               </>
@@ -510,7 +297,7 @@ export function PlansHub({
                 disabled={creatingTemplate !== null}
                 access={accessFor(freeTemplate)}
                 forMock={forMock}
-                onUse={forMock ? (template) => onUseTemplate(template, 'overview') : onUseTemplate}
+                onUse={selectTemplate}
               />
             ) : null}
 
@@ -519,8 +306,8 @@ export function PlansHub({
               aria-labelledby="default-sets-title"
             >
               <ShelfHead
-                eyebrow="curated sets"
-                title="Default sets"
+                title="LinearBits problem sets"
+                description="Handpicked sequences for learning patterns and rehearsing interview questions."
                 titleId="default-sets-title"
                 aside={
                   <div className="flex items-center gap-2">
@@ -564,7 +351,7 @@ export function PlansHub({
                         disabled={creatingTemplate !== null}
                         access={accessFor(template)}
                         plansLocked={plansLocked}
-                        onUse={onUseTemplate}
+                        onUse={selectTemplate}
                       />
                     ))}
               </div>
@@ -572,6 +359,45 @@ export function PlansHub({
           </div>
         </div>
       </div>
+      {view === 'sessions' && builder && !plansLocked && !detailOpen && (
+        <PracticeDetailSheet
+          title={builder === 'drill' ? 'Build a drill' : 'Plan a schedule'}
+          onClose={() => setBuilder(null)}
+        >
+          {builder === 'drill' ? (
+            <SessionBuilder
+              onPlanCreated={finishBuilder(onSessionPlanCreated)}
+              onStartRun={finishBuilder(onSessionStartRun)}
+            />
+          ) : (
+            <MultiWeekScheduleBuilder
+              onPlanCreated={finishBuilder(onSessionPlanCreated)}
+              onStartRun={finishBuilder(onSessionStartRun)}
+              verdictFor={verdictFor}
+            />
+          )}
+        </PracticeDetailSheet>
+      )}
+      {sheetTemplate && !detailOpen && (
+        <PracticeTemplateSheet
+          key={sheetTemplate.id}
+          template={sheetTemplate}
+          access={accessFor(sheetTemplate)}
+          catalog={catalog}
+          verdictFor={verdictFor}
+          progressStats={progressStats}
+          plans={activePlans}
+          creatingTemplate={creatingTemplate}
+          plansLocked={plansLocked}
+          loading={queueBusy}
+          onClose={closeTemplate}
+          onUse={onUseTemplate}
+          onOpenProblem={onOpenProblem}
+          onStartPlan={onStartPlan}
+          onOpenPlaybook={onOpenCompanyLoop}
+          forMock={forMock}
+        />
+      )}
     </section>
   );
 }

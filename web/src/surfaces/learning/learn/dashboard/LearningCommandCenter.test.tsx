@@ -606,7 +606,6 @@ describe('LearningCommandCenter', () => {
       'Practice Plans',
       'Timed Mock',
       'Memory System',
-      'Code to Pattern',
       'Certifications',
       'Mock Interviews',
       'Analytics',

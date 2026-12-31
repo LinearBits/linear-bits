@@ -3,6 +3,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { setNotebookSkinEnabled } from '@/lib/content/notebookSkin';
+import {
+  recordGalleryPagerSession,
+  clearGalleryPagerSession,
+} from '@/store/study/galleryPagerSession';
 import { StudioTopBar } from './StudioTopBar';
 
 const workspaceState = vi.hoisted(() => ({
@@ -112,6 +116,7 @@ vi.mock('@/content/catalogLive', () => ({
 
 vi.mock('@/store/study/studioStageCarry', () => ({
   carryCurrentStage: vi.fn(),
+  studioStageFromShare: () => new URLSearchParams(location.search).get('tab') ?? 'overview',
 }));
 
 describe('StudioTopBar', () => {
@@ -121,6 +126,28 @@ describe('StudioTopBar', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('keeps company collection navigation beside Run and on the book itself in overview', () => {
+    recordGalleryPagerSession({
+      source: 'practice',
+      itemIds: ['a', 'two-sum', 'c'],
+      filterDescription: 'Google Interview Practice',
+    });
+    window.history.replaceState(null, '', '/learn/studio?item=two-sum&tab=run');
+    try {
+      const { unmount } = render(<StudioTopBar title="Two Sum" />);
+      expect(
+        screen.getByRole('button', { name: /Practice set Google Interview Practice/ }),
+      ).toBeTruthy();
+      unmount();
+      window.history.replaceState(null, '', '/learn/studio?item=two-sum');
+      render(<StudioTopBar title="Two Sum" />);
+      expect(screen.queryByRole('navigation', { name: 'Problem pagination' })).toBeNull();
+    } finally {
+      clearGalleryPagerSession();
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('renders nothing for problems — pager lives on the masthead, View in AppHeader', () => {

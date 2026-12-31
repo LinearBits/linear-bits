@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { lazy, Suspense, useCallback, useEffect, useMemo } from 'react';
@@ -150,7 +151,7 @@ export function PlanProblemAccessDialogHost() {
     return null;
   }
 
-  return (
+  return createPortal(
     <Suspense fallback={null}>
       <PlanProblemAccessDialog
         key={request.itemId}
@@ -161,6 +162,7 @@ export function PlanProblemAccessDialogHost() {
         onUnlocked={onUnlocked}
         {...(ask === 'token' && offer.target ? { token: offer.target } : {})}
       />
-    </Suspense>
+    </Suspense>,
+    document.getElementById('root') ?? document.body,
   );
 }

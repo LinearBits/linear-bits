@@ -1,5 +1,12 @@
+import type { ReactNode } from 'react';
+import type { MemoryReaderSection } from '@/lib/memory/memoryHubHosts';
+
 /** Fallback when sibling `linear-memory-language` checkout is absent. */
 export interface MemoryLanguageBiblePageProps {
+  readonly embedded?: boolean | undefined;
+  readonly canvas?: ReactNode;
+  readonly section?: MemoryReaderSection | undefined;
+  readonly onCloseSection?: (() => void) | undefined;
   readonly activeChapterId?: string | null | undefined;
   readonly onOpenChapter?: ((chapterId: string) => void) | undefined;
   readonly onCloseChapter?: (() => void) | undefined;

@@ -1,13 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenTextIcon,
-  BoxIcon,
-  BrainIcon,
-  Code2Icon,
-  DoorOpenIcon,
-  GitBranchIcon,
-} from 'lucide-react';
-import { WorkspacePageHeader } from '@linearbits/design';
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from 'react';
+import { DialogHeader, SectionedDialog } from '@linearbits/design';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { ContentMark } from '@/components/shared/ContentMark';
 import { MEMORY_LANGUAGE_CHAPTERS } from '@/content/_generated/memoryLanguageChapters';
@@ -23,19 +25,16 @@ import {
 } from '@/lib/memory/memoryHubHosts';
 import { memoryLanguageAttached } from '@/lib/memory/memoryLanguageAttached';
 import {
-  decodeRoutePart,
+  currentAppHref,
+  currentAppHistoryState,
   getAppBasePath,
   pushAppUrl,
   replaceAppUrl,
-  subscribeAppUrl,
 } from '@/lib/navigation/appRoute';
-import {
-  MEMORY_HUB_TABS,
-  memoryHubPath,
-  parseMemoryHubLocation,
-  type MemoryHubLocation,
-  type MemoryHubTab,
-} from '@/lib/navigation/memoryHubRoute';
+import { openOverlay } from '@/lib/navigation/overlayRoute';
+import { isRecord } from '@/lib/utils/isRecord';
+import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
+import { memoryHubPath, parseMemoryHubLocation } from '@/lib/navigation/memoryHubRoute';
 import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import {
   MEMORY_HOUSE_PROMISE,
@@ -45,7 +44,6 @@ import {
   seoRoute,
   webPageNode,
 } from '@/lib/seo';
-import { buildCodeToPatternSeo } from './codeToPatternSeo';
 import { buildMemoryWorldsSeo } from './memoryWorldsSeo';
 import { ensureThemeShellCssLoaded } from '@/styles/ensureThemeCss';
 import { useAppHeader } from '@/shell/AppHeaderContext';
@@ -56,6 +54,8 @@ import {
   type MindMapAtlasTabId,
 } from '@/surfaces/learning/learn/mind-maps/mindMapAtlasData';
 import { buildMindMapsSeo } from '@/surfaces/learning/learn/mind-maps/mindMapsSeo';
+import { MemoryCatalog, memoryCatalog, memorySectionForHash } from './MemoryCatalog';
+import './memoryDashboard.css';
 import { MemoryRecallTab } from './MemoryRecallTab';
 import { MemoryWorldsTab } from './MemoryWorldsTab';
 
@@ -63,25 +63,69 @@ const LazyBiblePage = lazy(() => loadMemoryHubBible());
 const LazyGrammarDrawer = lazy(() => loadMemoryHubGrammarDrawer());
 const LazyRoomsContent = lazy(() => loadMemoryHubRooms());
 const LazyPatternVerse = lazy(() => loadMemoryHubPatternVerse());
-const LazyCodeToPattern = lazy(() =>
-  import('./CodeToPatternTool').then((m) => ({ default: m.CodeToPatternTool })),
-);
+const LazyCanvas = lazy(() => import('./MemoryCanvas').then((m) => ({ default: m.MemoryCanvas })));
 
-const TAB_ICONS: Readonly<Record<MemoryHubTab, typeof BookOpenTextIcon>> = {
-  grammar: BookOpenTextIcon,
-  rooms: DoorOpenIcon,
-  worlds: BoxIcon,
-  recall: GitBranchIcon,
-  'code-to-pattern': Code2Icon,
-};
+function atlasDepth(key: 'memoryAtlasDepth' | 'memoryChapterDepth'): number | undefined {
+  const state = currentAppHistoryState();
+  const depth = isRecord(state) ? state[key] : undefined;
+  return typeof depth === 'number' && Number.isSafeInteger(depth) && depth > 0 ? depth : undefined;
+}
 
-function readLocation(): MemoryHubLocation {
-  if (typeof location === 'undefined') return { tab: 'grammar' };
-  return (
-    parseMemoryHubLocation(location.pathname, location.search) ?? {
-      tab: 'grammar',
-    }
-  );
+function openInAtlas(href: string, chapterDepth?: number) {
+  const current = parseMemoryHubLocation(location.pathname, location.search);
+  const fromOverview =
+    location.pathname === memoryHubPath() &&
+    !memorySectionForHash(location.hash) &&
+    !current?.chapterId &&
+    !current?.drawer &&
+    !new URLSearchParams(location.search).has('quiz');
+  const depth = fromOverview ? 0 : atlasDepth('memoryAtlasDepth');
+  pushAppUrl(href, {
+    ...(depth !== undefined ? { memoryAtlasDepth: depth + 1 } : {}),
+    ...(chapterDepth !== undefined ? { memoryChapterDepth: chapterDepth } : {}),
+  });
+}
+
+function followReaderSection(event: MouseEvent<HTMLDivElement>) {
+  if (
+    event.defaultPrevented ||
+    event.button ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  const anchor =
+    event.target instanceof Element
+      ? event.target.closest<HTMLAnchorElement>('a[href^="#"]')
+      : null;
+  if (!anchor || anchor.hash === location.hash || !memorySectionForHash(anchor.hash)) return;
+  event.preventDefault();
+  openInAtlas(anchor.pathname + anchor.search + anchor.hash);
+}
+
+function openCatalogItem(href: string) {
+  if (href === memoryHubPath() + '?quiz=code-guide') openOverlay('quiz', 'code-guide');
+  else openInAtlas(href);
+}
+
+function closeSheet() {
+  const depth = atlasDepth('memoryAtlasDepth');
+  if (depth) window.history.go(-depth);
+  else replaceAppUrl(memoryHubPath(), null);
+}
+
+function openChapter(chapterId: string) {
+  const hash = memorySectionForHash(location.hash) ? location.hash : '';
+  const depth = hash ? (atlasDepth('memoryChapterDepth') ?? 0) + 1 : undefined;
+  openInAtlas(memoryHubPath() + '/grammar/' + encodeURIComponent(chapterId) + hash, depth);
+}
+
+function closeChapter() {
+  const depth = atlasDepth('memoryChapterDepth');
+  if (depth) window.history.go(-depth);
+  else closeSheet();
 }
 
 function HubFallback({ label }: { readonly label: string }) {
@@ -90,13 +134,6 @@ function HubFallback({ label }: { readonly label: string }) {
   );
 }
 
-/**
- * Unified Memory Hub at `/learn/memory`:
- * - Tab 1 (`grammar`): BigO City Decoder, 15 chapters + drawer, Code Pillars, City Cast & Grammar Spec drawer
- * - Tab 2 (`rooms`): Persistent 2-column Split Foyer & 2-bar Room Study Workspace
- * - Tab 3 (`worlds`): 3D BigO City, 3D Rooms Studio & 2D Walkable Palaces
- * - Tab 4 (`recall`): Mind Maps Atlas Grid & Memory Alphabet Peg Studio
- */
 export function MemoryHubPage() {
   const attached = memoryLanguageAttached();
   const memoryLanguageEnabled = useFeatureFlag('memory_language') && attached;
@@ -105,57 +142,56 @@ export function MemoryHubPage() {
   const patternVerseEnabled = useFeatureFlag('pattern_verse');
   const mindMapsEnabled = useFeatureFlag('mind_maps');
   const alphabetEnabled = useFeatureFlag('memory_alphabet');
-  const worldsEnabled = useFeatureFlag('rooms_studio') || attached;
-
-  const [loc, setLoc] = useState<MemoryHubLocation>(readLocation);
-
-  useEffect(() => {
-    const sync = () => setLoc(readLocation());
-    window.addEventListener('popstate', sync);
-    const unsubscribe = subscribeAppUrl(sync);
-    return () => {
-      window.removeEventListener('popstate', sync);
-      unsubscribe();
-    };
-  }, []);
-
-  const visibleTabs = useMemo(
+  const studioEnabled = useFeatureFlag('rooms_studio');
+  const groups = useMemo(
     () =>
-      MEMORY_HUB_TABS.filter((tab) => {
-        if (tab.id === 'grammar' && !memoryLanguageEnabled && !patternVerseEnabled) return false;
-        if (tab.id === 'rooms' && !memoryRoomsEnabled && !scenesEnabled) return false;
-        if (tab.id === 'worlds' && !worldsEnabled) return false;
-        if (tab.id === 'recall' && !mindMapsEnabled && !alphabetEnabled) return false;
-        return true;
+      memoryCatalog({
+        reader: memoryLanguageEnabled,
+        cast: patternVerseEnabled,
+        rooms: memoryRoomsEnabled || scenesEnabled,
+        attached,
+        studio: studioEnabled,
+        maps: mindMapsEnabled,
+        alphabet: alphabetEnabled,
       }),
     [
       alphabetEnabled,
+      attached,
       memoryLanguageEnabled,
       memoryRoomsEnabled,
       mindMapsEnabled,
       patternVerseEnabled,
       scenesEnabled,
-      worldsEnabled,
+      studioEnabled,
     ],
   );
 
-  const activeTab: MemoryHubTab = useMemo(() => {
-    if (visibleTabs.some((t) => t.id === loc.tab)) return loc.tab;
-    return visibleTabs[0]?.id ?? 'grammar';
-  }, [loc.tab, visibleTabs]);
-
+  const href = useSyncExternalStore(subscribeAppLocation, currentAppHref, memoryHubPath);
+  const url = new URL(href, publicAppUrl());
+  const loc = parseMemoryHubLocation(url.pathname, url.search);
+  const activeTab = loc?.tab ?? 'grammar';
+  const section = activeTab === 'grammar' ? memorySectionForHash(url.hash) : undefined;
+  const sheetGroup = groups.find((group) => group.id === activeTab);
+  const contentSheet =
+    (activeTab === 'rooms' && (memoryRoomsEnabled || scenesEnabled)) ||
+    (activeTab === 'worlds' && (studioEnabled || attached)) ||
+    (activeTab === 'recall' && (mindMapsEnabled || alphabetEnabled)) ||
+    (activeTab === 'grammar' &&
+      section === 'cast' &&
+      !memoryLanguageEnabled &&
+      patternVerseEnabled);
+  const sheetTitleId = useId();
   const routeMeta = seoRoute('learn-memory');
-  const activeTabMeta = MEMORY_HUB_TABS.find((t) => t.id === activeTab) ?? MEMORY_HUB_TABS[0]!;
   // Reuse the stage's lazy catalog without loading the games on other tabs.
   const [palaceCards, setPalaceCards] = useState<readonly PalaceWorldCardMeta[]>();
   const hubSeo = useMemo(() => {
     const origin = publicAppUrl();
     if (activeTab === 'recall') {
-      if (loc.recallView !== 'alphabet' && loc.mapId && isMindMapAtlasTabId(loc.mapId)) {
+      if (loc?.recallView !== 'alphabet' && loc?.mapId && isMindMapAtlasTabId(loc?.mapId)) {
         return buildMindMapsSeo({
           origin,
           route: routeMeta,
-          tab: mindMapAtlasTab(loc.mapId),
+          tab: mindMapAtlasTab(loc?.mapId),
         });
       }
       return buildMindMapsSeo({
@@ -166,8 +202,8 @@ export function MemoryHubPage() {
       });
     }
     if (activeTab === 'grammar') {
-      if (loc.chapterId) {
-        const chapter = MEMORY_LANGUAGE_CHAPTERS.find((entry) => entry.id === loc.chapterId);
+      if (loc?.chapterId) {
+        const chapter = MEMORY_LANGUAGE_CHAPTERS.find((entry) => entry.id === loc?.chapterId);
         return buildMemoryLanguageSeo({
           origin,
           route: routeMeta,
@@ -212,24 +248,21 @@ export function MemoryHubPage() {
         ],
       };
     }
-    if (activeTab === 'worlds') {
-      return buildMemoryWorldsSeo({
-        origin,
-        route: routeMeta,
-        palaces: STUDIO_3D_PALACES,
-        worldId: loc.worldId,
-        worldKind: loc.worldKind,
-        palaceCards,
-      });
-    }
-    return buildCodeToPatternSeo({ origin, route: routeMeta });
+    return buildMemoryWorldsSeo({
+      origin,
+      route: routeMeta,
+      palaces: STUDIO_3D_PALACES,
+      worldId: loc?.worldId,
+      worldKind: loc?.worldKind,
+      palaceCards,
+    });
   }, [
     activeTab,
-    loc.chapterId,
-    loc.mapId,
-    loc.recallView,
-    loc.worldId,
-    loc.worldKind,
+    loc?.chapterId,
+    loc?.mapId,
+    loc?.recallView,
+    loc?.worldId,
+    loc?.worldKind,
     palaceCards,
     routeMeta,
   ]);
@@ -242,179 +275,132 @@ export function MemoryHubPage() {
 
   useAppHeader({ title: 'Memory' });
 
-  const goTab = useCallback((tab: MemoryHubTab) => {
-    pushAppUrl(memoryHubPath(tab));
-    setLoc({ tab });
-  }, []);
-
-  const openChapter = useCallback((chapterId: string) => {
-    const url = `${getAppBasePath()}/learn/memory/grammar/${encodeURIComponent(chapterId)}`;
-    pushAppUrl(url);
-    setLoc({ tab: 'grammar', chapterId });
-  }, []);
-
-  const closeChapter = useCallback(() => {
-    pushAppUrl(`${getAppBasePath()}/learn/memory`);
-    setLoc({ tab: 'grammar' });
-  }, []);
-
-  const openGrammarSpec = useCallback(() => {
-    pushAppUrl(`${getAppBasePath()}/learn/memory?drawer=grammar`);
-    setLoc((current) => ({ ...current, tab: 'grammar', drawer: 'grammar' }));
-  }, []);
-
-  const closeGrammarSpec = useCallback(() => {
-    pushAppUrl(`${getAppBasePath()}/learn/memory`);
-    setLoc((current) => ({
-      tab: 'grammar',
-      ...(current.chapterId ? { chapterId: current.chapterId } : {}),
-    }));
-  }, []);
+  const openGrammarSpec = useCallback(() => openInAtlas(memoryHubPath() + '?drawer=grammar'), []);
+  const exploreRooms = useCallback(() => openInAtlas(memoryHubPath('rooms')), []);
 
   const selectWorld = useCallback((worldId: string | undefined, kind?: '2d' | '3d') => {
     const base = `${getAppBasePath()}/learn/memory/worlds`;
     const path = worldId ? `${base}/${encodeURIComponent(worldId)}` : base;
     const url = kind ? `${path}?kind=${kind}` : path;
-    pushAppUrl(url);
-    setLoc({
-      tab: 'worlds',
-      ...(worldId ? { worldId } : {}),
-      ...(kind ? { worldKind: kind } : {}),
-    });
+    openInAtlas(url);
   }, []);
 
   const selectChamber = useCallback((worldId: string, chamberId: string) => {
     const url = `${getAppBasePath()}/learn/memory/worlds/${encodeURIComponent(worldId)}?chamber=${encodeURIComponent(chamberId)}`;
     replaceAppUrl(url);
-    setLoc({ tab: 'worlds', worldId, chamberId });
   }, []);
 
   const changeRecallView = useCallback((view: 'mind-maps' | 'alphabet') => {
     const base = `${getAppBasePath()}/learn/memory/recall`;
     const url = view === 'alphabet' ? `${base}?view=alphabet` : base;
-    pushAppUrl(url);
-    setLoc({ tab: 'recall', recallView: view });
+    openInAtlas(url);
   }, []);
 
   const selectMap = useCallback((mapId: MindMapAtlasTabId | undefined) => {
     const base = `${getAppBasePath()}/learn/memory/recall`;
     const url = mapId ? `${base}/${encodeURIComponent(mapId)}` : base;
-    pushAppUrl(url);
-    setLoc({ tab: 'recall', recallView: 'mind-maps', ...(mapId ? { mapId } : {}) });
+    openInAtlas(url);
   }, []);
 
   const goRoomsFoyer = useCallback(() => {
     replaceAppUrl(`${getAppBasePath()}/learn/memory/rooms`);
-    setLoc({ tab: 'rooms' });
   }, []);
 
   const chapterMark = useMemo(() => <ContentMark />, []);
-  const hubTabs = useMemo(
-    () =>
-      visibleTabs.map((tab) => {
-        const Icon = TAB_ICONS[tab.id];
-        return {
-          id: tab.id,
-          label: tab.id === 'grammar' && !memoryLanguageEnabled ? 'Pattern Verse' : tab.label,
-          icon: <Icon size={14} aria-hidden="true" />,
-          href: memoryHubPath(tab.id),
-        };
-      }),
-    [visibleTabs, memoryLanguageEnabled],
+  const canvas = (
+    <Suspense fallback={<HubFallback label="Loading learning map…" />}>
+      <LazyCanvas groups={groups} onOpen={openCatalogItem} />
+    </Suspense>
   );
 
   return (
     <div
-      className="diorama-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-studio text-ink"
+      className="mem-workspace diorama-surface"
       data-testid="memory-hub-page"
       data-pattern-verse={patternVerseEnabled ? 'on' : 'off'}
     >
-      <WorkspacePageHeader
-        icon={<BrainIcon />}
-        title="Memory System"
-        subtitle={
-          activeTab === 'grammar' && !memoryLanguageEnabled && patternVerseEnabled
-            ? 'Characters and their memory rooms'
-            : activeTabMeta.description
-        }
-        tabs={hubTabs}
-        activeTab={activeTab}
-        onTabChange={(id, event) => {
-          if (
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey ||
-            event.button !== 0
-          ) {
-            return;
-          }
-          event.preventDefault();
-          goTab(id as MemoryHubTab);
-        }}
-        tabsLabel="Memory hub sections"
+      <MemoryCatalog
+        groups={groups}
+        href={href}
+        onOpen={openCatalogItem}
+        hasReader={memoryLanguageEnabled}
       />
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        {activeTab === 'rooms' ? (
-          <Suspense fallback={<HubFallback label="Opening Rooms & Scenes…" />}>
-            <LazyRoomsContent
+      <div className="mem-workspace-body" role="presentation" onClick={followReaderSection}>
+        {memoryLanguageEnabled ? (
+          <Suspense fallback={<HubFallback label="Opening Memory…" />}>
+            <LazyBiblePage
               embedded
-              requestedRoomSlug={loc.roomSlug ? decodeRoutePart(loc.roomSlug) : undefined}
-              onGoFoyer={goRoomsFoyer}
+              canvas={canvas}
+              section={loc?.drawer ? undefined : section}
+              onCloseSection={closeSheet}
+              activeChapterId={loc?.chapterId ?? null}
+              onOpenChapter={openChapter}
+              onCloseChapter={closeChapter}
+              onOpenGrammarSpec={openGrammarSpec}
+              onExploreRooms={exploreRooms}
+              mark={chapterMark}
             />
           </Suspense>
-        ) : activeTab === 'worlds' ? (
-          <MemoryWorldsTab
-            worldId={loc.worldId}
-            chamberId={loc.chamberId}
-            worldKind={loc.worldKind}
-            onPalacesLoaded={setPalaceCards}
-            onSelectWorld={selectWorld}
-            onSelectChamber={selectChamber}
-          />
-        ) : activeTab === 'recall' ? (
-          <MemoryRecallTab
-            view={loc.recallView ?? 'mind-maps'}
-            mapId={loc.mapId}
-            onChangeView={changeRecallView}
-            onSelectMap={selectMap}
-          />
-        ) : activeTab === 'code-to-pattern' ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <Suspense fallback={<HubFallback label="Loading Code to Pattern…" />}>
-              <LazyCodeToPattern embedded />
-            </Suspense>
-          </div>
-        ) : memoryLanguageEnabled ? (
-          <>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <Suspense fallback={<HubFallback label="Loading Memory Grammar…" />}>
-                <LazyBiblePage
-                  embedded
-                  activeChapterId={loc.chapterId ?? null}
-                  onOpenChapter={openChapter}
-                  onCloseChapter={closeChapter}
-                  onOpenGrammarSpec={openGrammarSpec}
-                  onExploreRooms={() => goTab('rooms')}
-                  mark={chapterMark}
-                />
-              </Suspense>
-            </div>
-            {loc.drawer === 'grammar' ? (
-              <Suspense fallback={null}>
-                <LazyGrammarDrawer open onClose={closeGrammarSpec} />
-              </Suspense>
-            ) : null}
-          </>
-        ) : patternVerseEnabled ? (
-          <Suspense fallback={<HubFallback label="Opening Pattern Verse…" />}>
-            <LazyPatternVerse />
-          </Suspense>
+        ) : groups.length ? (
+          canvas
         ) : (
-          <HubFallback label="Memory Language is currently disabled for this workspace." />
+          <HubFallback label="Memory is disabled for this workspace." />
         )}
       </div>
+      {contentSheet && sheetGroup && (
+        <SectionedDialog
+          open
+          onClose={closeSheet}
+          labelledBy={sheetTitleId}
+          className="mem-feature-sheet"
+        >
+          <DialogHeader
+            id={sheetTitleId}
+            title={sheetGroup.label}
+            onClose={closeSheet}
+            closeLabel="Close to Memory atlas"
+          />
+          <div className="mem-feature-body diorama-surface">
+            {activeTab === 'rooms' && (
+              <Suspense fallback={<HubFallback label="Opening Rooms & Scenes…" />}>
+                <LazyRoomsContent
+                  embedded
+                  requestedRoomSlug={loc?.roomSlug}
+                  onGoFoyer={goRoomsFoyer}
+                />
+              </Suspense>
+            )}
+            {activeTab === 'worlds' && (
+              <MemoryWorldsTab
+                worldId={loc?.worldId}
+                chamberId={loc?.chamberId}
+                worldKind={loc?.worldKind}
+                onPalacesLoaded={setPalaceCards}
+                onSelectWorld={selectWorld}
+                onSelectChamber={selectChamber}
+              />
+            )}
+            {activeTab === 'recall' && (
+              <MemoryRecallTab
+                view={loc?.recallView ?? 'mind-maps'}
+                mapId={loc?.mapId}
+                onChangeView={changeRecallView}
+                onSelectMap={selectMap}
+              />
+            )}
+            {activeTab === 'grammar' && (
+              <Suspense fallback={<HubFallback label="Opening Pattern Verse…" />}>
+                <LazyPatternVerse />
+              </Suspense>
+            )}
+          </div>
+        </SectionedDialog>
+      )}
+      {memoryLanguageEnabled && loc?.drawer === 'grammar' && (
+        <Suspense fallback={null}>
+          <LazyGrammarDrawer open onClose={closeSheet} />
+        </Suspense>
+      )}
     </div>
   );
 }

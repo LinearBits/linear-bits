@@ -2,14 +2,12 @@
 
 `web/src/surfaces/learning/learn/map/` owns the unified Courses route (`/learn/map` and `/learn/map/<courseId>`); its URL state is in `web/src/lib/navigation/learnMapRoute.ts`.
 
-At `/learn/map`, `CourseAtlas` opens the full catalog. Selecting a course previews its progress, reviews, next step and linked reference material. Topic previews list the required steps by section and show unmet prerequisites. Longer lists start with nine steps and can expand in place. The course path opens only after the learner chooses Explore path.
+At `/learn/map`, `CourseAtlas` keeps one full-height React Flow canvas mounted as the learner moves between the catalog and course maps. The catalog connects each current shelf to its course, guide, and enabled lab entries. Use the switcher above the map or search (`/`) to find a course. The zoom, fit, and overview controls navigate the active graph.
 
-- With no course selected, Study next offers up to three accessible steps, prioritizing recent work. Due for review lists available items in queue order. Reviewing a problem opens Run and preserves the return to the map.
-- The catalog grid becomes a left rail in a detailed path. Both list every course section (`Interview prep`, `Programming languages`, `CS & Math Foundations`, `More courses`, and dev-only `Labs`), with search (`/`) and progress filters.
-- The `topic` query selects a preview. Adding `graph=1` opens its path. The onboarding link uses `recall` and `recallResult` to show the last recall answer without changing completion.
-- The overview offers the Tech Encyclopedia and the timed mock interview when available. A signed-in learner with access and an active plan goes to that plan. Other learners continue through Practice after signing in.
-- The right stage opens with a slim contextual header (`Resume` / `Start` + `Full syllabus`) and renders the interactive prerequisite graph (`SkillRoadmapView`) for DSA tracks, a connected chapter progression path (`CourseChapterMap`) for structured courses, or the interactive `PatternFlowchartView`. Deep links with `?view=roadmap` and `?view=flowchart` pre-select those entries.
-- Selecting a topic or chapter node opens a slide-over inspector drawer (`RoadmapTopicDrawer` / `CourseChapterDrawer`) for quick practice or jumping into the full syllabus (`/learn/map/<courseId>`).
+- The `topic` query opens a course graph directly. Existing `graph=1`, `?view=roadmap`, and `?view=flowchart` links continue to work. All courses returns to the catalog on the same canvas.
+- Course details contains progress, the description, topic previews, references, Start or Resume, Explore path, and Full syllabus. Required steps retain search, filters, and prerequisite conditions.
+- Study and review opens the catalog’s recommendations, due reviews, plan information, Tech Encyclopedia, and timed mock interview. A recall link opens this panel with the last answer. Reviewing a problem still opens Run.
+- DSA topics use the authored prerequisite graph, sheet filters, mastery, and topic inspector. Structured courses connect their chapters and topics using curriculum prerequisites or authored order and open the chapter inspector. The Pattern Flowchart connects authored questions to their choices and retains the pattern templates, sample problems, and DSA topic jumps.
 
 Drill-down pages (`CourseTopicsPage` and `CourseSyllabus`) share the same neutral Studio palette, defaulting syllabi to a structured list layout with an optional Cards view.
 

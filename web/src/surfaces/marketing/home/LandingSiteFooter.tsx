@@ -297,14 +297,6 @@ export function LandingSiteFooter({
             </FooterGuideLink>
           </li>
           <li>
-            <FooterGuideLink
-              href={`${pagePath('learn-memory')}/code-to-pattern`}
-              onNavigate={onNavigate}
-            >
-              Code to Pattern
-            </FooterGuideLink>
-          </li>
-          <li>
             <FooterGuideLink href={`${pagePath('dojo')}/duel`} onNavigate={onNavigate}>
               Dojo Duel
             </FooterGuideLink>

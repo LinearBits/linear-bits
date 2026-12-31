@@ -1,14 +1,20 @@
 # Practice hub and plans
 
-Practice opens on **Companies**. Choose a company to see its problems in template order.
-Opening a problem sets the studio pager to that collection without creating a saved session.
-Locked problems use the same access prompt as saved plans. **Create plan** saves the full
-collection or reopens its unfinished copy. **Problem sets** holds Free Practice and the curated
-sets. **Sessions** holds the builder, saved sessions and practice tools. The selected company
-template (`practiceSet`) and secondary view (`practiceView`) stay in the Practice URL for Back
-navigation and clear when moving to another page.
+Practice brings **Companies**, **Problem sets** and **Sessions** together at `/learn/plans`.
+Company cards show real collection members and open a right-side sheet with the ordered problems,
+difficulty mix, progress, playbook and available actions. Problem sets includes the Free Practice
+Plan and illustrated LinearBits collections. Sessions puts saved runs first and opens the drill
+builder and multi-week scheduler in sheets. Search, archive, study tools and custom lists live
+alongside the queue. A fundamentals profile or a mock-interview entry opens Problem sets first.
 
-**Playbook** opens the company interview loop (`/learn/plans?company=<id>&level=junior|mid|senior`).
+The selected template (`practiceSet`) and section (`practiceView`) stay in the Practice URL.
+Starting practice opens the normal studio. Direct collection runs keep the collection’s order
+without creating a saved plan; saved runs use Plan Runner and the existing progress repository.
+The workspace queue opens on demand to jump to a problem or return to the collection.
+Locked items retain their access prompts.
+
+**Playbook** opens the company interview loop in a sheet
+(`/learn/plans?company=<id>&level=junior|mid|senior`).
 Filter by remaining or high-cut rounds, check the remaining time, and save notes on blur
 or with Ctrl or ⌘ + Enter. The playbook is
 backed by database-seeded `company_interview_playbooks` / `company_interview_rounds` and per-learner

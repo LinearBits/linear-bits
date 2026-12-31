@@ -1,4 +1,4 @@
-import { Loader2Icon, LockIcon, PlayIcon } from 'lucide-react';
+import { Loader2Icon, LockIcon, ArrowRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { studioChrome } from '@/shell/studioChrome';
@@ -47,14 +47,14 @@ export function FreePracticeHero({
       </div>
 
       <div className="plans-hub__free-hero-copy">
-        <span className={cn(studioChrome.metaLabel, 'text-accent')}>
-          free practice · start here
-        </span>
+        <span className={cn(studioChrome.metaLabel, 'text-accent')}>Free collection</span>
         <h2 id="free-practice-title">{template.title}</h2>
         <p className={cn('text-ink2', chromeText.sm)}>
           {forMock
             ? 'Choose this set for your timed mock interview. The clock starts when you press Start.'
-            : template.tagline}
+            : signInUnlocks && lockedCount > 0
+              ? 'Explore the collection as a guest and sign in to open the full plan.'
+              : template.tagline}
         </p>
         <div className="plans-hub__free-hero-meta">
           <span className="font-mono tabular-nums">
@@ -82,16 +82,17 @@ export function FreePracticeHero({
       <button
         tabIndex={0}
         type="button"
+        aria-haspopup="dialog"
         onClick={() => onUse(template)}
         disabled={disabled || busy || template.problemCount === 0}
         className="plans-hub__free-hero-cta"
       >
+        {forMock ? 'Preview this mock interview set' : 'Explore the free plan'}
         {busy ? (
           <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden />
         ) : (
-          <PlayIcon className="h-4 w-4" aria-hidden />
+          <ArrowRightIcon className="h-4 w-4" aria-hidden />
         )}
-        {forMock ? 'Use this set for a mock interview' : 'Start the free Practice set'}
       </button>
     </section>
   );

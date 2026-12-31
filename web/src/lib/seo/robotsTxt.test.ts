@@ -212,7 +212,8 @@ describe('buildRobotsTxt', () => {
   it('301s every retired page that used to be in the sitemap instead of disallowing it', () => {
     expect(committedRedirectMap).toMatchObject({
       '/blindspot-test': '/learn/dojo/quiz',
-      '/code-to-pattern': '/learn/memory/code-to-pattern',
+      '/code-to-pattern': '/learn/memory',
+      '/learn/memory/code-to-pattern': '/learn/memory',
       '/dojo/duel': '/learn/dojo/duel',
       '/company-prep': '/learn/plans',
     });

@@ -3,7 +3,7 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  BookMarkedIcon,
+  ListOrderedIcon,
   CheckCircle2Icon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -13,7 +13,8 @@ import {
   LockIcon,
   XIcon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { PracticeSetNavigator } from './PracticeSetNavigator';
+import './practice-runner.css';
 import { Meter, Tooltip } from '@linearbits/design/components';
 import { useCatalog } from '@/content/catalogLive';
 import { isProOnlyProblem } from '@/content/catalogLock';
@@ -29,7 +30,6 @@ import {
   TOKEN_TARGET_PROBLEM,
 } from '@/surfaces/learning/learn/tokens/tokenActions';
 import { useProblemTokenAccess } from '@/surfaces/learning/learn/tokens/useProblemTokenAccess';
-import { chromeText } from '@/shell/chromeUi';
 import { isInteractiveTarget } from '@/lib/utils/keyboard';
 import { carryCurrentStage } from '@/store/study/studioStageCarry';
 import { overlayOpen } from '@/hooks/useLibraryKeyboard';
@@ -67,6 +67,7 @@ export function PlanRunner() {
     error: catalogError,
     refresh: refreshCatalog,
   } = useCatalog();
+  const [queuePlanId, setQueuePlanId] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishElapsedMs, setFinishElapsedMs] = useState<number | null>(null);
 
@@ -242,7 +243,10 @@ export function PlanRunner() {
   ]);
 
   useEffect(() => {
-    if (!isRunning) setFinishOpen(false);
+    if (!isRunning) {
+      setFinishOpen(false);
+      setQueuePlanId(null);
+    }
   }, [isRunning]);
 
   const handleNext = useCallback(() => {
@@ -315,7 +319,8 @@ export function PlanRunner() {
   // Run-mode keyboard shortcuts. Deliberately uses n/p/d to avoid clashing with
   // the workspace's arrow/space/[ ] bindings (see useWorkspaceKeyboard).
   useEffect(() => {
-    if (!isRunning || route === 'plans' || finishOpen || accessRequest !== null) return;
+    if (!isRunning || route === 'plans' || finishOpen || queuePlanId || accessRequest !== null)
+      return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -357,6 +362,7 @@ export function PlanRunner() {
     isRunning,
     route,
     finishOpen,
+    queuePlanId,
     accessRequest,
     handleNext,
     handlePrev,
@@ -373,193 +379,179 @@ export function PlanRunner() {
 
   return (
     <>
-      <div
-        className="plan-runner-bar relative flex h-9 shrink-0 items-center gap-1 border-b border-edge bg-[var(--surface-glass)] px-1.5 py-0.5 shadow-[0_1px_0_color-mix(in_srgb,var(--border)_55%,transparent)] backdrop-blur-xl sm:gap-1.5 sm:px-2"
-        aria-label="Active Practice run"
-      >
-        {/* Leading: plan identity */}
-        <div className="z-10 flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <div className="plan-runner-bar__badge flex min-w-0 items-center gap-1.5 text-accent">
-            <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-accent text-[var(--accent-contrast)] shadow-theme-sm">
-              <BookMarkedIcon className="h-3 w-3" />
-            </span>
-            <span
-              className={cn('hidden truncate max-w-[110px] font-semibold lg:block', chromeText.sm)}
-            >
-              {activePlan.title}
-            </span>
-          </div>
-        </div>
+      <nav className="practice-run" aria-label="Active Practice run">
+        <button
+          className="practice-run__queue-trigger"
+          type="button"
+          tabIndex={0}
+          aria-haspopup="dialog"
+          aria-expanded={queuePlanId === activePlan.id}
+          aria-label={`Show problem queue for ${activePlan.title}`}
+          onClick={() => setQueuePlanId(activePlan.id)}
+        >
+          <span className="practice-run__symbol">
+            <ListOrderedIcon aria-hidden="true" />
+          </span>
+          <span className="practice-run__identity">
+            <span>Problem queue</span>
+            <strong>{activePlan.title}</strong>
+          </span>
+        </button>
 
-        {/* Center: plan problem pager (stage spine: book masthead / float rail). */}
-        <div className="z-10 flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 sm:px-2">
+        <div className="practice-run__paging">
           <Tooltip label="First problem (Home)">
             <button
-              tabIndex={0}
               type="button"
-              onClick={handleFirst}
-              disabled={runnerIndex === 0}
-              className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
+              tabIndex={0}
+              className="practice-run__jump"
               aria-label="First problem (Home)"
+              disabled={runnerIndex === 0}
+              onClick={handleFirst}
             >
-              <ChevronsLeftIcon className="h-2.5 w-2.5" />
+              <ChevronsLeftIcon aria-hidden="true" />
             </button>
           </Tooltip>
           <Tooltip label="Previous problem (p)">
             <button
-              tabIndex={0}
               type="button"
-              onClick={handlePrev}
-              disabled={runnerIndex === 0}
-              className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
+              tabIndex={0}
               aria-label="Previous problem (p)"
+              disabled={runnerIndex === 0}
+              onClick={handlePrev}
             >
-              <ChevronLeftIcon className="h-2.5 w-2.5" />
+              <ChevronLeftIcon aria-hidden="true" />
             </button>
           </Tooltip>
-          <div
-            className="plan-runner-bar__current flex min-w-0 flex-col justify-center text-center leading-tight"
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <span className={cn('truncate font-medium text-ink', chromeText.xs)}>
-              {problemTitle}
+          <div className="practice-run__current" aria-live="polite" aria-atomic="true">
+            <span>
+              Problem{' '}
+              <b>
+                {runnerIndex + 1}/{total}
+              </b>
             </span>
-            <span className={cn('tabular-nums text-ink3', chromeText.xs)}>
-              {runnerIndex + 1}/{total}
-              <span className="sr-only">
-                {` — ${reachable.completed} of ${reachable.total} done`}
-              </span>
+            <strong title={problemTitle}>{problemTitle}</strong>
+            <span className="sr-only">
+              {reachable.completed} of {reachable.total} done
             </span>
           </div>
           <Tooltip label="Next problem (n)">
             <button
-              tabIndex={0}
               type="button"
-              onClick={handleNext}
-              disabled={runnerIndex === total - 1}
-              className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
+              tabIndex={0}
               aria-label="Next problem (n)"
+              disabled={runnerIndex === total - 1}
+              onClick={handleNext}
             >
-              <ChevronRightIcon className="h-2.5 w-2.5" />
+              <ChevronRightIcon aria-hidden="true" />
             </button>
           </Tooltip>
           <Tooltip label="Last problem (End)">
             <button
-              tabIndex={0}
               type="button"
-              onClick={handleLast}
-              disabled={runnerIndex === total - 1}
-              className="plan-runner-bar__nav grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md disabled:translate-y-0 disabled:opacity-30"
+              tabIndex={0}
+              className="practice-run__jump"
               aria-label="Last problem (End)"
+              disabled={runnerIndex === total - 1}
+              onClick={handleLast}
             >
-              <ChevronsRightIcon className="h-2.5 w-2.5" />
+              <ChevronsRightIcon aria-hidden="true" />
             </button>
           </Tooltip>
         </div>
 
-        {/* Trailing: complete + progress + exit */}
-        <div className="z-10 ml-auto flex shrink-0 items-center gap-1">
+        <div className="practice-run__actions">
+          <div className="practice-run__progress">
+            <span>{pct}%</span>
+            <Meter
+              value={reachable.completed}
+              max={reachable.total}
+              tone="accent"
+              height={3}
+              label="Plan run progress"
+            />
+          </div>
           {currentIsRetired || currentCatalogUnresolved ? (
-            <div
-              role="status"
-              className={cn(
-                'flex items-center gap-1 rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-semibold text-ink3',
-                chromeText.xs,
-              )}
-            >
+            <div role="status" className="practice-run__status">
               {currentIsRetired
                 ? 'Unavailable'
                 : catalogLoading
                   ? 'Checking problem'
                   : 'Problem unavailable right now'}
-              {currentCatalogUnresolved && catalogError ? (
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => void refreshCatalog()}
-                  className="text-accent underline"
-                >
+              {currentCatalogUnresolved && catalogError && (
+                <button type="button" tabIndex={0} onClick={() => void refreshCatalog()}>
                   Retry
                 </button>
-              ) : null}
+              )}
             </div>
           ) : locked ? (
             <Tooltip label={lockedTooltip}>
               <button
-                tabIndex={0}
                 type="button"
-                className={cn(
-                  'flex items-center gap-1 rounded-full border border-edge bg-panel/60 px-2 py-0.5 font-semibold text-ink3',
-                  chromeText.xs,
-                  'plan-runner-bar__readonly',
-                )}
+                tabIndex={0}
                 data-testid="plan-runner-locked"
+                className="practice-run__complete"
                 onClick={() => {
                   if (!currentId) return;
                   requestedLockKey.current = null;
                   requestPlanProblemAccess(currentId, lockVerdict?.reason ?? 'plan', runtime);
                 }}
               >
-                <LockIcon className="h-3 w-3" aria-hidden />
-                <span className="hidden sm:inline">Locked</span>
+                <LockIcon aria-hidden="true" />
+                <span>Locked</span>
                 <span className="sr-only">{lockedSpoken}</span>
               </button>
             </Tooltip>
           ) : (
             <button
-              tabIndex={0}
               type="button"
+              tabIndex={0}
               onClick={handleToggle}
-              className={cn(
-                'flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold shadow-theme-sm transition hover:-translate-y-0.5 hover:shadow-theme-md',
-                chromeText.xs,
-                'plan-runner-bar__complete',
-                isCompleted
-                  ? 'border-good/40 bg-good/10 text-good hover:bg-good/20'
-                  : 'border-edge text-ink3 hover:border-accent/50 hover:bg-panel2 hover:text-ink',
-              )}
-              aria-label={isCompleted ? 'Mark as not done (d)' : 'Mark as done (d)'}
+              className="practice-run__complete"
               aria-pressed={isCompleted}
+              aria-label={isCompleted ? 'Mark as not done (d)' : 'Mark as done (d)'}
+              title={
+                isCompleted
+                  ? 'Mark as unfinished (d)'
+                  : 'Mark done and advance to the next unfinished problem (d)'
+              }
             >
               {isCompleted ? (
-                <CheckCircle2Icon className="h-3 w-3" />
+                <CheckCircle2Icon aria-hidden="true" />
               ) : (
-                <CircleIcon className="h-3 w-3" />
+                <CircleIcon aria-hidden="true" />
               )}
-              <span className="hidden sm:inline">{isCompleted ? 'Done' : 'Mark done'}</span>
+              <span>{isCompleted ? 'Done' : 'Mark done'}</span>
             </button>
           )}
-
-          <div className="hidden items-center gap-1 sm:flex">
-            <div className="w-12">
-              <Meter
-                value={reachable.completed}
-                max={reachable.total}
-                tone="accent"
-                height={4}
-                label="Plan run progress"
-              />
-            </div>
-            <span className={cn('min-w-[1.75rem] text-ink3', chromeText.xs)}>{pct}%</span>
-          </div>
-
-          <div className="plan-runner-bar__divider h-3 w-px shrink-0 bg-edge" />
-
           <Tooltip label="Exit run mode" side="left">
             <button
-              tabIndex={0}
-              type="button"
-              onClick={() => stopRun()}
-              className="plan-runner-bar__exit grid h-5 w-5 place-items-center rounded-full border border-edge bg-panel/60 text-ink3 shadow-theme-sm transition hover:-translate-y-0.5 hover:bg-panel2 hover:text-ink hover:shadow-theme-md"
               aria-label="Exit plan run mode"
+              type="button"
+              tabIndex={0}
+              className="practice-run__exit"
+              onClick={() => stopRun()}
             >
-              <XIcon className="h-2.5 w-2.5" />
+              <XIcon aria-hidden="true" />
             </button>
           </Tooltip>
         </div>
-      </div>
+      </nav>
 
+      {queuePlanId === activePlan.id && (
+        <PracticeSetNavigator
+          session={{ planId: activePlan.id, itemIds, filterDescription: activePlan.title }}
+          activeItemId={currentId ?? undefined}
+          run={{ completed, unreachable: unreachableIds, stop: () => stopRun() }}
+          onClose={() => setQueuePlanId(null)}
+          onOpen={(id) => {
+            setQueuePlanId(null);
+            const index = itemIds.indexOf(id);
+            if (index < 0) return;
+            carryCurrentStage();
+            goToItem(index);
+          }}
+        />
+      )}
       <PlanRunComplete
         open={finishOpen}
         elapsedMs={finishElapsedMs}

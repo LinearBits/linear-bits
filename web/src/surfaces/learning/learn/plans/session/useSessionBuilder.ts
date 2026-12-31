@@ -102,12 +102,12 @@ export function useSessionBuilder(callbacks: SessionBuilderCallbacks = {}): Sess
   );
   const audienceRef = useRef<object | null>(audience);
   audienceRef.current = audience;
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    audienceRef.current = audience;
+    return () => {
       if (audienceRef.current === audience) audienceRef.current = null;
-    },
-    [audience],
-  );
+    };
+  }, [audience]);
   const { catalog } = useCatalog();
   // Latest-ref so inline callback objects don't churn startNow/saveAsPlan identities.
   const callbacksRef = useRef(callbacks);
