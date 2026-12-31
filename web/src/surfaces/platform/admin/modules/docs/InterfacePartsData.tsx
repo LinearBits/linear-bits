@@ -172,7 +172,14 @@ export const DIALOG_PARTS: PartGroup = {
   parts: [
     {
       name: 'SectionedDialog',
-      files: ['SectionedDialog'],
+      files: [
+        'SectionedDialog',
+        'DialogChrome',
+        'DialogStudio',
+        'DialogStudioChoices',
+        'DialogStudioTemplates',
+        'SidePanel',
+      ],
       rule: 'The shell for a short, focused dialog with a header, sections and a footer. For a long form, use Sheet. For a yes or no, use ConfirmDialog.',
       example: <PriceDialog />,
     },
