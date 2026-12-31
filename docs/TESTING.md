@@ -15,7 +15,8 @@ For a change to `.github/workspace-revisions.json`, each changed sibling selects
 ERP and Jobs pins retain backend unit tests, including Go tests that read frontend files. The
 selector compares the exact old and new sibling trees before starting backend integration or
 the three ERP database shards. Ordinary Markdown under `docs/`, TSX and CSS under `web/`,
-and TypeScript under the Jobs web shell can skip the corresponding database suites. Host
+TypeScript under the Jobs web shell, and the ERP shell's `learnRail.ts` and
+`learnRail.test.ts` can skip the corresponding database suites. Host
 database changes, backend changes, checkout mismatches and unavailable trees keep the
 affected checks. Course, encyclopedia and Memory Language pins select their frontend jobs.
 Browser extension, mobile and private pins have no consumer in the Fast PR matrix.

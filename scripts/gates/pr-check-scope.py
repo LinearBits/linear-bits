@@ -135,6 +135,10 @@ def ui_only_pin(name: str, before: str, after: str) -> bool:
     allowed = ["docs/*.md", "web/*.tsx", "web/*.css"]
     if name == "linear-job":
         allowed.append("web/apps/jobs/shell/*.ts")
+    elif name == "linear-erp":
+        allowed.extend(
+            ["web/apps/erp/shell/learnRail.ts", "web/apps/erp/shell/learnRail.test.ts"]
+        )
     try:
         root = Path("..") / "pin-comparison" / name
         return backend_tree(root / "before", before, allowed) == backend_tree(

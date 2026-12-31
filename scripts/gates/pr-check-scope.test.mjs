@@ -352,6 +352,28 @@ test('an ERP UI-only pin skips both database lanes and keeps backend-unit', (t) 
   });
 });
 
+test('ERP Learn rail changes alongside host web edits skip database suites and keep shell contracts covered', (t) => {
+  const host = repo(t);
+  const changeErp = sibling(host, 'linear-erp');
+  const old = changeErp('backend/existing.go');
+  host.write(manifest, JSON.stringify({ ...original, 'linear-erp': old }));
+  const compare = host.commit();
+  host.write('web/src/learn/Page.tsx');
+  changeErp('web/apps/erp/shell/learnRail.ts');
+  const head = changeErp('web/apps/erp/shell/learnRail.test.ts');
+  host.write(manifest, JSON.stringify({ ...original, 'linear-erp': head }));
+  host.commit();
+  checkoutEndpoints(host, 'linear-erp', old, head);
+  const opts = { compare, pinBases: { 'linear-erp': old } };
+  host.check([...web, 'backend-full'], { ...opts, skipIntegration: true });
+
+  const contract = changeErp('web/apps/erp/shell/menu/kernel.generated.ts');
+  host.write(manifest, JSON.stringify({ ...original, 'linear-erp': contract }));
+  host.commit();
+  checkoutEndpoints(host, 'linear-erp', old, contract);
+  host.check([...web, 'backend-full', 'erp-database'], opts);
+});
+
 test('workflow fetches the exact base of a shallow multi-commit push', (t) => {
   const host = repo(t);
   for (const name of ['docs/one.md', 'docs/two.md', 'docs/three.md']) {
