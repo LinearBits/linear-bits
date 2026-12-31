@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  docs-and-oss-proof:
+  scope:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
       shared-anim: ${{ steps.scope.outputs.shared-anim }}
@@ -24,169 +24,112 @@ jobs:
       learn-detached-ml: ${{ steps.scope.outputs.learn-detached-ml }}
       backend-oss: ${{ steps.scope.outputs.backend-oss }}
       backend-full: ${{ steps.scope.outputs.backend-full }}
+      backend-integration: ${{ steps.scope.outputs.backend-integration }}
       erp-database: ${{ steps.scope.outputs.erp-database }}
+      release-database: ${{ steps.scope.outputs.release-database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+          path: linear-bits
+          sparse-checkout: |
+            /.github/workspace-revisions.json
+            /scripts/gates/pr-check-scope.py
+            /scripts/gates/workspace_diff.py
+          sparse-checkout-cone-mode: false
+      - name: Fetch the exact comparison commit if missing from the shallow checkout
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            auth=(-c "credential.helper=!gh auth git-credential")
+            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              git "${auth[@]}" fetch --no-tags --depth=1 origin "$BASE" || exit 0
+            fi
+            # The sparse checkout may have only the current manifest blob.
+            git "${auth[@]}" show "$BASE:.github/workspace-revisions.json" > /dev/null ||
+              echo "Comparison manifest unavailable; changed pins will select the full matrix."
+          fi
+      - name: Identify backend pins eligible for a narrower database check
+        id: plan
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/gates/pr-check-scope.py "$BASE" --plan >> "$GITHUB_OUTPUT"
+      - name: Read linear-erp tree before the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].before != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-erp
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].before }}
+          path: pin-comparison/linear-erp/before
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-erp tree after the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].after != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-erp
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-erp'].after }}
+          path: pin-comparison/linear-erp/after
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-job tree before the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].before != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-job
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].before }}
+          path: pin-comparison/linear-job/before
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Read linear-job tree after the pin change
+        if: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].after != '' }}
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: LinearBits/linear-job
+          ref: ${{ fromJSON(steps.plan.outputs.pins)['linear-job'].after }}
+          path: pin-comparison/linear-job/after
+          sparse-checkout: /README.md
+          sparse-checkout-cone-mode: false
+          ssh-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          persist-credentials: false
+      - name: Classify changed paths and workspace pins
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/gates/pr-check-scope.py "$BASE" | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+
+  docs-and-oss-proof:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 2
-      - name: Classify changed paths
-        id: scope
-        shell: bash
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -euo pipefail
-          emit_all() {
-            local docs_only="$1" val="$2" erp_db="$3"
-            {
-              echo "docs-only=$docs_only"
-              echo "shared-anim=$val"
-              echo "learn-ext=$val"
-              echo "content-pipeline=$val"
-              echo "learn-web=$val"
-              echo "learn-detached-ml=$val"
-              echo "backend-oss=$val"
-              echo "backend-full=$val"
-              echo "erp-database=$erp_db"
-            } >> "$GITHUB_OUTPUT"
-          }
-
-          # Missing history, first pushes, multi-commit pushes and merge queues keep the full suite.
-          if ! [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            echo "No reachable base commit; running full matrix."
-            emit_all false true true
-            exit 0
-          fi
-
-          changed="$(git -c core.quotepath=false diff --name-only "$BASE" HEAD)"
-          if [[ -z "$changed" ]]; then
-            echo "Empty diff; skipping heavy jobs."
-            emit_all true false false
-            exit 0
-          fi
-
-          docs_only=true
-          global_hit=false
-          shared_anim=false
-          learn_ext=false
-          content_pipeline=false
-          learn_web=false
-          learn_detached_ml=false
-          backend_oss=false
-          backend_full=false
-          erp_database=false
-
-          while IFS= read -r file; do
-            [[ -z "$file" ]] && continue
-            case "$file" in
-              docs/*|README.md|AGENTS.md|*/AGENTS.md|CONTRIBUTING.md|LICENSE*|NOTICE|CLA.md|SECURITY.md|CODE_OF_CONDUCT.md|TRADEMARKS.md|COMMERCIAL-LICENSE.md|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md|.github/CODEOWNERS|web/content/articles/AUTHORING.md)
-                continue
-                ;;
-            esac
-            docs_only=false
-
-            case "$file" in
-              .github/workflows/pr-checks.yml|.github/actions/checkout-workspace/*|.github/workspace-revisions.json)
-                global_hit=true
-                erp_database=true
-                ;;
-              .nvmrc|package.json|package-lock.json|Makefile|tsconfig*.json|scripts/build-workspaces.mjs|scripts/ensure-content-sync.mjs|scripts/postinstall.mjs|scripts/lib/sibling*.mjs|scripts/gates/*|scripts/sync-installed-packs.mjs|.oxfmtrc.jsonc|oxlint.config.mjs)
-                global_hit=true
-                ;;
-            esac
-
-            case "$file" in
-              backend/db/migrations/*|backend/shared/migrate/*)
-                erp_database=true
-                ;;
-            esac
-
-            case "$file" in
-              packages/*|extensions/*|scripts/*|web/*|.github/oxlint-rule-baselines.json)
-                shared_anim=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/*|extensions/*|linear-services/*|scripts/release/*|Dockerfile)
-                learn_ext=true
-                ;;
-            esac
-
-            case "$file" in
-              web/src/content/*|web/src/lib/_generated/*|web/src/plugins/*|web/src/data/*|web/content/*|web/scripts/generators/*|web/scripts/gates/*|web/scripts/lib/*|web/server/judge/*|web/public/seo-route-shells.json|web/public/sitemap.xml|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/techskills/*|backend/internal/platform/itemalias/*|packages/sdk/*|packages/anim-animations/*|packages/anim-runtime/*|packages/rooms-3d/*)
-                content_pipeline=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/*|extensions/*|linear-services/*|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/*)
-                learn_web=true
-                ;;
-            esac
-
-            case "$file" in
-              web/*|packages/sdk/*|packages/rooms-3d/*|packages/design/*|packages/shared/*|packages/anim-*)
-                learn_detached_ml=true
-                ;;
-            esac
-
-            case "$file" in
-              backend/*|extensions/study-journal/*|scripts/qa/*|scripts/goTestSkipAllowlist.mjs|scripts/check-openapi-drift.mjs|scripts/db/*)
-                backend_oss=true
-                backend_full=true
-                ;;
-            esac
-
-            case "$file" in
-              scripts/migrate-db.sh|packages/anim-animations/src/curated.generated.ts)
-                backend_full=true
-                ;;
-            esac
-          done <<< "$changed"
-
-          if [[ "$global_hit" == "true" ]]; then
-            shared_anim=true
-            learn_ext=true
-            content_pipeline=true
-            learn_web=true
-            learn_detached_ml=true
-            backend_oss=true
-            backend_full=true
-          fi
-
-          # Unknown non-doc path (e.g. a new top-level file): fail safe by running the core checks.
-          if [[ "$docs_only" == "false" && "$shared_anim" == "false" && "$learn_ext" == "false" && "$content_pipeline" == "false" && "$learn_web" == "false" && "$learn_detached_ml" == "false" && "$backend_oss" == "false" && "$backend_full" == "false" && "$erp_database" == "false" ]]; then
-            shared_anim=true
-            learn_ext=true
-            content_pipeline=true
-            learn_web=true
-            learn_detached_ml=true
-            backend_oss=true
-            backend_full=true
-          fi
-
-          {
-            echo "docs-only=$docs_only"
-            echo "shared-anim=$shared_anim"
-            echo "learn-ext=$learn_ext"
-            echo "content-pipeline=$content_pipeline"
-            echo "learn-web=$learn_web"
-            echo "learn-detached-ml=$learn_detached_ml"
-            echo "backend-oss=$backend_oss"
-            echo "backend-full=$backend_full"
-            echo "erp-database=$erp_database"
-          } >> "$GITHUB_OUTPUT"
-          echo "Scope: docs-only=$docs_only shared-anim=$shared_anim learn-ext=$learn_ext content-pipeline=$content_pipeline learn-web=$learn_web learn-detached-ml=$learn_detached_ml backend-oss=$backend_oss backend-full=$backend_full erp-database=$erp_database"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Test the release gate runner
-        run: node --test scripts/gates/run.test.mjs
+      - name: Test the release gate runner and PR check selection
+        run: node --test scripts/gates/run.test.mjs scripts/gates/pr-check-scope.test.mjs
       - name: Check docs, OSS proof, scaffolds, and migrations
         env:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
@@ -199,9 +142,28 @@ jobs:
           node --test scripts/check-docs.test.mjs scripts/check-oss-proof.test.mjs scripts/prepare-source-export.test.mjs scripts/source-export-push.test.mjs scripts/contributor-preflight.test.mjs scripts/check-migrations.test.mjs web/scripts/gates/check-extension-isolation.test.mjs
           bash scripts/check-migrations.sh
 
+  release-database:
+    needs: scope
+    if: needs.scope.outputs.release-database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Test release database gates and scratch restore verification
+        run: node --test scripts/release/pre-deploy-database-gate.test.mjs scripts/verify-pg18-snapshot.test.mjs
+
   shared-and-animations:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.shared-anim == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.shared-anim == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -260,8 +222,8 @@ jobs:
           npm run test:animations
 
   learn-extensibility-gates:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-ext == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-ext == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -292,7 +254,7 @@ jobs:
       - name: Verify Learn generators, panel/curriculum contracts, and orphan/boot gates
         env:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
-          CONTENT_PIPELINE_RAN: ${{ needs.docs-and-oss-proof.outputs.content-pipeline }}
+          CONTENT_PIPELINE_RAN: ${{ needs.scope.outputs.content-pipeline }}
         run: |
           npm ci --no-audit --no-fund
           node scripts/ensure-content-sync.mjs
@@ -336,8 +298,8 @@ jobs:
   # encyclopedia lesson links, and Memory Language gates. Missing sibling
   # sources fail instead of skipping. (api-types is verified in backend-unit.)
   content-pipeline-gates:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.content-pipeline == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.content-pipeline == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -393,8 +355,8 @@ jobs:
   # learn-test-ci gate, without coverage) against the pinned siblings, sharded
   # across 4 parallel runners to cut wall-clock time ~4x.
   learn-web-unit:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-web == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -464,8 +426,8 @@ jobs:
   # it: the unavailableMemoryLanguage stubs must typecheck and build, and the
   # strip gate must drop the Memory Language rows from the sitemap.
   learn-detached-memory-language:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-detached-ml == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.learn-detached-ml == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -514,8 +476,8 @@ jobs:
   # The open-source API from this repository alone: no sibling checkout, built,
   # vetted and tested with no_erp no_jobs (docs/BUILD.md#build-profiles).
   backend-oss:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-oss == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-oss == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -535,8 +497,8 @@ jobs:
         run: make backend-build backend-vet backend-test
 
   backend-unit:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -619,8 +581,8 @@ jobs:
   # Database, tagged Yjs, route, and race checks on a disposable Postgres 18
   # (Docker on the runner), after the canonical migrations and seeds.
   backend-integration:
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.backend-integration == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -665,8 +627,8 @@ jobs:
   # unified erp schema. linear-erp runs the same script on its pull requests.
   erp-database:
     name: erp-database (${{ matrix.shard }}/3)
-    needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.erp-database == 'true' }}
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.erp-database == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:

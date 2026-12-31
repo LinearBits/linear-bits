@@ -4,11 +4,33 @@ Testing is evidence selected by risk, not a command repeated after every edit.
 
 ## Test ladder
 
+### Fast PR checks
+
+Each pull request and push to `main` or `development` runs the docs and OSS checks.
+A separate job selects heavier checks from the complete diff against the PR base or previous
+push SHA. It fetches the exact base when needed. Merge queues, missing host history, unknown
+paths and classifier changes run the full matrix.
+
+For a change to `.github/workspace-revisions.json`, each changed sibling selects its consumers.
+ERP and Jobs pins retain backend unit tests, including Go tests that read frontend files. The
+selector compares the exact old and new sibling trees before starting backend integration or
+the three ERP database shards. Ordinary Markdown under `docs/`, TSX and CSS under `web/`,
+TypeScript under the Jobs web shell, and the ERP shell's `learnRail.ts` and
+`learnRail.test.ts` can skip the corresponding database suites. Host
+database changes, backend changes, checkout mismatches and unavailable trees keep the
+affected checks. Course, encyclopedia and Memory Language pins select their frontend jobs.
+Browser extension, mobile and private pins have no consumer in the Fast PR matrix.
+Edits to the production database gate, its verifier or its staging inputs select the
+offline release-database regressions.
+
 ### Source release checks
 
-The Community setup workflow starts the contributor stack from `git archive` and runs
-the checks below with disposable data. Use each package's own commands for focused local
-iteration.
+On `main`, Community setup verifies the exported source tree and its documentation on every
+push. It boots and builds the standalone app when app inputs or a consumed sibling pin change.
+The ML job runs for changes affecting ML on pull requests, merge queues and pushes to `main`
+or `development`. Python-only changes in the supported ML packages run there. Unknown inputs
+select both suites on the default branch. A manual Community run requests the full checks.
+The suites use disposable data.
 
 | Modules | Source release checks |
 | --- | --- |

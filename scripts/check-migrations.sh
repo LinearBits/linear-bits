@@ -189,11 +189,23 @@ else
 fi
 
 # Validate co-located extension & sibling migration trees when present (skipped only when checking an isolated temporary LINEAR_BACKEND_ROOT without those trees).
-for extra_mig in \
-  "$ROOT/extensions/study-journal/backend/migrations/study_journal" \
-  "$ROOT/../linear-erp/backend/db/migrations/erp" \
-  "$ROOT/../linear-job/backend/db/migrations/jobs"; do
-  if [[ -z "${LINEAR_BACKEND_ROOT:-}" || "$LINEAR_BACKEND_ROOT" == "$ROOT/backend" ]] && [[ -d "$extra_mig" ]]; then
+extra_dirs=()
+jobs_backend="$BACKEND_ROOT/../../linear-job/backend"
+if [[ -n "${DATABASE_GATE_STAGED_ROOT:-}" ]]; then
+  [[ "$BACKEND_ROOT" == "$DATABASE_GATE_STAGED_ROOT/backend" ]] || {
+    echo "Staged backend and application roots disagree." >&2
+    exit 1
+  }
+  jobs_backend="$DATABASE_GATE_STAGED_ROOT/.release-deps/linear-job/backend"
+  extra_dirs=("$DATABASE_GATE_STAGED_ROOT/extensions/study-journal/backend/migrations/study_journal"
+    "$DATABASE_GATE_STAGED_ROOT/.release-deps/linear-erp/backend/db/migrations/erp"
+    "$jobs_backend/db/migrations/jobs")
+elif [[ -z "${LINEAR_BACKEND_ROOT:-}" || "$LINEAR_BACKEND_ROOT" == "$ROOT/backend" ]]; then
+  extra_dirs=("$ROOT/extensions/study-journal/backend/migrations/study_journal"
+    "$ROOT/../linear-erp/backend/db/migrations/erp" "$ROOT/../linear-job/backend/db/migrations/jobs")
+fi
+for extra_mig in ${extra_dirs[@]+"${extra_dirs[@]}"}; do
+  if [[ -d "$extra_mig" ]]; then
     check_dir "$extra_mig" "$(basename "$extra_mig")"
   fi
 done
@@ -219,7 +231,6 @@ for seed in achievement_seed.sql content_seed.sql enrichment_seed.sql memory_roo
     missing_seeds+=("$seed")
   fi
 done
-jobs_backend="$BACKEND_ROOT/../../linear-job/backend"
 if [[ -f "$jobs_backend/go.mod" && ! -s "$jobs_backend/db/seeds/jobtrace_seed.sql" ]]; then
   missing_seeds+=("$jobs_backend/db/seeds/jobtrace_seed.sql")
 fi

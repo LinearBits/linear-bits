@@ -15,6 +15,10 @@ on:
           - ml
           - both
         default: app
+      force_rebuild:
+        description: Rebuild even when the matching release image exists
+        type: boolean
+        default: false
       public_config_digest:
         description: Expected digest of the app's public build configuration (supplied by make build-release-image)
         required: false
@@ -23,12 +27,27 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-image-${{ inputs.target || 'app' }}-${{ inputs.ref || github.sha }}
-  cancel-in-progress: false
-
 jobs:
+  revision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.revision.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          sparse-checkout: .github/workspace-revisions.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   build-app-image:
+    needs: revision
+    concurrency:
+      group: release-image-app-${{ needs.revision.outputs.sha }}
+      cancel-in-progress: false
     if: inputs.target != 'ml'
     runs-on: ubuntu-latest
     permissions:
@@ -36,13 +55,14 @@ jobs:
       packages: write
     timeout-minutes: 45
     env:
+      LINEARBITS_REUSE_HOSTED_IMAGE: ${{ inputs.force_rebuild && '0' || '1' }}
       IMAGE_REPO: ghcr.io/linearbits/linear-bits
       CACHE_REF: ghcr.io/linearbits/linear-bits:buildcache
     steps:
       - name: Check out linear-bits
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ needs.revision.outputs.sha }}
           path: linear-bits
           persist-credentials: false
 
@@ -128,6 +148,10 @@ jobs:
             --push
 
   build-ml-image:
+    needs: revision
+    concurrency:
+      group: release-image-ml-${{ needs.revision.outputs.sha }}
+      cancel-in-progress: false
     if: inputs.target == 'ml' || inputs.target == 'both'
     runs-on: ubuntu-latest
     permissions:
@@ -135,13 +159,14 @@ jobs:
       packages: write
     timeout-minutes: 45
     env:
+      LINEARBITS_REUSE_HOSTED_IMAGE: ${{ inputs.force_rebuild && '0' || '1' }}
       IMAGE_REPO: ghcr.io/linearbits/linear-bits
       CACHE_REF: ghcr.io/linearbits/linear-bits:buildcache-ml
     steps:
       - name: Check out linear-bits
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ inputs.ref || github.sha }}
+          ref: ${{ needs.revision.outputs.sha }}
           path: linear-bits
           persist-credentials: false
 

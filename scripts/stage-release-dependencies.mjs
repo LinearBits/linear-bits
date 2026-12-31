@@ -207,7 +207,7 @@ const git = (cwd, args) =>
   });
 const commitSha = /^[a-f0-9]{40}$/;
 
-function layout(target) {
+export function releaseDependencyLayout(target) {
   if (!layouts[target]) throw new Error(`Unknown release dependency target: ${target}`);
   return layouts[target].map((entry) => ({
     ...entry,
@@ -257,7 +257,7 @@ function archivedLayout(sourceRoot, workspaceRef, target) {
   for (const name of repositories) {
     if (!supported.has(name)) throw new Error(`Unsupported archived release dependency: ${name}`);
   }
-  const entries = layout(target)
+  const entries = releaseDependencyLayout(target)
     .flatMap((entry) => {
       const legacyName = alternateName(entry.name);
       if (repositories.has(entry.name)) return [entry];
@@ -408,7 +408,9 @@ export function stageReleaseDependencies({
   const manifest = { schemaVersion: 1, target, repositories: [] };
   const archivedRevisions = workspaceRef ? readArchivedRevisions(sourceRoot, workspaceRef) : null;
   const pins = requirePinned && !workspaceRef ? readWorkingPins(sourceRoot) : null;
-  const entries = workspaceRef ? archivedLayout(sourceRoot, workspaceRef, target) : layout(target);
+  const entries = workspaceRef
+    ? archivedLayout(sourceRoot, workspaceRef, target)
+    : releaseDependencyLayout(target);
   for (const entry of entries) {
     const primarySource = resolve(sourceRoot, '..', entry.name);
     const altName = alternateName(entry.name);
@@ -500,7 +502,9 @@ export function checkReleaseDependencies({
   workspaceRef,
 }) {
   const archivedRevisions = workspaceRef ? readArchivedRevisions(sourceRoot, workspaceRef) : null;
-  const entries = workspaceRef ? archivedLayout(sourceRoot, workspaceRef, target) : layout(target);
+  const entries = workspaceRef
+    ? archivedLayout(sourceRoot, workspaceRef, target)
+    : releaseDependencyLayout(target);
   return checkStagedDependencies({ target, dest, requirePushed, entries, archivedRevisions });
 }
 
