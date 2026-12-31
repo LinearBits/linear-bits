@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { BracesIcon, WandSparklesIcon } from 'lucide-react';
+import { DialogShortcutHint, SyntaxClauseChip } from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/design/ui/cn';
 import { Btn, Field, INPUT_CLS, TextArea, TextInput } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
@@ -90,6 +91,7 @@ function TemplateEditorBody({
   const [titleError, setTitleError] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [opened] = useState({ title, category, text });
+  const formRef = useRef<HTMLFormElement>(null);
   const inputs = useRef(new Map<string, HTMLInputElement | HTMLTextAreaElement>());
   const lastPart = useRef(parts.find((part) => part.multiline)?.key ?? parts[0]?.key ?? '');
 
@@ -222,6 +224,9 @@ function TemplateEditorBody({
       size="xlarge"
       labelledBy={titleId}
       closeOnBackdrop={false}
+      onSubmitShortcut={() => {
+        if (!busy) formRef.current?.requestSubmit();
+      }}
     >
       <DialogHeader
         id={titleId}
@@ -229,7 +234,12 @@ function TemplateEditorBody({
         description="Mark the parts that change each time. You fill them in when you use it."
         onClose={busy ? undefined : requestClose}
       />
-      <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
+      <form
+        ref={formRef}
+        id={`${titleId}-form`}
+        onSubmit={(event) => void submit(event)}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-3">
             <div
@@ -238,7 +248,12 @@ function TemplateEditorBody({
                 categories.length > 0 && 'sm:grid-cols-[minmax(0,1fr)_minmax(0,11rem)]',
               )}
             >
-              <Field label="Name" required {...(titleError ? { error: 'Name the template' } : {})}>
+              <Field
+              label="Name"
+              required
+              afterLabel={<SyntaxClauseChip>template</SyntaxClauseChip>}
+              {...(titleError ? { error: 'Name the template' } : {})}
+            >
                 <TextInput
                   id={`${titleId}-name`}
                   value={title}
@@ -421,7 +436,9 @@ function TemplateEditorBody({
               <p role="alert" className="m-0 me-auto text-[12px] text-bad">
                 {error}
               </p>
-            ) : null}
+            ) : (
+              <DialogShortcutHint className="me-auto" />
+            )}
             <Btn variant="quiet" onClick={requestClose} disabled={busy}>
               Cancel
             </Btn>

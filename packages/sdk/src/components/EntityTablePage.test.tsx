@@ -592,7 +592,7 @@ describe('EntityTablePage', () => {
     );
     expect(
       within(form)
-        .getByRole('combobox', { name: /Status/ })
+        .getByRole('radiogroup', { name: /Status/ })
         .getAttribute('aria-required'),
     ).toBe('true');
     expect(

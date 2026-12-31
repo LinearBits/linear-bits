@@ -9,6 +9,11 @@ import {
   type RefObject,
 } from 'react';
 import { Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
+import {
+  DialogShortcutHint,
+  DialogTemplateToggle,
+  useDialogSubmitShortcut,
+} from '@linearbits/design/ui/DialogStudio';
 import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { focusRing, RADIUS_CTRL } from '@linearbits/design/ui/typography';
@@ -71,7 +76,18 @@ export function Sheet({
   onClose,
   title,
   subtitle,
+  leading,
+  headerActions,
   footer,
+  shortcutHint,
+  sideRail,
+  sideRailOpen: controlledRailOpen,
+  defaultSideRailOpen = false,
+  onSideRailOpenChange,
+  sideRailToggleLabel = 'Templates',
+  sideRailCount,
+  sideRailPersistKey,
+  onSubmitShortcut,
   loading = false,
   dirty = false,
   discardBody,
@@ -83,7 +99,20 @@ export function Sheet({
   readonly onClose: () => void;
   readonly title: string;
   readonly subtitle?: string | undefined;
+  readonly leading?: ReactNode;
+  readonly headerActions?: ReactNode;
   readonly footer?: ReactNode;
+  readonly shortcutHint?: ReactNode;
+  /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
+  readonly sideRail?: ReactNode;
+  readonly sideRailOpen?: boolean | undefined;
+  readonly defaultSideRailOpen?: boolean | undefined;
+  readonly onSideRailOpenChange?: ((open: boolean) => void) | undefined;
+  readonly sideRailToggleLabel?: string | undefined;
+  readonly sideRailCount?: number | undefined;
+  readonly sideRailPersistKey?: string | undefined;
+  /** Triggered by `⌘/Ctrl+Enter` or `⌘/Ctrl+S` (IME-safe). */
+  readonly onSubmitShortcut?: (() => void) | undefined;
   /** Subtle top-edge progress bar while saving or refreshing panel content. */
   readonly loading?: boolean | undefined;
   /** The form inside has edits that are not saved. */
@@ -97,7 +126,20 @@ export function Sheet({
   readonly children: ReactNode;
 }) {
   const id = useId();
+  const railId = useId();
   const [wide, setWide] = useState<boolean>(readSheetWide);
+  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState<boolean>(() => {
+    if (!sideRailPersistKey) return defaultSideRailOpen;
+    try {
+      const stored =
+        typeof window !== 'undefined' ? window.localStorage.getItem(sideRailPersistKey) : null;
+      return stored === null ? defaultSideRailOpen : stored === '1';
+    } catch {
+      return defaultSideRailOpen;
+    }
+  });
+  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
+  const showRail = Boolean(sideRail) && railOpen;
   const { guard, prompt } = useUnsavedChanges(open && dirty, {
     body: discardBody,
     cancelLabel: 'Keep editing',
@@ -109,6 +151,7 @@ export function Sheet({
     [busy, guard, onClose],
   );
   const closing = useMemo(() => ({ close, busy }), [close, busy]);
+  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut, { disabled: busy });
   const toggleWide = () => {
     const next = !wide;
     setWide(next);
@@ -116,6 +159,18 @@ export function Sheet({
       window.localStorage.setItem(SHEET_WIDE_KEY, next ? '1' : '0');
     } catch {
       // The width control also works without storage.
+    }
+  };
+  const toggleRail = () => {
+    const next = !railOpen;
+    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
+    onSideRailOpenChange?.(next);
+    if (sideRailPersistKey) {
+      try {
+        window.localStorage.setItem(sideRailPersistKey, next ? '1' : '0');
+      } catch {
+        // The template toggle also works without storage.
+      }
     }
   };
 
@@ -128,68 +183,102 @@ export function Sheet({
         describedBy={subtitle ? `${id}-subtitle` : undefined}
         restoreFocusTo={restoreFocusTo}
         className={cn(
-          'erp-sheet ms-auto h-full w-full border-s border-edge transition-[max-width] duration-150 motion-reduce:transition-none',
-          wide ? 'max-w-[min(56rem,100vw)]' : 'max-w-[min(34rem,100vw)]',
+          'erp-sheet ms-auto h-full w-full flex-col border-s border-edge transition-[max-width] duration-150 motion-reduce:transition-none md:flex-row',
+          showRail
+            ? 'max-w-[min(68rem,100vw)]'
+            : wide
+              ? 'max-w-[min(56rem,100vw)]'
+              : 'max-w-[min(34rem,100vw)]',
         )}
       >
-        <header className="flex max-h-[32dvh] shrink-0 items-start gap-2 overflow-auto border-b border-edge px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <h2 id={id} className={cn(chromeText.title, 'wrap-anywhere')}>
-              {title}
-            </h2>
-            {subtitle && (
-              <p
-                id={`${id}-subtitle`}
-                className={cn(chromeText.xs, 'mt-1 wrap-anywhere text-ink2')}
+        <div
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+          onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
+        >
+          <header className="flex max-h-[32dvh] shrink-0 items-start gap-2 overflow-auto border-b border-edge px-4 py-3">
+            {leading ? <div className="shrink-0 self-center">{leading}</div> : null}
+            <div className="min-w-0 flex-1">
+              <h2 id={id} className={cn(chromeText.title, 'wrap-anywhere')}>
+                {title}
+              </h2>
+              {subtitle && (
+                <p
+                  id={`${id}-subtitle`}
+                  className={cn(chromeText.xs, 'mt-1 wrap-anywhere text-ink2')}
+                >
+                  {subtitle}
+                </p>
+              )}
+            </div>
+            <div className="sticky top-0 flex shrink-0 items-center gap-1">
+              {headerActions}
+              {sideRail ? (
+                <DialogTemplateToggle
+                  open={railOpen}
+                  onToggle={toggleRail}
+                  label={sideRailToggleLabel}
+                  controlsId={railId}
+                  count={sideRailCount}
+                />
+              ) : null}
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={toggleWide}
+                aria-pressed={wide}
+                aria-label={wide ? 'Compact panel width' : 'Expand panel width'}
+                title={wide ? 'Compact panel width' : 'Expand panel width'}
+                className={cn(
+                  'hidden size-7 place-items-center text-ink3 hover:bg-panel hover:text-ink sm:grid pointer-coarse:size-11',
+                  RADIUS_CTRL,
+                  focusRing,
+                )}
               >
-                {subtitle}
-              </p>
-            )}
+                {wide ? (
+                  <Minimize2Icon className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => close()}
+                aria-label="Close panel"
+                className={cn(
+                  'grid size-7 place-items-center text-ink3 hover:bg-panel hover:text-ink pointer-coarse:size-11',
+                  RADIUS_CTRL,
+                  focusRing,
+                )}
+              >
+                <XIcon className="size-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </header>
+          <LoadingLine loading={loading} label="Loading panel" className="-mt-px" />
+          <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+            {children}
           </div>
-          <div className="sticky top-0 flex shrink-0 items-center gap-0.5">
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={toggleWide}
-              aria-pressed={wide}
-              aria-label={wide ? 'Compact panel width' : 'Expand panel width'}
-              title={wide ? 'Compact panel width' : 'Expand panel width'}
-              className={cn(
-                'hidden size-7 place-items-center text-ink3 hover:bg-panel hover:text-ink sm:grid pointer-coarse:size-11',
-                RADIUS_CTRL,
-                focusRing,
-              )}
-            >
-              {wide ? (
-                <Minimize2Icon className="size-3.5" aria-hidden="true" />
-              ) : (
-                <Maximize2Icon className="size-3.5" aria-hidden="true" />
-              )}
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => close()}
-              aria-label="Close panel"
-              className={cn(
-                'grid size-7 place-items-center text-ink3 hover:bg-panel hover:text-ink pointer-coarse:size-11',
-                RADIUS_CTRL,
-                focusRing,
-              )}
-            >
-              <XIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </header>
-        <LoadingLine loading={loading} label="Loading panel" className="-mt-px" />
-        <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
-          {children}
+          {footer && (
+            <footer className="flex max-h-[40dvh] shrink-0 flex-wrap items-center justify-end gap-2 overflow-auto border-t border-edge bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+              {shortcutHint ? (
+                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              ) : onSubmitShortcut ? (
+                <DialogShortcutHint className="me-auto" />
+              ) : null}
+              {footer}
+            </footer>
+          )}
         </div>
-        {footer && (
-          <footer className="flex max-h-[40dvh] shrink-0 flex-wrap items-center justify-end gap-2 overflow-auto border-t border-edge bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-            {footer}
-          </footer>
-        )}
+        {showRail ? (
+          <div
+            id={railId}
+            data-slot="sheet-side-rail"
+            className="flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-edge md:max-h-none md:w-[20rem] md:border-s md:border-t-0"
+          >
+            {sideRail}
+          </div>
+        ) : null}
       </Overlay>
       {prompt}
     </SheetCloseContext.Provider>

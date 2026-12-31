@@ -1,4 +1,5 @@
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import { DialogShortcutHint } from '@linearbits/design/ui/DialogStudio';
 import { Btn, Field, TextInput } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 
@@ -35,6 +36,7 @@ function RecordTemplateBody({
   noun,
 }: RecordTemplateDialogProps) {
   const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [title, setTitle] = useState(suggestedTitle);
   const [kept, setKept] = useState<ReadonlySet<string>>(
     () => new Set(fields.filter((field) => field.keep).map((field) => field.key)),
@@ -77,14 +79,20 @@ function RecordTemplateBody({
   };
 
   return (
-    <SectionedDialog open onClose={onClose} size="medium" labelledBy={titleId}>
+    <SectionedDialog
+      open
+      onClose={onClose}
+      size="medium"
+      labelledBy={titleId}
+      onSubmitShortcut={() => formRef.current?.requestSubmit()}
+    >
       <DialogHeader
         id={titleId}
         title="Save as template"
         description={`Start the next ${noun} from this one.`}
         onClose={onClose}
       />
-      <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+      <form ref={formRef} onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
           <Field label="Name" required {...(titleError ? { error: 'Name the template' } : {})}>
             <TextInput
@@ -139,6 +147,7 @@ function RecordTemplateBody({
               {error}
             </p>
           ) : null}
+          <DialogShortcutHint className="me-auto" />
           <Btn variant="quiet" onClick={onClose}>
             Cancel
           </Btn>
