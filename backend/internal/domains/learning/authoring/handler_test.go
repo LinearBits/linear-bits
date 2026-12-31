@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/httproute"
 )
 
 type allowProfile struct{}
@@ -23,6 +24,15 @@ type learnerProfile struct{}
 
 func (learnerProfile) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
 	return &identitykit.Profile{ID: "learner"}, 0, ""
+}
+
+func TestRegisterWithRegistryDoesNotPanic(t *testing.T) {
+	t.Setenv("AUTHORING_REPO_ROOT", t.TempDir())
+	registry := httproute.NewRegistry(http.NewServeMux())
+	Register(registry.Module("authoring"), allowProfile{})
+	if len(registry.Routes()) == 0 {
+		t.Fatal("expected authoring routes to register")
+	}
 }
 
 func TestAuthoringRequiresAdmin(t *testing.T) {
