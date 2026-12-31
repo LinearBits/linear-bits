@@ -144,7 +144,7 @@ jobs:
           npm run check:case-hazards
           npm run check:workspace-deps
           node scripts/check-oss-proof.mjs
-          node --test scripts/check-docs.test.mjs scripts/check-oss-proof.test.mjs scripts/prepare-source-export.test.mjs scripts/source-export-push.test.mjs scripts/contributor-preflight.test.mjs scripts/check-migrations.test.mjs web/scripts/gates/check-extension-isolation.test.mjs
+          node --test scripts/check-docs.test.mjs scripts/check-oss-proof.test.mjs scripts/prepare-source-export.test.mjs scripts/source-export-push.test.mjs scripts/contributor-preflight.test.mjs scripts/check-migrations.test.mjs
           bash scripts/check-migrations.sh
 
   release-database:
@@ -188,19 +188,19 @@ jobs:
           cache: npm
           cache-dependency-path: linear-bits/package-lock.json
       - name: Read pinned workspace revisions
-        if: needs.scope.outputs.erp-ratchet == 'true' || needs.scope.outputs.jobs-ratchet == 'true'
         id: workspace
         shell: bash
         run:
           echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
-        if: needs.scope.outputs.erp-ratchet == 'true' || needs.scope.outputs.jobs-ratchet == 'true'
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          include-courses: 'false'
-          include-encyclopedia: 'false'
+          include-courses: ${{ (needs.scope.outputs.package-list == 'ALL' || needs.scope.outputs.web-content-changed == 'true') && 'true' || 'false' }}
+          include-encyclopedia: ${{ (needs.scope.outputs.package-list == 'ALL' || needs.scope.outputs.web-content-changed == 'true') && 'true' || 'false' }}
+          include-erp: ${{ (needs.scope.outputs.erp-ratchet == 'true' || needs.scope.outputs.package-list == 'ALL') && 'true' || 'false' }}
+          include-jobs: ${{ (needs.scope.outputs.jobs-ratchet == 'true' || needs.scope.outputs.package-list == 'ALL') && 'true' || 'false' }}
           include-browser-extension: 'false'
           include-memory-language: 'false'
       - name: Install dependencies and verify changed packages/scripts
@@ -210,12 +210,16 @@ jobs:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
           PACKAGE_LIST: ${{ needs.scope.outputs.package-list }}
           SCRIPTS_CHANGED: ${{ needs.scope.outputs.scripts-changed }}
+          WEB_CONTENT_CHANGED: ${{ needs.scope.outputs.web-content-changed }}
           ERP_RATCHET: ${{ needs.scope.outputs.erp-ratchet }}
           JOBS_RATCHET: ${{ needs.scope.outputs.jobs-ratchet }}
         run: |
           set -euo pipefail
           npm ci --no-audit --no-fund
-          node scripts/ensure-content-sync.mjs
+          if [[ "$PACKAGE_LIST" == "ALL" || "$WEB_CONTENT_CHANGED" == "true" ]]; then
+            node scripts/ensure-content-sync.mjs
+          fi
+          node --test web/scripts/gates/check-extension-isolation.test.mjs
           if [[ "$PACKAGE_LIST" == "ALL" ]]; then
             npm run typecheck:shared
             npm run typecheck:realtime
@@ -413,6 +417,8 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build:workspaces -- --if-missing
+      - name: Prepare Zen native library
+        run: make backend-native
       - name: golangci-lint (new issues only on PRs)
         if: github.event_name == 'pull_request'
         uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
@@ -430,7 +436,6 @@ jobs:
           RUN_OPENAPI: ${{ needs.scope.outputs.backend-openapi }}
         run: |
           set -euo pipefail
-          make backend-native
           if [[ "$FULL_HERMETIC" == "true" ]]; then
             make backend-vet
             make backend-test
@@ -528,7 +533,14 @@ jobs:
       - name: Apply canonical migrations and seeds on Postgres 18
         env:
           DATABASE_URL: postgres://pad_test:pad_test@127.0.0.1:5432/migration_smoke?sslmode=disable
+          PLATFORM_ADMIN_EMAIL: admin@linearbits.com
         run: |
+          set -euo pipefail
+          SECRETS_ENCRYPTION_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+          CREDENTIAL_SIGNING_KEY="$(openssl rand -base64 32 | tr -d '\n')"
+          APP_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          export SECRETS_ENCRYPTION_KEY CREDENTIAL_SIGNING_KEY APP_ENCRYPTION_KEY JWT_SECRET
           make backend-native
           bash scripts/check-migrations.sh
           ./scripts/migrate-db.sh
