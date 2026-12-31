@@ -1,0 +1,20 @@
+name = "linearbits-platform-edge"
+main = "worker.mjs"
+compatibility_date = "2026-11-19"
+workers_dev = false
+preview_urls = false
+
+# Set CORE_ORIGIN, LEARN_ORIGIN, JOBS_ORIGIN, and ERP_ORIGIN to direct Railway
+# HTTPS origins via deploy --var (never self-routing to linearbits.com), and
+# configure EDGE_PROXY_SECRET via `wrangler secret put EDGE_PROXY_SECRET`.
+routes = [
+  { pattern = "linearbits.com/*", zone_name = "linearbits.com" },
+]
+
+[vars]
+CORE_ORIGIN = ""
+LEARN_ORIGIN = ""
+JOBS_ORIGIN = ""
+ERP_ORIGIN = ""
+ERP_CUSTOM_HOSTS = ""
+ERP_WILDCARD_BASE = ""
