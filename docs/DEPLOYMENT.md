@@ -166,11 +166,12 @@ before exposing the instance.
 
 The LinearBits maintainers deploy to a single Railway `production` environment using an optional private overlay checkout (configured via `LINEARBITS_PRIVATE_ROOT`, defaulting to a sibling `../linear-private` checkout) containing the Railway IaC (`linearbits-app`, `linearbits-ml`, `db-backup`, and optional `ai-apply-worker` disabled by default) and its deploy script.
 
-Deploying uses `make ship-prod` (which delegates to the overlay's deploy script via `scripts/lib/run-private.mjs`). End-to-end time includes local preflight, context staging and upload, Railway queue/build/start, and a restore-point gate for backend migration or seed changes.
+For the production app, use the hosted release image. Railway pulls its verified
+GHCR digest, so the app source archive never crosses the upload proxy.
 
 ```bash
-make ship-prod                                                  # unified app -> production
-make railway-deploy                                             # app + ml + optional worker -> production
+make build-release-image    # build or reuse the image for the reviewed main commit
+make ship-image             # once the hosted image is ready
 ```
 
 `make ship` runs a small preflight (typecheck plus the tests Vitest associates
@@ -193,9 +194,9 @@ the platform's pinned dependencies unless they have their own release workflow.
 1. Commit and push the reviewed core and companion repositories, then sync pinned dependencies (`npm run workspace:sync`).
 2. Merge the reviewed revision into `main` and run `make check` on that exact
    source graph. For an urgent hotfix, record the focused checks and any omitted gate.
-3. Ship the unified app with `make ship-prod` (or `../linear-private/linear-bits/scripts/ship.sh app --env production`).
+3. Run `make build-release-image`, then `make ship-image` once the reviewed app image is available.
    Its root image contains the web supervisor, Go API, ERP and embedded collaboration relay.
-   Deploy the optional ML gateway separately with `make ship-ml` (or `../linear-private/linear-bits/scripts/ship.sh ml --env production`).
+   For an approved ML release, use `make build-release-image RELEASE_TARGET=ml` and `make ship-ml-image`.
    Verify Railway `SUCCESS`, `/readyz`, authenticated persistence and the changed production path.
 
 Both upload scripts require HEAD at the production branch tip pushed to `origin`.
@@ -288,8 +289,14 @@ make build-release-image RELEASE_TARGET=both
 
 The command verifies the private package and pinned release tooling, reads only
 Dockerfile-declared public build arguments from the scoped Railway app, and
-synchronizes `RELEASE_PUBLIC_BUILD_ARGS` when they differ. It dispatches the
-workflow for the exact commit with the expected public configuration digest.
+synchronizes `RELEASE_PUBLIC_BUILD_ARGS` when an app build needs new values.
+It reuses a published Linux/amd64 digest when its source, commit, target, production
+environment, judge setting and public build configuration match. With `RELEASE_TARGET=both`,
+it requests only the missing targets. A missing image, older image without the build labels,
+or unreadable registry starts a hosted build. To request a fresh build for the same inputs,
+run `RELEASE_IMAGE_REBUILD=1 make build-release-image` or select **force_rebuild** in Actions.
+The workflow resolves the requested ref once and serializes overlapping builds for each
+target and commit.
 A configuration change while the build is queued aborts that build before it
 can produce an incorrectly configured image. The workflow builds artifacts and
 does not deploy or replace the local release checks.
@@ -304,9 +311,12 @@ make ship-ml-image                          # only when the ML update is approve
 By default, these commands resolve and verify the image manifest, Linux/amd64
 platform, revision, service target, and public build configuration before
 preflight and the database gate. They recheck the immutable digest and Railway
-configuration before changing the source. There is no local image download,
-build, source upload, or image push. Set `LINEARBITS_PREBUILT_MANIFEST_ONLY=0`
-for a full local pull and baked release-id check. The hosted app builder stages
+configuration before changing the source. A normal ship needs only the registry
+metadata. When a database change needs migration approval and the pinned sibling
+history is unavailable locally, the deploy client reads migration filenames from
+a stopped container created from that verified digest. Docker can pull the image
+for this check. Set `LINEARBITS_PREBUILT_MANIFEST_ONLY=0` for a full local pull
+and baked release-id check. The hosted app builder stages
 all pinned source dependencies. The deploy client needs the clean app checkout
 and pinned private tooling but does not restage the hosted build context.
 
@@ -640,14 +650,17 @@ The API applies pending migrations when it boots, so every `linearbits-app` depl
 possible schema change. Production requires both a restore point for a schema/seed
 change and server-side migration approval.
 
-**The deploy script takes a restore point.** `app` uploads through `make ship-prod` run
-`scripts/pre-deploy-database-gate.sh`. Changes to host or Study Journal migrations,
-canonical SQL seeds, or the course-pack seed catalog require a PostgreSQL 18 dump
-and a successful scratch restore before upload. The gate compares changed sibling
-pins at their exact commits. A UI-only ERP or Jobs change can skip the restore.
-Changes to either backend, private seed data or release tooling, and unrecognized
-pin changes require a restore. Missing history for a compared sibling also
-requires a restore.
+App releases check the staged context, catalog configuration and deployment history before
+taking a new backup. Changes to host or Study Journal migrations, canonical seed data,
+migration startup code, or the image layout require a PostgreSQL 18 dump and a successful
+scratch restore. For working-tree source uploads the gate also checks the staged database
+files and pinned backend revisions. It validates the restore settings and migration approval
+ceilings before starting the dump.
+
+The gate compares ERP and Jobs backend inputs and private backend, deployment and overlay
+inputs between the deployed and candidate commits. Frontend-only pins can skip the
+rehearsal when the build layout and database inputs are unchanged. Missing required
+history or an unfamiliar manifest requires a restore point.
 Set `DEPLOY_DATABASE_BASE_REF` to the exact previously deployed app commit.
 Without a verified base, the gate assumes a database change.
 
