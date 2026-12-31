@@ -65,6 +65,7 @@ export type BillingUsageResponse = {
 export async function fetchBillingUsage(
   meter?: string,
   surface?: string,
+  signal?: AbortSignal,
 ): Promise<BillingUsageResponse | null> {
   const params = new URLSearchParams();
   if (meter) params.set('meter', meter);
@@ -72,14 +73,18 @@ export async function fetchBillingUsage(
   const qs = params.toString();
   const res = await platformFetchStatus<BillingUsageResponse>(
     `/api/billing/usage${qs ? `?${qs}` : ''}`,
+    signal ? { signal } : undefined,
   );
   return res.ok ? res.data : null;
 }
 
-export async function fetchBillingPurchases(): Promise<Array<Record<string, unknown>>> {
+export async function fetchBillingPurchases(
+  signal?: AbortSignal,
+): Promise<Array<Record<string, unknown>>> {
   const res = requireDocument(
     await platformFetchStatus<{ purchases: Array<Record<string, unknown>> }>(
       '/api/billing/purchases',
+      signal ? { signal } : undefined,
     ),
     ['purchases'],
   );

@@ -55,7 +55,6 @@ export const FILE_SIZE_RATCHET = {
   'packages/rooms-3d/src/shared/kits/workshop/toolsAndMachinery.tsx': 780,
   'packages/sdk/src/components/EntityTablePage.tsx': 895,
   'packages/sdk/src/module.ts': 908,
-  'packages/shared/src/billing/BillingUsagePage.tsx': 922,
   'packages/shared/src/feedback/FeedbackDialog.tsx': 796,
   'packages/shared/src/feedback/OperatorReportDialog.tsx': 779,
   'packages/typealong/src/typeAlongEngine.ts': 691,

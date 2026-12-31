@@ -11,6 +11,8 @@ import {
   createCheckoutAttemptKey,
   fetchBillingCatalog,
   fetchBillingMe,
+  fetchBillingPurchases,
+  fetchBillingUsage,
   removeBillingAddon,
   startCheckout,
   startOfferCheckout,
@@ -176,6 +178,31 @@ describe('billing me visibility', () => {
     vi.stubGlobal('fetch', reply(503, { error: 'database unavailable' }));
     await expect(fetchBillingMe()).resolves.toBeNull();
   });
+});
+
+it('cancels both billing history reads at the HTTP transport', async () => {
+  const signals: AbortSignal[] = [];
+  vi.stubGlobal('fetch', (_input: RequestInfo | URL, init?: RequestInit) => {
+    const signal = init?.signal;
+    if (!signal) throw new Error('Expected a cancellable request');
+    signals.push(signal);
+    return new Promise<Response>((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), {
+        once: true,
+      });
+    });
+  });
+  const controller = new AbortController();
+  const outcomes = Promise.allSettled([
+    fetchBillingUsage('sandbox_runs', 'learn', controller.signal),
+    fetchBillingPurchases(controller.signal),
+  ]);
+  expect(signals).toHaveLength(2);
+  controller.abort();
+  expect(signals.every((signal) => signal.aborted)).toBe(true);
+  const [usage, purchases] = await outcomes;
+  expect(usage).toEqual({ status: 'fulfilled', value: null });
+  expect(purchases.status).toBe('rejected');
 });
 
 describe('billing catalog authority', () => {
