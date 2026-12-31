@@ -15,12 +15,13 @@ const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const GATE_FIELDS = new Set(['id', 'tier', 'command', 'cwd', 'env']);
 const GATE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const USAGE = `usage: node scripts/gates/run.mjs [--list] [--tier <tier>] [--from <id>] [--only <id,...>]
+export const USAGE = `usage: node scripts/gates/run.mjs [--list] [--tier <tier>] [--from <id>] [--only <id,...>] [--jobs <n>]
 
   --list          print the selected gates instead of running them
   --tier <tier>   select that tier and every cheaper tier (${TIERS.join(', ')})
   --from <id>     start at this gate, in manifest order (resume after a failure)
   --only <id,...> run only these gates, still in manifest order
+  --jobs <n>      run up to n independent gates concurrently (default: 1)
 
 With no selection flags every gate in the manifest runs.`;
 
@@ -68,7 +69,7 @@ export function validateManifest(gates, tiers, { root = null } = {}) {
 }
 
 export function parseArgs(argv) {
-  const options = { list: false, help: false, tier: null, from: null, only: null };
+  const options = { list: false, help: false, tier: null, from: null, only: null, jobs: 1 };
   for (let index = 0; index < argv.length; index += 1) {
     let flag = argv[index];
     let inline = null;
@@ -104,6 +105,15 @@ export function parseArgs(argv) {
           .map((id) => id.trim())
           .filter(Boolean);
         break;
+      case '--jobs':
+      case '-j': {
+        const parsed = Number.parseInt(value(), 10);
+        if (!Number.isInteger(parsed) || parsed < 1) {
+          throw new Error(`${flag} must be a positive integer`);
+        }
+        options.jobs = parsed;
+        break;
+      }
       default:
         throw new Error(`unknown argument: ${argv[index]}`);
     }
@@ -222,6 +232,11 @@ const FORWARDED_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'];
 function runCommand(command, args, options) {
   return new Promise((resolve) => {
     const child = spawnChild(command, args, options);
+    const capture = Array.isArray(options?.stdio);
+    const stdoutChunks = [];
+    const stderrChunks = [];
+    if (capture && child.stdout) child.stdout.on('data', (chunk) => stdoutChunks.push(chunk));
+    if (capture && child.stderr) child.stderr.on('data', (chunk) => stderrChunks.push(chunk));
     const handlers = FORWARDED_SIGNALS.map((signal) => {
       const handler = () => child.kill(signal);
       process.on(signal, handler);
@@ -229,6 +244,10 @@ function runCommand(command, args, options) {
     });
     const finish = (result) => {
       for (const [signal, handler] of handlers) process.off(signal, handler);
+      if (capture) {
+        result.stdout = Buffer.concat(stdoutChunks).toString('utf8');
+        result.stderr = Buffer.concat(stderrChunks).toString('utf8');
+      }
       resolve(result);
     };
     child.on('error', (error) => finish({ status: null, signal: null, error }));
@@ -238,31 +257,68 @@ function runCommand(command, args, options) {
 
 export async function runGates(
   selected,
-  { root = REPO_ROOT, spawn = runCommand, log = emit, now = () => performance.now() } = {},
+  { root = REPO_ROOT, spawn = runCommand, log = emit, now = () => performance.now(), jobs = 1 } = {},
 ) {
-  const results = [];
-  for (const [index, gate] of selected.entries()) {
-    log(`\n==> [${index + 1}/${selected.length}] ${gate.id}: ${describeCommand(gate)}`);
-    const started = now();
-    const child = await spawn('bash', ['-eu', '-o', 'pipefail', '-c', gate.command], {
-      cwd: path.resolve(root, gate.cwd ?? '.'),
-      env: { ...process.env, ...gate.env },
-      stdio: 'inherit',
-    });
-    const milliseconds = now() - started;
-    const ok = !child.error && child.status === 0;
-    const exitCode = ok
-      ? 0
-      : typeof child.status === 'number' && child.status !== 0
-        ? child.status
-        : 1;
-    results.push({ id: gate.id, ok, exitCode, milliseconds });
-    if (child.error) log(`gates: could not start ${gate.id}: ${child.error.message}`);
-    else if (child.signal) log(`gates: ${gate.id} was stopped by ${child.signal}`);
-    log(`<== ${gate.id}: ${ok ? 'pass' : 'FAIL'} in ${formatDuration(milliseconds)}`);
-    if (!ok) break;
+  if (jobs <= 1 || selected.length <= 1) {
+    const results = [];
+    for (const [index, gate] of selected.entries()) {
+      log(`\n==> [${index + 1}/${selected.length}] ${gate.id}: ${describeCommand(gate)}`);
+      const started = now();
+      const child = await spawn('bash', ['-eu', '-o', 'pipefail', '-c', gate.command], {
+        cwd: path.resolve(root, gate.cwd ?? '.'),
+        env: { ...process.env, ...gate.env },
+        stdio: 'inherit',
+      });
+      const milliseconds = now() - started;
+      const ok = !child.error && child.status === 0;
+      const exitCode = ok
+        ? 0
+        : typeof child.status === 'number' && child.status !== 0
+          ? child.status
+          : 1;
+      results.push({ id: gate.id, ok, exitCode, milliseconds });
+      if (child.error) log(`gates: could not start ${gate.id}: ${child.error.message}`);
+      else if (child.signal) log(`gates: ${gate.id} was stopped by ${child.signal}`);
+      log(`<== ${gate.id}: ${ok ? 'pass' : 'FAIL'} in ${formatDuration(milliseconds)}`);
+      if (!ok) break;
+    }
+    return results;
   }
-  return results;
+
+  const byIndex = new Array(selected.length);
+  let nextIndex = 0;
+  let failed = false;
+  const runWorker = async () => {
+    while (!failed) {
+      const index = nextIndex;
+      if (index >= selected.length) return;
+      nextIndex += 1;
+      const gate = selected[index];
+      log(`==> [${index + 1}/${selected.length}] ${gate.id}: ${describeCommand(gate)}`);
+      const started = now();
+      const child = await spawn('bash', ['-eu', '-o', 'pipefail', '-c', gate.command], {
+        cwd: path.resolve(root, gate.cwd ?? '.'),
+        env: { ...process.env, ...gate.env },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      const milliseconds = now() - started;
+      const ok = !child.error && child.status === 0;
+      const exitCode = ok
+        ? 0
+        : typeof child.status === 'number' && child.status !== 0
+          ? child.status
+          : 1;
+      if (!ok) failed = true;
+      byIndex[index] = { id: gate.id, ok, exitCode, milliseconds };
+      if (child.stdout) log(child.stdout.trimEnd());
+      if (child.stderr) log(child.stderr.trimEnd());
+      if (child.error) log(`gates: could not start ${gate.id}: ${child.error.message}`);
+      else if (child.signal) log(`gates: ${gate.id} was stopped by ${child.signal}`);
+      log(`<== ${gate.id}: ${ok ? 'pass' : 'FAIL'} in ${formatDuration(milliseconds)}`);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, selected.length) }, () => runWorker()));
+  return byIndex.filter(Boolean);
 }
 
 async function main(argv) {
@@ -289,7 +345,7 @@ async function main(argv) {
     return 0;
   }
 
-  const results = await runGates(selected);
+  const results = await runGates(selected, { jobs: options.jobs });
   emit(`\n${formatSummary(selected, results)}`);
   const failed = results.find((result) => !result.ok);
   if (!failed) return 0;

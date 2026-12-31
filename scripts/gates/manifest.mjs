@@ -18,11 +18,11 @@
  * Cheapest first. `--tier <name>` selects that tier and every tier before it, so
  * a tier added in front of `release` stays inside the release gate.
  */
-export const TIERS = ['release'];
+export const TIERS = ['fast', 'release'];
 
 export const GATES = [
-  { id: 'docs-check', tier: 'release', command: 'make --no-print-directory docs-check' },
-  { id: 'db-check', tier: 'release', command: 'make --no-print-directory db-check' },
+  { id: 'docs-check', tier: 'fast', command: 'make --no-print-directory docs-check' },
+  { id: 'db-check', tier: 'fast', command: 'make --no-print-directory db-check' },
   {
     id: 'runner-compat-attestation',
     tier: 'release',
@@ -30,9 +30,9 @@ export const GATES = [
   },
   { id: 'release-contracts', tier: 'release', command: 'npm run test:release-contracts' },
   { id: 'railway-config', tier: 'release', command: 'npm run check:railway-config' },
-  { id: 'linearbits-sdk-api', tier: 'release', command: 'npm run check:linearbits-sdk-api' },
-  { id: 'linearbits-sdk-test', tier: 'release', command: 'npm run test:sdk' },
-  { id: 'installed-packs-test', tier: 'release', command: 'npm run test:sync-installed-packs' },
+  { id: 'linearbits-sdk-api', tier: 'fast', command: 'npm run check:linearbits-sdk-api' },
+  { id: 'linearbits-sdk-test', tier: 'fast', command: 'npm run test:sdk' },
+  { id: 'installed-packs-test', tier: 'fast', command: 'npm run test:sync-installed-packs' },
   { id: 'npm-audit', tier: 'release', command: 'npm audit --omit=dev --audit-level=high' },
   { id: 'learn-format', tier: 'release', command: 'npm --prefix web run format:check' },
   // test:ci is `test` plus --coverage, so the thresholds in vitest.config.ts are
@@ -57,19 +57,19 @@ export const GATES = [
     tier: 'release',
     command: 'npm --prefix web run check-mobile-decks',
   },
-  { id: 'shared-test', tier: 'release', command: 'npm run test:shared' },
-  { id: 'realtime-test', tier: 'release', command: 'npm run test:realtime' },
-  { id: 'linearbits-sdk-api-test', tier: 'release', command: 'npm run test:linearbits-sdk-api' },
+  { id: 'shared-test', tier: 'fast', command: 'npm run test:shared' },
+  { id: 'realtime-test', tier: 'fast', command: 'npm run test:realtime' },
+  { id: 'linearbits-sdk-api-test', tier: 'fast', command: 'npm run test:linearbits-sdk-api' },
   { id: 'animations-test', tier: 'release', command: 'npm run test:animations' },
   { id: 'packages-test', tier: 'release', command: 'npm run test:packages' },
   ...['shared', 'realtime', 'sdk'].map((pkg) => ({
     id: `${pkg}-lint`,
-    tier: 'release',
+    tier: 'fast',
     command: `LINEARBITS_RELEASE_ROOT="$PWD" && cd packages/${pkg} && "$LINEARBITS_RELEASE_ROOT/node_modules/.bin/eslint" --config "$LINEARBITS_RELEASE_ROOT/packages/eslint.base.mjs" src --max-warnings=0`,
   })),
   {
     id: 'edge-workers-test',
-    tier: 'release',
+    tier: 'fast',
     command: 'make --no-print-directory test-edge-workers',
   },
   { id: 'services-test', tier: 'release', command: 'make --no-print-directory test-services' },
@@ -77,7 +77,7 @@ export const GATES = [
   // by the Learn gates.
   { id: 'resume-ml-check', tier: 'release', command: 'make --no-print-directory resume-ml-check' },
   // typecheck:all, not typecheck:ci-core — the latter is linear-learn alone.
-  { id: 'typecheck-all', tier: 'release', command: 'npm run typecheck:all' },
+  { id: 'typecheck-all', tier: 'fast', command: 'npm run typecheck:all' },
   // Production build shape for Learn: animations now ship inside this bundle.
   // Measure the same plain artifact Railway builds. typecheck-all above covered
   // the browser and script TypeScript passes.

@@ -82,15 +82,28 @@ test('an unknown tier or gate id is an error', () => {
 });
 
 test('parseArgs reads both flag spellings and rejects what it does not know', () => {
-  assert.deepEqual(parseArgs([]), { list: false, help: false, tier: null, from: null, only: null });
-  assert.deepEqual(parseArgs(['--list', '--tier', 'release', '--only', 'a, b,,c', '--from=b']), {
-    list: true,
+  assert.deepEqual(parseArgs([]), {
+    list: false,
     help: false,
-    tier: 'release',
-    from: 'b',
-    only: ['a', 'b', 'c'],
+    tier: null,
+    from: null,
+    only: null,
+    jobs: 1,
   });
+  assert.deepEqual(
+    parseArgs(['--list', '--tier', 'release', '--only', 'a, b,,c', '--from=b', '--jobs', '4']),
+    {
+      list: true,
+      help: false,
+      tier: 'release',
+      from: 'b',
+      only: ['a', 'b', 'c'],
+      jobs: 4,
+    },
+  );
   assert.equal(parseArgs(['--tier=release']).tier, 'release');
+  assert.equal(parseArgs(['-j', '2']).jobs, 2);
+  assert.throws(() => parseArgs(['--jobs', '0']), /positive integer/);
   assert.throws(() => parseArgs(['--tier']), /--tier needs a value/);
   assert.throws(() => parseArgs(['--only', '--list']), /--only needs a value/);
   assert.throws(() => parseArgs(['--from=']), /--from needs a value/);
@@ -283,6 +296,29 @@ test('make check is one call to the runner at the release tier', () => {
   assert.deepEqual(recipe[1].trimEnd().split('\n'), [
     '\tnode scripts/gates/run.mjs --tier release $(GATE_ARGS)',
   ]);
+});
+
+test('--jobs runs independent gates concurrently and stops scheduling after a failure', async () => {
+  const selected = [
+    { id: 'one', tier: 'fast', command: 'first' },
+    { id: 'two', tier: 'fast', command: 'second' },
+    { id: 'three', tier: 'fast', command: 'third' },
+  ];
+  const calls = [];
+  const results = await runGates(selected, {
+    root: '/repo',
+    jobs: 2,
+    spawn: async (_file, args) => {
+      const cmd = args.at(-1);
+      calls.push(cmd);
+      return { status: cmd === 'second' ? 3 : 0, signal: null, stdout: `out:${cmd}`, stderr: '' };
+    },
+    log: () => {},
+    now: fakeClock(100),
+  });
+  assert.equal(results.find((r) => r.id === 'two')?.exitCode, 3);
+  assert.equal(results.find((r) => r.id === 'one')?.ok, true);
+  assert.ok(calls.includes('first') && calls.includes('second'));
 });
 
 test('--list prints the selection without running a gate, and bad input exits 2', () => {

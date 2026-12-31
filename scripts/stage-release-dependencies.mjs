@@ -222,8 +222,35 @@ function inside(base, path) {
   return path;
 }
 
+export function githubHttpsFallback(url) {
+  const trimmed = url.trim();
+  const sshMatch = /^git@github\.com:([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(trimmed);
+  if (sshMatch) return `https://github.com/${sshMatch[1]}.git`;
+  const sshProto = /^ssh:\/\/git@github\.com\/([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(trimmed);
+  if (sshProto) return `https://github.com/${sshProto[1]}.git`;
+  return null;
+}
+
 function publishedHeads(source) {
-  return git(source, ['ls-remote', '--heads', 'origin'])
+  let output;
+  try {
+    output = git(source, ['ls-remote', '--heads', 'origin']);
+  } catch (error) {
+    // Public GitHub repos checked out via an SSH deploy key with
+    // persist-credentials: false lose the key before staging runs. Retry over
+    // anonymous HTTPS so public repos verify strictly while private repos
+    // still fail closed without valid credentials.
+    let origin = '';
+    try {
+      origin = git(source, ['remote', 'get-url', 'origin']);
+    } catch {
+      throw error;
+    }
+    const httpsUrl = githubHttpsFallback(origin);
+    if (!httpsUrl) throw error;
+    output = git(source, ['ls-remote', '--heads', httpsUrl]);
+  }
+  return output
     .split('\n')
     .map((line) => line.split(/\s/)[0])
     .filter((sha) => commitSha.test(sha));

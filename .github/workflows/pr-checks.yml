@@ -17,18 +17,25 @@ jobs:
   scope:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
-      shared-anim: ${{ steps.scope.outputs.shared-anim }}
-      learn-ext: ${{ steps.scope.outputs.learn-ext }}
-      content-pipeline: ${{ steps.scope.outputs.content-pipeline }}
-      learn-web: ${{ steps.scope.outputs.learn-web }}
-      learn-detached-ml: ${{ steps.scope.outputs.learn-detached-ml }}
-      backend-oss: ${{ steps.scope.outputs.backend-oss }}
-      backend-full: ${{ steps.scope.outputs.backend-full }}
-      backend-integration: ${{ steps.scope.outputs.backend-integration }}
-      erp-database: ${{ steps.scope.outputs.erp-database }}
+      docs-oss: ${{ steps.scope.outputs.docs-oss }}
       release-database: ${{ steps.scope.outputs.release-database }}
+      migrations-changed: ${{ steps.scope.outputs.migrations-changed }}
+      packages-changed: ${{ steps.scope.outputs.packages-changed }}
+      package-list: ${{ steps.scope.outputs.package-list }}
+      scripts-changed: ${{ steps.scope.outputs.scripts-changed }}
+      web-changed: ${{ steps.scope.outputs.web-changed }}
+      web-content-changed: ${{ steps.scope.outputs.web-content-changed }}
+      web-full-format: ${{ steps.scope.outputs.web-full-format }}
+      backend-changed: ${{ steps.scope.outputs.backend-changed }}
+      backend-full-hermetic: ${{ steps.scope.outputs.backend-full-hermetic }}
+      backend-sqlc: ${{ steps.scope.outputs.backend-sqlc }}
+      backend-arch: ${{ steps.scope.outputs.backend-arch }}
+      backend-openapi: ${{ steps.scope.outputs.backend-openapi }}
+      backend-erp-contracts: ${{ steps.scope.outputs.backend-erp-contracts }}
+      erp-ratchet: ${{ steps.scope.outputs.erp-ratchet }}
+      jobs-ratchet: ${{ steps.scope.outputs.jobs-ratchet }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     defaults:
       run:
         working-directory: linear-bits
@@ -53,7 +60,6 @@ jobs:
             if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
               git "${auth[@]}" fetch --no-tags --depth=1 origin "$BASE" || exit 0
             fi
-            # The sparse checkout may have only the current manifest blob.
             git "${auth[@]}" show "$BASE:.github/workspace-revisions.json" > /dev/null ||
               echo "Comparison manifest unavailable; changed pins will select the full matrix."
           fi
@@ -117,9 +123,13 @@ jobs:
         run: python3 scripts/gates/pr-check-scope.py "$BASE" | tee -a "$GITHUB_OUTPUT"
         shell: bash
 
+  # Pure Node built-in checks (zero npm ci): docs, OSS proof, migration lint,
+  # gate runner tests, and extension isolation.
   docs-and-oss-proof:
+    needs: scope
+    if: needs.scope.outputs.docs-oss == 'true' || needs.scope.outputs.migrations-changed == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -127,14 +137,9 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - name: Test the release gate runner and PR check selection
-        run: node --test scripts/gates/run.test.mjs scripts/gates/pr-check-scope.test.mjs
-      - name: Check docs, OSS proof, scaffolds, and migrations
-        env:
-          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+      - name: Run install-free docs, OSS proof, gate, and migration checks
         run: |
-          npm ci --no-audit --no-fund
+          node --test scripts/gates/run.test.mjs scripts/gates/pr-check-scope.test.mjs
           npm run check:docs
           npm run check:case-hazards
           npm run check:workspace-deps
@@ -161,11 +166,13 @@ jobs:
       - name: Test release database gates and scratch restore verification
         run: node --test scripts/release/pre-deploy-database-gate.test.mjs scripts/verify-pg18-snapshot.test.mjs
 
-  shared-and-animations:
+  # Fast changed-package verification. Full cross-package sweep runs nightly
+  # (nightly-full-ci.yml) or when a PR carries the `run-full-ci` label.
+  fast-packages:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.shared-anim == 'true' }}
+    if: ${{ !cancelled() && (needs.scope.outputs.packages-changed == 'true' || needs.scope.outputs.scripts-changed == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: linear-bits
@@ -174,138 +181,107 @@ jobs:
         with:
           path: linear-bits
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
           cache: npm
           cache-dependency-path: linear-bits/package-lock.json
       - name: Read pinned workspace revisions
+        if: needs.scope.outputs.erp-ratchet == 'true' || needs.scope.outputs.jobs-ratchet == 'true'
         id: workspace
         shell: bash
         run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
+        if: needs.scope.outputs.erp-ratchet == 'true' || needs.scope.outputs.jobs-ratchet == 'true'
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
           include-browser-extension: 'false'
           include-memory-language: 'false'
-      - name: Install and verify core and animation packages
+      - name: Install dependencies and verify changed packages/scripts
         env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
+          PACKAGE_LIST: ${{ needs.scope.outputs.package-list }}
+          SCRIPTS_CHANGED: ${{ needs.scope.outputs.scripts-changed }}
+          ERP_RATCHET: ${{ needs.scope.outputs.erp-ratchet }}
+          JOBS_RATCHET: ${{ needs.scope.outputs.jobs-ratchet }}
         run: |
+          set -euo pipefail
           npm ci --no-audit --no-fund
           node scripts/ensure-content-sync.mjs
-          npm --workspace @linear-anim/animations run check:manifest
-          npm run typecheck:shared
-          npm run typecheck:realtime
-          npm run typecheck:sdk
-          npm run check:linearbits-sdk-api
-          node --test scripts/check-linearbits-sdk-api.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs scripts/scaffold/scaffolds.test.mjs scripts/build-workspaces.test.mjs scripts/image-install-scripts.test.mjs scripts/lib/siblingPins.test.mjs scripts/content-gates.test.mjs
-          npm pack --workspace @linearbits/sdk --dry-run
-          npm pack --workspace @linear-anim/runtime --dry-run
-          npm run typecheck:animations
-          npm run typecheck:packages
-          npm run test:shared
-          npm run test:realtime
-          npm run test:sdk
-          npm run test:packages
-          node scripts/gates/run.mjs --only sdk-lint
-          node scripts/gates/run.mjs --only shared-lint
-          node scripts/gates/run.mjs --only realtime-lint
-          npm run format:check
-          npm --prefix web run format:check
-          npm run lint:ratchet
-          npm run lint:ratchet:erp
-          npm run lint:ratchet:jobs
-          npm run test:animations
-
-  learn-extensibility-gates:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.learn-ext == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: linear-bits
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          path: linear-bits
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: linear-bits/.nvmrc
-          cache: npm
-          cache-dependency-path: linear-bits/package-lock.json
-      - name: Read pinned workspace revisions
-        id: workspace
-        shell: bash
-        run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: $/.github/actions/checkout-workspace
-        with:
-          revisions: ${{ steps.workspace.outputs.revisions }}
-          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
-          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
-          include-browser-extension: 'false'
-      - name: Verify Learn generators, panel/curriculum contracts, and orphan/boot gates
-        env:
-          LINEARBITS_DEFER_CONTENT_SYNC: '1'
-          CONTENT_PIPELINE_RAN: ${{ needs.scope.outputs.content-pipeline }}
-        run: |
-          npm ci --no-audit --no-fund
-          node scripts/ensure-content-sync.mjs
-          if [[ "$CONTENT_PIPELINE_RAN" != "true" ]]; then
-            npm --prefix web run check:generated:batch -- --content-synced --only=plugin-meta,articles,seo-assets
+          if [[ "$PACKAGE_LIST" == "ALL" ]]; then
+            npm run typecheck:shared
+            npm run typecheck:realtime
+            npm run typecheck:sdk
+            npm run typecheck:animations
+            npm run typecheck:packages
+            npm run check:linearbits-sdk-api
+            npm run test:shared
+            npm run test:realtime
+            npm run test:sdk
+            npm run test:packages
+            npm run test:animations
+            npm run format:check
+            npm run lint:ratchet
+          elif [[ -n "$PACKAGE_LIST" ]]; then
+            read -r -a pkg_dirs <<< "$PACKAGE_LIST"
+            for dir in "${pkg_dirs[@]}"; do
+              [[ -f "$dir/package.json" ]] || continue
+              pkg_name="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).name" "$dir/package.json")"
+              echo "==> checking $pkg_name ($dir)"
+              if node -e "const s=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).scripts||{}; process.exit(s.typecheck?0:1)" "$dir/package.json"; then
+                npm run typecheck --workspace "$pkg_name"
+              fi
+              if node -e "const s=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).scripts||{}; process.exit(s.test?0:1)" "$dir/package.json"; then
+                npm run test --workspace "$pkg_name"
+              fi
+              if [[ "$dir" == "packages/sdk" ]]; then
+                npm run check:linearbits-sdk-api
+                node scripts/gates/run.mjs --only sdk-lint
+              elif [[ "$dir" == "packages/shared" ]]; then
+                node scripts/gates/run.mjs --only shared-lint
+              elif [[ "$dir" == "packages/realtime" ]]; then
+                node scripts/gates/run.mjs --only realtime-lint
+              elif [[ "$dir" == "packages/anim-animations" ]]; then
+                npm --workspace @linear-anim/animations run check:manifest
+              fi
+            done
+            if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+              git -c "credential.helper=!gh auth git-credential" fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
+              if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+                mapfile -d '' changed_fmt < <(git -c core.quotepath=false diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- "${pkg_dirs[@]}" | grep -zE '\.(ts|tsx|js|jsx|mjs|mts|json|jsonc)$' || true)
+                if (( ${#changed_fmt[@]} > 0 )); then
+                  npx oxfmt -c .oxfmtrc.jsonc --check "${changed_fmt[@]}"
+                fi
+              fi
+            fi
           fi
-          npm --prefix web run check:generated-wiring
-          node --test web/scripts/gates/check-generated-batch.test.mjs
-          npm --prefix web run check:boundaries
-          npm --prefix web run check:extensions
-          npm --prefix web run check-orphans
-          npm --prefix web run check:circular
-          npm --prefix web run check:design
-          # Compiles a scaffolded pack with the installed TypeScript, so it runs
-          # here, after npm ci, rather than in the install-free docs job.
-          npm ci --prefix ../linear-courses --ignore-scripts --no-audit --no-fund
-          mkdir -p ../linear-courses/node_modules/@linearbits
-          ln -s "$PWD/packages/sdk" ../linear-courses/node_modules/@linearbits/sdk
-          node --test ../linear-courses/test/new-course-pack.test.mjs
-          # Holds tsconfig, Docker, release, and CI wiring to the sibling-suite registry.
-          node --test web/scripts/lib/siblingSuites.test.mjs
-          node ../linear-job/scripts/check-arch.mjs
-          npm exec --workspace web -- vitest run \
-            src/core/extensionPoints.test.ts \
-            src/core/panelRegistryCoverage.test.ts \
-            src/surfaces/learning/panels/PanelBodyRouter.test.ts \
-            src/surfaces/learning/panels/extensions/index.test.ts \
-            src/lib/run/languageRunnerAdapter.test.ts \
-            src/content/community/index.test.ts \
-            src/content/curatedQuizSpecificity.test.ts \
-            src/content/curatedCodeStudioParity.test.ts \
-            src/modules/workspace/_starter \
-            src/surfaces/platform/admin/modules/extensions \
-            src/surfaces/platform/admin/shell/adminRegistry.test.tsx \
-            src/lib/extensions \
-            src/shell/extensions
-          npm --prefix web run typecheck
+          if [[ "$SCRIPTS_CHANGED" == "true" ]]; then
+            node --test scripts/check-linearbits-sdk-api.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs scripts/scaffold/scaffolds.test.mjs scripts/build-workspaces.test.mjs scripts/image-install-scripts.test.mjs scripts/lib/siblingPins.test.mjs scripts/content-gates.test.mjs
+          fi
+          if [[ "$ERP_RATCHET" == "true" ]]; then
+            npm run lint:ratchet:erp
+          fi
+          if [[ "$JOBS_RATCHET" == "true" ]]; then
+            npm run lint:ratchet:jobs
+          fi
 
-  # Generated content against the pinned siblings: runs all 48 non-Go
-  # check:generated checks in one shared vite-node batch plus course review,
-  # encyclopedia lesson links, and Memory Language gates. Missing sibling
-  # sources fail instead of skipping. (api-types is verified in backend-unit.)
-  content-pipeline-gates:
+  # Fast changed-file web verification (target ~2-4 min): incremental cached
+  # typecheck, changed-file Prettier, boundary/extension/circular checks, and
+  # `vitest related` on changed source files. Full 4-shard unit suite and
+  # detached Memory Language build run nightly or with the `run-full-ci` label.
+  fast-web:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.content-pipeline == 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.web-changed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      LINEARBITS_REQUIRE_COURSES_SOURCE: '1'
-      LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE: '1'
-      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '1'
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: linear-bits
@@ -314,6 +290,7 @@ jobs:
         with:
           path: linear-bits
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
@@ -323,7 +300,7 @@ jobs:
         id: workspace
         shell: bash
         run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
@@ -331,179 +308,68 @@ jobs:
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
           include-browser-extension: 'false'
-      - name: Install and build the pinned packs
-        env:
-          LINEARBITS_DEFER_CONTENT_SYNC: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          node scripts/ensure-content-sync.mjs
-          node --test web/scripts/lib/memoryLanguage.test.mjs
-      - name: All generated artifact checks (batched single vite-node boot)
-        run: npm --prefix web run check:generated:batch -- --content-synced --skip=api-types
-      - name: Course review and encyclopedia lesson links
-        run: |
-          LINEARBITS_SKIP_CONTENT_SYNC=1 npm --prefix web run check:course-review
-          npm exec --workspace web -- vitest run src/content/encyclopediaLessonLinks.test.ts
-      - name: Memory Language inference and room tests
-        run: |
-          npm --prefix web run test:memory-room-inferences
-          npm --prefix web run lint-memory-room-inferences
-          npm --prefix web run test:memory-language
-          node --test web/scripts/generators/build-big-o-city-rooms.test.mjs web/scripts/lib/memoryLanguageSitemap.test.mjs
-
-  # The whole Learn unit suite and the web script tests (the release tier's
-  # learn-test-ci gate, without coverage) against the pinned siblings, sharded
-  # across 4 parallel runners to cut wall-clock time ~4x.
-  learn-web-unit:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.learn-web == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    env:
-      LINEARBITS_REQUIRE_COURSES_SOURCE: '1'
-      LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE: '1'
-      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '1'
-    defaults:
-      run:
-        working-directory: linear-bits
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          path: linear-bits
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: linear-bits/.nvmrc
-          cache: npm
-          cache-dependency-path: linear-bits/package-lock.json
-      - name: Read pinned workspace revisions
-        id: workspace
-        shell: bash
-        run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: $/.github/actions/checkout-workspace
-        with:
-          revisions: ${{ steps.workspace.outputs.revisions }}
-          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
-          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
-          include-browser-extension: 'false'
-      - name: Cache the Memory Room preview objects
+      - name: Restore incremental TypeScript build info
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
-          path: linear-memory-language/.git/lfs/objects
-          key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
-      - name: Materialize preview images for the asset tests
-        run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
-      - name: Read the hosted sandbox's Java version
-        id: sandbox
-        run:
-          echo "java=$(sed -n 's/^PISTON_JAVA_VERSION=//p' linear-services/piston/runtime-versions.env)"
-          >> "$GITHUB_OUTPUT"
-      # The *.javaE2e tests compile and time learner code, so they need the JDK
-      # learners get. The image's own default JDK changes with the image, and from
-      # JDK 22 Arrays.sort switches to SIMD code partway through a Performance Lab run.
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: zulu
-          java-version: ${{ steps.sandbox.outputs.java }}
-      - name: Learn unit suite (shard ${{ matrix.shard }}/4)
+          path: |
+            linear-bits/web/tsconfig.tsbuildinfo
+            linear-bits/node_modules/web-scripts.tsbuildinfo
+            linear-bits/node_modules/web-erp.tsbuildinfo
+          key: web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-
+            web-tsbuildinfo-${{ runner.os }}-
+      - name: Install dependencies and run fast web checks
         env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
+          WEB_CONTENT_CHANGED: ${{ needs.scope.outputs.web-content-changed }}
         run: |
+          set -euo pipefail
           npm ci --no-audit --no-fund
           node scripts/ensure-content-sync.mjs
-          npm exec --workspace web -- vitest run --shard=${{ matrix.shard }}/4
-      - name: Web server and script tests
-        if: matrix.shard == 1
-        run: npm --prefix web run test:server
-
-  # Learn without the linear-memory-language checkout, as an OSS fork builds
-  # it: the unavailableMemoryLanguage stubs must typecheck and build, and the
-  # strip gate must drop the Memory Language rows from the sitemap.
-  learn-detached-memory-language:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.learn-detached-ml == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    env:
-      # Detached on purpose: Memory Language source checks skip, as in a fork.
-      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '0'
-    defaults:
-      run:
-        working-directory: linear-bits
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          path: linear-bits
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: linear-bits/.nvmrc
-          cache: npm
-          cache-dependency-path: linear-bits/package-lock.json
-      - name: Read pinned workspace revisions
-        id: workspace
-        shell: bash
-        run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: $/.github/actions/checkout-workspace
-        with:
-          revisions: ${{ steps.workspace.outputs.revisions }}
-          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
-          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          include-browser-extension: 'false'
-          include-memory-language: 'false'
-      - name: Typecheck and build Learn with the Memory Language stubs
-        env:
-          LINEARBITS_DEFER_CONTENT_SYNC: '1'
-          VITE_PUBLIC_APP_URL: https://learn.example.test
-          VITE_API_SERVER_URL: /
-          VITE_DISABLE_EXTERNAL_ANALYTICS: '1'
-        run: |
-          npm ci --no-audit --no-fund
-          node scripts/ensure-content-sync.mjs
+          changed_web=()
+          changed_src=()
+          if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              git -c "credential.helper=!gh auth git-credential" fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
+            fi
+            if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              mapfile -d '' changed_web < <(git -c core.quotepath=false diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- web/src web/scripts web/server | grep -zE '\.(ts|tsx|css|mjs|mts|js)$' || true)
+              mapfile -d '' changed_src < <(git -c core.quotepath=false diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- web/src | grep -zE '\.(ts|tsx)$' || true)
+            fi
+          fi
+          if (( ${#changed_web[@]} > 0 && ${#changed_web[@]} <= 60 )); then
+            rel_fmt=("${changed_web[@]#web/}")
+            npx --prefix web prettier --check "${rel_fmt[@]}"
+          elif (( ${#changed_web[@]} > 60 )); then
+            echo "::notice::Skipped full Prettier sweep on ${#changed_web[@]} changed web files; run nightly-full-ci or add run-full-ci label for full format verification."
+          fi
+          npm --prefix web run check:boundaries
+          npm --prefix web run check:extensions
+          npm --prefix web run check:circular
+          if [[ "$WEB_CONTENT_CHANGED" == "true" ]]; then
+            npm --prefix web run check:generated-wiring
+            npm --prefix web run check:generated:batch -- --content-synced --only=plugin-meta,articles,seo-assets
+          fi
           npm --prefix web run typecheck
-          # postbuild runs the strip gate's --verify, which fails on a sitemap
-          # that still lists Memory Language pages.
-          SKIP_BUILD_TYPECHECK=1 npm --prefix web run build
-          ! grep -q '/learn/memory-language' web/dist/sitemap.xml
+          if (( ${#changed_src[@]} > 0 && ${#changed_src[@]} <= 40 )); then
+            rel_src=("${changed_src[@]#web/}")
+            npm exec --workspace web -- vitest related --run --passWithNoTests "${rel_src[@]}"
+          elif (( ${#changed_src[@]} > 40 )); then
+            echo "::notice::${#changed_src[@]} web/src files changed; skipping related-test expansion to keep PR CI fast. Add the 'run-full-ci' label to run the full 4-shard suite."
+          fi
 
-  # The open-source API from this repository alone: no sibling checkout, built,
-  # vetted and tested with no_erp no_jobs (docs/BUILD.md#build-profiles).
-  backend-oss:
+  # Fast changed-package backend verification without npm ci. Full hermetic
+  # suite, OSS double-build, and sharded integration tests run nightly or via
+  # the `run-full-ci` PR label.
+  fast-backend:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.backend-oss == 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.backend-changed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
-      LINEARBITS_PROFILE: oss
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .nvmrc
-      - name: Build, vet and test the open-source API
-        run: make backend-build backend-vet backend-test
-
-  backend-unit:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.backend-full == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      # Both siblings are checked out below; a missing one fails instead of
-      # quietly building the open-source API.
       LINEARBITS_PROFILE: full
     defaults:
       run:
@@ -513,13 +379,12 @@ jobs:
         with:
           path: linear-bits
           persist-credentials: false
-          # The base of a pull request too: golangci-lint compares against it.
           fetch-depth: 2
       - name: Read pinned workspace revisions
         id: workspace
         shell: bash
         run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
@@ -541,53 +406,93 @@ jobs:
           node-version-file: linear-bits/.nvmrc
           cache: npm
           cache-dependency-path: linear-bits/package-lock.json
-      - name: Install frontend dependencies for ERP workflow contracts
+      - name: Install frontend dependencies (ERP contract edits only)
+        if: needs.scope.outputs.backend-erp-contracts == 'true'
         env:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
           npm run build:workspaces -- --if-missing
-      - name: Test the Zen native library preparation
-        run: python3 backend/scripts/test_prepare_zen_native.py
-      # Every backend module (Pad, shared, realtime, ERP, study journal, Jobs),
-      # built with the production tags. go-test-audit fails on any skip that
-      # scripts/goTestSkipAllowlist.mjs does not document.
-      - name: Vet every backend module
-        run: make backend-vet
       - name: golangci-lint (new issues only on PRs)
         if: github.event_name == 'pull_request'
         uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7
         with:
           version: v2.16.0
           working-directory: linear-bits/backend
-          # Not `only-new-issues`: GitHub serves no diff of more than 300 files, and
-          # the action then reports every old issue as new.
           args: --config .golangci.yml --new-from-rev=HEAD^1
-      - name: Run every backend module's hermetic Go tests
-        run: make backend-test
-      # No sqlc binary is installed: the script falls back to the Go module pinned
-      # at the version it checks for, built with the Go toolchain set up above.
-      - name: Check generated sqlc code against backend/db/queries
-        run: make backend-sqlc-diff
-      - name: Run the embedded ERP and Jobs architecture lanes
+      - name: Vet and test changed backend packages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          FULL_HERMETIC: ${{ needs.scope.outputs.backend-full-hermetic }}
+          RUN_SQLC: ${{ needs.scope.outputs.backend-sqlc }}
+          RUN_ARCH: ${{ needs.scope.outputs.backend-arch }}
+          RUN_OPENAPI: ${{ needs.scope.outputs.backend-openapi }}
         run: |
-          make erp-arch
-          make jobs-arch
-      - name: Check generated API types against the Go wire structs
-        run: |
-          npm run check:openapi
-          GOWORK=off go -C backend test -tags erp_embedded ./cmd/gen-api-types -count=1
+          set -euo pipefail
+          make backend-native
+          if [[ "$FULL_HERMETIC" == "true" ]]; then
+            make backend-vet
+            make backend-test
+          else
+            pkgs=()
+            if [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+              if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+                git -c "credential.helper=!gh auth git-credential" fetch --no-tags --depth=1 origin "$BASE" 2>/dev/null || true
+              fi
+              if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+                mapfile -t pkgs < <(git -c core.quotepath=false diff --name-only "$BASE" HEAD -- backend/ \
+                  | grep -E '\.go$' \
+                  | xargs -r -n1 dirname \
+                  | sort -u \
+                  | while IFS= read -r d; do
+                      if [[ -d "$d" ]]; then printf './%s\n' "${d#backend/}"; fi
+                    done)
+              fi
+            fi
+            if (( ${#pkgs[@]} > 0 )); then
+              pkg_csv="$(IFS=,; echo "${pkgs[*]}")"
+              echo "==> changed backend packages: $pkg_csv"
+              GOWORK=off go -C backend vet -tags "erp_embedded ext_study_journal jobs_embedded" "${pkgs[@]}"
+              (cd backend && GOWORK=off node "$PWD/../scripts/qa/go-test-audit.mjs" --mode=hermetic --label=changed-backend --include-pkgs="$pkg_csv" -- -tags "erp_embedded ext_study_journal jobs_embedded")
+            else
+              echo "No changed Go packages under backend/."
+            fi
+          fi
+          if [[ "$RUN_SQLC" == "true" ]]; then
+            make backend-sqlc-diff
+          fi
+          if [[ "$RUN_ARCH" == "true" ]]; then
+            make erp-arch
+            make jobs-arch
+          fi
+          if [[ "$RUN_OPENAPI" == "true" ]]; then
+            npm run check:openapi
+            GOWORK=off go -C backend test -tags erp_embedded ./cmd/gen-api-types -count=1
+          fi
 
-  # Database, tagged Yjs, route, and race checks on a disposable Postgres 18
-  # (Docker on the runner), after the canonical migrations and seeds.
-  backend-integration:
+  # Lightweight migration & seed smoke check on a fresh Postgres 18 for
+  # migration PRs (~1 min). Full integration and 3-shard ERP database suites
+  # run nightly or when a PR carries the `run-full-ci` label.
+  migration-smoke:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.backend-integration == 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.migrations-changed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      # Stop on the first failing test in CI so broken PRs don't waste 12+ extra minutes.
-      BACKEND_INTEGRATION_FAILFAST: '-failfast'
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_USER: pad_test
+          POSTGRES_PASSWORD: pad_test
+          POSTGRES_DB: migration_smoke
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pad_test -d migration_smoke"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     defaults:
       run:
         working-directory: linear-bits
@@ -600,7 +505,7 @@ jobs:
         id: workspace
         shell: bash
         run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
       - uses: $/.github/actions/checkout-workspace
         with:
           revisions: ${{ steps.workspace.outputs.revisions }}
@@ -620,74 +525,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: linear-bits/.nvmrc
-      - name: Run the backend integration lane
-        run: make backend-integration-check
-
-  # The pinned ERP's own database tests against this tree's migrations on the
-  # unified erp schema. linear-erp runs the same script on its pull requests.
-  erp-database:
-    name: erp-database (${{ matrix.shard }}/3)
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.erp-database == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
-    services:
-      postgres:
-        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+      - name: Apply canonical migrations and seeds on Postgres 18
         env:
-          POSTGRES_USER: erp_test
-          POSTGRES_PASSWORD: erp_test
-          POSTGRES_DB: erp_integration_test
-        ports:
-          - 127.0.0.1:5432:5432
-        options: >-
-          --health-cmd "pg_isready -U erp_test -d erp_integration_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      GOWORK: 'off'
-      INTEGRATION_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_integration_test?sslmode=disable
-      OPENAPI_CONTRACT_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_openapi_integration_test?sslmode=disable
-    defaults:
-      run:
-        working-directory: linear-erp
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          path: linear-bits
-          persist-credentials: false
-      - name: Read pinned workspace revisions
-        id: workspace
-        working-directory: linear-bits
-        run:
-          echo "revisions=$(cat .github/workspace-revisions.json | tr -d '\n')" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          repository: LinearBits/linear-erp
-          ref: ${{ fromJSON(steps.workspace.outputs.revisions)['linear-erp'] }}
-          path: linear-erp
-          ssh-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
-          persist-credentials: false
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version-file: linear-erp/backend/go.mod
-          cache-dependency-path: linear-erp/backend/go.sum
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: linear-bits/.nvmrc
-      - name: Migrate the test database
-        run: MIGRATIONS_DIR="$GITHUB_WORKSPACE/linear-bits/backend/db/migrations" make backend-database
-      # The contract suite migrates its own database.
-      - name: Create the API contract database
-        env:
-          PGPASSWORD: erp_test
-        run: createdb -h 127.0.0.1 -U erp_test erp_openapi_integration_test
-      - name: Database tests (shard ${{ matrix.shard }}/3)
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: node scripts/integration-tests.mjs --shard="$SHARD/3"
+          DATABASE_URL: postgres://pad_test:pad_test@127.0.0.1:5432/migration_smoke?sslmode=disable
+        run: |
+          make backend-native
+          bash scripts/check-migrations.sh
+          ./scripts/migrate-db.sh

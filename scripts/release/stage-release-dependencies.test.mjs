@@ -17,6 +17,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import {
   checkReleaseDependencies,
+  githubHttpsFallback,
   stageReleaseDependencies,
 } from '../stage-release-dependencies.mjs';
 
@@ -607,4 +608,18 @@ test('the pin command and stager read the archived Jobs revision', (t) => {
       /no pinned/,
     );
   }
+});
+
+test('githubHttpsFallback rewrites GitHub SSH remotes and ignores non-GitHub remotes', () => {
+  assert.equal(
+    githubHttpsFallback('git@github.com:LinearBits/linear-erp.git'),
+    'https://github.com/LinearBits/linear-erp.git',
+  );
+  assert.equal(
+    githubHttpsFallback('ssh://git@github.com/LinearBits/linear-job'),
+    'https://github.com/LinearBits/linear-job.git',
+  );
+  assert.equal(githubHttpsFallback('https://github.com/LinearBits/linear-erp.git'), null);
+  assert.equal(githubHttpsFallback('git@gitlab.com:org/repo.git'), null);
+  assert.equal(githubHttpsFallback('/tmp/local.git'), null);
 });

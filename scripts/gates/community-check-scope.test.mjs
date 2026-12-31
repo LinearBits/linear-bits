@@ -166,8 +166,10 @@ test('retrieves the exact base of a shallow multi-commit push before selecting s
   assert.equal(result, 'app=false\nml=false\n');
 });
 
-test('runs ML on Fast PR events while restricting the source export to main and manual runs', () => {
+test('runs ML on Fast PR events while restricting the source export to nightly and manual runs', () => {
   for (const trigger of [
+    'schedule:',
+    "cron: '0 4 * * *'",
     'push:',
     'branches: [main, development]',
     'pull_request:',
@@ -176,12 +178,9 @@ test('runs ML on Fast PR events while restricting the source export to main and 
   ])
     assert.ok(workflow.includes(trigger));
   const app = workflow.split('  standalone:\n')[1].split('    runs-on:')[0];
+  assert.ok(app.includes("github.event_name == 'schedule'"));
   assert.ok(app.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(
-    app.includes(
-      "github.event_name == 'push' && github.ref_name == github.event.repository.default_branch",
-    ),
-  );
+  assert.doesNotMatch(app, /github\.event_name == 'push'/);
   const ml = workflow.split('  ml:\n')[1].split('    runs-on:')[0];
-  assert.ok(ml.includes("if: needs.scope.outputs.ml != 'false'"));
+  assert.ok(ml.includes("needs.scope.outputs.ml != 'false'"));
 });
