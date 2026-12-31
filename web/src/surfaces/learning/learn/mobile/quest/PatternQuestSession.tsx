@@ -347,7 +347,7 @@ export function PatternQuestSession({
                 <span className="block text-[length:var(--fs-2xs)] font-bold uppercase tracking-[0.12em] text-ink3">
                   Sample input
                 </span>
-                <code className="mt-0.5 line-clamp-2 block break-words font-mono text-[length:var(--fs-2xs)] font-semibold leading-snug text-ink">
+                <code className="mt-0.5 line-clamp-2 break-words font-mono text-[length:var(--fs-2xs)] font-semibold leading-snug text-ink">
                   {example.input}
                 </code>
               </span>
@@ -360,7 +360,7 @@ export function PatternQuestSession({
                 <span className="block text-[length:var(--fs-2xs)] font-bold uppercase tracking-[0.12em] text-ink3">
                   Expected output
                 </span>
-                <code className="mt-0.5 line-clamp-2 block break-words font-mono text-[length:var(--fs-2xs)] font-semibold leading-snug text-ink">
+                <code className="mt-0.5 line-clamp-2 break-words font-mono text-[length:var(--fs-2xs)] font-semibold leading-snug text-ink">
                   {example.output}
                 </code>
               </span>
@@ -409,7 +409,7 @@ export function PatternQuestSession({
                         <PatternQuestIcon icon={choice.icon} label={choice.label} size={22} />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 block text-[length:var(--fs-sm)] font-semibold leading-tight text-ink">
+                        <span className="line-clamp-2 text-[length:var(--fs-sm)] font-semibold leading-tight text-ink">
                           {choice.label}
                         </span>
                         <span

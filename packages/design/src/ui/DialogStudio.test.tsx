@@ -208,6 +208,12 @@ describe('DialogStudio primitives', () => {
     );
     fireEvent.keyDown(screen.getByLabelText('Name'), { key: 'Enter', metaKey: true });
     expect(onSubmitShortcut).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(screen.getByLabelText('Name'), {
+      key: 'Enter',
+      metaKey: true,
+      repeat: true,
+    });
+    expect(onSubmitShortcut).toHaveBeenCalledTimes(1);
   });
 
   it('renders DialogTemplateToggle pressed state', () => {

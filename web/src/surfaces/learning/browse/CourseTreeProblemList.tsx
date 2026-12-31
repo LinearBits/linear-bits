@@ -309,7 +309,7 @@ function ProblemRow({
           {showSummary && item.summary && (
             <span
               className={cn(
-                'course-tree__problem-summary mt-0.5 block line-clamp-2 leading-snug text-ink3',
+                'course-tree__problem-summary mt-0.5 line-clamp-2 leading-snug text-ink3',
                 chromeText.xs,
               )}
             >

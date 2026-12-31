@@ -276,7 +276,8 @@ export function useDialogSubmitShortcut(
   return useCallback(
     (event: ReactKeyboardEvent<HTMLElement>) => {
       const fn = submitRef.current;
-      if (!fn || disabled || isImeComposing(event)) return;
+      if (!fn || disabled || event.repeat || event.defaultPrevented || isImeComposing(event))
+        return;
       if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
       const key = event.key.toLowerCase();
       if (key === 'enter' || (allowSaveChord && key === 's')) {
