@@ -2,9 +2,8 @@ import { escapeHtml } from '@/lib/utils/escapeHtml';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@linearbits/shared/ui/cn';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
-import BlockEditor from '@linearbits/block-editor/BlockEditor';
-import { createBlock } from '@linearbits/block-editor/utils';
-import type { Block } from '@linearbits/block-editor/types';
+import { TiptapBlockNotesEditor } from '@/components/shared/TiptapBlockEditor';
+import { createBlock, type Block } from '@/components/shared/tiptapBlockCompat';
 
 /**
  * The blocks `blocksToText` writes as markdown and reads back as themselves; the
@@ -192,15 +191,21 @@ export function SummaryBlockEditor({
     <div className="flex flex-col-reverse gap-1.5">
       {mode === 'block' ? (
         <div className="rounded-lg border border-edge bg-panel p-2">
-          <BlockEditor
-            value={blocks}
+          <TiptapBlockNotesEditor
+            value={JSON.stringify(blocks)}
             allowedTypes={SUMMARY_BLOCK_TYPES}
             readOnly={disabled}
             flushOnBlur
-            onChange={(next) => {
-              const nextText = blocksToText(next);
+            onChange={(nextJson) => {
+              let parsed: Block[];
+              try {
+                parsed = JSON.parse(nextJson) as Block[];
+              } catch {
+                return;
+              }
+              const nextText = blocksToText(parsed);
               lastEmittedValueRef.current = nextText;
-              setBlocks(next);
+              setBlocks(parsed);
               onChange(nextText);
             }}
           />

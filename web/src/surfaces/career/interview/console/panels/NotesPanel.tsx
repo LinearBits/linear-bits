@@ -23,7 +23,7 @@ import {
   type NoteTag,
 } from '../logic/noteEntries';
 import { isImeComposing } from '@/lib/utils/keyboard';
-import { blocksJsonFromPlain, plainTextFromBlocks } from '@linearbits/block-editor/serialize';
+import { blocksJsonFromPlain, plainTextFromBlocks } from '@/components/shared/tiptapBlockCompat';
 import { RichNoteDialog } from '../../board/RichNoteDialog';
 
 const TAG_ICON: Record<NoteTag, typeof FlagIcon> = {

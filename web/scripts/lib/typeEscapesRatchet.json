@@ -102,7 +102,6 @@
     "web/src/lib/persistence/platformStorage.ts": 1,
     "web/src/lib/resume/applicantHandoff.ts": 1,
     "web/src/lib/run/debugTrace.ts": 1,
-    "web/src/lib/run/jsWorkerRunner.ts": 1,
     "web/src/lib/run/pistonRunner.ts": 2,
     "web/src/lib/runtime/staleChunkRecovery.ts": 7,
     "web/src/lib/telemetry/crashReporter.ts": 2,

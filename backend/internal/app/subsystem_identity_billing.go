@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -65,16 +66,11 @@ func openIdentityAndBilling(
 	profileRepo := profile.NewRepository(db, privacyPlan, profileRepositoryOptions(db, legacyJobsPrivacy)...)
 	// Built below, once billing exists: nobody signs in before wiring is done.
 	var companyPlans *billing.CompanyPlans
-	authSvc, err := auth.NewHandler(
-		auth.NewAccounts(db, profileRepo,
-			auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
-			auth.WithProfileAuthPort(ProfileAuthAdapter{}),
-		),
-		databaseURL,
-		mailSvc,
+	authOpts := []auth.Option{
 		auth.WithHandlerProfileAuthPort(ProfileAuthAdapter{}),
 		auth.WithOrigins(cfg.Origins),
 		auth.WithPlatformAdminEmail(cfg.PlatformAdmin.Email),
+		auth.WithSessionPoolMaxOpen(cfg.Cache.SessionPoolMaxOpen),
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			if companyPlans == nil {
 				return false, nil
@@ -92,6 +88,22 @@ func openIdentityAndBilling(
 				lateAuth.onboardingDrip(ctx, profileID)
 			}
 		}),
+	}
+	if cfg.Cache.RedisURL != "" {
+		if gc, gErr := garnet.New(cfg.Cache.RedisURL); gErr != nil {
+			return nil, fmt.Errorf("garnet session client: %w", gErr)
+		} else if gc != nil {
+			authOpts = append(authOpts, auth.WithGarnetClient(gc))
+		}
+	}
+	authSvc, err := auth.NewHandler(
+		auth.NewAccounts(db, profileRepo,
+			auth.WithMCPTokenRevoker(hostmcp.RevokeAllForProfileTx),
+			auth.WithProfileAuthPort(ProfileAuthAdapter{}),
+		),
+		databaseURL,
+		mailSvc,
+		authOpts...,
 	)
 	if err != nil {
 		if authSvc != nil {

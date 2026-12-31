@@ -20,6 +20,7 @@
     "@hocuspocus/extension-database": "^3.4.4",
     "@hocuspocus/extension-logger": "^3.4.4",
     "@hocuspocus/server": "^3.4.4",
+    "ioredis": "5.6.1",
     "pg": "^8.16.3",
     "ws": "8.23.1",
     "yjs": "^13.6.31"

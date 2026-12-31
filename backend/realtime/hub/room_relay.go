@@ -15,20 +15,24 @@ func (r *room) relay(from Sender, d json.RawMessage) (throttled bool) {
 }
 
 func (r *room) relayWithTags(from Sender, d json.RawMessage, tags relayTags, prevalidated bool) (throttled bool) {
+	throttled, _ = r.relayWithFrame(from, d, tags, prevalidated, false)
+	return throttled
+}
+
+func (r *room) relayWithFrame(from Sender, d json.RawMessage, tags relayTags, prevalidated bool, allowZeroLocal bool) (throttled bool, frame []byte) {
 	fromID := from.ID()
 	r.mu.Lock()
 	if r.dead || !r.inRoomLocked(from) || r.refusesRelayWithTagsLocked(from, tags) {
 		r.mu.Unlock()
-		return false
+		return false, nil
 	}
 	recipients := r.recipientCountExceptLocked(fromID)
-	if recipients == 0 {
+	if recipients == 0 && !allowZeroLocal {
 		r.mu.Unlock()
-		return false
+		return false, nil
 	}
 	r.mu.Unlock()
 
-	var frame []byte
 	if prevalidated {
 		frame = msgRelayPrevalidated(fromID, d)
 	} else {
@@ -38,20 +42,22 @@ func (r *room) relayWithTags(from Sender, d json.RawMessage, tags relayTags, pre
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.dead || !r.inRoomLocked(from) || r.refusesRelayWithTagsLocked(from, tags) {
-		return false
+		return false, nil
 	}
 	recipients = r.recipientCountExceptLocked(fromID)
-	if recipients == 0 {
-		return false
+	if recipients == 0 && !allowZeroLocal {
+		return false, nil
 	}
 	// Meter fan-out bytes, not just inbound bytes, so one room cannot amplify
 	// 1 MiB/s inbound into 70+ MiB/s outbound across spectators.
-	cost := len(d) * recipients
-	if !r.relayBudget.AllowN(time.Now(), cost) {
-		return true
+	if recipients > 0 {
+		cost := len(d) * recipients
+		if !r.relayBudget.AllowN(time.Now(), cost) {
+			return true, nil
+		}
+		r.broadcastExceptLocked(fromID, frame)
 	}
-	r.broadcastExceptLocked(fromID, frame)
-	return false
+	return false, frame
 }
 
 // relayToHost forwards d to the host (players[0]) only.
@@ -111,17 +117,22 @@ func (r *room) stateCapLocked() int {
 // now reads differently from the last one published (or was published for the
 // first time), host the pid that published it, and locked the lock.
 func (r *room) setStateEncoded(from Sender, d json.RawMessage, prevalidated bool) (changed bool, host string, locked bool) {
+	changed, host, locked, _ = r.setStateWithFrame(from, d, prevalidated)
+	return changed, host, locked
+}
+
+func (r *room) setStateWithFrame(from Sender, d json.RawMessage, prevalidated bool) (changed bool, host string, locked bool, frame []byte) {
 	// Authorize and check the room's size cap before decoding or allocating an
 	// outbound frame so a non-host or oversized publish cannot amplify CPU/RAM.
 	r.mu.Lock()
 	if r.dead || !r.isHostLocked(from) {
 		r.mu.Unlock()
-		return false, "", false
+		return false, "", false, nil
 	}
 	if len(d) > r.stateCapLocked() {
 		from.Send(msgError(errStateTooLarge))
 		r.mu.Unlock()
-		return false, "", false
+		return false, "", false, nil
 	}
 	unchanged := len(r.state) > 0 && r.stateByMember == r.accounts[0] && bytes.Equal(r.state, d)
 	r.mu.Unlock()
@@ -131,7 +142,6 @@ func (r *room) setStateEncoded(from Sender, d json.RawMessage, prevalidated bool
 		metaLocked      bool
 		metaMove        bool
 		sessionEnvelope json.RawMessage
-		frame           []byte
 	)
 	if !unchanged {
 		if rawSession, ok := envelopeSessionRaw(d); ok {
@@ -151,21 +161,21 @@ func (r *room) setStateEncoded(from Sender, d json.RawMessage, prevalidated bool
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.dead || !r.isHostLocked(from) {
-		return false, "", false
+		return false, "", false, nil
 	}
 	if len(d) > r.stateCapLocked() {
 		from.Send(msgError(errStateTooLarge))
-		return false, "", false
+		return false, "", false, nil
 	}
 	if unchanged || (len(r.state) > 0 && r.stateByMember == r.accounts[0] && bytes.Equal(r.state, d)) {
 		from.Send(frame)
-		return false, "", false
+		return false, "", false, nil
 	}
 	grow := int64(len(d) - len(r.state))
 	if grow > 0 && r.retained.Add(grow) > r.retainedLimit {
 		r.retained.Add(-grow)
 		from.Send(msgError(errStateNoRoom))
-		return false, "", false
+		return false, "", false, nil
 	}
 	if grow <= 0 {
 		r.retained.Add(grow)
@@ -183,12 +193,12 @@ func (r *room) setStateEncoded(from Sender, d json.RawMessage, prevalidated bool
 			r.published = true
 			r.publishedLock = false
 			r.publishedMove = false
-			return wasChanged, r.pids[0], false
+			return wasChanged, r.pids[0], false, frame
 		}
-		return false, "", false
+		return false, "", false, frame
 	}
 	r.locked, r.lockKnown = metaLocked, true
 	changed = !r.published || r.publishedLock != metaLocked || r.publishedMove != metaMove
 	r.published, r.publishedLock, r.publishedMove = true, metaLocked, metaMove
-	return changed, r.pids[0], metaLocked
+	return changed, r.pids[0], metaLocked, frame
 }

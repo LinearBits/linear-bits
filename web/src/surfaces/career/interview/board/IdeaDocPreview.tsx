@@ -1,6 +1,6 @@
 import { memo, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { CheckIcon } from 'lucide-react';
-import type { Block } from '@linearbits/block-editor/types';
+import type { Block } from '@/components/shared/tiptapBlockCompat';
 import { SimulatorUnitView } from '@/surfaces/learning/article-studio/SimulatorUnitView';
 import type { IdeaNote } from './ideaBoardDocument';
 import {

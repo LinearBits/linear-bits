@@ -84,6 +84,23 @@
       "jszip": ["../node_modules/jszip/index.d.ts"],
       "jspdf": ["../node_modules/jspdf/types/index.d.ts"],
       "docx": ["../node_modules/docx/dist/index.d.ts"],
+      "echarts": ["../node_modules/echarts/index.d.ts", "node_modules/echarts/index.d.ts"],
+      "echarts/core": ["../node_modules/echarts/core.d.ts", "node_modules/echarts/core.d.ts"],
+      "echarts/charts": ["../node_modules/echarts/charts.d.ts", "node_modules/echarts/charts.d.ts"],
+      "echarts/components": [
+        "../node_modules/echarts/components.d.ts",
+        "node_modules/echarts/components.d.ts"
+      ],
+      "echarts/renderers": [
+        "../node_modules/echarts/renderers.d.ts",
+        "node_modules/echarts/renderers.d.ts"
+      ],
+      "echarts/features": [
+        "../node_modules/echarts/features.d.ts",
+        "node_modules/echarts/features.d.ts"
+      ],
+      "exceljs": ["../node_modules/exceljs/index.d.ts", "node_modules/exceljs/index.d.ts"],
+      "uplot": ["../node_modules/uplot/dist/uPlot.d.ts", "node_modules/uplot/dist/uPlot.d.ts"],
       "csstype": ["../node_modules/csstype"],
       "@types/react": ["../node_modules/@types/react"],
       "@linearbits/design": [

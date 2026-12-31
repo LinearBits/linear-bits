@@ -20,24 +20,25 @@ const capturedEditorState = vi.hoisted(() => ({
   allowedTypes: undefined as readonly string[] | undefined,
 }));
 
-vi.mock('@linearbits/block-editor/BlockEditor', () => ({
-  default: ({
+vi.mock('@/components/shared/TiptapBlockEditor', () => ({
+  TiptapBlockNotesEditor: ({
     value,
     onChange,
     flushOnBlur,
     allowedTypes,
   }: {
-    value: MockBlock[];
-    onChange: (blocks: MockBlock[]) => void;
+    value: string;
+    onChange: (json: string) => void;
     readOnly?: boolean;
     flushOnBlur?: boolean;
     allowedTypes?: readonly string[];
   }) => {
-    capturedEditorState.lastValue = value;
-    capturedEditorState.onChange = onChange;
+    const parsed = JSON.parse(value) as MockBlock[];
+    capturedEditorState.lastValue = parsed;
+    capturedEditorState.onChange = (nextBlocks) => onChange(JSON.stringify(nextBlocks));
     capturedEditorState.flushOnBlur = flushOnBlur;
     capturedEditorState.allowedTypes = allowedTypes;
-    return <div data-testid="mock-block-notes-editor">{JSON.stringify(value)}</div>;
+    return <div data-testid="mock-block-notes-editor">{value}</div>;
   },
 }));
 

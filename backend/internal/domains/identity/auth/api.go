@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -30,10 +31,10 @@ import (
 // webhook IP buckets live in each process. Without dividing, N replicas
 // multiply the cluster-wide budget.
 //
-// Keep this equal to your deployed replica count (pinned to 1 by default
-// because more than one replica splits collab rooms without shared room state).
-// At 3 with one replica deployed every budget was a third of its documented size.
-const ExpectedPadAPIReplicas = 1
+// Keep this equal to your deployed replica count (2 replicas enabled with
+// Microsoft Garnet shared state for sessions, Hocuspocus, edge runner limits,
+// and realtime hub pub/sub).
+const ExpectedPadAPIReplicas = 2
 
 // PerReplicaLimit divides a cluster-wide budget across replicas, never below 1.
 func PerReplicaLimit(clusterMax int) int {
@@ -129,6 +130,9 @@ type Handler struct {
 	// construction, never per request.
 	origins            config.Origins
 	platformAdminEmail string
+	// Optional Microsoft Garnet accelerator for cookie sessions.
+	garnetClient       *garnet.Client
+	sessionPoolMaxOpen int
 }
 
 // CompanySeatClaim seats profileID when their verified address was invited by a
@@ -156,6 +160,22 @@ func WithOrigins(origins config.Origins) Option {
 // signups must not claim. Without it NewHandler loads it once itself.
 func WithPlatformAdminEmail(email string) Option {
 	return func(s *Handler) { s.platformAdminEmail = email }
+}
+
+// WithGarnetClient attaches an optional Microsoft Garnet client used as a
+// read/write-through accelerator in front of the Postgres session store.
+func WithGarnetClient(client *garnet.Client) Option {
+	return func(s *Handler) { s.garnetClient = client }
+}
+
+// WithSessionPoolMaxOpen overrides the Postgres session store max open
+// connections when > 0 (e.g. reduced when Garnet absorbs session reads).
+func WithSessionPoolMaxOpen(maxOpen int) Option {
+	return func(s *Handler) {
+		if maxOpen > 0 {
+			s.sessionPoolMaxOpen = maxOpen
+		}
+	}
 }
 
 // notifyInBackground runs fn after the response, past the request's own cancellation.
@@ -203,7 +223,7 @@ func NewHandler(profiles Store, databaseURL string, mailSvc *mail.Service, optio
 	if strings.TrimSpace(databaseURL) == "" {
 		return svc, nil
 	}
-	sm, db, err := newSessionManager(databaseURL, svc.origins)
+	sm, db, err := newSessionManagerWithOptions(databaseURL, svc.origins, svc.sessionPoolMaxOpen, svc.garnetClient)
 	if err != nil {
 		return svc, err
 	}
@@ -298,9 +318,12 @@ func (s *Handler) Close() {
 	s.siweVerifyLimit.close()
 	s.limiterMu.Unlock()
 	if s.sessions != nil {
-		if store, ok := s.sessions.Store.(*ctxSessionStore); ok {
+		if store, ok := s.sessions.Store.(interface{ Close() }); ok {
 			store.Close()
 		}
+	}
+	if s.garnetClient != nil {
+		_ = s.garnetClient.Close()
 	}
 	if s.sqlDB != nil {
 		_ = s.sqlDB.Close()

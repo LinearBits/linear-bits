@@ -95,7 +95,17 @@ func (h *Handler) handleGetSimilar(w http.ResponseWriter, r *http.Request) {
 		writeEmptySimilar(w)
 		return
 	}
-	ranked := similarItems(*target, candidates, len(candidates))
+	var ranked []scoredItem
+	if vs, hasVec := h.repo.(interface {
+		ListSimilarByVector(ctx context.Context, queryVec []float64, excludeID string, limit int) ([]scoredItem, bool, error)
+	}); hasVec {
+		if hits, ok, vecErr := vs.ListSimilarByVector(r.Context(), target.Embedding, itemID, similarGateWindow(topK)*2); vecErr == nil && ok {
+			ranked = hits
+		}
+	}
+	if ranked == nil {
+		ranked = similarItems(*target, candidates, len(candidates))
+	}
 	out := h.accessibleSimilar(r.Context(), ownerProfile, ranked, topK)
 	httputil.WriteJSON(w, http.StatusOK, similarItemsResponse{Items: out})
 }

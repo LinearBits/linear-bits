@@ -1,19 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, type FocusEvent } from 'react';
-import type { BlockEditorHandle } from '@linearbits/block-editor';
-import { CodeLanguageDetectorProvider } from '@/hooks/useCodeLanguageDetector';
+import type { TiptapBlockNotesHandle } from '@/components/shared/TiptapBlockEditor';
 import { flushPendingMultiScratchPersistence } from '@/store/persistence/multiScratchStore';
 import { flushNotesPersistence } from '@/store/persistence/notes';
 
-// The block editor (and its block plugins) loads with the first note on screen,
-// not with the scratch chunk.
-const BlockNotesEditor = lazy(() =>
-  Promise.all([
-    import('@linearbits/block-editor'),
-    import('@/surfaces/learning/article-studio/articleBlockPlugins'),
-  ]).then(([module, plugins]) => {
-    plugins.registerArticleBlocks();
-    return { default: module.BlockNotesEditor };
-  }),
+// The block editor loads with the first note on screen, not with the scratch chunk.
+const TiptapBlockNotesEditor = lazy(() =>
+  import('@/components/shared/TiptapBlockEditor').then((module) => ({
+    default: module.TiptapBlockNotesEditor,
+  })),
 );
 
 /**
@@ -36,7 +30,7 @@ export function ScratchBlockNote({
   label: string;
   readOnly?: boolean;
 }) {
-  const editorRef = useRef<BlockEditorHandle>(null);
+  const editorRef = useRef<TiptapBlockNotesHandle>(null);
   useEffect(() => {
     const flushNote = () => {
       editorRef.current?.flush();
@@ -71,16 +65,13 @@ export function ScratchBlockNote({
           </p>
         }
       >
-        {/* Code blocks offer a language switch when a pasted snippet reads as another one. */}
-        <CodeLanguageDetectorProvider>
-          <BlockNotesEditor
-            ref={editorRef}
-            value={value}
-            onChange={(json) => onChange(json)}
-            readOnly={readOnly}
-            flushOnBlur
-          />
-        </CodeLanguageDetectorProvider>
+        <TiptapBlockNotesEditor
+          ref={editorRef}
+          value={value}
+          onChange={(json) => onChange(json)}
+          readOnly={readOnly}
+          flushOnBlur
+        />
       </Suspense>
     </div>
   );

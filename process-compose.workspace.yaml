@@ -304,3 +304,23 @@ processes:
     working_dir: .
     availability:
       restart: "no"
+
+  garnet:
+    description: Microsoft Garnet RESP cache/pub-sub Docker :6379
+    namespace: infra
+    disabled: true
+    command: docker compose --profile garnet up garnet
+    working_dir: .
+    availability:
+      restart: on_failure
+      backoff_seconds: 3
+
+  telemetry:
+    description: VictoriaMetrics :8428 + VictoriaLogs :9428 + GlitchTip :8099
+    namespace: infra
+    disabled: true
+    command: docker compose --profile telemetry up garnet victoria-metrics victoria-logs glitchtip-postgres glitchtip
+    working_dir: .
+    availability:
+      restart: on_failure
+      backoff_seconds: 3

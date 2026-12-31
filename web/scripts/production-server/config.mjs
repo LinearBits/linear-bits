@@ -33,6 +33,7 @@ export const EDGE_SETTINGS = Object.freeze({
     'VITE_BUILD_ID',
   ],
   listen: ['PORT', 'STATIC_PORT', 'BIND_ADDRESS'],
+  cache: ['REDIS_URL'],
   origins: ['PUBLIC_CANONICAL_ORIGIN', 'VITE_PUBLIC_APP_URL', 'ALLOWED_ORIGINS'],
   padApi: [
     'PAD_API_UPSTREAM',

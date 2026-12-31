@@ -6,23 +6,18 @@ JSON input into the solution function, and renders stdout/stderr in the node.
 
 | Language           | Engine                                        | Config    |
 | ------------------ | --------------------------------------------- | --------- |
-| JavaScript         | In-browser sandboxed Web Worker, 5s timeout   | none      |
+| JavaScript         | In-browser QuickJS WebAssembly VM (`quickjs`) | none      |
 | Go                 | macOS local sandbox or Piston `POST /execute` | see below |
 | Python / Java / TS | local or explicitly enabled Piston runtime    | see below |
 | anything else      | Run button disabled with a tooltip            | —         |
 
-The worker shim captures `console.log/info/debug` as stdout and
+The QuickJS WASM sandbox captures `console.log/info/debug` as stdout and
 `console.warn/error` as stderr; uncaught errors surface as a non-zero exit.
 
-A snippet can be someone else's code (a shared board card), so the worker starts
-inside a hidden `sandbox="allow-scripts"` iframe (`lib/run/jsWorkerRunner.ts`).
-Its origin is opaque: requests carry no session cookie and the app's IndexedDB,
-caches and storage are unreachable. The shim also removes `fetch`, `XMLHttpRequest`,
-`WebSocket`, `EventSource`, `importScripts`, nested workers, `BroadcastChannel`,
-`indexedDB`, `caches` and `navigator.storage`/`locks` before the snippet runs. A
-browser that cannot start a worker in an opaque origin falls back to a page-origin
-worker with that lockdown only, and logs a console warning. The policy must keep
-`worker-src blob:` and inline scripts allowed for the frame's bootstrap.
+A snippet can be someone else's code (a shared board card), so JavaScript executes
+inside an isolated QuickJS WebAssembly runtime (`lib/run/quickJsRunner.ts` via
+`lib/run/jsWorkerRunner.ts`) with no browser DOM, no `fetch`, no IndexedDB/cookies,
+and no `AsyncFunction`/`unsafe-eval` surface. CSP uses `'wasm-unsafe-eval'`.
 
 ## Production: same-origin proxy → privileged Piston
 

@@ -17,7 +17,7 @@ import { isExtensionEnabled } from '@/lib/extensions/contributions';
 import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/installedPackContent';
 import { inTreePlatformModules } from '@/lib/extensions/installedPacks';
 import { addonsForModule, installedAddons } from '@/lib/extensions/addons';
-import { packStatus, type PackStatusTarget } from '@/lib/extensions/packStatus';
+import { packStatus, type PackStatus, type PackStatusTarget } from '@/lib/extensions/packStatus';
 import { shortcutHint } from '@/lib/utils/keyboard';
 import { countLabel } from '@/lib/utils/plural';
 import { useExtensionHostServices } from './ExtensionFrame';
@@ -167,8 +167,10 @@ function buildCatalogItems(): CatalogItem[] {
   return [...fromPacks, ...fromModules];
 }
 
-function groupByCategory(items: readonly CatalogItem[]): [string, CatalogItem[]][] {
-  const groups = new Map<string, CatalogItem[]>();
+type CatalogEntry = CatalogItem & { status: PackStatus };
+
+function groupByCategory(items: readonly CatalogEntry[]): [string, CatalogEntry[]][] {
+  const groups = new Map<string, CatalogEntry[]>();
   for (const item of items) {
     groups.set(item.category, [...(groups.get(item.category) ?? []), item]);
   }
@@ -184,6 +186,7 @@ export default function ExtensionsCatalogView({
 }) {
   const services = useExtensionHostServices();
   const [query, setQuery] = useState('');
+  const [availability, setAvailability] = useState('all');
   const [viewMode, setViewMode] = useState<CatalogDensity>(readCatalogDensity);
   const [collapsedCats, setCollapsedCats] = useState<readonly string[]>(readCollapsedCategories);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -202,26 +205,31 @@ export default function ExtensionsCatalogView({
 
   const visibleItems = useMemo(
     () =>
-      allItems.filter(
-        (item) => item.access === 'signed-in' || canAccessExtension(item.access, services.viewer),
-      ),
-    [allItems, services.viewer],
+      allItems
+        .filter(
+          (item) => item.access === 'signed-in' || canAccessExtension(item.access, services.viewer),
+        )
+        .map((item) => ({ ...item, status: packStatus(item, services) })),
+    [allItems, services],
   );
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    if (!needle) return visibleItems;
     return visibleItems.filter((item) => {
+      if (availability === 'active' && !item.status.active) return false;
+      if (availability === 'inactive' && item.status.active) return false;
+      if (!needle) return true;
       const haystack =
         `${item.id} ${item.displayName} ${item.description ?? ''} ${item.category}`.toLowerCase();
       return haystack.includes(needle);
     });
-  }, [query, visibleItems]);
+  }, [query, availability, visibleItems]);
 
   const groups = useMemo(() => groupByCategory(filtered), [filtered]);
   const PackHeading = groups.length > 1 ? 'h3' : 'h2';
-  const canCollapseCategories = groups.length > 1 && !query.trim();
-  const activeCount = visibleItems.filter((item) => packStatus(item, services).active).length;
+  const hasFilters = Boolean(query.trim()) || availability !== 'all';
+  const canCollapseCategories = groups.length > 1 && !hasFilters;
+  const activeCount = visibleItems.filter((item) => item.status.active).length;
 
   const goTo = (url: string) => {
     onNavigate?.();
@@ -292,36 +300,51 @@ export default function ExtensionsCatalogView({
         </div>
       </header>
 
-      {visibleItems.length > 1 ? (
-        <div className="relative">
-          <SearchIcon
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink3"
-            aria-hidden="true"
-          />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filter installed packs…"
-            aria-label="Filter installed packs"
-            className="min-h-9 w-full rounded-lg border border-edge bg-bg ps-9 pe-10 text-xs text-ink placeholder:text-ink3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query ? (
-            <button
+      {visibleItems.length > 1 || hasFilters ? (
+        <div className="space-y-1.5">
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="relative min-w-0">
+              <SearchIcon
+                className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-ink3"
+                aria-hidden="true"
+              />
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search packs…"
+                aria-label="Filter installed packs"
+                className="min-h-9 w-full rounded-lg border border-edge bg-bg ps-9 pe-10 text-xs text-ink pointer-coarse:min-h-11 placeholder:text-ink3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-search-cancel-button]:hidden"
+              />
+              {query ? (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="absolute end-0 top-0 grid size-9 place-items-center rounded-lg text-ink3 pointer-coarse:size-11 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                  aria-label="Clear pack search"
+                  onClick={() => {
+                    setQuery('');
+                    searchRef.current?.focus();
+                  }}
+                >
+                  <CircleXIcon className="size-4" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+            <select
+              aria-label="Pack availability"
               tabIndex={0}
-              type="button"
-              className="absolute end-0 top-0 grid size-9 place-items-center rounded-lg text-ink3 hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-              aria-label="Clear pack search"
-              onClick={() => {
-                setQuery('');
-                searchRef.current?.focus();
-              }}
+              value={availability}
+              onChange={(event) => setAvailability(event.target.value)}
+              className="min-h-9 max-w-full rounded-lg border border-edge bg-panel px-2 text-xs font-medium text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
             >
-              <CircleXIcon className="size-4" aria-hidden="true" />
-            </button>
-          ) : null}
-          {query.trim() && filtered.length > 0 ? (
+              <option value="all">All statuses ({visibleItems.length})</option>
+              <option value="active">Active ({activeCount})</option>
+              <option value="inactive">Inactive ({visibleItems.length - activeCount})</option>
+            </select>
+          </div>
+          {hasFilters && filtered.length > 0 ? (
             <p role="status" className="mt-1.5 px-1 text-xs tabular-nums text-ink3">
               {countLabel(filtered.length, 'matching pack')}
             </p>
@@ -337,7 +360,9 @@ export default function ExtensionsCatalogView({
             title={
               visibleItems.length === 0
                 ? 'No extension packs are currently installed.'
-                : `No installed packs match “${query.trim()}”.`
+                : query.trim()
+                  ? `No ${availability === 'all' ? 'installed' : availability} packs match “${query.trim()}”.`
+                  : `No ${availability} packs.`
             }
           />
         </div>
@@ -379,7 +404,7 @@ export default function ExtensionsCatalogView({
                     }
                   >
                     {items.map((item) => {
-                      const status = packStatus(item, services);
+                      const { status } = item;
                       const enabled = status.active;
                       const openablePages = item.pages.filter((page) => {
                         if (!isExtensionEnabled(item.id, page.flag, services)) return false;
@@ -503,7 +528,7 @@ export default function ExtensionsCatalogView({
         </div>
       )}
 
-      {!query.trim() && installedAddons.length > 0 ? (
+      {!hasFilters && installedAddons.length > 0 ? (
         <section className="space-y-3" aria-label="Installed add-on packs">
           <h2 className="border-b border-edge/60 pb-1.5 text-xs font-semibold uppercase tracking-wider text-ink3">
             Add-ons · {installedAddons.length}

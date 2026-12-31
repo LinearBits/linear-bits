@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import type { ComponentType } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetConsoleConfig, setFeatureEnabled } from '../consoleConfig';
 import { parseNotes, serializeNotes, type NoteEntry } from '../logic/noteEntries';
@@ -74,9 +74,13 @@ describe('NotesBody', () => {
       // The editor bundle loads lazily; a busy parallel run needs the headroom.
       { timeout: 30_000 },
     );
-    const paragraph = editor.querySelector('[contenteditable="true"]') as HTMLElement;
-    paragraph.innerHTML = 'Updated text';
-    fireEvent.input(paragraph);
+    const textbox = editor.querySelector('[contenteditable="true"]') as HTMLElement;
+    await act(async () => {
+      const paragraph = textbox.querySelector('p') ?? textbox;
+      paragraph.textContent = 'Updated text';
+      fireEvent.input(textbox);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Private interview notes' }));
 
     expect(mocks.patch).toHaveBeenCalledTimes(1);
@@ -101,9 +105,13 @@ describe('NotesBody', () => {
       // The editor bundle loads lazily; a busy parallel run needs the headroom.
       { timeout: 30_000 },
     );
-    const paragraph = editor.querySelector('[contenteditable="true"]') as HTMLElement;
-    paragraph.innerHTML = 'More context';
-    fireEvent.input(paragraph);
+    const textbox = editor.querySelector('[contenteditable="true"]') as HTMLElement;
+    await act(async () => {
+      const paragraph = textbox.querySelector('p') ?? textbox;
+      paragraph.textContent = 'More context';
+      fireEvent.input(textbox);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Private interview notes' }));
 
     const [partial, debounce] = mocks.patch.mock.calls[0] as [{ notes: string }, number];

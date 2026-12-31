@@ -6,6 +6,7 @@
 package hub
 
 import (
+	"context"
 	"encoding/json"
 	"sync"
 	"sync/atomic"
@@ -33,6 +34,8 @@ type Hub struct {
 	// hooks are set once, before serving; see OnKick and OnBoardPolicy.
 	onKick   func(code, pid string)
 	onPolicy func(code, host string, locked bool)
+	// relay optionally broadcasts room frames to sibling replicas via Garnet.
+	relay *GarnetRelay
 }
 
 // Per-creator room caps. The global cap alone let a handful of addresses,
@@ -59,6 +62,25 @@ func (h *Hub) OnKick(fn func(code, pid string)) { h.onKick = fn }
 // guests may move panels — so a board's lock outlives the room and the relay
 // can re-check the board's connections at once. Same rules as OnKick.
 func (h *Hub) OnBoardPolicy(fn func(code, host string, locked bool)) { h.onPolicy = fn }
+
+// AttachRelay wires an optional cross-replica GarnetRelay into the hub. Call
+// before serving.
+func (h *Hub) AttachRelay(r *GarnetRelay) { h.relay = r }
+
+// BroadcastRemote delivers a frame received from a sibling replica to all local
+// senders in room code without re-publishing it to Garnet.
+func (h *Hub) BroadcastRemote(code string, payload []byte) {
+	r := h.getRoom(code)
+	if r == nil || len(payload) == 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.dead {
+		return
+	}
+	r.broadcastLocked(payload)
+}
 
 // NewWithMaxRooms returns an empty Hub that refuses to create a new room once
 // maxRooms distinct room codes are concurrently active (existing rooms, and
@@ -270,7 +292,12 @@ func (h *Hub) Relay(code string, from Sender, d json.RawMessage) (throttled bool
 	if r == nil {
 		return false
 	}
-	return r.relay(from, d)
+	var frame []byte
+	throttled, frame = r.relayWithFrame(from, d, inspectRelayTags(d), false, h.relay != nil)
+	if !throttled && len(frame) > 0 && h.relay != nil {
+		h.relay.Publish(context.Background(), code, frame)
+	}
+	return throttled
 }
 
 func (h *Hub) relayPrevalidated(code string, from Sender, d json.RawMessage, tags relayTags) (throttled bool) {
@@ -278,7 +305,12 @@ func (h *Hub) relayPrevalidated(code string, from Sender, d json.RawMessage, tag
 	if r == nil {
 		return false
 	}
-	return r.relayWithTags(from, d, tags, true)
+	var frame []byte
+	throttled, frame = r.relayWithFrame(from, d, tags, true, h.relay != nil)
+	if !throttled && len(frame) > 0 && h.relay != nil {
+		h.relay.Publish(context.Background(), code, frame)
+	}
+	return throttled
 }
 
 // RelayToHost forwards d to the room's host alone, tagged with the sender. A
@@ -310,8 +342,12 @@ func (h *Hub) setState(code string, from Sender, d json.RawMessage, prevalidated
 	if r == nil {
 		return
 	}
-	if changed, host, locked := r.setStateEncoded(from, d, prevalidated); changed && h.onPolicy != nil {
+	changed, host, locked, frame := r.setStateWithFrame(from, d, prevalidated)
+	if changed && h.onPolicy != nil {
 		h.onPolicy(code, host, locked)
+	}
+	if len(frame) > 0 && h.relay != nil {
+		h.relay.Publish(context.Background(), code, frame)
 	}
 }
 

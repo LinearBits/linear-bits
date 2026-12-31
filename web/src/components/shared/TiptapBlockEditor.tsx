@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -14,6 +22,7 @@ import {
   QuoteIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
+import { blocksFromJson, blocksToTiptapDoc, tiptapDocToBlocks } from './tiptapBlockCompat';
 import {
   TIPTAP_BLOCK_COMMANDS,
   draftRawToTiptapDoc,
@@ -112,7 +121,7 @@ export function TiptapBlockEditor({
   const [initialSeed] = useState<JSONContent>(() =>
     typeof initialContent === 'string' ? draftRawToTiptapDoc(initialContent) : initialContent,
   );
-  const lastExternalRef = useRef<JSONContent | undefined>(undefined);
+  const lastExternalRef = useRef<JSONContent | undefined>(externalDoc ?? initialSeed);
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -169,13 +178,15 @@ export function TiptapBlockEditor({
   });
 
   useEffect(() => {
-    if (!editor || !externalDoc || externalDoc === lastExternalRef.current) return;
+    if (!editor || editor.isDestroyed || !externalDoc || externalDoc === lastExternalRef.current) {
+      return;
+    }
     lastExternalRef.current = externalDoc;
     editor.commands.setContent(externalDoc, { emitUpdate: false });
   }, [editor, externalDoc]);
 
   useEffect(() => {
-    if (editor && editor.isEditable !== !readOnly) {
+    if (editor && !editor.isDestroyed && editor.isEditable !== !readOnly) {
       editor.setEditable(!readOnly);
     }
   }, [editor, readOnly]);
@@ -366,3 +377,132 @@ export function TiptapBlockEditor({
     </div>
   );
 }
+
+export interface TiptapBlockNotesHandle {
+  flush: () => void;
+}
+
+export interface TiptapBlockNotesEditorProps {
+  value: string;
+  onChange: (json: string, baseJson?: string) => boolean | void;
+  readOnly?: boolean | undefined;
+  compact?: boolean | undefined;
+  flushOnBlur?: boolean | undefined;
+  allowedTypes?: readonly string[] | undefined;
+  ariaLabel?: string | undefined;
+}
+
+/**
+ * Drop-in MIT Tiptap replacement for `@linearbits/block-editor`'s
+ * `BlockNotesEditor`, speaking `{ id, type, content, props }[]` JSON cleanly.
+ */
+export const TiptapBlockNotesEditor = forwardRef<
+  TiptapBlockNotesHandle,
+  TiptapBlockNotesEditorProps
+>(function TiptapBlockNotesEditor(
+  {
+    value,
+    onChange,
+    readOnly = false,
+    compact = false,
+    flushOnBlur = false,
+    ariaLabel = 'Block notes editor',
+  },
+  ref,
+) {
+  const previousBlocksRef = useRef(blocksFromJson(value));
+  const lastValueRef = useRef(value);
+  const [externalDoc, setExternalDoc] = useState<JSONContent>(() =>
+    blocksToTiptapDoc(previousBlocksRef.current),
+  );
+  const pendingRef = useRef<JSONContent | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const emitDoc = useCallback(
+    (doc: JSONContent) => {
+      const nextBlocks = tiptapDocToBlocks(doc, previousBlocksRef.current);
+      const nextJson = JSON.stringify(nextBlocks);
+      const baseJson = lastValueRef.current;
+      const outcome = onChange(nextJson, baseJson);
+      if (outcome === false) {
+        setExternalDoc(blocksToTiptapDoc(previousBlocksRef.current));
+        return;
+      }
+      previousBlocksRef.current = nextBlocks;
+      lastValueRef.current = nextJson;
+    },
+    [onChange],
+  );
+
+  const emitDocRef = useRef(emitDoc);
+  emitDocRef.current = emitDoc;
+
+  const flush = useCallback(() => {
+    clearTimer();
+    const doc = pendingRef.current;
+    if (!doc) return;
+    pendingRef.current = null;
+    emitDocRef.current(doc);
+  }, [clearTimer]);
+
+  useEffect(() => {
+    if (value === lastValueRef.current) return;
+    clearTimer();
+    pendingRef.current = null;
+    lastValueRef.current = value;
+    const nextBlocks = blocksFromJson(value);
+    previousBlocksRef.current = nextBlocks;
+    setExternalDoc(blocksToTiptapDoc(nextBlocks));
+  }, [clearTimer, value]);
+
+  useEffect(() => () => flush(), [flush]);
+
+  useImperativeHandle(ref, () => ({ flush }), [flush]);
+
+  const handleDocChange = useCallback(
+    (doc: JSONContent) => {
+      if (!flushOnBlur || readOnly) {
+        clearTimer();
+        pendingRef.current = null;
+        emitDoc(doc);
+        return;
+      }
+      pendingRef.current = doc;
+      clearTimer();
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        flush();
+      }, 150);
+    },
+    [clearTimer, emitDoc, flush, flushOnBlur, readOnly],
+  );
+
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      onBlur={(event) => {
+        if (!flushOnBlur || readOnly) return;
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
+        flush();
+      }}
+    >
+      <TiptapBlockEditor
+        initialContent={externalDoc}
+        externalDoc={externalDoc}
+        variant={compact ? 'inline' : 'full'}
+        readOnly={readOnly}
+        ariaLabel={`${ariaLabel} textbox`}
+        onChange={handleDocChange}
+      />
+    </div>
+  );
+});

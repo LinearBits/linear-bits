@@ -45,8 +45,8 @@ const READ_ONLY = { canMark: false, canSave: false, savesToAccount: false };
 const editorAnswer = vi.hoisted(() => ({ last: undefined as boolean | void }));
 
 // The block editor, reduced to its contract: a block document in, JSON out.
-vi.mock('@linearbits/block-editor', () => ({
-  BlockNotesEditor: ({
+vi.mock('@/components/shared/TiptapBlockEditor', () => ({
+  TiptapBlockNotesEditor: ({
     value,
     onChange: save,
   }: {

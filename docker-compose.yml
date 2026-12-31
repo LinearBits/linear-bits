@@ -7,6 +7,8 @@
 #
 # Optional services:
 #   - Piston code-execution sandbox: `docker compose --profile piston up -d`
+#   - Microsoft Garnet multi-replica RESP cache/pub-sub: `docker compose --profile garnet up -d`
+#   - Telemetry (VictoriaMetrics + VictoriaLogs + GlitchTip): `docker compose --profile telemetry up -d`
 #   - Nightly backup of the database and uploads: `--profile backup`, which
 #     scripts/self-host/self-host.sh turns on for a shop
 
@@ -140,7 +142,103 @@ services:
       - /tmp:exec
     restart: unless-stopped
 
+  # Optional multi-replica RESP cache, sessions & pub/sub accelerator (MIT).
+  # Single-node deployments omit this profile and run 100% on PostgreSQL.
+  garnet:
+    profiles: ['garnet', 'telemetry', 'full']
+    image: ghcr.io/microsoft/garnet:2.2.15
+    restart: unless-stopped
+    command:
+      - --bind
+      - 0.0.0.0
+      - --port
+      - '6379'
+      - -m
+      - 256m
+      - --page
+      - 4m
+      - --segment
+      - 64m
+      - --object-log-segment
+      - 64m
+      - --index
+      - 16m
+      - --index-max-size
+      - 64m
+      - --lua
+      - --lua-transaction-mode
+    ports:
+      - '${GARNET_BIND:-127.0.0.1}:${GARNET_PORT:-6379}:6379'
+
+  # Optional local telemetry stack: VictoriaMetrics + VictoriaLogs + GlitchTip.
+  victoria-metrics:
+    profiles: ['telemetry', 'full']
+    image: victoriametrics/victoria-metrics:v1.159.0
+    restart: unless-stopped
+    command:
+      - -storageDataPath=/victoria-metrics-data
+      - -httpListenAddr=:8428
+    ports:
+      - '127.0.0.1:${VM_PORT:-8428}:8428'
+    volumes:
+      - victoria-metrics-data:/victoria-metrics-data
+
+  victoria-logs:
+    profiles: ['telemetry', 'full']
+    image: victoriametrics/victoria-logs:v1.57.0
+    restart: unless-stopped
+    command:
+      - -storageDataPath=/victoria-logs-data
+      - -httpListenAddr=:9428
+    ports:
+      - '127.0.0.1:${VL_PORT:-9428}:9428'
+    volumes:
+      - victoria-logs-data:/victoria-logs-data
+
+  glitchtip-postgres:
+    profiles: ['telemetry', 'full']
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-glitchtip_local}
+    volumes:
+      - glitchtip-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip -d glitchtip']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  glitchtip:
+    profiles: ['telemetry', 'full']
+    image: glitchtip/glitchtip:7.0.3
+    restart: unless-stopped
+    depends_on:
+      glitchtip-postgres:
+        condition: service_healthy
+      garnet:
+        condition: service_started
+    environment:
+      PORT: '8000'
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD:-glitchtip_local}@glitchtip-postgres:5432/glitchtip
+      REDIS_URL: redis://garnet:6379/0
+      VALKEY_URL: redis://garnet:6379/0
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-local-dev-only-change-in-production-0123456789abcdef}
+      GLITCHTIP_DOMAIN: http://127.0.0.1:${GLITCHTIP_PORT:-8099}
+      ALLOWED_HOSTS: localhost,127.0.0.1,glitchtip
+      EMAIL_URL: consolemail://
+      GLITCHTIP_RETENTION_DAYS: '30'
+      ENABLE_USER_REGISTRATION: 'True'
+      ENABLE_ORGANIZATION_CREATION: 'True'
+    ports:
+      - '127.0.0.1:${GLITCHTIP_PORT:-8099}:8000'
+
 volumes:
   postgres-data:
   app-uploads:
   piston-packages:
+  victoria-metrics-data:
+  victoria-logs-data:
+  glitchtip-postgres-data:

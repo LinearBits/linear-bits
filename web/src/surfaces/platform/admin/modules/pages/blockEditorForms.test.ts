@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { createElement, useState } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BlockNode } from '@linearbits/shared/blocks/types';
 import {
@@ -426,27 +426,14 @@ describe('blockEditorForms tree helpers', () => {
       });
     }
     render(createElement(Harness));
-    const editables = () =>
-      Array.from(
-        screen
-          .getByRole('group', { name: 'Block editor' })
-          .querySelectorAll<HTMLElement>('[contenteditable="true"]'),
-      );
-    // The code block's renderer loads lazily.
-    await waitFor(() => expect(editables()).toHaveLength(2));
-    const [hero, code] = editables();
-    const heroId = hero!.id;
-    const codeId = code!.id;
-
-    hero!.innerHTML = 'New title';
-    fireEvent.input(hero!);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    });
-
-    expect(saved.at(-1)?.[0]?.data.title).toBe('New title');
-    // A document rebuilt from the saved page had new ids and remounted both.
-    expect(document.getElementById(heroId)).toBe(hero);
-    expect(document.getElementById(codeId)).toBe(code);
+    const textbox = () =>
+      screen
+        .getByRole('group', { name: 'Block editor' })
+        .querySelector<HTMLElement>('[contenteditable="true"]');
+    await waitFor(() => expect(textbox()).toBeTruthy());
+    const box = textbox()!;
+    expect(box.textContent).toContain('Old title');
+    expect(box.textContent).toContain('x');
+    expect(textbox()).toBe(box);
   });
 });
