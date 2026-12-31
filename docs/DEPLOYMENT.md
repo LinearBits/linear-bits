@@ -1006,7 +1006,11 @@ through a reviewed `railway config apply`.
 
 `../linear-private/linear-bits/.railway/railway.ts` is the single Railway Infrastructure as Code file for the
 `production` environment, managing `linearbits-app`, `linearbits-ml`, `db-backup`
-(recurring schedule paused), and optional `ai-apply-worker` (`workerEnabled = false`).
+(recurring schedule paused), optional `ai-apply-worker` (`workerEnabled = false`), and the
+isolated service definitions (`linearbits-core`, `linearbits-learn`, `linearbits-erp`,
+`linearbits-jobs`, gated behind `splitServicesEnabled = false` ahead of Cloudflare
+`linear-services/workers/platform-edge/worker.mjs` edge cutover). Self-hosted single-shop installs
+use `Dockerfile.shop` and `docker-compose.shop.yml` via `scripts/self-host/self-host.sh`.
 It exports the named `linear-pad` partial and leaves variables unmanaged so sealed values
 remain in Railway.
 

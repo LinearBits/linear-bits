@@ -54,6 +54,7 @@ profiles() {
 
 compose() {
   local files=(-f "$root/docker-compose.yml")
+  [ ! -f "$root/docker-compose.shop.yml" ] || files+=(-f "$root/docker-compose.shop.yml")
   [ -z "$(setting LINEARBITS_IMAGE)" ] || files+=(-f "$root/scripts/self-host/docker-compose.image.yml")
   # Compose prefers the caller's environment to its settings file: a stray
   # DATABASE_URL in the shell must never point the shop at another database.
@@ -243,7 +244,7 @@ cmd_up() {
     if [ -f "$root/.release-deps/manifest.json" ]; then
       rm -rf "$root/.release-deps"
     fi
-    node "$root/scripts/stage-release-dependencies.mjs" --target all --dest "$root"
+    node "$root/scripts/stage-release-dependencies.mjs" --target shop --dest "$root"
     compose up -d --build
   fi
   wait_until_up

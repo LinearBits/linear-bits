@@ -1,0 +1,19 @@
+# Compose override for dedicated self-hosted Core + Embedded ERP ("linearbits-shop")
+# using Dockerfile.shop (`-tags "erp_embedded no_jobs no_learn"`, MIGRATION_MODULES=shop).
+# Loaded automatically by scripts/self-host/self-host.sh when building locally:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.shop.yml up -d --build
+#
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.shop
+      args:
+        BUILD_SHA: ${BUILD_SHA:-0000000}
+    environment:
+      MIGRATION_MODULES: ${MIGRATION_MODULES:-shop}
+      ERP_ENABLED: ${ERP_ENABLED:-true}
+      JOBS_ENABLED: ${JOBS_ENABLED:-false}
+      LEARN_ENABLED: ${LEARN_ENABLED:-false}
+      CODE_RUNNER_DISABLED: ${CODE_RUNNER_DISABLED:-true}

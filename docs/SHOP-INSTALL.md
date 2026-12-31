@@ -25,11 +25,11 @@ sibling repositories. Use `linux/arm64` instead for an Apple silicon shop comput
 `.release-deps/` is left from an earlier build, delete it first.
 
 ```bash
-node scripts/stage-release-dependencies.mjs --target all --dest .
+node scripts/stage-release-dependencies.mjs --target shop --dest .
 ```
 
 ```bash
-docker build --platform linux/amd64 --build-arg LINEARBITS_REQUIRE_ERP_SOURCE=1 --build-arg BUILD_SHA="$(git rev-parse HEAD)" -t linearbits-shop:1 .
+docker build --platform linux/amd64 -f Dockerfile.shop --build-arg BUILD_SHA="$(git rev-parse HEAD)" -t linearbits-shop:1 .
 ```
 
 ```bash

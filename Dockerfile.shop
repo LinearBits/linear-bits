@@ -1,0 +1,136 @@
+# syntax=docker/dockerfile:1.23
+# Dedicated self-hosted Core + Embedded ERP ("linearbits-shop") image.
+# Compiles the Go server with -tags "erp_embedded no_jobs no_learn" (excluding
+# Jobs and Learn Go domains and dropping the linear-job Go module dependency)
+# and builds the web bundle with LINEARBITS_REQUIRE_ERP_SOURCE=1 only.
+
+# Stage 1: Go backend (Core + Embedded ERP, no_jobs no_learn)
+FROM golang:1.26-bookworm AS go-build
+ARG BUILD_SHA=0000000
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates && rm -rf /var/lib/apt/lists/*
+WORKDIR /src/linear-bits/backend
+
+COPY backend/go.mod backend/go.sum /src/linear-bits/backend/
+COPY backend/shared /src/linear-bits/backend/shared
+COPY backend/realtime /src/linear-bits/backend/realtime
+COPY extensions/study-journal/backend /src/linear-bits/extensions/study-journal/backend
+COPY .release-deps/linear-erp/backend /src/linear-erp/backend
+
+ENV GOWORK=off
+RUN go mod edit -droprequire=github.com/LinearBits/linear-job -dropreplace=github.com/LinearBits/linear-job \
+ && go mod download
+
+COPY backend /src/linear-bits/backend
+COPY extensions/study-journal /src/linear-bits/extensions/study-journal
+
+RUN --mount=type=cache,id=shop-zen-native,target=/src/linear-bits/backend/bin/zen-native \
+    python3 scripts/prepare-zen-native.py /src/linear-bits/backend \
+ && python3 scripts/prepare-zen-native.py /src/linear-erp/backend
+
+RUN --mount=type=cache,id=shop-go-build,target=/root/.cache/go-build \
+    mkdir -p /out/bin \
+ && CGO_ENABLED=1 go build -tags "erp_embedded no_jobs no_learn" -ldflags="-s -w" -o /out/bin/server ./cmd/server \
+ && CGO_ENABLED=1 go build -tags "erp_embedded no_jobs no_learn" -ldflags="-s -w" -o /out/bin/migrate ./cmd/migrate \
+ && CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/bin/rekey-secrets ./cmd/rekey-secrets \
+ && (cd /src/linear-erp/backend \
+      && CGO_ENABLED=1 go build -ldflags="-s -w" -o /out/bin/erp-script-runner ./cmd/script-runner \
+      && CGO_ENABLED=0 go build -ldflags="-s -w" -o /out/bin/erp-rekey-secrets ./cmd/rekey-secrets)
+
+# Stage 2: Hocuspocus collaboration child
+FROM node:24.19.0-bookworm-slim AS hocuspocus-build
+WORKDIR /hocuspocus
+COPY linear-services/hocuspocus/package.json linear-services/hocuspocus/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY linear-services/hocuspocus/ ./
+
+# Stage 3: Shop web SPA (Core shell + embedded ERP only)
+FROM node:24.19.0-bookworm-slim AS shop-build
+WORKDIR /app
+COPY package.json package-lock.json .npmrc tsconfig.base.json ./
+COPY LICENSE LICENSE-MAP.md NOTICE ATTRIBUTIONS.md TRADEMARKS.md COMMERCIAL-LICENSE.md CLA.md ./
+COPY packages packages
+COPY extensions extensions
+COPY scripts scripts
+COPY web web
+COPY .release-deps/linear-erp /linear-erp
+
+RUN npm ci --no-audit --no-fund \
+ && npm run build:workspaces
+
+ARG BUILD_SHA=0000000
+ARG SHIP_BUILD_ID=
+ARG RAILWAY_GIT_COMMIT_SHA=
+ARG VITE_BUILD_ID=
+ARG VITE_SINGLE_UNIT=true
+ARG VITE_API_SERVER_URL=/
+ARG VITE_HOCUSPOCUS_URL=/collab
+ARG VITE_PUBLIC_APP_URL=
+ARG VITE_ADMIN_EMAIL=
+ARG VITE_ASSETS_URL=
+ARG VITE_CATALOG_IMAGE_VARIANTS=false
+# check=skip=SecretsUsedInArgOrEnv
+ARG VITE_STRIPE_PUBLISHABLE_KEY=
+# check=skip=SecretsUsedInArgOrEnv
+ARG VITE_POSTHOG_PROJECT_TOKEN=
+ARG VITE_POSTHOG_HOST=
+ARG VITE_POSTHOG_ASSET_HOST=
+
+ENV VITE_SINGLE_UNIT=$VITE_SINGLE_UNIT \
+    VITE_API_SERVER_URL=$VITE_API_SERVER_URL \
+    VITE_HOCUSPOCUS_URL=$VITE_HOCUSPOCUS_URL \
+    VITE_PUBLIC_APP_URL=$VITE_PUBLIC_APP_URL \
+    VITE_ADMIN_EMAIL=$VITE_ADMIN_EMAIL \
+    VITE_ASSETS_URL=$VITE_ASSETS_URL \
+    VITE_CATALOG_IMAGE_VARIANTS=$VITE_CATALOG_IMAGE_VARIANTS
+# check=skip=SecretsUsedInArgOrEnv
+ENV VITE_STRIPE_PUBLISHABLE_KEY=$VITE_STRIPE_PUBLISHABLE_KEY
+# check=skip=SecretsUsedInArgOrEnv
+ENV VITE_POSTHOG_PROJECT_TOKEN=$VITE_POSTHOG_PROJECT_TOKEN
+ENV VITE_POSTHOG_HOST=$VITE_POSTHOG_HOST \
+    VITE_POSTHOG_ASSET_HOST=$VITE_POSTHOG_ASSET_HOST \
+    LINEARBITS_REQUIRE_ERP_SOURCE=1 \
+    LINEARBITS_REQUIRE_JOBS_SOURCE=0 \
+    LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=0 \
+    LINEARBITS_REQUIRE_JUDGE_HIDDEN=false \
+    SKIP_BUILD_TYPECHECK=1 \
+    NODE_OPTIONS=--max-old-space-size=4096
+
+RUN npm --prefix web run build \
+ && release_id="${SHIP_BUILD_ID:-${RAILWAY_GIT_COMMIT_SHA:-${VITE_BUILD_ID:-$BUILD_SHA}}}" \
+ && printf '%s\n' "$release_id" > /app/web/release-id \
+ && printf 'shop\n' > /app/web/release-source
+
+# Stage 4: Minimal self-hosted shop runtime (Core + ERP only)
+FROM node:24.19.0-bookworm-slim AS runtime
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && rm -rf /var/lib/apt/lists/*
+COPY web/scripts/static-server/package.json web/scripts/static-server/package-lock.json /opt/static-server/
+RUN npm ci --prefix /opt/static-server --omit=dev --no-audit --no-fund
+
+COPY --from=go-build /out/bin/ /app/bin/
+COPY --from=hocuspocus-build /hocuspocus/ /app/hocuspocus/
+COPY --from=shop-build /app/web/dist/ /app/dist/
+COPY --from=shop-build /app/web/scripts/productionServer.mjs /app/productionServer.mjs
+COPY --from=shop-build /app/web/scripts/judgeServer.mjs /app/judgeServer.mjs
+COPY --from=shop-build /app/web/scripts/serve.static.json /app/serve.static.json
+COPY --from=shop-build /app/web/scripts/production-server/ /app/production-server/
+COPY --from=shop-build /app/web/release-id /app/release-id
+COPY --from=shop-build /app/web/release-source /app/release-source
+RUN mkdir -p /app/uploads
+
+ENV NODE_ENV=production \
+    APP_ENV=production \
+    PORT=8080 \
+    SINGLE_UNIT=true \
+    MIGRATION_MODULES=shop \
+    ERP_ENABLED=true \
+    JOBS_ENABLED=false \
+    LEARN_ENABLED=false \
+    CODE_RUNNER_DISABLED=true \
+    HOCUSPOCUS_DIR=/app/hocuspocus \
+    PATH="/opt/static-server/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["curl", "-fsS", "http://127.0.0.1:8080/readyz"]
+CMD ["node", "/app/productionServer.mjs"]

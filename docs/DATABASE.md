@@ -30,7 +30,7 @@ The pre-unification 477-migration arcade tree was originally squashed into nine 
 | `video` | Video Studio & YouTube Studio (`repo:linear-video`, `domains/admin/youtubestudio`) | `youtube_*`/`voice_*` tables and the 17 standalone `linear-video` studio tables |
 | `erp` | Embedded Linear ERP (`../linear-erp/backend`) | Single unified business schema: `tenants`, `companies`, `workspace_members` (`user_id` linking to `identity.users(id)`), `user_roles`, `roles`, `audit_logs`, `notifications`, `ml_predictions`, and all ERP workspace entities under RLS |
 
-Pad code reaches ERP data only through `shared/erpcontract`; ERP code never queries Pad tables directly across schemas (**zero cross-schema foreign keys**). `MIGRATION_MODULES` (`shop` vs `all`, default `all`) controls which business schema modules are migrated. `ERP_ENABLED=false` only keeps the ERP runtime off.
+Pad code reaches ERP data only through `shared/erpcontract`; ERP code never queries Pad tables directly across schemas (**zero cross-schema foreign keys**). `MIGRATION_MODULES` (`shop`, `core`, `learn`, `erp`, `jobs`, or `all`, default `all`) controls which business schema modules are migrated. `ERP_ENABLED=false` only keeps the ERP runtime off. For splitting a unified PostgreSQL 18 database into dedicated per-service instances (`linear_core`, `linear_learn`, `linear_erp`, `linear_jobs`), use `scripts/db-split/cutover.sh` and verify parity with `scripts/db-split/verify-parity.mjs` before locking the retired schemas read-only via `scripts/db-split/sequence-reset.sql`.
 
 ### Tenancy and row-level security
 

@@ -196,6 +196,17 @@ const layouts = {
       ],
     },
   ],
+  shop: [
+    {
+      name: 'linear-erp',
+      paths: ['backend', 'web', 'packages', 'addons'],
+      required: [
+        'backend/go.mod',
+        'backend/cmd/migrate/main.go',
+        'web/apps/erp/shell/moduleRegistry.ts',
+      ],
+    },
+  ],
 };
 const digest = (path) => createHash('sha256').update(readFileSync(path)).digest('hex');
 const git = (cwd, args) =>

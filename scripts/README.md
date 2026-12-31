@@ -9,6 +9,7 @@ Operational, database, QA, asset, release, and workspace automation for `linear-
 | [`assets/`](assets/) | Catalog asset maintenance, image variant generation, runtime verification, and stale-object cleanup |
 | [`db/`](db/) | Database schema audit, disposable-DB guards, SQLC validation, migration checksum resync, and Postgres test helpers |
 | [`db-cutover/`](db-cutover/) | Database cutover rehearsal scripts and verification SQL |
+| [`db-split/`](db-split/) | Per-service PostgreSQL 18 schema split cutover (`cutover.sh`), sequence watermark reset, and parity verification (`verify-parity.mjs`) |
 | [`docker/`](docker/) | Docker runtime entrypoint helpers |
 | [`gates/`](gates/) | Unified repository gate runner (`run.mjs`) |
 | [`lib/`](lib/) | Shared Node helpers (`siblingCourses.mjs`, `siblingPins.mjs`, `private-repo.mjs`, `remote-proof.mjs`, `app-context.json`) |
