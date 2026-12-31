@@ -222,12 +222,17 @@
 
 .lb-header__pill--featured {
   color: var(--text);
-  background: var(--lp-accent-soft);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .lb-header__pill--featured svg {
   color: var(--lp-accent);
+}
+
+.lb-header__group:not(:has([aria-current='page'])) .lb-header__pill--featured,
+.lb-header__pill--featured[aria-current='page'] {
+  background: var(--lp-accent-soft);
+  font-weight: 650;
 }
 
 @media (max-width: 1179px) {

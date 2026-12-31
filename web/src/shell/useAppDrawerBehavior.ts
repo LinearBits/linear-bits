@@ -35,7 +35,7 @@ export function useAppDrawerBehavior({
 }: UseAppDrawerBehaviorArgs): void {
   const unifiedRailVisible = showUnifiedErpRail && !drawerOnlyRail;
   const headerNavHidden = showHeader && (hideHeaderNavPills || (learnWorkspaceRail && mobile));
-  const headerThemeHidden = showHeader && learnWorkspaceRail;
+  const headerThemeHidden = showHeader && (learnWorkspaceRail || hideHeaderNavPills);
   const runtime = useAppRuntime();
   const menuOpenRef = useRef(menuOpen);
   menuOpenRef.current = menuOpen;

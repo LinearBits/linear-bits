@@ -40,6 +40,8 @@ export interface TourPlacement {
 
 /** Breathing room the spotlight leaves around the anchored element. */
 export const SPOTLIGHT_PAD = 8;
+/** Keep the 1.5px ring inside the viewport edge when highlighting edge-hugging controls. */
+const SPOTLIGHT_RING_INSET = 3;
 /** Distance from the spotlight edge to the card. */
 const POPOVER_GAP = 16;
 /** Minimum distance the card keeps from the viewport edge. */
@@ -56,6 +58,33 @@ export function inflate(rect: TourRect, pad: number): TourRect {
     y: rect.y - pad,
     width: Math.max(0, rect.width + pad * 2),
     height: Math.max(0, rect.height + pad * 2),
+  };
+}
+
+/** Inflate a target rect for the spotlight while clamping inside viewport bounds so the ring never clips. */
+export function clampSpotlightRect(
+  rect: TourRect,
+  viewport: TourSize,
+  pad = SPOTLIGHT_PAD,
+): TourRect {
+  const box = inflate(rect, pad);
+  const x = clamp(
+    box.x,
+    SPOTLIGHT_RING_INSET,
+    Math.max(SPOTLIGHT_RING_INSET, viewport.width - SPOTLIGHT_RING_INSET),
+  );
+  const y = clamp(
+    box.y,
+    SPOTLIGHT_RING_INSET,
+    Math.max(SPOTLIGHT_RING_INSET, viewport.height - SPOTLIGHT_RING_INSET),
+  );
+  const right = Math.min(Math.max(x, viewport.width - SPOTLIGHT_RING_INSET), box.x + box.width);
+  const bottom = Math.min(Math.max(y, viewport.height - SPOTLIGHT_RING_INSET), box.y + box.height);
+  return {
+    x,
+    y,
+    width: Math.max(0, right - x),
+    height: Math.max(0, bottom - y),
   };
 }
 

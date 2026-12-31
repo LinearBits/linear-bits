@@ -25,9 +25,8 @@ import { listFocusables, tabWrapTarget } from '@linearbits/shared/ui/focusable';
 import { cx } from '@linearbits/design/ui/cx';
 import type { TourStep } from './tourScript';
 import {
-  inflate,
+  clampSpotlightRect,
   placeTourPopover,
-  SPOTLIGHT_PAD,
   type TourPlacement,
   type TourRect,
 } from './tourPlacement';
@@ -46,9 +45,14 @@ export interface TourOverlayProps {
   readonly onMute?: (() => void) | undefined;
 }
 
+function tourViewport(): { readonly width: number; readonly height: number } {
+  if (typeof window === 'undefined') return { width: 1280, height: 800 };
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
 function spotlightStyle(rect: TourRect | null): CSSProperties | undefined {
   if (!rect) return undefined;
-  const box = inflate(rect, SPOTLIGHT_PAD);
+  const box = clampSpotlightRect(rect, tourViewport());
   return {
     transform: `translate(${Math.round(box.x)}px, ${Math.round(box.y)}px)`,
     width: `${Math.round(box.width)}px`,
@@ -79,11 +83,12 @@ export function TourOverlay({
       setPlacement(null);
       return;
     }
+    const viewport = tourViewport();
     setPlacement(
       placeTourPopover({
-        target: inflate(rect, SPOTLIGHT_PAD),
+        target: clampSpotlightRect(rect, viewport),
         card: { width: card.offsetWidth, height: card.offsetHeight },
-        viewport: { width: window.innerWidth, height: window.innerHeight },
+        viewport,
         prefer: step.side,
       }),
     );
