@@ -36,7 +36,7 @@ export function FormCard({
   ...props
 }: FormCardProps) {
   const cardCls = cn(
-    '@container min-w-0 overflow-hidden rounded-[var(--radius)] border border-edge bg-panel text-ink',
+    '@container min-w-0 overflow-hidden rounded-[var(--card-radius,var(--radius))] border border-edge bg-panel text-ink shadow-[var(--card-shadow,none)]',
     className,
   );
   if (asForm) {
@@ -495,10 +495,10 @@ export function RadioGroupCardItem({
       data-state={checked ? 'checked' : 'unchecked'}
       className={cn(
         focusRing,
-        'group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-[var(--radius)] border p-2.5 text-start transition-colors pointer-coarse:min-h-11',
+        'group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-[var(--card-radius,var(--radius))] border p-2.5 text-start transition-[border-color,background-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 pointer-coarse:min-h-11',
         checked
-          ? 'border-accent bg-accent/8 text-ink'
-          : 'border-edge bg-panel hover:border-border-control hover:bg-surface-75',
+          ? 'border-accent bg-accent/8 text-ink shadow-[var(--card-shadow,none)]'
+          : 'border-edge bg-panel shadow-[var(--card-shadow,none)] hover:border-border-control-hover hover:bg-surface-75 hover:shadow-[var(--card-shadow-hover,none)]',
         'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/70 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
         isDisabled && 'cursor-not-allowed opacity-50',
         className,
@@ -551,7 +551,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
     <div
       data-slot="card"
       className={cn(
-        'min-w-0 overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100 text-ink',
+        'min-w-0 overflow-hidden rounded-[var(--card-radius,var(--radius))] border border-border-default bg-surface-100 text-ink shadow-[var(--card-shadow,none)]',
         className,
       )}
       {...props}

@@ -250,7 +250,11 @@ describe('Sheet with a form inside', () => {
         sideRail={<div>Template catalog</div>}
         sideRailCount={3}
         onSubmitShortcut={onSubmitShortcut}
-        footer={<button type="submit">Save</button>}
+        footer={
+          <button tabIndex={0} type="submit">
+            Save
+          </button>
+        }
       >
         <input aria-label="Policy name" />
       </Sheet>,

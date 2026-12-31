@@ -23,7 +23,7 @@ export function BannerCard({ onDismiss, children, className, compact }: BannerCa
   return (
     <div
       className={cx(
-        'notice-banner relative overflow-hidden rounded-2xl border border-border bg-card shadow-lg',
+        'notice-banner relative overflow-hidden rounded-2xl border border-border-default bg-card shadow-[var(--shadow-floating,0_12px_32px_-12px_hsl(0_0%_0%/0.28))] ring-1 ring-inset ring-white/[0.06]',
         className,
       )}
       role="status"

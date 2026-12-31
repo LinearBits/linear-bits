@@ -167,7 +167,11 @@ describe('DialogStudio primitives', () => {
           <DialogTemplateRail items={[{ id: 't1', title: 'Read all' }]} onSelect={vi.fn()} />
         }
         sideRailCount={1}
-        footer={<button type="submit">Save policy</button>}
+        footer={
+          <button tabIndex={0} type="submit">
+            Save policy
+          </button>
+        }
       >
         <input aria-label="Policy Name" />
       </SidePanel>,
@@ -196,7 +200,9 @@ describe('DialogStudio primitives', () => {
         <h2 id="t">Edit</h2>
         <input aria-label="Name" />
         <DialogFooter>
-          <button type="button">Save</button>
+          <button tabIndex={0} type="button">
+            Save
+          </button>
         </DialogFooter>
       </SectionedDialog>,
     );

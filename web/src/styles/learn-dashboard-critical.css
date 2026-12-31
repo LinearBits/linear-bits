@@ -34,9 +34,10 @@
   min-width: 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--edge, var(--border));
-  border-radius: var(--studio-card, var(--radius, 0.375rem));
+  border-radius: var(--card-radius, var(--studio-card, var(--radius, 0.375rem)));
   background: var(--panel, var(--surface));
-  box-shadow: var(--shadow-sm, 0 1px 1px hsl(0 0% 0% / 0.04));
+  background-image: var(--card-sheen, none);
+  box-shadow: var(--card-shadow, var(--shadow-sm, 0 1px 1px hsl(0 0% 0% / 0.04)));
 }
 
 .learn-card__face {
