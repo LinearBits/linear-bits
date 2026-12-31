@@ -1,4 +1,4 @@
-import { apiServerHttpBase } from './config';
+import { apiServerHttpBase, serviceApiHttpBase, type ProductServiceScope } from './config';
 
 /** Cap every request so a hung backend can't leave a spinner stuck forever. */
 export const REQUEST_TIMEOUT_MS = 15_000;
@@ -94,6 +94,12 @@ export function requestAbortScope(
 export function apiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   return `${apiServerHttpBase()}${normalizedPath}`;
+}
+
+/** Absolute URL for a product-scoped service endpoint (`core`, `learn`, `erp`, `jobs`). */
+export function serviceApiUrl(scope: ProductServiceScope, path: string): string {
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+  return `${serviceApiHttpBase(scope)}${normalizedPath}`;
 }
 
 /**

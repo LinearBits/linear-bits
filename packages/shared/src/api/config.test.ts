@@ -10,6 +10,7 @@ import {
   linearJobAppUrl,
   memoryAppUrl,
   publicAppUrl,
+  serviceApiHttpBase,
 } from './config';
 
 describe('apiServerHttpBase', () => {
@@ -188,5 +189,26 @@ describe('one deployment for every product', () => {
     expect(developmentConfig.apiServerHttpBase()).toBe('https://company-dev.linearbits.com');
     expect(developmentConfig.publicAppUrl()).toBe('https://learn-dev.linearbits.com');
     vi.resetModules();
+  });
+
+  it('resolves per-service API bases with explicit overrides and same-origin default', () => {
+    vi.stubGlobal('location', {
+      hostname: 'linearbits.com',
+      protocol: 'https:',
+      origin: 'https://linearbits.com',
+    });
+    expect(serviceApiHttpBase('core')).toBe('https://linearbits.com');
+    expect(serviceApiHttpBase('erp')).toBe('https://linearbits.com');
+
+    vi.stubEnv('VITE_ERP_API_URL', 'http://localhost:8081/');
+    vi.stubEnv('VITE_JOBS_API_URL', 'https://jobs-api.example.test/');
+    vi.stubGlobal('location', {
+      hostname: '127.0.0.1',
+      protocol: 'http:',
+      origin: 'http://127.0.0.1:4321',
+    });
+    expect(serviceApiHttpBase('erp')).toBe('http://127.0.0.1:8081');
+    expect(serviceApiHttpBase('jobs')).toBe('https://jobs-api.example.test');
+    expect(serviceApiHttpBase('learn')).toBe('http://127.0.0.1:8070');
   });
 });

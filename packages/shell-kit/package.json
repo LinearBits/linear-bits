@@ -1,0 +1,103 @@
+{
+  "name": "@linearbits/shell-kit",
+  "version": "1.0.0",
+  "description": "Shared runtime, auth session, site config, header/drawer chrome, toast/confirm hosts, landing frame, and admin host contracts for LinearBits web apps.",
+  "homepage": "https://github.com/LinearBits/linear-bits/tree/main/packages/shell-kit#readme",
+  "bugs": {
+    "url": "https://github.com/LinearBits/linear-bits/issues"
+  },
+  "license": "MIT",
+  "author": "Ahmed Abdelmaaboud",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LinearBits/linear-bits.git",
+    "directory": "packages/shell-kit"
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "import": "./dist/admin/index.js"
+    },
+    "./chrome": {
+      "types": "./dist/chrome/index.d.ts",
+      "import": "./dist/chrome/index.js"
+    },
+    "./config": {
+      "types": "./dist/config/index.d.ts",
+      "import": "./dist/config/index.js"
+    },
+    "./landing": {
+      "types": "./dist/landing/index.d.ts",
+      "import": "./dist/landing/index.js"
+    },
+    "./network": {
+      "types": "./dist/network/index.d.ts",
+      "import": "./dist/network/index.js"
+    },
+    "./persistence": {
+      "types": "./dist/persistence/index.d.ts",
+      "import": "./dist/persistence/index.js"
+    },
+    "./runtime": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    },
+    "./session": {
+      "types": "./dist/session/index.d.ts",
+      "import": "./dist/session/index.js"
+    },
+    "./telemetry": {
+      "types": "./dist/telemetry/index.d.ts",
+      "import": "./dist/telemetry/index.js"
+    },
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "npm run typecheck",
+    "test": "vitest run",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@linearbits/design": "*",
+    "@linearbits/sdk": "*",
+    "@linearbits/shared": "*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "5.108.7",
+    "lucide-react": "^0.456.0",
+    "react": "^18.3.1 || ^19.0.0",
+    "react-dom": "^18.3.1 || ^19.0.0"
+  },
+  "engines": {
+    "node": ">=24.19.0"
+  },
+  "linearPad": {
+    "pack": false
+  },
+  "linearbits": {
+    "kind": "lib",
+    "pack": false
+  }
+}

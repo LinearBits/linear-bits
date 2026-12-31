@@ -22,6 +22,7 @@ on.
 | -------------------------------------------- | ----------------------------------------------------------------- | ------- |
 | [`@linearbits/design`](design/README.md)     | Components, accessibility hooks, and style tokens                 | MIT     |
 | [`@linearbits/shared`](shared/README.md)     | API types and calls, billing state, catalog art, and safe storage | MIT     |
+| [`@linearbits/shell-kit`](shell-kit/README.md) | Runtime, session, site config, chrome, landing frame, admin host | MIT |
 | [`@linearbits/realtime`](realtime/README.md) | Rooms, shared state, and chat over WebSocket                      | MIT     |
 
 **Add a learning tool or editor**
