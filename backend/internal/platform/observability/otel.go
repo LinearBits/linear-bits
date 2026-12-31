@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"net/url"
+	"runtime"
 	"strings"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
+	"go.opentelemetry.io/otel/metric"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -98,8 +100,29 @@ func InitOTel(ctx context.Context, cfg config.OTel) (*OTelRuntime, error) {
 			sdkmetric.WithResource(res),
 		)
 		otel.SetMeterProvider(mp)
+		registerRuntimeMetrics(mp.Meter(cfg.ServiceName))
 		out.shutdowns = append(out.shutdowns, mp.Shutdown)
 	}
 
 	return out, nil
+}
+
+func registerRuntimeMetrics(meter metric.Meter) {
+	started := time.Now()
+	goroutines, err1 := meter.Int64ObservableGauge("linearbits.runtime.goroutines")
+	memAlloc, err2 := meter.Int64ObservableGauge("linearbits.runtime.mem_alloc_bytes")
+	memSys, err3 := meter.Int64ObservableGauge("linearbits.runtime.mem_sys_bytes")
+	uptime, err4 := meter.Float64ObservableGauge("linearbits.process.uptime_seconds")
+	if err1 != nil || err2 != nil || err3 != nil || err4 != nil {
+		return
+	}
+	_, _ = meter.RegisterCallback(func(_ context.Context, obs metric.Observer) error {
+		var ms runtime.MemStats
+		runtime.ReadMemStats(&ms)
+		obs.ObserveInt64(goroutines, int64(runtime.NumGoroutine()))
+		obs.ObserveInt64(memAlloc, int64(ms.Alloc))
+		obs.ObserveInt64(memSys, int64(ms.Sys))
+		obs.ObserveFloat64(uptime, time.Since(started).Seconds())
+		return nil
+	}, goroutines, memAlloc, memSys, uptime)
 }
