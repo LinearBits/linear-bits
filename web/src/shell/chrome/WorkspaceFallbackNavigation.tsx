@@ -1,3 +1,4 @@
+import { useLearnHeaderDestinations } from '@/shell/learnHeaderDestinations';
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
@@ -46,6 +47,7 @@ export function WorkspaceThemeAction() {
 
 export function WorkspaceFallbackNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const { primary } = useNavRegistry();
+  const headerIds = useLearnHeaderDestinations();
   const pathname = useAppPathname();
   const search = useAppSearch();
   const productMode = productModeForPathname(pathname, search);
@@ -92,6 +94,8 @@ export function WorkspaceFallbackNavigation({ onNavigate }: { onNavigate?: () =>
       </nav>
     );
   }
+
+  if (headerIds.size) return null;
 
   return (
     <nav aria-label="Apps" className="app-workspace-fallback__links">

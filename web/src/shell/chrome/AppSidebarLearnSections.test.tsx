@@ -5,6 +5,7 @@ import { Gamepad2Icon } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAppSidebarPrefsForTests } from '@/store/user-prefs/appSidebarPrefs';
 import { STORAGE_KEYS } from '@/store/storageKeys';
+import { LearnHeaderDestinationsProvider } from '@/shell/learnHeaderDestinations';
 import { LearnPageHistory } from './useLearnPages';
 import type { NavItem } from './navItems';
 
@@ -92,6 +93,40 @@ describe('AppSidebarLearnSections', () => {
     expect(within(learn).queryByText('Courses')).toBeNull();
     expect(learn.classList.contains('app-sidebar')).toBe(true);
     expect(presence.calls).toBeGreaterThan(0);
+  });
+
+  it('moves header-owned destinations back into the rail when the header navigation disappears', () => {
+    const dojo = registry.groups[0]!.items[0]!;
+    const courses = registry.primary[0]!;
+    const previous = registry.primary;
+    registry.primary = [{ ...courses, menu: [dojo] }];
+    localStorage.setItem(STORAGE_KEYS.APP_SIDEBAR, JSON.stringify({ pinnedPages: ['courses'] }));
+    resetAppSidebarPrefsForTests();
+    const frame = (visible: boolean) => (
+      <LearnHeaderDestinationsProvider visible={visible}>
+        <AppSidebarLearnSections />
+      </LearnHeaderDestinationsProvider>
+    );
+    try {
+      const view = render(frame(true));
+      expect(screen.queryByRole('group', { name: 'Explore' })).toBeNull();
+      expect(screen.queryByRole('group', { name: 'Pinned pages' })).toBeNull();
+      expect(screen.getByText('My Scratch')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+      expect(
+        within(screen.getByRole('group', { name: 'Pinned pages' })).getByText('Courses'),
+      ).toBeTruthy();
+      fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' });
+      view.rerender(frame(false));
+      expect(
+        within(screen.getByRole('group', { name: 'Pinned pages' })).getByText('Courses'),
+      ).toBeTruthy();
+      expect(
+        within(screen.getByRole('group', { name: 'Explore' })).getByText('Game Dojos'),
+      ).toBeTruthy();
+    } finally {
+      registry.primary = previous;
+    }
   });
 
   it('shows only the finder on immersive routes and keeps the drawer navigation contract', () => {

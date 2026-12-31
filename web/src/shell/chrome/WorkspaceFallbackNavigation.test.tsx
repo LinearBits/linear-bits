@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { BookOpenIcon } from 'lucide-react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LearnHeaderDestinationsProvider } from '@/shell/learnHeaderDestinations';
 import { WorkspaceFallbackNavigation } from './WorkspaceFallbackNavigation';
 
 const navigateToAppUrl = vi.hoisted(() => vi.fn());
@@ -46,6 +47,17 @@ describe('WorkspaceFallbackNavigation', () => {
     expect(screen.getByRole('link', { name: 'Pipeline' }).getAttribute('aria-current')).toBe(
       'page',
     );
+  });
+
+  it('keeps the detached rail from repeating visible Learn header buttons', () => {
+    window.history.replaceState(null, '', '/learn');
+    render(
+      <LearnHeaderDestinationsProvider visible>
+        <WorkspaceFallbackNavigation />
+      </LearnHeaderDestinationsProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Courses' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Apps' })).toBeNull();
   });
 
   it('keeps Learn links on Learn routes', () => {

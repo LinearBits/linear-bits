@@ -8,7 +8,7 @@ import {
   useRef,
   useSyncExternalStore,
 } from 'react';
-import { ChevronRightIcon } from 'lucide-react';
+import { ChevronRightIcon, LibraryBigIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -23,6 +23,7 @@ import { usePagerScopeDeps } from '@/store/study/pagerItems';
 import { reopenDataStructureTopicIntroIfUnchanged } from '@/surfaces/learning/learn/data-structures/dataStructureTopicIntroRequest';
 import { hasTopicIntroMedia } from '@/surfaces/learning/learn/data-structures/dataStructureTopicMedia';
 import { packTrackSections } from '@/lib/extensions/packTrackSections';
+import { useLearnHeaderDestinations } from '@/shell/learnHeaderDestinations';
 import { useNavRegistry } from '@/shell/navRegistryContext';
 import { useOptimisticNavKey } from './useOptimisticNavKey';
 import { resolveSidebarProblemContext } from './sidebarProblemContext';
@@ -69,24 +70,23 @@ const SIDEBAR_HIDDEN_GROUP_IDS: ReadonlySet<string> = new Set([
  */
 function useSidebarTree() {
   const { primary, sidebar, groups } = useNavRegistry();
+  const headerIds = useLearnHeaderDestinations();
   const contentTracks = useContentTracks();
-  const registry = useMemo(
-    () => ({
-      // The tree keeps where you are and where you study; the dock keeps help.
-      treeGroups: groups.filter(
+  const registry = useMemo(() => {
+    const availableGroups = groups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !headerIds.has(item.id)),
+    }));
+    return {
+      treeGroups: availableGroups.filter(
         (group) => !DOCKED_GROUP_IDS.has(group.id) && !SIDEBAR_HIDDEN_GROUP_IDS.has(group.id),
       ),
-      dockGroups: groups.filter(
-        (group) => DOCKED_GROUP_IDS.has(group.id) && !SIDEBAR_HIDDEN_GROUP_IDS.has(group.id),
+      toolSections: buildToolSections(availableGroups),
+      quickItems: sidebar.filter(
+        (item) => !headerIds.has(item.id) && !primary.some((pill) => pill.id === item.id),
       ),
-      toolSections: buildToolSections(groups),
-      // Header pills (Library, My, Practice, …) never repeat here; sidebar-only
-      // destinations such as My Scratch join the jump-back cluster at the top.
-      // Jobs lives on the landing header, not the Learn row, so it leads here.
-      quickItems: sidebar.filter((item) => !primary.some((pill) => pill.id === item.id)),
-    }),
-    [groups, sidebar, primary],
-  );
+    };
+  }, [groups, sidebar, primary, headerIds]);
   // Interview prep first, then courses — each keeps the catalog's own order,
   // with the micro-coding languages in their fixed Go → Java → Python order.
   const trackSections = useMemo(
@@ -392,7 +392,7 @@ function SidebarSection({
   onToggle: () => void;
   children: ReactNode;
 }) {
-  const listId = `app-sidebar-group-${id}`;
+  const listId = `${labelId}-items`;
   const showRows = open || rail;
   return (
     <div
@@ -412,12 +412,15 @@ function SidebarSection({
           {...(showRows ? { 'aria-controls': listId } : {})}
           className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors"
         >
+          {id === 'courses-tracks' && (
+            <LibraryBigIcon aria-hidden="true" className="app-sidebar__shelf-icon" />
+          )}
           <span id={labelId} className={GROUP_LABEL}>
             {label}
           </span>
           {count !== undefined && count > 0 && (
             <span
-              className={cn(chromeText.xs, 'font-mono tabular-nums text-ink3')}
+              className={cn(chromeText.xs, 'app-sidebar__shelf-count tabular-nums')}
               aria-hidden="true"
             >
               {count}
