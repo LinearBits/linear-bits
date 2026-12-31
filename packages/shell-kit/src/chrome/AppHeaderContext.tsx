@@ -139,6 +139,17 @@ export function useAppHeaderState(): AppHeaderState {
   return useContext(AppHeaderStateContext);
 }
 
+export function useAppHeaderActionsAvailable(): boolean {
+  return useContext(AppHeaderHostContext) != null;
+}
+
+export function AppHeaderActions({ children }: { children: ReactNode }) {
+  const api = useContext(AppHeaderApiContext);
+  const host = useContext(AppHeaderHostContext);
+  if (!api || !host) return null;
+  return createPortal(children, host);
+}
+
 export function useAppHeader(options?: Partial<AppHeaderState> & { enabled?: boolean }) {
   const api = useContext(AppHeaderApiContext);
   const host = useContext(AppHeaderHostContext);
