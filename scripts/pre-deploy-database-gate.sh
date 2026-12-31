@@ -54,23 +54,42 @@ verify_database_tree() (
 
 database_changes_pending() {
   local base="$database_base_sha"
-  local paths=(backend/db/migrations/ backend/db/seeds/ extensions/study-journal/backend/migrations/)
-  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql' ':(glob)extensions/study-journal/backend/migrations/**/*.sql')
+  local paths=(
+    backend/db/migrations/ backend/db/seeds/ backend/db/embed.go backend/db/jobs_embedded.go
+    backend/packs/catalog.json extensions/study-journal/backend/migrations/
+    backend/shared/migrate/ ':(exclude,glob)backend/shared/migrate/**/*_test.go'
+    backend/internal/platform/database/db.go backend/internal/platform/database/migrate.go
+    backend/internal/platform/database/runtime_grants.go backend/internal/platform/database/seed.go
+    backend/cmd/server/migrate_only.go
+  )
+  local manifest=.github/workspace-revisions.json untracked
 
-  if [[ -n "$(git -C "$ROOT" ls-files --others -- "${untracked_paths[@]}")" ]]; then
+  untracked="$(git -C "$ROOT" ls-files --others -- "${paths[@]}")" || return 0
+  if [[ -n "$untracked" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
     return 0
   fi
   if [[ -n "$base" ]]; then
-    if ! git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- .github/workspace-revisions.json; then
-      return 0
-    fi
+    local revisions=("$base" "$pad_sha")
     if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
       # No second commit: compare the base with what is on disk, so an
       # uncommitted migration edit counts as the database change it is.
-      git -C "$ROOT" diff --quiet "$base" -- "${paths[@]}" && return 1 || return 0
+      git -C "$ROOT" diff --quiet "$pad_sha" -- "$manifest" || return 0
+      revisions=("$base")
     fi
-    git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- "${paths[@]}" && return 1 || return 0
+    git -C "$ROOT" diff --quiet "${revisions[@]}" -- "${paths[@]}" || return 0
+    if git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- "$manifest"; then
+      return 1
+    else
+      [[ "$?" == 1 ]] || return 0
+      local layout=(Dockerfile .dockerignore .gitattributes scripts/stage-release-dependencies.mjs scripts/lib/app-context.json)
+      git -C "$ROOT" diff --quiet "${revisions[@]}" -- "${layout[@]}" || return 0
+      node "$ROOT/scripts/release/workspace-database-inputs.mjs" "$ROOT" "$base" "$pad_sha" || {
+        echo "    (workspace pins changed or could not be verified outside database inputs)" >&2
+        return 0
+      }
+    fi
+    return 1
   fi
   echo "    (no DEPLOY_DATABASE_BASE_REF — assuming the database may change)" >&2
   return 0

@@ -641,9 +641,13 @@ possible schema change. Production requires both a restore point for a schema/se
 change and server-side migration approval.
 
 **The deploy script takes a restore point.** `app` uploads through `make ship-prod` run
-`scripts/pre-deploy-database-gate.sh`. A change to `backend/db/migrations/`
-(including ERP migrations) or a seed in `backend/db/seeds/` requires a
-PostgreSQL 18 dump and a successful scratch restore before upload.
+`scripts/pre-deploy-database-gate.sh`. Changes to host or Study Journal migrations,
+canonical SQL seeds, or the course-pack seed catalog require a PostgreSQL 18 dump
+and a successful scratch restore before upload. The gate compares changed sibling
+pins at their exact commits. A UI-only ERP or Jobs change can skip the restore.
+Changes to either backend, private seed data or release tooling, and unrecognized
+pin changes require a restore. Missing history for a compared sibling also
+requires a restore.
 Set `DEPLOY_DATABASE_BASE_REF` to the exact previously deployed app commit.
 Without a verified base, the gate assumes a database change.
 
@@ -661,7 +665,9 @@ It runs PostgreSQL 18 `pg_dump` inside the selected Postgres service so that
 only the compressed archive crosses SSH. The server must have the app owner's
 role and credentials in its Postgres environment. The gate checks the database
 OID on both connections and verifies the downloaded archive by restoring it
-through the tunnel into a temporary database. Set `BACKUP_DATABASE_EXCLUDE_TABLE_DATA`
+through the tunnel into a temporary database. The scratch restore uses two parallel
+jobs by default. Set `PRE_DEPLOY_RESTORE_JOBS=1` for a serial restore or select
+up to four jobs when the database has capacity. Set `BACKUP_DATABASE_EXCLUDE_TABLE_DATA`
 to a comma-separated list of table patterns (for example
 `jobs.jobtrace_observations,legacy_jobs.*,legacy_linear_job.*`) to preserve schema while
 excluding large historical or retired table payloads from the stream. A failed

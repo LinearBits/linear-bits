@@ -16,6 +16,18 @@ SNAPSHOT_PGPASSFILE="${PGPASSFILE:-}"
   exit 1
 }
 
+RESTORE_JOBS="${PRE_DEPLOY_RESTORE_JOBS:-}"
+if [[ -z "$RESTORE_JOBS" ]]; then
+  # The pre-deploy gate produces custom archives. Tar archives accept only a serial restore.
+  RESTORE_JOBS=1
+  if [[ -d "$SNAPSHOT_FILE" ]] || [[ "$(head -c 5 "$SNAPSHOT_FILE")" == PGDMP ]]; then
+    RESTORE_JOBS=2
+  fi
+elif [[ ! "$RESTORE_JOBS" =~ ^[1-4]$ ]]; then
+  echo "ERROR: PRE_DEPLOY_RESTORE_JOBS must be an integer from 1 to 4." >&2
+  exit 2
+fi
+
 file_mode() {
   stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1" 2>/dev/null
 }
@@ -102,7 +114,7 @@ trap 'exit 143' TERM
 
 createdb --maintenance-db="$MAINTENANCE_CONNINFO" "$SCRATCH_DATABASE"
 scratch_created=true
-pg_restore --exit-on-error --no-owner --no-acl --dbname="$SCRATCH_CONNINFO" "$SNAPSHOT_FILE"
+pg_restore --exit-on-error --no-owner --no-acl --jobs="$RESTORE_JOBS" --dbname="$SCRATCH_CONNINFO" "$SNAPSHOT_FILE"
 # Restored tables only: every database's own catalogs (pg_class, pg_attribute,
 # ...) are relkind 'r' too, so counting all of pg_class passed an empty restore.
 TABLE_COUNT="$(psql --dbname="$SCRATCH_CONNINFO" --no-psqlrc --tuples-only --no-align --set=ON_ERROR_STOP=1 \

@@ -22,7 +22,7 @@ test('PostgreSQL 18 snapshot verification lists and scratch-restores the dump', 
   const passwordFile = join(root, 'pgpass');
   const secretUrl = 'postgresql://release:dummy-secret@db.example.test:5432/production';
   mkdirSync(bin);
-  writeFileSync(snapshot, 'custom-format-fixture');
+  writeFileSync(snapshot, 'PGDMPfixture');
   writeFileSync(
     serviceFile,
     '[linear_pad_backup]\nhost=db.example.test\nport=5432\nuser=release\ndbname=production\n',
@@ -50,7 +50,7 @@ if [[ "$1" == "--version" ]]; then echo "$0 (PostgreSQL) 18.2"; exit 0; fi\n`;
   );
 
   try {
-    const result = spawnSync(
+    const runSnapshot = (restoreJobs = '') => spawnSync(
       'bash',
       [script, snapshot],
       {
@@ -64,9 +64,11 @@ if [[ "$1" == "--version" ]]; then echo "$0 (PostgreSQL) 18.2"; exit 0; fi\n`;
           PGPASSFILE: passwordFile,
           PGHOSTADDR: '203.0.113.44',
           PGSSLMODE: 'disable',
+          PRE_DEPLOY_RESTORE_JOBS: restoreJobs,
         },
       },
     );
+    const result = runSnapshot();
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
     assert.deepEqual(JSON.parse(result.stdout), {
       objectCount: 1,
@@ -77,12 +79,32 @@ if [[ "$1" == "--version" ]]; then echo "$0 (PostgreSQL) 18.2"; exit 0; fi\n`;
     const calls = readFileSync(log, 'utf8');
     assert.match(calls, /createdb/);
     assert.match(calls, /pg_restore --exit-on-error/);
+    assert.match(calls, /--jobs=2 /);
     assert.match(calls, /psql/);
     assert.match(calls, /dropdb --if-exists --force/);
     assert.match(calls, /service=linear_pad_backup/);
     assert.doesNotMatch(`${result.stdout}${result.stderr}${calls}`, /dummy-secret|postgresql:\/\//);
+    const serial = runSnapshot('1');
+    assert.equal(serial.status, 0, serial.stderr);
+    assert.match(readFileSync(log, 'utf8'), /--jobs=1 /);
+    writeFileSync(snapshot, 'toc.dat (tar format fixture)');
+    writeFileSync(log, '');
+    const tar = runSnapshot();
+    assert.equal(tar.status, 0, tar.stderr);
+    assert.match(readFileSync(log, 'utf8'), /--jobs=1 /);
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('invalid restore parallelism fails before creating a scratch database', () => {
+  for (const value of ['0', '5', '-1', '2.5']) {
+    const result = spawnSync('bash', [script, script], {
+      encoding: 'utf8',
+      env: { ...process.env, PRE_DEPLOY_RESTORE_JOBS: value },
+    });
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /PRE_DEPLOY_RESTORE_JOBS/);
   }
 });
 
