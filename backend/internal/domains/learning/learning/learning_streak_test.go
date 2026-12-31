@@ -127,6 +127,32 @@ func TestLearningStreakAppliesFreezesAndServesTheDaySet(t *testing.T) {
 	}
 }
 
+func TestStreakFromUnorderedDates(t *testing.T) {
+	t.Parallel()
+	day := func(n int) time.Time { return time.Date(2026, time.December, n, 12, 0, 0, 0, time.UTC) }
+	days := []time.Time{day(6), day(14), day(2), day(4), day(10), day(2), day(18)}
+	freezes := []time.Time{day(3), day(5), day(6), day(9), day(11), day(4)}
+	for _, tc := range []struct {
+		name string
+		date int
+		want int
+	}{
+		{name: "freeze in a longer run", date: 3, want: 1},
+		{name: "studied and frozen on same day", date: 6, want: 3},
+		{name: "yesterday grace", date: 7, want: 3},
+		{name: "uncovered gap", date: 8, want: 0},
+		{name: "freeze before first study", date: 9, want: 0},
+		{name: "freeze after last study", date: 11, want: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			current, best := streakFromDays(days, freezes, day(tc.date))
+			if current != tc.want || best != 3 {
+				t.Fatalf("current=%d, best=%d, want %d and 3", current, best, tc.want)
+			}
+		})
+	}
+}
+
 // The zone a client sends is remembered, so a caller that sends none (mobile
 // without ?tz, certificate evidence) counts the same local days.
 func TestLearningStreakRemembersTheLearnersZone(t *testing.T) {

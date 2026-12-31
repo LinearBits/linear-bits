@@ -92,3 +92,45 @@ func bestDailyStreak(days []time.Time) int {
 	}
 	return best
 }
+
+// streakFromDays counts studied days in each run of studied or frozen dates.
+// Dates are represented as midnight UTC, including dates on a learner's local calendar.
+func streakFromDays(days, freezes []time.Time, today time.Time) (current, best int) {
+	if len(days) == 0 {
+		return 0, 0
+	}
+	const day = 24 * time.Hour
+	calendar := make(map[time.Time]bool, len(days)+len(freezes))
+	for _, date := range freezes {
+		calendar[utcDay(date)] = false
+	}
+	for _, date := range days {
+		calendar[utcDay(date)] = true
+	}
+	end := utcDay(today)
+	if _, present := calendar[end]; !present {
+		end = end.Add(-day)
+	}
+
+	for first := range calendar {
+		if _, hasPrevious := calendar[first.Add(-day)]; hasPrevious {
+			continue
+		}
+		// Starting only at the first covered date visits each run once, in order.
+		run := 0
+		for date := first; ; date = date.Add(day) {
+			studied, present := calendar[date]
+			if !present {
+				break
+			}
+			if studied {
+				run++
+			}
+			if date.Equal(end) {
+				current = run
+			}
+		}
+		best = max(best, run)
+	}
+	return current, best
+}

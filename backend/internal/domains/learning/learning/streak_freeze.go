@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"sort"
 	"strings"
 	"time"
 
@@ -27,90 +26,6 @@ type StreakFreezeStore interface {
 	ListStreakFreezes(ctx context.Context, profileID string, since time.Time) ([]time.Time, error)
 	CountStreakFreezesSpent(ctx context.Context, profileID string, now time.Time, loc *time.Location) (int, error)
 	UseStreakFreeze(ctx context.Context, profileID string, freezeDate time.Time, source string, allowance int, now time.Time, loc *time.Location) error
-}
-
-// dailyStreakWithFreezes counts consecutive studied days ending at today or
-// yesterday while allowing freeze dates to bridge missed calendar days.
-func dailyStreakWithFreezes(days []time.Time, freezes []time.Time, today time.Time) int {
-	if len(days) == 0 {
-		return 0
-	}
-	studied := make(map[string]bool, len(days))
-	for _, d := range days {
-		studied[utcDay(d).Format("2006-01-02")] = true
-	}
-	frozen := make(map[string]bool, len(freezes))
-	for _, f := range freezes {
-		frozen[utcDay(f).Format("2006-01-02")] = true
-	}
-	cur := utcDay(today)
-	curKey := cur.Format("2006-01-02")
-	if !studied[curKey] && !frozen[curKey] {
-		cur = cur.AddDate(0, 0, -1)
-		curKey = cur.Format("2006-01-02")
-		if !studied[curKey] && !frozen[curKey] {
-			return 0
-		}
-	}
-	activeCount := 0
-	// Every step back needs a studied or frozen day, so the walk ends within
-	// their count. A fixed 366 cut a 400-day streak (dailyStreakScan) below
-	// the same streak counted without freezes.
-	for i := 0; i <= len(studied)+len(frozen); i++ {
-		key := cur.Format("2006-01-02")
-		if !studied[key] && !frozen[key] {
-			break
-		}
-		if studied[key] {
-			activeCount++
-		}
-		cur = cur.AddDate(0, 0, -1)
-	}
-	return activeCount
-}
-
-func bestDailyStreakWithFreezes(days []time.Time, freezes []time.Time) int {
-	if len(days) == 0 {
-		return 0
-	}
-	studied := make(map[string]bool, len(days))
-	allMap := make(map[string]time.Time, len(days)+len(freezes))
-	for _, d := range days {
-		u := utcDay(d)
-		k := u.Format("2006-01-02")
-		studied[k] = true
-		allMap[k] = u
-	}
-	for _, f := range freezes {
-		u := utcDay(f)
-		k := u.Format("2006-01-02")
-		allMap[k] = u
-	}
-	all := make([]time.Time, 0, len(allMap))
-	for _, u := range allMap {
-		all = append(all, u)
-	}
-	sort.Slice(all, func(i, j int) bool { return all[i].Before(all[j]) })
-
-	best, curRun := 0, 0
-	var prev time.Time
-	for _, d := range all {
-		if !prev.IsZero() && int(d.Sub(prev).Hours()/24) == 1 {
-			if studied[d.Format("2006-01-02")] {
-				curRun++
-			}
-		} else {
-			curRun = 0
-			if studied[d.Format("2006-01-02")] {
-				curRun = 1
-			}
-		}
-		if curRun > best {
-			best = curRun
-		}
-		prev = d
-	}
-	return best
 }
 
 func (h *Handler) clock() time.Time {
