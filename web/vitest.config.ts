@@ -25,7 +25,9 @@ export default defineConfig((configEnv) =>
       globals: true,
       // Surface failures immediately by default; opt in with VITEST_CI_RETRY=<n> only when triaging flakes.
       retry: Number.parseInt(process.env.VITEST_CI_RETRY ?? '0', 10) || 0,
-      pool: 'threads',
+      // Keep child-process forks: worker_threads share process-wide ICU TZ state,
+      // which breaks tests using `vi.stubEnv('TZ', ...)`.
+      pool: 'forks',
       maxWorkers:
         Number.isInteger(configuredMaxWorkers) && configuredMaxWorkers > 0
           ? configuredMaxWorkers
