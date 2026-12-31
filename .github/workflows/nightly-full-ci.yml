@@ -1,0 +1,526 @@
+name: Nightly full CI
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  shared-and-animations:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
+      - name: Install and verify core and animation packages
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/ensure-content-sync.mjs
+          npm --workspace @linear-anim/animations run check:manifest
+          npm run typecheck:shared
+          npm run typecheck:realtime
+          npm run typecheck:sdk
+          npm run check:linearbits-sdk-api
+          node --test scripts/check-linearbits-sdk-api.test.mjs scripts/sync-installed-packs.test.mjs scripts/workspace/workspace.test.mjs scripts/scaffold/scaffolds.test.mjs scripts/build-workspaces.test.mjs scripts/image-install-scripts.test.mjs scripts/lib/siblingPins.test.mjs scripts/content-gates.test.mjs
+          npm pack --workspace @linearbits/sdk --dry-run
+          npm pack --workspace @linear-anim/runtime --dry-run
+          npm run typecheck:animations
+          npm run typecheck:packages
+          npm run test:shared
+          npm run test:realtime
+          npm run test:sdk
+          npm run test:packages
+          node scripts/gates/run.mjs --only sdk-lint
+          node scripts/gates/run.mjs --only shared-lint
+          node scripts/gates/run.mjs --only realtime-lint
+          npm run format:check
+          npm --prefix web run format:check
+          npm run lint:ratchet
+          npm run lint:ratchet:erp
+          npm run lint:ratchet:jobs
+          npm run test:animations
+
+  learn-extensibility-gates:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+      - name: Restore incremental TypeScript build info
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            linear-bits/web/tsconfig.tsbuildinfo
+            linear-bits/node_modules/web-scripts.tsbuildinfo
+            linear-bits/node_modules/web-erp.tsbuildinfo
+          key: web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-
+            web-tsbuildinfo-${{ runner.os }}-
+      - name: Verify Learn generators, panel/curriculum contracts, and orphan/boot gates
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/ensure-content-sync.mjs
+          npm --prefix web run check:generated-wiring
+          node --test web/scripts/gates/check-generated-batch.test.mjs
+          npm --prefix web run check:boundaries
+          npm --prefix web run check:extensions
+          npm --prefix web run check-orphans
+          npm --prefix web run check:circular
+          npm --prefix web run check:design
+          npm ci --prefix ../linear-courses --ignore-scripts --no-audit --no-fund
+          mkdir -p ../linear-courses/node_modules/@linearbits
+          ln -s "$PWD/packages/sdk" ../linear-courses/node_modules/@linearbits/sdk
+          node --test ../linear-courses/test/new-course-pack.test.mjs
+          node --test web/scripts/lib/siblingSuites.test.mjs
+          node ../linear-job/scripts/check-arch.mjs
+          npm exec --workspace web -- vitest run \
+            src/core/extensionPoints.test.ts \
+            src/core/panelRegistryCoverage.test.ts \
+            src/surfaces/learning/panels/PanelBodyRouter.test.ts \
+            src/surfaces/learning/panels/extensions/index.test.ts \
+            src/lib/run/languageRunnerAdapter.test.ts \
+            src/content/community/index.test.ts \
+            src/content/curatedQuizSpecificity.test.ts \
+            src/content/curatedCodeStudioParity.test.ts \
+            src/modules/workspace/_starter \
+            src/surfaces/platform/admin/modules/extensions \
+            src/surfaces/platform/admin/shell/adminRegistry.test.tsx \
+            src/lib/extensions \
+            src/shell/extensions
+          npm --prefix web run typecheck
+
+  content-pipeline-gates:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LINEARBITS_REQUIRE_COURSES_SOURCE: '1'
+      LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE: '1'
+      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '1'
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+      - name: Install and build the pinned packs
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/ensure-content-sync.mjs
+          node --test web/scripts/lib/memoryLanguage.test.mjs
+      - name: All generated artifact checks (batched single vite-node boot)
+        run: npm --prefix web run check:generated:batch -- --content-synced --skip=api-types
+      - name: Course review and encyclopedia lesson links
+        run: |
+          LINEARBITS_SKIP_CONTENT_SYNC=1 npm --prefix web run check:course-review
+          npm exec --workspace web -- vitest run src/content/encyclopediaLessonLinks.test.ts
+      - name: Memory Language inference and room tests
+        run: |
+          npm --prefix web run test:memory-room-inferences
+          npm --prefix web run lint-memory-room-inferences
+          npm --prefix web run test:memory-language
+          node --test web/scripts/generators/build-big-o-city-rooms.test.mjs web/scripts/lib/memoryLanguageSitemap.test.mjs
+
+  learn-web-unit:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      LINEARBITS_REQUIRE_COURSES_SOURCE: '1'
+      LINEARBITS_REQUIRE_ENCYCLOPEDIA_SOURCE: '1'
+      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '1'
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+      - name: Cache the Memory Room preview objects
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: linear-memory-language/.git/lfs/objects
+          key: memory-room-previews-${{ hashFiles('linear-memory-language/assets/memory-scene-previews/**') }}
+      - name: Materialize preview images for the asset tests
+        run: git -C ../linear-memory-language lfs pull --include="assets/memory-scene-previews/**"
+      - name: Read the hosted sandbox's Java version
+        id: sandbox
+        run:
+          echo "java=$(sed -n 's/^PISTON_JAVA_VERSION=//p' linear-services/piston/runtime-versions.env)"
+          >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: zulu
+          java-version: ${{ steps.sandbox.outputs.java }}
+      - name: Learn unit suite (shard ${{ matrix.shard }}/4)
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/ensure-content-sync.mjs
+          npm exec --workspace web -- vitest run --shard=${{ matrix.shard }}/4
+      - name: Web server and script tests
+        if: matrix.shard == 1
+        run: npm --prefix web run test:server
+
+  learn-detached-memory-language:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LINEARBITS_REQUIRE_MEMORY_LANGUAGE_SOURCE: '0'
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
+      - name: Restore incremental TypeScript build info
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            linear-bits/web/tsconfig.tsbuildinfo
+            linear-bits/node_modules/web-scripts.tsbuildinfo
+            linear-bits/node_modules/web-erp.tsbuildinfo
+          key: web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-${{ github.sha }}
+          restore-keys: |
+            web-tsbuildinfo-${{ runner.os }}-${{ hashFiles('linear-bits/package-lock.json', 'linear-bits/web/tsconfig*.json') }}-
+            web-tsbuildinfo-${{ runner.os }}-
+      - name: Typecheck and build Learn with the Memory Language stubs
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+          VITE_PUBLIC_APP_URL: https://learn.example.test
+          VITE_API_SERVER_URL: /
+          VITE_DISABLE_EXTERNAL_ANALYTICS: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/ensure-content-sync.mjs
+          npm --prefix web run typecheck
+          SKIP_BUILD_TYPECHECK=1 npm --prefix web run build
+          ! grep -q '/learn/memory-language' web/dist/sitemap.xml
+
+  backend-oss:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LINEARBITS_PROFILE: oss
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Build, vet and test the open-source API
+        run: make backend-build backend-vet backend-test
+
+  backend-unit:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LINEARBITS_PROFILE: full
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: linear-bits/backend/go.mod
+          cache-dependency-path: |
+            linear-bits/backend/go.sum
+            linear-erp/backend/go.sum
+            linear-job/backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+          cache: npm
+          cache-dependency-path: linear-bits/package-lock.json
+      - name: Install frontend dependencies for ERP workflow contracts
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:workspaces -- --if-missing
+      - name: Test the Zen native library preparation
+        run: python3 backend/scripts/test_prepare_zen_native.py
+      - name: Vet every backend module
+        run: make backend-vet
+      - name: Run every backend module's hermetic Go tests
+        run: make backend-test
+      - name: Check generated sqlc code against backend/db/queries
+        run: make backend-sqlc-diff
+      - name: Run the embedded ERP and Jobs architecture lanes
+        run: |
+          make erp-arch
+          make jobs-arch
+      - name: Check generated API types against the Go wire structs
+        run: |
+          npm run check:openapi
+          GOWORK=off go -C backend test -tags erp_embedded ./cmd/gen-api-types -count=1
+
+  # Sharded to only the 37 packages carrying //go:build integration tests
+  # (weighted by measured CI runtime), cutting wall-clock from ~29m to ~6m.
+  backend-integration:
+    name: backend-integration (${{ matrix.shard }}/4)
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      BACKEND_INTEGRATION_FAILFAST: '-failfast'
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: linear-bits/backend/go.mod
+          cache-dependency-path: |
+            linear-bits/backend/go.sum
+            linear-erp/backend/go.sum
+            linear-job/backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+      - name: Run the backend integration lane (shard ${{ matrix.shard }}/4)
+        run: ./scripts/qa/backend-integration-check.sh --shard=${{ matrix.shard }}/4
+
+  erp-database:
+    name: erp-database (${{ matrix.shard }}/3)
+    if: github.event_name != 'pull_request' || github.event.label.name == 'run-full-ci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres:
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+        env:
+          POSTGRES_USER: erp_test
+          POSTGRES_PASSWORD: erp_test
+          POSTGRES_DB: erp_integration_test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U erp_test -d erp_integration_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      GOWORK: 'off'
+      INTEGRATION_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_integration_test?sslmode=disable
+      OPENAPI_CONTRACT_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_openapi_integration_test?sslmode=disable
+    defaults:
+      run:
+        working-directory: linear-bits
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: linear-bits
+          persist-credentials: false
+      - name: Read pinned workspace revisions
+        id: workspace
+        shell: bash
+        run:
+          echo "revisions=$(tr -d '\n' < .github/workspace-revisions.json)" >> "$GITHUB_OUTPUT"
+      - uses: $/.github/actions/checkout-workspace
+        with:
+          revisions: ${{ steps.workspace.outputs.revisions }}
+          erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
+          jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: linear-bits/backend/go.mod
+          cache-dependency-path: |
+            linear-bits/backend/go.sum
+            linear-erp/backend/go.sum
+            linear-job/backend/go.sum
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: linear-bits/.nvmrc
+      - name: Migrate the test database
+        working-directory: linear-erp
+        run: MIGRATIONS_DIR="$GITHUB_WORKSPACE/linear-bits/backend/db/migrations" make backend-database
+      - name: Create the API contract database
+        working-directory: linear-erp
+        env:
+          PGPASSWORD: erp_test
+        run: createdb -h 127.0.0.1 -U erp_test erp_openapi_integration_test
+      - name: Database tests (shard ${{ matrix.shard }}/3)
+        working-directory: linear-erp
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: node scripts/integration-tests.mjs --shard="$SHARD/3"

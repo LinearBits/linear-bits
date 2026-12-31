@@ -38,16 +38,12 @@ jobs:
             **/_generated/**
             **/*.generated.ts
             web/public/seo-route-shells.json
-            ./web/public/seo-route-shells.json
             web/public/llms-full.txt
-            ./web/public/llms-full.txt
             backend/packs/catalog.json
-            ./backend/packs/catalog.json
-            ./backend/db/migrations/*
-            ./.git/*
+            backend/db/migrations/*
+            .git/*
             **/node_modules/*
             **/dist/*
             **/coverage/*
             web/public/assets/*
-            backend/packs/catalog.json
             web/server/judge/generated/*

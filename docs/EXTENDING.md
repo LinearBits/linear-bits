@@ -902,9 +902,10 @@ npm --prefix web run build-pack-catalog
 The Learn image builds the workspace tree directly, and the API image copies
 the committed catalog and sets `PAD_EXTENSION_CATALOG` to it, applying it at startup when its digest changes. `check-pack-catalog`, part of
 `check:generated` and of the `make ship` preflight for both services, fails when
-the committed catalog no longer matches the installed packs. Pull requests run
+the committed catalog no longer matches the installed packs. Nightly full CI runs
 it with the other content checks against the pinned siblings (the
-`content-pipeline-gates` job in `.github/workflows/pr-checks.yml`), and
+`content-pipeline-gates` job in `.github/workflows/nightly-full-ci.yml`, also
+triggered by the `run-full-ci` PR label), and
 `node scripts/release/content-gates.mjs --base <ref>` runs the same checks before a
 release whenever the pins, catalog, seeds or content sources changed since
 `<ref>`. The build also

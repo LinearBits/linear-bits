@@ -8,7 +8,7 @@
   min-height: 14rem;
   padding: clamp(1.4rem, 3.4cqi, 3.1rem);
   border-radius: 1.15rem;
-  color: #f8f6e8;
+  color: color-mix(in srgb, var(--accent) 6%, white);
   background: #183f34;
 }
 .practice-intro::before {
@@ -48,14 +48,14 @@
     'Times New Roman',
     serif;
   letter-spacing: -0.064em;
-  color: #d4e9ae;
+  color: color-mix(in srgb, var(--accent) 24%, white);
 }
 .practice-intro p {
   max-width: 28rem;
   margin-block: 0.85rem 1.3rem;
   font-size: clamp(0.87rem, 1.4cqi, 1.04rem);
   line-height: 1.55;
-  color: #deeadf;
+  color: color-mix(in srgb, var(--accent) 12%, white);
 }
 .practice-intro__actions {
   display: flex;
@@ -69,11 +69,11 @@
   min-height: 2.55rem;
   font-size: 0.86rem;
   font-weight: 650;
-  color: #f4f5e8;
+  color: inherit;
 }
 .practice-intro__actions button:first-child {
   background: #d9ecb4;
-  color: #1b382c;
+  color: color-mix(in srgb, var(--accent) 22%, black);
   border-radius: 0.55rem;
   padding-inline: 0.95rem;
 }

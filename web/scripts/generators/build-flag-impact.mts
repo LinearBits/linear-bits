@@ -82,15 +82,11 @@ const CONTENT_FAMILIES: readonly { key: SeoRouteKey; size: number }[] = [
   // Multi-topic tracks (Algorithms, Data Structures) plus every course board
   // from the authoring catalog and installed course packs.
   { key: 'learn-map', size: learnerCourses.length + multiTopicTrackCount },
-  // 15 Grammar chapters + Rooms/Worlds/Recall hubs + 3D worlds + Code to Pattern + Mind Maps.
+  // 15 Grammar chapters + Rooms/Worlds/Recall hubs + 3D worlds + Mind Maps.
   {
     key: 'learn-memory',
     size:
-      MEMORY_LANGUAGE_CHAPTERS.length +
-      3 +
-      STUDIO_3D_PALACES.length +
-      1 +
-      MIND_MAP_ATLAS_TABS.length,
+      MEMORY_LANGUAGE_CHAPTERS.length + 3 + STUDIO_3D_PALACES.length + MIND_MAP_ATLAS_TABS.length,
   },
   // Open Dojo practice tabs: Dojo Duel and Algorithm Recall Quiz.
   { key: 'learn-dojo', size: 2 },

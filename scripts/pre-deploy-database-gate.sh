@@ -86,30 +86,43 @@ database_changes_pending() {
   local layout=(Dockerfile .dockerignore .gitattributes .github/workflows/release-image.yml
     scripts/stage-release-dependencies.mjs scripts/lib/app-context.json scripts/lib/app-context.sh
     scripts/portable/release-pins.mjs)
-  local manifest=.github/workspace-revisions.json staged="" untracked
-  local git=(git --no-replace-objects -C "$ROOT")
+  local manifest=.github/workspace-revisions.json untracked staged="" private_root=""
+  local git=(git --no-replace-objects -C "$ROOT") revisions=("$base" "$pad_sha")
+  if [[ "${DATABASE_GATE_SOURCE:-commit}" == worktree ]]; then
+    revisions=("$base")
+    staged="${DATABASE_GATE_STAGED_ROOT:-}"
+    "${git[@]}" diff --quiet "$pad_sha" -- "$manifest" || return 0
+  fi
+
   untracked="$("${git[@]}" ls-files --others -- "${paths[@]}")" || return 0
   if [[ -n "$untracked" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
     return 0
   fi
-  if [[ -z "$base" ]]; then
-    echo "    (no DEPLOY_DATABASE_BASE_REF — assuming the database may change)" >&2
-    return 0
-  fi
-  "${git[@]}" diff --quiet "$base" "$pad_sha" -- "$manifest" || return 0
-  if [[ "${DATABASE_GATE_SOURCE:-commit}" == worktree ]]; then
-    "${git[@]}" diff --quiet "$base" -- "$manifest" "${paths[@]}" "${layout[@]}" || return 0
-    untracked="$("${git[@]}" ls-files --others -- "${layout[@]}")" || return 0
-    [[ -z "$untracked" ]] || return 0
-    staged="${DATABASE_GATE_STAGED_ROOT:-}"
+  if [[ -n "$base" ]]; then
+    if [[ "${DATABASE_GATE_SOURCE:-commit}" == worktree ]]; then
+      untracked="$("${git[@]}" ls-files --others -- "${layout[@]}")" || return 0
+      [[ -z "$untracked" ]] || return 0
+    fi
+    "${git[@]}" diff --quiet "${revisions[@]}" -- "${paths[@]}" "${layout[@]}" || return 0
     if [[ -n "$staged" ]]; then
       staged_database_inputs_unchanged "$base" "$staged" "${paths[@]}" Dockerfile || return 0
+    elif "${git[@]}" diff --quiet "$base" "$pad_sha" -- "$manifest"; then
+      return 1
+    else
+      [[ "$?" == 1 ]] || return 0
     fi
-  else
-    "${git[@]}" diff --quiet "$base" "$pad_sha" -- "${paths[@]}" "${layout[@]}" || return 0
+    if [[ -n "${PRIVATE_BITS_ROOT:-}" && "$PRIVATE_BITS_ROOT" != "$ROOT" ]]; then
+      private_root="$PRIVATE_BITS_ROOT/.."
+    fi
+    if ! node "$ROOT/scripts/release/workspace-database-inputs.mjs" "$ROOT" "$base" "$pad_sha" "$staged" "$private_root"; then
+      echo "    (workspace database inputs changed or could not be verified)" >&2
+      return 0
+    fi
+    return 1
   fi
-  return 1
+  echo "    (no DEPLOY_DATABASE_BASE_REF — assuming the database may change)" >&2
+  return 0
 }
 
 validate_backup_database_target() (
@@ -488,6 +501,7 @@ PY
     done
   fi
 
+  "$ROOT/scripts/verify-pg18-snapshot.sh" --check-client || exit 1
   echo "==> Pre-deploy snapshot -> $snapshot_file"
   if [[ "$snapshot_mode" == railway-ssh ]]; then
     # A local pg_dump would pull uncompressed COPY rows through the tunnel.
@@ -660,6 +674,7 @@ run_pre_deploy_database_gate() {
     echo "==> No migration or seed changes since $DEPLOY_DATABASE_BASE_REF; no snapshot needed."
     DATABASE_GATE_OUTCOME="unchanged"
   elif [[ "${BACKUP_DATABASE_RAILWAY_SSH:-}" == "1" || -n "${BACKUP_DATABASE_URL:-}" ]]; then
+    "$ROOT/scripts/verify-pg18-snapshot.sh" --check-jobs || return 1
     release_migration_ceilings >/dev/null || {
       echo "ERROR: cannot resolve migration approval from the release inputs; restore not started." >&2
       return 1

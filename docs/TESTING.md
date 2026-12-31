@@ -4,11 +4,40 @@ Testing is evidence selected by risk, not a command repeated after every edit.
 
 ## Test ladder
 
+### Fast PR checks
+
+Each pull request and push to `main` or `development` runs the docs and OSS checks.
+A separate job selects heavier checks from the complete diff against the PR base or previous
+push SHA. It fetches the exact base when needed. Merge queues, missing host history, unknown
+paths and classifier changes run the full matrix.
+
+For a change to `.github/workspace-revisions.json`, each changed sibling selects its consumers.
+ERP and Jobs pins retain backend unit tests, including Go tests that read frontend files. The
+selector compares the exact old and new sibling trees before starting backend integration or
+the three ERP database shards. Ordinary Markdown under `docs/`, TSX and CSS under `web/`,
+TypeScript under the Jobs web shell, and the ERP shell's `learnRail.ts` and
+`learnRail.test.ts` can skip the corresponding database suites. Host
+database changes, backend changes, checkout mismatches and unavailable trees keep the
+affected checks. Course, encyclopedia and Memory Language pins select their frontend jobs.
+Browser extension, mobile and private pins have no consumer in the Fast PR matrix.
+Edits to the production database gate, its verifier or its staging inputs select the
+offline release-database regressions.
+
+On pull requests and pushes to `main` or `development`, Fast PR checks run only the affected
+fast lanes (changed-package checks, changed-file Prettier/boundaries/incremental typecheck/`vitest related`,
+changed-package Go vet/lint/tests without `npm ci`, and a single-DB migrate+seed smoke check on
+migration edits). Full suites (`shared-and-animations`, `learn-extensibility-gates`,
+`content-pipeline-gates`, 4-shard `learn-web-unit`, `learn-detached-memory-language`, `backend-oss`,
+full `backend-unit`, 4-shard integration-only `backend-integration`, and 3-shard `erp-database`) run
+in [Nightly full CI](../.github/workflows/nightly-full-ci.yml) at 03:00 UTC daily, on manual
+`workflow_dispatch`, or when a PR carries the `run-full-ci` label.
+
 ### Source release checks
 
-The Community setup workflow starts the contributor stack from `git archive` and runs
-the checks below with disposable data. Use each package's own commands for focused local
-iteration.
+Community setup runs the standalone source-export proof nightly (04:00 UTC) and on manual
+`workflow_dispatch`. The ML job runs for changes affecting ML on pull requests, merge queues and
+pushes to `main` or `development`. Python-only changes in the supported ML packages run there.
+The suites use disposable data.
 
 | Modules | Source release checks |
 | --- | --- |
@@ -304,9 +333,10 @@ whole row, and a schema-only migration leaves the generated package unchanged. `
 plugin capabilities, import coverage, and seed-page/route parity against `../linear-erp/packages/erp-shared`
 alongside this repository. `go test ./internal/archtest/` enforces the backend import layers: it
 fails on an unclassified package, a new domain-to-domain import, or a stale allowlist entry, and
-the same shrink-only rule holds environment reads outside `internal/platform/config`. PR CI's
+the same shrink-only rule holds environment reads outside `internal/platform/config`. Nightly full CI's
 `backend-unit` job runs `make backend-vet`, `make backend-test`, `make backend-sqlc-diff`, `make erp-arch`,
-and `make jobs-arch` on the pinned sibling revisions. A skip reason that names a file under the
+and `make jobs-arch` on the pinned sibling revisions; Fast PR checks' `fast-backend` job runs the
+affected subset on pull requests. A skip reason that names a file under the
 workspace (the folder holding this repository and its siblings) is matched as `<workspace>/…`, so one
 allowlist entry covers every checkout location. None of this stands in for database, Yjs, route, or
 race evidence.
@@ -403,7 +433,9 @@ The production build includes TypeScript, Vite, judge-bundle, and production-art
 
 ### 4. Release certification
 
-`make check` is the large local release gate. Its gates, their order, and their commands are the
+`make check-fast` runs the parallel `fast` tier in `scripts/gates/manifest.mjs` (`--jobs 4`) for
+quick local pre-PR verification (docs, DB checks, SDK/shared/realtime tests and lint, edge workers,
+and workspace typecheck). `make check` is the large local release gate. Its gates, their order, and their commands are the
 records in `scripts/gates/manifest.mjs`, run by `scripts/gates/run.mjs`, which stops at the first
 failure and prints the wall time of every gate. `make check GATE_ARGS=--list` prints the list
 without running it, `GATE_ARGS='--from <id>'` resumes at a gate, and `GATE_ARGS='--only <id,...>'`

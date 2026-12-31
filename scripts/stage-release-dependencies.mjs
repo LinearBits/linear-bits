@@ -207,7 +207,7 @@ const git = (cwd, args) =>
   });
 const commitSha = /^[a-f0-9]{40}$/;
 
-function layout(target) {
+export function releaseDependencyLayout(target) {
   if (!layouts[target]) throw new Error(`Unknown release dependency target: ${target}`);
   return layouts[target].map((entry) => ({
     ...entry,
@@ -222,8 +222,35 @@ function inside(base, path) {
   return path;
 }
 
+export function githubHttpsFallback(url) {
+  const trimmed = url.trim();
+  const sshMatch = /^git@github\.com:([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(trimmed);
+  if (sshMatch) return `https://github.com/${sshMatch[1]}.git`;
+  const sshProto = /^ssh:\/\/git@github\.com\/([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(trimmed);
+  if (sshProto) return `https://github.com/${sshProto[1]}.git`;
+  return null;
+}
+
 function publishedHeads(source) {
-  return git(source, ['ls-remote', '--heads', 'origin'])
+  let output;
+  try {
+    output = git(source, ['ls-remote', '--heads', 'origin']);
+  } catch (error) {
+    // Public GitHub repos checked out via an SSH deploy key with
+    // persist-credentials: false lose the key before staging runs. Retry over
+    // anonymous HTTPS so public repos verify strictly while private repos
+    // still fail closed without valid credentials.
+    let origin = '';
+    try {
+      origin = git(source, ['remote', 'get-url', 'origin']);
+    } catch {
+      throw error;
+    }
+    const httpsUrl = githubHttpsFallback(origin);
+    if (!httpsUrl) throw error;
+    output = git(source, ['ls-remote', '--heads', httpsUrl]);
+  }
+  return output
     .split('\n')
     .map((line) => line.split(/\s/)[0])
     .filter((sha) => commitSha.test(sha));
@@ -257,7 +284,7 @@ function archivedLayout(sourceRoot, workspaceRef, target) {
   for (const name of repositories) {
     if (!supported.has(name)) throw new Error(`Unsupported archived release dependency: ${name}`);
   }
-  const entries = layout(target)
+  const entries = releaseDependencyLayout(target)
     .flatMap((entry) => {
       const legacyName = alternateName(entry.name);
       if (repositories.has(entry.name)) return [entry];
@@ -408,7 +435,9 @@ export function stageReleaseDependencies({
   const manifest = { schemaVersion: 1, target, repositories: [] };
   const archivedRevisions = workspaceRef ? readArchivedRevisions(sourceRoot, workspaceRef) : null;
   const pins = requirePinned && !workspaceRef ? readWorkingPins(sourceRoot) : null;
-  const entries = workspaceRef ? archivedLayout(sourceRoot, workspaceRef, target) : layout(target);
+  const entries = workspaceRef
+    ? archivedLayout(sourceRoot, workspaceRef, target)
+    : releaseDependencyLayout(target);
   for (const entry of entries) {
     const primarySource = resolve(sourceRoot, '..', entry.name);
     const altName = alternateName(entry.name);
@@ -500,7 +529,9 @@ export function checkReleaseDependencies({
   workspaceRef,
 }) {
   const archivedRevisions = workspaceRef ? readArchivedRevisions(sourceRoot, workspaceRef) : null;
-  const entries = workspaceRef ? archivedLayout(sourceRoot, workspaceRef, target) : layout(target);
+  const entries = workspaceRef
+    ? archivedLayout(sourceRoot, workspaceRef, target)
+    : releaseDependencyLayout(target);
   return checkStagedDependencies({ target, dest, requirePushed, entries, archivedRevisions });
 }
 
