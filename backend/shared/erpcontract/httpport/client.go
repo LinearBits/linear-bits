@@ -173,10 +173,81 @@ func (c *Client) PublishDomainEvent(ctx context.Context, eventType, tenantID, en
 }
 
 // ListPlatformRevenuePostings fetches pending/posted revenue ledger records.
-// Note: Core currently returns 501 not_configured until standalone ERP revenue
-// reconciliation is wired to avoid claiming Core's leased outbox rows.
 func (c *Client) ListPlatformRevenuePostings(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error) {
 	var out []erpcontract.PlatformRevenuePosting
 	_, err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/internal/v1/billing/revenue-postings?limit=%d", limit), nil, &out)
 	return out, err
+}
+
+// RevenuePostingJob is one leased Core billing event ready for standalone ERP booking.
+type RevenuePostingJob struct {
+	ID    string                           `json:"id"`
+	Event erpcontract.PlatformRevenueEvent `json:"event"`
+}
+
+// RevenuePostingBatch is a lease-protected batch of Core revenue events.
+type RevenuePostingBatch struct {
+	LeaseToken string              `json:"lease_token"`
+	Jobs       []RevenuePostingJob `json:"jobs"`
+}
+
+// RevenuePostingAck records the outcome for one leased revenue posting job.
+type RevenuePostingAck struct {
+	ID      string                              `json:"id"`
+	Status  string                              `json:"status"` // "posted" or "failed"
+	Error   string                              `json:"error,omitempty"`
+	Posting *erpcontract.PlatformRevenuePosting `json:"posting,omitempty"`
+}
+
+// ClaimPlatformRevenuePostings leases pending Core billing events for standalone ERP booking.
+func (c *Client) ClaimPlatformRevenuePostings(ctx context.Context, consumerID string, limit int) (RevenuePostingBatch, error) {
+	var out RevenuePostingBatch
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/billing/revenue-postings/claim", map[string]any{
+		"consumer_id": consumerID,
+		"limit":       limit,
+	}, &out)
+	return out, err
+}
+
+// AckPlatformRevenuePostings acknowledges booked/failed leased revenue events back to Core.
+func (c *Client) AckPlatformRevenuePostings(ctx context.Context, leaseToken string, results []RevenuePostingAck) error {
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/billing/revenue-postings/ack", map[string]any{
+		"lease_token": leaseToken,
+		"results":     results,
+	}, nil)
+	return err
+}
+
+// ListLearnCatalogCourses fetches published Learn course metadata for ERP training imports.
+func (c *Client) ListLearnCatalogCourses(ctx context.Context, courseIDs []string) ([]erpcontract.LearnCatalogCourse, error) {
+	var out []erpcontract.LearnCatalogCourse
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/learn/catalog-courses", map[string]any{
+		"course_ids": courseIDs,
+	}, &out)
+	return out, err
+}
+
+// SendNotification persists and dispatches one notification through Core Platform.
+func (c *Client) SendNotification(ctx context.Context, recipientProfileID, kind, title, body, linkURL, dedupeKey string) error {
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/notifications", map[string]string{
+		"recipient_profile_id": recipientProfileID,
+		"kind":                 kind,
+		"title":                title,
+		"body":                 body,
+		"link_url":             linkURL,
+		"dedupe_key":           dedupeKey,
+	}, nil)
+	return err
+}
+
+// RecordAudit writes an ERP operational/operator audit log entry to Core Platform.
+func (c *Client) RecordAudit(ctx context.Context, actorProfileID, action, resourceType, resourceID, summary string) error {
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/audit", map[string]string{
+		"actor_profile_id": actorProfileID,
+		"action":           action,
+		"resource_type":    resourceType,
+		"resource_id":      resourceID,
+		"summary":          summary,
+	}, nil)
+	return err
 }

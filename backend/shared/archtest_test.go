@@ -63,8 +63,17 @@ func TestTransportAgnosticPortsHaveNoPgxImports(t *testing.T) {
 		"jobcontract/ports.go",
 		"jobcontract/httpport/client.go",
 		"jobcontract/httpport/files_entitlements.go",
+		"jobcontract/httpport/ai_ports.go",
+		"jobcontract/httpport/core_to_jobs.go",
 		"erpcontract/httpport/client.go",
+		"erpcontract/httpport/bridge.go",
 		"hiringcontract/hiringcontract.go",
+		"hiringcontract/httpport/client.go",
+		"learncontract/ports.go",
+		"learncontract/httpport/client.go",
+		"learncontract/httpport/bridge.go",
+		"flagsync/client.go",
+		"serviceclient/client.go",
 	} {
 		file, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {

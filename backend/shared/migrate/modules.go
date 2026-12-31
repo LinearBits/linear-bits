@@ -29,6 +29,31 @@ func ShopModules() []string {
 	return []string{"base", "identity", "platform", "erp"}
 }
 
+// CoreModules returns the canonical schema modules owned by isolated Core Platform.
+func CoreModules() []string {
+	return []string{"base", "identity", "platform", "billing", "collab", "video"}
+}
+
+// LearnModules returns the canonical schema modules owned by isolated Linear Learn,
+// including registered Learn extensions (for example study_journal).
+func LearnModules() []string {
+	out := []string{"base", "learn"}
+	if IsRegisteredModule("study_journal") {
+		out = append(out, "study_journal")
+	}
+	return out
+}
+
+// ERPModules returns the canonical schema modules owned by isolated Linear ERP.
+func ERPModules() []string {
+	return []string{"base", "erp"}
+}
+
+// JobsModules returns the canonical schema modules owned by isolated Linear Jobs.
+func JobsModules() []string {
+	return []string{"base", "jobs"}
+}
+
 // AllModules returns all canonical schema modules in apply order, followed
 // alphabetically by any extension modules registered via RegisterModuleFS.
 func AllModules() []string {
@@ -42,15 +67,23 @@ func AllModules() []string {
 }
 
 // ParseModules resolves a MIGRATION_MODULES specification ("", "all", "shop",
-// or comma-separated module names) into canonical apply order, always ensuring
-// "base" is included.
+// "core", "learn", "erp", "jobs", or comma-separated module names) into
+// canonical apply order, always ensuring "base" is included.
 func ParseModules(spec string) ([]string, error) {
 	trimmed := strings.TrimSpace(strings.ToLower(spec))
-	if trimmed == "" || trimmed == "all" {
+	switch trimmed {
+	case "", "all":
 		return AllModules(), nil
-	}
-	if trimmed == "shop" {
+	case "shop":
 		return ShopModules(), nil
+	case "core":
+		return CoreModules(), nil
+	case "learn":
+		return LearnModules(), nil
+	case "erp":
+		return ERPModules(), nil
+	case "jobs":
+		return JobsModules(), nil
 	}
 	wanted := map[string]bool{"base": true}
 	for _, raw := range strings.Split(trimmed, ",") {
@@ -58,8 +91,14 @@ func ParseModules(spec string) ([]string, error) {
 		if mod == "" {
 			continue
 		}
+		if mod == "core" {
+			for _, coreMod := range CoreModules() {
+				wanted[coreMod] = true
+			}
+			continue
+		}
 		if !slices.Contains(ModuleOrder, mod) && !IsRegisteredModule(mod) {
-			return nil, fmt.Errorf("unknown migration module %q (allowed: %s, all, shop)", mod, strings.Join(ModuleOrder, ", "))
+			return nil, fmt.Errorf("unknown migration module %q (allowed: %s, all, shop, core)", mod, strings.Join(ModuleOrder, ", "))
 		}
 		wanted[mod] = true
 	}
