@@ -260,14 +260,14 @@ processes:
   # Optional sibling studios (disabled)
   # ---------------------------------------------------------------------------
   linear-video:
-    description: Linear Video Studio :4410 (sibling ../linear-video, Node 20)
+    description: Linear Video Studio :4410 (sibling ../linear-video, Node 24)
     namespace: studio
     disabled: true
     command: >
       bash -c 'node_bin="$$(command -v node || true)";
-      if [ -z "$$node_bin" ] || ! "$$node_bin" -v 2>/dev/null | grep -q "^v20\."; then
+      if [ -z "$$node_bin" ] || ! "$$node_bin" -v 2>/dev/null | grep -q "^v24\."; then
         nvm_dir="$${NVM_DIR:-$$HOME/.nvm}";
-        for cand in "$$nvm_dir"/versions/node/v20.*/bin/node; do
+        for cand in "$$nvm_dir"/versions/node/v24.*/bin/node; do
           if [ -x "$$cand" ]; then node_bin="$$cand"; fi;
         done;
       fi;

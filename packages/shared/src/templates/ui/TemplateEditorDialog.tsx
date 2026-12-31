@@ -253,11 +253,11 @@ function TemplateEditorBody({
               )}
             >
               <Field
-              label="Name"
-              required
-              afterLabel={<SyntaxClauseChip>template</SyntaxClauseChip>}
-              {...(titleError ? { error: 'Name the template' } : {})}
-            >
+                label="Name"
+                required
+                afterLabel={<SyntaxClauseChip>template</SyntaxClauseChip>}
+                {...(titleError ? { error: 'Name the template' } : {})}
+              >
                 <TextInput
                   id={`${titleId}-name`}
                   value={title}

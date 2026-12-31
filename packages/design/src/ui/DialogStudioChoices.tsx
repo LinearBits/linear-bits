@@ -89,8 +89,7 @@ export function PillChoiceGroup<V extends string = string>({
     else {
       const base = currentIdx < 0 ? 0 : currentIdx;
       const step = isNext ? 1 : -1;
-      nextOpt =
-        enabledOptions[(base + step + enabledOptions.length) % enabledOptions.length]!;
+      nextOpt = enabledOptions[(base + step + enabledOptions.length) % enabledOptions.length]!;
     }
     onChange(nextOpt.value);
     const radios = groupRef.current?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
@@ -168,7 +167,7 @@ export function PillChoiceGroup<V extends string = string>({
             {opt.badge ? (
               <span
                 className={cn(
-                  'rounded-[3px] px-1 font-mono text-[10px] font-medium',
+                  'rounded-[3px] px-1 font-mono text-[12px] font-medium',
                   checked ? 'bg-accent/18 text-accent' : 'bg-panel2 text-ink3',
                 )}
               >
@@ -302,7 +301,7 @@ export function QuickFillChips({
             onClick={() => onPick(opt.value)}
             className={cn(
               focusRing,
-              'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-9 pointer-coarse:px-3',
+              'rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-9 pointer-coarse:px-3',
               active
                 ? 'border-accent/55 bg-accent/14 text-ink'
                 : 'border-edge bg-panel2/60 text-ink2 hover:border-border-control-hover hover:bg-panel2 hover:text-ink',

@@ -318,9 +318,7 @@ export function Field({
   const gap = dense ? 'gap-0.5' : 'gap-1';
   const hasExtras = Boolean(afterLabel || labelOptional);
   const labelNode = label ? (
-    <Label
-      className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}
-    >
+    <Label className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}>
       {label}
       {required && (
         <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
@@ -335,7 +333,9 @@ export function Field({
     const existingId = typeof children.props['id'] === 'string' ? children.props['id'] : undefined;
     const controlId = existingId ?? autoId;
     const linked = linkControl(
-      existingId ? children : cloneElement(children as ReactElement<ControlProps>, { id: controlId }),
+      existingId
+        ? children
+        : cloneElement(children as ReactElement<ControlProps>, { id: controlId }),
       describedBy,
       Boolean(error),
       required,
@@ -350,7 +350,7 @@ export function Field({
           )}
           {afterLabel}
           {labelOptional && (
-            <span className="text-[11px] font-normal text-ink3">{labelOptional}</span>
+            <span className="text-[12px] font-normal text-ink3">{labelOptional}</span>
           )}
         </div>
         {linked}
@@ -364,7 +364,7 @@ export function Field({
             {labelNode}
             {afterLabel}
             {labelOptional && (
-              <span className="text-[11px] font-normal text-ink3">{labelOptional}</span>
+              <span className="text-[12px] font-normal text-ink3">{labelOptional}</span>
             )}
           </span>
         ) : (

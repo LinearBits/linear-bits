@@ -163,7 +163,9 @@ describe('DialogStudio primitives', () => {
         title="Create policy"
         dirty
         expandable
-        sideRail={<DialogTemplateRail items={[{ id: 't1', title: 'Read all' }]} onSelect={vi.fn()} />}
+        sideRail={
+          <DialogTemplateRail items={[{ id: 't1', title: 'Read all' }]} onSelect={vi.fn()} />
+        }
         sideRailCount={1}
         footer={<button type="submit">Save policy</button>}
       >

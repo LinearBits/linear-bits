@@ -74,7 +74,8 @@ export function LivePreviewBlock({
 }: LivePreviewBlockProps) {
   const showCode = Boolean(lines?.length || inlineEditor || trailingLine);
   const resolvedCopy =
-    copyText ?? (lines ? [...lines, ...(trailingLine ? [trailingLine] : [])].join('\n') : undefined);
+    copyText ??
+    (lines ? [...lines, ...(trailingLine ? [trailingLine] : [])].join('\n') : undefined);
 
   return (
     <section
@@ -91,19 +92,14 @@ export function LivePreviewBlock({
           {lockedHint ? (
             <LockIcon className="size-3 shrink-0 text-ink3" aria-hidden="true" />
           ) : null}
-          <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-wide text-ink2">
+          <span className="truncate font-mono text-[12px] font-semibold uppercase tracking-wide text-ink2">
             {lockedHint ?? label}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {headerActions}
           {resolvedCopy ? (
-            <CopyButton
-              text={resolvedCopy}
-              size="xs"
-              variant="quiet"
-              copyLabel="Copy preview"
-            />
+            <CopyButton text={resolvedCopy} size="xs" variant="quiet" copyLabel="Copy preview" />
           ) : null}
         </div>
       </div>
@@ -117,7 +113,7 @@ export function LivePreviewBlock({
             >
               <span
                 aria-hidden="true"
-                className="me-3 w-5 shrink-0 select-none text-end text-[11px] tabular-nums text-ink3"
+                className="me-3 w-5 shrink-0 select-none text-end text-[12px] tabular-nums text-ink3"
               >
                 {idx + 1}
               </span>
@@ -130,7 +126,7 @@ export function LivePreviewBlock({
             <div className="flex min-w-0 items-start border-y border-accent/25 bg-accent/6 px-2 py-1.5">
               <span
                 aria-hidden="true"
-                className="me-3 w-5 shrink-0 select-none pt-1 text-end text-[11px] tabular-nums text-accent"
+                className="me-3 w-5 shrink-0 select-none pt-1 text-end text-[12px] tabular-nums text-accent"
               >
                 {(lines?.length ?? 0) + 1}
               </span>
@@ -141,7 +137,7 @@ export function LivePreviewBlock({
             <div className="flex min-w-0 items-baseline px-2 py-px text-ink2">
               <span
                 aria-hidden="true"
-                className="me-3 w-5 shrink-0 select-none text-end text-[11px] tabular-nums text-ink3"
+                className="me-3 w-5 shrink-0 select-none text-end text-[12px] tabular-nums text-ink3"
               >
                 {(lines?.length ?? 0) + (inlineEditor ? 2 : 1)}
               </span>
@@ -212,7 +208,7 @@ export function FormProgressPill({
         data-slot="form-progress-pill"
         className={cn(
           focusRing,
-          'inline-flex max-w-full items-center gap-2 rounded-full border border-edge bg-panel px-2.5 py-0.5 text-[11px] font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink pointer-coarse:min-h-9',
+          'inline-flex max-w-full items-center gap-2 rounded-full border border-edge bg-panel px-2.5 py-0.5 text-[12px] font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink pointer-coarse:min-h-9',
           className,
         )}
       >
@@ -225,7 +221,7 @@ export function FormProgressPill({
     <span
       data-slot="form-progress-pill"
       className={cn(
-        'inline-flex max-w-full items-center gap-2 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+        'inline-flex max-w-full items-center gap-2 rounded-full border px-2.5 py-0.5 text-[12px] font-medium',
         done ? 'border-good/35 bg-good/10 text-good' : 'border-edge bg-panel text-ink2',
         className,
       )}
@@ -252,7 +248,7 @@ export function DialogShortcutHint({
   return (
     <span
       data-slot="dialog-shortcut-hint"
-      className={cn('hidden items-center gap-1.5 text-[11px] text-ink3 sm:inline-flex', className)}
+      className={cn('hidden items-center gap-1.5 text-[12px] text-ink3 sm:inline-flex', className)}
     >
       <ShortcutBadge keys={keys} />
       <span>{label}</span>
@@ -266,7 +262,10 @@ export function DialogShortcutHint({
  */
 export function useDialogSubmitShortcut(
   onSubmit: (() => void) | undefined,
-  options: { readonly allowSaveChord?: boolean | undefined; readonly disabled?: boolean | undefined } = {},
+  options: {
+    readonly allowSaveChord?: boolean | undefined;
+    readonly disabled?: boolean | undefined;
+  } = {},
 ) {
   const { allowSaveChord = true, disabled = false } = options;
   const submitRef = useRef(onSubmit);

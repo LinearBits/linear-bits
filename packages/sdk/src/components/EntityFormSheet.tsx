@@ -74,9 +74,7 @@ function fieldQuickFill(
 
 function usePillEnumOptions(field: EntityField, value: string | boolean) {
   if (field.type !== 'enum' || !field.options) return null;
-  const selectable = field.options.filter(
-    (opt) => opt.selectable !== false || opt.value === value,
-  );
+  const selectable = field.options.filter((opt) => opt.selectable !== false || opt.value === value);
   if (selectable.length < 2 || selectable.length > 5) return null;
   if (selectable.some((opt) => opt.label.length > 18)) return null;
   return selectable;
@@ -375,9 +373,7 @@ export function EntityFormSheet<R extends EntityRecord>({
   const handleJumpMissing = () => {
     const next = missingRequired[0];
     if (!next) return;
-    const container = formRef.current?.querySelector<HTMLElement>(
-      `[data-sdk-field="${next.key}"]`,
-    );
+    const container = formRef.current?.querySelector<HTMLElement>(`[data-sdk-field="${next.key}"]`);
     const target = container?.querySelector<HTMLElement>(
       'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="combobox"]',
     );

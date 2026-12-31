@@ -27,16 +27,12 @@ export interface SyntaxClauseChipProps {
 }
 
 /** Compact inline badge explaining a field's role, SQL/syntax clause, unit, or autofill state. */
-export function SyntaxClauseChip({
-  children,
-  tone = 'muted',
-  className,
-}: SyntaxClauseChipProps) {
+export function SyntaxClauseChip({ children, tone = 'muted', className }: SyntaxClauseChipProps) {
   return (
     <span
       data-slot="syntax-clause-chip"
       className={cn(
-        'inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-[11px] font-medium leading-tight tracking-tight',
+        'inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-[12px] font-medium leading-tight tracking-tight',
         tone === 'muted' ? 'border-edge bg-panel2 text-ink2' : TONE_CHIP[tone],
         className,
       )}
@@ -94,7 +90,7 @@ export function DialogTemplateToggle({
       )}
       <span className="hidden sm:inline">{label}</span>
       {typeof count === 'number' && count > 0 ? (
-        <span className="rounded-sm bg-panel px-1 font-mono text-[11px] tabular-nums text-ink3">
+        <span className="rounded-sm bg-panel px-1 font-mono text-[12px] tabular-nums text-ink3">
           {count}
         </span>
       ) : null}
@@ -202,7 +198,7 @@ export function DialogTemplateRail({
             <SparklesIcon className="size-3.5 text-accent" aria-hidden="true" />
             <span>{title}</span>
           </h3>
-          <span className="font-mono text-[11px] tabular-nums text-ink3">
+          <span className="font-mono text-[12px] tabular-nums text-ink3">
             {filtered.length === items.length
               ? items.length
               : `${filtered.length} / ${items.length}`}
@@ -254,7 +250,7 @@ export function DialogTemplateRail({
               onClick={() => setCategory('all')}
               className={cn(
                 focusRing,
-                'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors active:scale-[0.97]',
+                'rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
                 category === 'all'
                   ? 'border-accent/50 bg-accent/12 text-ink'
                   : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
@@ -271,7 +267,7 @@ export function DialogTemplateRail({
                 onClick={() => setCategory(cat)}
                 className={cn(
                   focusRing,
-                  'rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors active:scale-[0.97]',
+                  'rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
                   category === cat
                     ? 'border-accent/50 bg-accent/12 text-ink'
                     : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
@@ -327,7 +323,7 @@ export function DialogTemplateRail({
                       {item.badge ? (
                         <span
                           className={cn(
-                            'mt-px shrink-0 rounded-[4px] border px-1.5 py-px font-mono text-[10px] font-semibold uppercase tracking-wide',
+                            'mt-px shrink-0 rounded-[4px] border px-1.5 py-px font-mono text-[12px] font-semibold uppercase tracking-wide',
                             BADGE_TONE_CLS[badgeTone],
                           )}
                         >
@@ -343,15 +339,13 @@ export function DialogTemplateRail({
                           aria-hidden="true"
                         />
                       ) : item.meta ? (
-                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink3">
+                        <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink3">
                           {item.meta}
                         </span>
                       ) : null}
                     </div>
                     {item.description ? (
-                      <p className="m-0 text-[12px] leading-snug text-ink3">
-                        {item.description}
-                      </p>
+                      <p className="m-0 text-[12px] leading-snug text-ink3">{item.description}</p>
                     ) : null}
                   </button>
                 </li>
@@ -361,9 +355,7 @@ export function DialogTemplateRail({
         )}
       </div>
 
-      {footer ? (
-        <div className="shrink-0 border-t border-edge px-3 py-2">{footer}</div>
-      ) : null}
+      {footer ? <div className="shrink-0 border-t border-edge px-3 py-2">{footer}</div> : null}
     </aside>
   );
 }

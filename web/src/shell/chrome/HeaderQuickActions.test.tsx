@@ -1,9 +1,10 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { GraduationCapIcon, LayersIcon } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resetFocusTimer, startFocusTimer } from '@/store/focusTimer';
 import type { NavItem } from '@/lib/chrome/navTypes';
 import { HeaderQuickActions } from './HeaderQuickActions';
 
@@ -87,7 +88,10 @@ describe('HeaderQuickActions', () => {
       stats: {},
     });
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    resetFocusTimer();
+    cleanup();
+  });
 
   it('leads with the problem to resume and keeps due reviews beside it', async () => {
     const open = vi.fn();
@@ -171,14 +175,15 @@ describe('HeaderQuickActions', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('starts, pauses and changes the focus timer from every app', () => {
+  it('keeps idle focus timer hidden outside Learn and shows an active timer chip', () => {
     render(<HeaderQuickActions mode="erp" signedIn />);
-    fireEvent.click(screen.getByRole('button', { name: 'Focus, start 25 minute timer' }));
+    expect(screen.queryByRole('button', { name: /focus/i })).toBeNull();
+
+    act(() => startFocusTimer(25, Date.now() - 1000));
     fireEvent.click(screen.getByRole('button', { name: 'Pause focus timer' }));
     expect(screen.getByRole('button', { name: 'Resume focus timer' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Focus timer length' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Long block/ }));
+    act(() => startFocusTimer(45));
     expect(screen.getByText('45:00')).toBeTruthy();
   });
 });

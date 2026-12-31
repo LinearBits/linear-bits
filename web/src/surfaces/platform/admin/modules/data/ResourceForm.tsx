@@ -452,7 +452,7 @@ function FieldInput({
       return (
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-ink2">
+            <span className="text-[12px] font-semibold text-ink2">
               {label}
               {field.required ? (
                 <span className="ms-1 text-bad" aria-hidden="true">
@@ -518,7 +518,7 @@ function FieldInput({
   return (
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-semibold text-ink2">
+        <span className="text-[12px] font-semibold text-ink2">
           {label}
           {field.required ? (
             <span className="ms-1 text-bad" aria-hidden="true">
@@ -568,7 +568,7 @@ function FieldInput({
           ]}
         />
       ) : null}
-      {hint ? <p className="m-0 text-[11px] text-ink3">{hint}</p> : null}
+      {hint ? <p className="m-0 text-[12px] text-ink3">{hint}</p> : null}
     </div>
   );
 }

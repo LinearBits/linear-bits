@@ -198,7 +198,7 @@ export function LearnTokenSheet({
           <>
             <div className="space-y-1.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-ink2">Amount</span>
+                <span className="text-[12px] font-semibold text-ink2">Amount</span>
                 <SyntaxClauseChip>tokens</SyntaxClauseChip>
               </div>
               <input
