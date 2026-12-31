@@ -356,7 +356,6 @@ export const SHELL_BARREL_ONLY_ZONES = [
  */
 export const LIB_MODULES = [
   'analytics',
-  'ast',
   'badges',
   'billing',
   'cache',
