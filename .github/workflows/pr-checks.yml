@@ -356,7 +356,7 @@ jobs:
           fi
           if (( ${#changed_web[@]} > 0 && ${#changed_web[@]} <= 60 )); then
             rel_fmt=("${changed_web[@]#web/}")
-            npx --prefix web prettier --check "${rel_fmt[@]}"
+            (cd web && npx --no-install prettier --check "${rel_fmt[@]}")
           elif (( ${#changed_web[@]} > 60 )); then
             echo "::notice::Skipped full Prettier sweep on ${#changed_web[@]} changed web files; run nightly-full-ci or add run-full-ci label for full format verification."
           fi
@@ -369,7 +369,7 @@ jobs:
           if [[ "$scripts_or_erp" == "true" ]]; then
             npm --prefix web run typecheck
           else
-            NODE_OPTIONS='--max-old-space-size=8192' npx --prefix web tsc --noEmit --incremental
+            (cd web && NODE_OPTIONS='--max-old-space-size=8192' npx --no-install tsc --noEmit --incremental)
           fi
           if (( ${#changed_src[@]} > 0 && ${#changed_src[@]} <= 40 )); then
             rel_src=("${changed_src[@]#web/}")
