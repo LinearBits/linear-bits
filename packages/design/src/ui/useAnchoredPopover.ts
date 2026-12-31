@@ -9,6 +9,8 @@ import {
   type RefObject,
 } from 'react';
 
+import { isImeComposing } from './imeComposing';
+
 export type AnchoredPopoverAlign = 'left' | 'right' | 'center';
 
 /**
@@ -280,7 +282,10 @@ export function useAnchoredPopover(
       closeRef.current();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeRef.current();
+      if (e.key !== 'Escape' || e.defaultPrevented || isImeComposing(e)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeRef.current();
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKey);

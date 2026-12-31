@@ -63,7 +63,7 @@ func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 			}
 			// Another tab may have signed in since this client last read /api/auth/me.
 			// Keep the valid session cookie this request carried.
-			if !s.sessionRevokedWithEpoch(r.Context(), epoch) {
+			if !sessionRevokedWithEpoch(r.Context(), s, epoch) {
 				httputil.WriteJSON(w, http.StatusOK, identitykit.GuestSession{ProfileID: p.ID, Profile: *p})
 				return
 			}
@@ -135,7 +135,7 @@ func (s *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 	// profileAndEpoch already hydrates admin grants before the cache write.
 	// A force-logged-out session reads as "not logged in" here too, so the client
 	// stops treating the user as authenticated.
-	if s.sessionRevokedWithEpoch(r.Context(), epoch) {
+	if sessionRevokedWithEpoch(r.Context(), s, epoch) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -204,7 +204,7 @@ func (s *Handler) ProfileFromRequest(ctx context.Context, r *http.Request) (*ide
 		return nil, http.StatusForbidden, "account not activated"
 	}
 	// Force-logout check: reject sessions issued before the current epoch.
-	if s.sessionRevokedWithEpoch(ctx, epoch) {
+	if sessionRevokedWithEpoch(ctx, s, epoch) {
 		return nil, http.StatusUnauthorized, "session revoked"
 	}
 	// Impersonated sessions may read the target's data but never mutate it,
@@ -217,7 +217,7 @@ func (s *Handler) ProfileFromRequest(ctx context.Context, r *http.Request) (*ide
 			// A WebSocket upgrade is a GET, but the socket it opens is a write
 			// channel: /ws would seat the admin as the target, host seat and kick
 			// included, in that person's live interview and game rooms.
-			if !isReadMethod(r.Method) || strings.EqualFold(r.Header.Get("Upgrade"), "websocket") {
+			if !isReadMethod(r.Method) || isWebSocketUpgrade(r) {
 				return nil, http.StatusForbidden, "read-only while impersonating"
 			}
 			if impersonationSecretsPath(r.URL.Path) {
@@ -297,6 +297,17 @@ func (s *Handler) InvalidateAuthCache(pid string) {
 	}
 }
 
+// EvictSessionCache drops a single session token from the Garnet read-through
+// cache (e.g. after admin single-session revocation).
+func (s *Handler) EvictSessionCache(ctx context.Context, token string) {
+	if s == nil || s.sessions == nil || token == "" {
+		return
+	}
+	if evictor, ok := s.sessions.Store.(interface{ evictCache(context.Context, string) }); ok {
+		evictor.evictCache(ctx, token)
+	}
+}
+
 // sessionStillValid reports whether the current session is at or after the
 // profile's current epoch (no force-logout, password change or suspension since
 // it was issued). A lookup error counts as invalid so callers fail closed.
@@ -305,14 +316,30 @@ func (s *Handler) sessionStillValid(ctx context.Context, pid string) bool {
 	if err != nil {
 		return false
 	}
-	return !s.sessionRevokedWithEpoch(ctx, current)
+	return !sessionRevokedWithEpoch(ctx, s, current)
 }
 
-func (s *Handler) sessionRevokedWithEpoch(ctx context.Context, current int) bool {
+func sessionRevokedWithEpoch(ctx context.Context, s *Handler, current int) bool {
 	if s == nil || s.sessions == nil {
 		return true
 	}
 	return s.sessions.GetInt(ctx, sessionEpochKey) < current
+}
+
+// isWebSocketUpgrade reports whether the request asks to upgrade to WebSocket
+// per RFC 6455, parsing comma-separated tokens across all Upgrade header lines.
+func isWebSocketUpgrade(r *http.Request) bool {
+	if r == nil {
+		return false
+	}
+	for _, val := range r.Header.Values("Upgrade") {
+		for _, token := range strings.Split(val, ",") {
+			if strings.EqualFold(strings.TrimSpace(token), "websocket") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // isReadMethod reports whether an HTTP method is side-effect-free.

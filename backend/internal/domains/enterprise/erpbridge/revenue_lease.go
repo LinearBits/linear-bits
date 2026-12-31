@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -62,6 +63,9 @@ func (r *Repository) ListPlatformRevenuePostings(ctx context.Context, limit int)
 // ClaimPlatformRevenuePostings enqueues recent Stripe charges/refunds into
 // billing.erp_revenue_postings, claims a lease-protected batch, and hydrates
 // customer contact metadata for standalone ERP booking.
+// NOTE: lease_token is generated for transport correlation only; persisting and
+// verifying it in billing.erp_revenue_postings is deferred until a schema
+// migration adds a lease_token column.
 func (r *Repository) ClaimPlatformRevenuePostings(
 	ctx context.Context,
 	cfg RevenuePosterConfig,
@@ -103,6 +107,7 @@ func (r *Repository) ClaimPlatformRevenuePostings(
 	if err != nil {
 		return RevenuePostingClaimBatch{}, err
 	}
+	due = dedupeRefundPostings(due)
 	sessions := make([]string, 0, len(due))
 	seen := make(map[string]struct{}, len(due))
 	for _, row := range due {
@@ -184,6 +189,11 @@ func (r *Repository) AckPlatformRevenuePostings(ctx context.Context, results []R
 				invNum = strings.TrimSpace(res.Posting.InvoiceNumber)
 			}
 			if err := r.MarkRevenuePosted(ctx, posting, invID, invNum); err != nil {
+				if errors.Is(err, ErrRevenuePostingNotPending) {
+					slog.WarnContext(ctx, "erpbridge: skipping posted ack for non-pending revenue row",
+						"stripe_object_id", posting.StripeObjectID, "kind", posting.Kind, "invoice_id", invID)
+					continue
+				}
 				return err
 			}
 			continue
@@ -192,11 +202,42 @@ func (r *Repository) AckPlatformRevenuePostings(ctx context.Context, results []R
 		if errMsg == "" {
 			errMsg = "remote erp booking failed"
 		}
-		if err := r.MarkRevenueFailed(ctx, posting, errMsg, now.Add(revenueRetryDelay(1))); err != nil {
+		updated, err := r.MarkRevenueFailedWithBackoff(ctx, posting, errMsg, now)
+		if err != nil {
 			return err
+		}
+		if !updated {
+			slog.WarnContext(ctx, "erpbridge: skipping failed ack for non-pending revenue row",
+				"stripe_object_id", posting.StripeObjectID, "kind", posting.Kind)
 		}
 	}
 	return nil
+}
+
+// dedupeRefundPostings drops synthetic checkout-session refund rows (cs_...
+// where StripeObjectID == ChargeObjectID) when an authoritative refund row
+// (re_... where StripeObjectID != ChargeObjectID) exists for the same charge
+// in the batch, preventing duplicate ERP credit notes.
+func dedupeRefundPostings(due []RevenuePosting) []RevenuePosting {
+	authoritative := make(map[string]struct{})
+	for _, row := range due {
+		if row.Kind == "refund" && row.ChargeObjectID != "" && row.StripeObjectID != row.ChargeObjectID {
+			authoritative[row.ChargeObjectID] = struct{}{}
+		}
+	}
+	if len(authoritative) == 0 {
+		return due
+	}
+	out := make([]RevenuePosting, 0, len(due))
+	for _, row := range due {
+		if row.Kind == "refund" && row.StripeObjectID == row.ChargeObjectID {
+			if _, hasAuth := authoritative[row.ChargeObjectID]; hasAuth {
+				continue
+			}
+		}
+		out = append(out, row)
+	}
+	return out
 }
 
 func newRevenueLeaseToken() string {

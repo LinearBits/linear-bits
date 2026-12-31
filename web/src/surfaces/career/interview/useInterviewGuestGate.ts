@@ -107,6 +107,23 @@ export function useInterviewGuestGate(): InterviewGuestGate {
   // share one link shape, so a link closed before that names neither.
   const [purpose, setPurpose] = useState<BoardPurpose | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const submitGenRef = useRef(0);
+  const mountedRef = useRef(true);
+  const prevTokenRef = useRef(liveTokenRef.current);
+  if (prevTokenRef.current !== liveTokenRef.current) {
+    prevTokenRef.current = liveTokenRef.current;
+    submitGenRef.current += 1;
+    submittingRef.current = false;
+  }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      submitGenRef.current += 1;
+      submittingRef.current = false;
+    };
+  }, []);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [admitted, setAdmitted] = useState(false);
   const [connectionSlow, setConnectionSlow] = useState(false);
@@ -224,7 +241,7 @@ export function useInterviewGuestGate(): InterviewGuestGate {
   }, [sessionEnded, phase]);
 
   const submit = (name: string) => {
-    if (!room || submitting) return;
+    if (!room || submitting || submittingRef.current) return;
     // A reload brings the guest back to this form: it offers the same name.
     rememberGuestName(name);
     // The collab document only admits a guest with an approved participant row,
@@ -238,6 +255,10 @@ export function useInterviewGuestGate(): InterviewGuestGate {
       joinSession(room, name, board);
       return;
     }
+    submittingRef.current = true;
+    const submitGen = ++submitGenRef.current;
+    const isActive = () =>
+      mountedRef.current && submitGenRef.current === submitGen && liveTokenRef.current === token;
     setSubmitting(true);
     setSubmitError(null);
     setAdmitted(false);
@@ -251,15 +272,20 @@ export function useInterviewGuestGate(): InterviewGuestGate {
     // between the two calls, so one re-mint and retry covers it.
     const admit = async () => {
       await ensureSignedIn?.();
+      if (!isActive()) return null;
       let res = await requestInterviewAdmission(token, name);
+      if (!isActive()) return null;
       if (!res.ok && res.status === 401 && ensureSignedIn) {
         await ensureSignedIn();
+        if (!isActive()) return null;
         res = await requestInterviewAdmission(token, name);
       }
       return res;
     };
     void admit()
       .then((res) => {
+        if (submitGenRef.current === submitGen) submittingRef.current = false;
+        if (!isActive() || !res) return;
         setSubmitting(false);
         if (res.ok && res.data?.admissionStatus === 'kicked') {
           setPhase('denied');
@@ -294,6 +320,8 @@ export function useInterviewGuestGate(): InterviewGuestGate {
         setSubmitError('Couldn’t reach the host — try again.');
       })
       .catch(() => {
+        if (submitGenRef.current === submitGen) submittingRef.current = false;
+        if (!isActive()) return;
         setSubmitting(false);
         setSubmitError('Couldn’t reach the host — try again.');
       });

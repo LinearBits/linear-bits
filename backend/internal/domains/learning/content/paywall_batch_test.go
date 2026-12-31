@@ -3,6 +3,7 @@ package content
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync/atomic"
 	"testing"
 
@@ -194,5 +195,30 @@ func TestItemsLockedForProfileIDs_UsesCatalogHierarchyAndFailsClosed(t *testing.
 	withoutEngine := NewHandler(&stubStore{courses: courses}, stubAuth{})
 	if got := withoutEngine.ItemsLockedForProfileIDs(context.Background(), nil, []string{"course-item"}); !got["course-item"] {
 		t.Fatal("prep item gate must fail closed when the entitlement engine is unavailable")
+	}
+}
+
+type failingResolveEngine struct {
+	*entitlement.Engine
+}
+
+func (failingResolveEngine) Resolve(context.Context, entitlementkit.ResolveOptions) (*entitlementkit.Resolved, error) {
+	return nil, errors.New("billing down")
+}
+
+func TestItemsLockedForProfileIDsCheckedReturnsUnavailableOnResolveFailure(t *testing.T) {
+	courses := []ContentCourse{{
+		ID: "open-course",
+		Topics: []ContentTopic{{
+			ID: "open-topic", Items: []ContentItem{{ID: "item-1", Kind: "reading"}},
+		}},
+	}}
+	h := NewHandler(&stubStore{courses: courses}, stubAuth{})
+	h.engine = failingResolveEngine{Engine: entitlement.NewMemoryEngine(nil, nil, nil)}
+	_, err := h.ItemsLockedForProfileIDsChecked(context.Background(), &identitykit.Profile{
+		ID: "user-1", PlanID: "free",
+	}, []string{"item-1"})
+	if !errors.Is(err, ErrProblemAccessUnavailable) {
+		t.Fatalf("err = %v, want ErrProblemAccessUnavailable", err)
 	}
 }

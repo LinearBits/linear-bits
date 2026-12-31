@@ -162,8 +162,18 @@ function persist(rec: PrepDraftStoreRecord): void {
   rec.persistTimer = setTimeout(() => flushPrepDraft(rec), PERSIST_DELAY_MS);
 }
 
+function clearPersistedDraft(): void {
+  try {
+    safeLocalStorage()?.removeItem(INTERVIEW_PREP_STORAGE_KEY);
+  } catch (error) {
+    console.warn('[interview] could not clear persisted prep draft:', error);
+  }
+}
+
 function resetInMemory(rec: PrepDraftStoreRecord): void {
   cancelPersist(rec);
+  clearPersistedDraft();
+  rec.storedAtArm = null;
   rec.cachedConfig = null;
   rec.cachedFor = null;
   setState(rec, { draft: defaultInterviewPrepDraft(), unconfirmed: [] });

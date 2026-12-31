@@ -68,8 +68,20 @@ export function useRpsMatch() {
 
   const reportedRef = useRef(false);
   const tauntTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const roundRef = useRef(round);
+  roundRef.current = round;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const scoresRef = useRef(scores);
+  scoresRef.current = scores;
+  const rosterRef = useRef(roster);
+  rosterRef.current = roster;
+  const picksByRoundRef = useRef(picksByRound);
+  picksByRoundRef.current = picksByRound;
 
   const resetMatch = useCallback(() => {
+    Object.values(tauntTimers.current).forEach(clearTimeout);
+    tauntTimers.current = {};
     setRound(0);
     setPhase('pick');
     setMyPick(null);
@@ -106,10 +118,17 @@ export function useRpsMatch() {
 
   const send = useGameChannel<RpsMsg>((msg, fromId) => {
     if (msg.kind === 'pick') {
-      setPicksByRound((prev) => ({
-        ...prev,
-        [msg.round]: { ...(prev[msg.round] ?? {}), [fromId]: msg.choice },
-      }));
+      if (phaseRef.current !== 'pick' || msg.round !== roundRef.current) return;
+      if (!rosterRef.current.some((p) => p.id === fromId)) return;
+      if (msg.choice !== 'rock' && msg.choice !== 'paper' && msg.choice !== 'scissors') return;
+      setPicksByRound((prev) => {
+        const existing = prev[msg.round] ?? {};
+        if (fromId in existing) return prev;
+        return {
+          ...prev,
+          [msg.round]: { ...existing, [fromId]: msg.choice },
+        };
+      });
     } else if (msg.kind === 'taunt') {
       showTaunt(fromId, msg.emoji);
     } else if (msg.kind === 'rematch') {
@@ -164,23 +183,16 @@ export function useRpsMatch() {
   }, [phase]);
 
   const scoreThisRound = useCallback(() => {
-    const picks = picksByRound[round] ?? {};
+    const picks = picksByRoundRef.current[roundRef.current] ?? {};
     // Only score seats still present so a dropout can't skew the field.
     const active: Record<string, Choice> = {};
-    for (const p of roster) {
+    for (const p of rosterRef.current) {
       const pick = picks[p.id];
       if (pick) active[p.id] = pick;
     }
     const roundPts = scoreRound(active);
     setScores((prev) => addRoundScores(prev, roundPts));
-  }, [picksByRound, round, roster]);
-
-  const roundRef = useRef(round);
-  roundRef.current = round;
-  const scoresRef = useRef(scores);
-  scoresRef.current = scores;
-  const rosterRef = useRef(roster);
-  rosterRef.current = roster;
+  }, []);
 
   // Feedback + auto-advance once a reveal has been shown for a beat.
   useEffect(() => {

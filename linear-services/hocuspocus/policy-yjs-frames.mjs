@@ -179,37 +179,41 @@ export function hasUnsafeClientBlocksV1(update) {
   const skipContent = (info) => {
     switch (info & 0x1f) {
       case 1: // Deleted
-        rVarUint();
-        return;
+        return rVarUint();
       case 2: { // JSON
         const len = rVarUint();
         for (let i = 0; i < len; i += 1) rVarBytes();
-        return;
+        return len;
       }
       case 3: // Binary
-      case 4: // String
       case 5: // Embed (JSON string)
         rVarBytes();
-        return;
+        return 1;
+      case 4: { // String (length is UTF-16 code units in Yjs)
+        const byteLen = rVarUint();
+        const start = pos;
+        skip(byteLen);
+        return frameNameDecoder.decode(update.subarray(start, pos)).length;
+      }
       case 6: // Format (key + JSON string)
         rVarBytes();
         rVarBytes();
-        return;
+        return 1;
       case 7: { // Type
         const ref = rVarUint();
         if (ref === 3 || ref === 5) rVarBytes(); // YXmlElement / YXmlHook nodeName
         else if (ref > 6) throw new Error('type-ref');
-        return;
+        return 1;
       }
       case 8: { // Any
         const len = rVarUint();
         for (let i = 0; i < len; i += 1) skipAny(0);
-        return;
+        return len;
       }
       case 9: // Doc (guid + opts)
         rVarBytes();
         skipAny(0);
-        return;
+        return 1;
       default:
         throw new Error('content-tag');
     }
@@ -245,8 +249,9 @@ export function hasUnsafeClientBlocksV1(update) {
             else rID();
           }
           if (cantCopyParentInfo && (info & 0x20)) rVarBytes(); // parentSub
-          skipContent(info);
-          clock += 1;
+          const len = skipContent(info);
+          if (!Number.isSafeInteger(len) || len <= 0) return true;
+          clock += len;
         }
         if (!Number.isSafeInteger(clock)) return true;
       }

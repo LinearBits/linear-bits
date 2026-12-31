@@ -366,6 +366,7 @@ export function useRunStudioActions({
   const onKeyDownCapture = useCallback(
     (event: React.KeyboardEvent) => {
       if (guidedTypingActive) return;
+      if (event.nativeEvent?.isComposing || event.keyCode === 229) return;
       if (
         event.target instanceof Element &&
         event.target.closest('[data-code-shape-overlay="true"], [data-run-studio-sheet]')
@@ -391,8 +392,10 @@ export function useRunStudioActions({
           onLockedPractice?.();
           return;
         }
-        if (debugMode) debugRecord();
-        else if (event.shiftKey) void triggerRunAll();
+        if (debugMode) {
+          if (!runnable || !debugSupported || runningRef.current || suiteRunning) return;
+          debugRecord();
+        } else if (event.shiftKey) void triggerRunAll();
         else triggerRun();
       } else if (event.key === 'Escape' && focusMode) {
         const view = editorViewRef.current;
@@ -404,10 +407,14 @@ export function useRunStudioActions({
     [
       debugMode,
       debugRecord,
+      debugSupported,
       focusMode,
       guidedTypingActive,
       onLockedPractice,
       practiceAllowed,
+      runnable,
+      runningRef,
+      suiteRunning,
       triggerRun,
       triggerRunAll,
     ],

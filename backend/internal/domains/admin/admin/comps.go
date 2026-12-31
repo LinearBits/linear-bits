@@ -226,7 +226,7 @@ func (h *Handler) inviteCompByEmail(
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not mint a token")
 		return
 	}
-	id, prior, err := h.inviteCompByEmailTx(r.Context(), actor, r, mailer, base, email, planID, duration, note, opRef, raw)
+	id, expiresIn, prior, err := h.inviteCompByEmailTx(r.Context(), actor, r, mailer, base, email, planID, duration, note, opRef, raw)
 	if errors.Is(err, errCompReplayed) && writeCompReplay(w, prior, email, planID, duration) {
 		return
 	}
@@ -245,7 +245,7 @@ func (h *Handler) inviteCompByEmail(
 	}
 	httputil.WriteJSON(w, http.StatusOK, compPendingResponse{
 		OK: true, ID: id, Status: "pending", Applied: false,
-		Message: fmt.Sprintf("Invitation sent to %s. It is claimable for 30 days.", email),
+		Message: fmt.Sprintf("Invitation sent to %s. It is claimable for %s.", email, expiresIn),
 	})
 }
 
@@ -350,6 +350,6 @@ func (h *Handler) handleResendComp(w http.ResponseWriter, r *http.Request) {
 	}
 	httputil.WriteJSON(w, http.StatusOK, compResendResponse{
 		OK: true, ID: id, Status: "pending", ExpiresAt: res.ExpiresAt,
-		Message: fmt.Sprintf("Invitation resent to %s. The earlier link no longer works; the new one is claimable for 30 days.", res.Email),
+		Message: fmt.Sprintf("Invitation resent to %s. The earlier link no longer works; the new one is claimable for %s.", res.Email, res.ExpiresIn),
 	})
 }

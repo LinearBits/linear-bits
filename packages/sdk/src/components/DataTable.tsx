@@ -259,6 +259,7 @@ export function DataTable<Row>({
 
   const keys = rows.map((row, index) => rowKey(row, index));
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const shiftKeyRef = useRef(false);
   useEffect(() => {
     if (!activeKey) return;
     const row = bodyRef.current?.querySelector<HTMLElement>(
@@ -482,11 +483,24 @@ export function DataTable<Row>({
                         type="checkbox"
                         checked={ticked}
                         aria-label="Tick this row"
+                        onPointerDown={(event) => {
+                          shiftKeyRef.current = event.shiftKey;
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key === ' ') {
+                            shiftKeyRef.current = event.shiftKey;
+                          }
+                        }}
                         onClick={(event) => {
                           event.stopPropagation();
-                          selection.onToggle(key, index, event.shiftKey);
+                          if (event.detail > 0) shiftKeyRef.current = event.shiftKey;
+                          else if (event.shiftKey) shiftKeyRef.current = true;
                         }}
-                        onChange={() => undefined}
+                        onChange={() => {
+                          const shiftKey = shiftKeyRef.current;
+                          shiftKeyRef.current = false;
+                          selection.onToggle(key, index, shiftKey);
+                        }}
                         className="erp-check accent-[var(--eh)]"
                       />
                     </td>

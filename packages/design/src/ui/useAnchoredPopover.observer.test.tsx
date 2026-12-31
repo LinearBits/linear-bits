@@ -110,4 +110,37 @@ describe('useAnchoredPopover', () => {
     rerender(<NamedPopover open={false} />);
     expect(trigger.getAttribute('aria-controls')).toBe('own-panel');
   });
+
+  it('ignores composing or default-prevented Escape and stops propagation when dismissing', () => {
+    const onClose = vi.fn();
+    render(<NestedPopover onClose={onClose} />);
+
+    fireEvent.keyDown(document, { key: 'Escape', isComposing: true });
+    expect(onClose).not.toHaveBeenCalled();
+
+    const prevented = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    prevented.preventDefault();
+    document.dispatchEvent(prevented);
+    expect(onClose).not.toHaveBeenCalled();
+
+    const bubbleSpy = vi.fn();
+    const esc = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    window.addEventListener('keydown', bubbleSpy);
+    try {
+      document.body.dispatchEvent(esc);
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(esc.defaultPrevented).toBe(true);
+      expect(bubbleSpy).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', bubbleSpy);
+    }
+  });
 });

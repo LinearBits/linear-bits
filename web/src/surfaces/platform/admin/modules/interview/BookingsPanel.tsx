@@ -74,6 +74,7 @@ export function BookingsPanel({
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [clearedOnError, setClearedOnError] = useState(false);
   const requestRef = useRef(0);
   const bookingActionFloorsRef = useRef(new Map<string, BookingActionFloor>());
   // Which search the rows on screen answer, so a failed load for a different
@@ -132,6 +133,7 @@ export function BookingsPanel({
         }
       }
       shownQueryRef.current = queryKey;
+      setClearedOnError(false);
       setRows(next.rows);
       setTotal(next.total);
       setSelectedId((current) =>
@@ -145,6 +147,7 @@ export function BookingsPanel({
         // The rows on screen answer another search; left there under the error
         // they would read as this one's result.
         shownQueryRef.current = queryKey;
+        setClearedOnError(true);
         setRows([]);
         setTotal(0);
         setSelectedId(null);
@@ -166,7 +169,7 @@ export function BookingsPanel({
     setReason('');
     setPending(null);
     setStartsAtDraft(null);
-  }, [selected?.id, selectedStartsAt]);
+  }, [selected?.id]);
 
   const [exporting, setExporting] = useState(false);
   /** Every booking matching the applied search and status, as CSV. */
@@ -391,7 +394,7 @@ export function BookingsPanel({
         {error ? <ErrorRetry layout="banner" message={error} onRetry={() => void load()} /> : null}
         {loading ? (
           <LoadingLine as="p">Loading bookings…</LoadingLine>
-        ) : !rows.length ? (
+        ) : clearedOnError && error && !rows.length ? null : !rows.length ? (
           <p className={consoleChrome.empty}>No bookings match these filters.</p>
         ) : (
           <AdminTable

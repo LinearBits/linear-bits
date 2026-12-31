@@ -144,7 +144,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     clearPendingPremiumAction();
     setDialog((current) => (current?.ownerKey === ownerKey ? null : current));
   }, [ownerKey]);
-  const heldUpgradeRef = useRef<PremiumUpgradeRequest | null>(null);
+  const heldUpgradeRef = useRef<{ ownerKey: string; request: PremiumUpgradeRequest } | null>(null);
   // Guests never receive an account billing payload, even after auth settles.
   const guest = auth && !auth.loading && (auth.isAnonymous || (!auth.userId && !auth.profile));
   const planStillUnread = !guest && planPayloadUnread(entitlements);
@@ -161,7 +161,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
         return;
       }
       if (planStillUnread) {
-        heldUpgradeRef.current = request;
+        heldUpgradeRef.current = { ownerKey, request };
         return;
       }
       const settled = entitlements?.effectivePlanId;
@@ -195,8 +195,9 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     const held = heldUpgradeRef.current;
     if (!held) return;
     heldUpgradeRef.current = null;
-    openUpgrade(held);
-  }, [openUpgrade, planStillUnread]);
+    if (held.ownerKey !== ownerKey) return;
+    openUpgrade(held.request);
+  }, [openUpgrade, ownerKey, planStillUnread]);
 
   useEffect(() => {
     const pending = readPendingPremiumAction();
@@ -310,6 +311,9 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
   const checkout = visibleDialog?.kind === 'checkout' ? visibleDialog : null;
 
   useLayoutEffect(() => {
+    if (heldUpgradeRef.current && heldUpgradeRef.current.ownerKey !== ownerKey) {
+      heldUpgradeRef.current = null;
+    }
     setDialog((current) => {
       if (!current || current.ownerKey === ownerKey) return current;
       if (carriesGuestUpgrade(current, ownerKey)) return { ...current, ownerKey };
@@ -317,15 +321,20 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     });
   }, [ownerKey]);
   useLayoutEffect(() => {
-    if (!isStaff) return;
+    if (!isStaff && !impersonating) return;
+    heldUpgradeRef.current = null;
     clearPendingPremiumAction();
     setDialog(null);
-  }, [isStaff]);
+  }, [impersonating, isStaff]);
   const upgradeCheckoutApi = useMemo<EmbeddedCheckoutApi>(() => {
     const requestId = upgrade?.requestId;
     return {
       open: (secret, presentation) => {
         if (isStaff) return false;
+        if (impersonating) {
+          toast.push(STAFF_VIEW_UPGRADE_NOTICE, 'info');
+          return false;
+        }
         if (entitlements?.meError === true) {
           toast.push('We could not confirm your plan just now. Nothing was charged.', 'bad');
           return false;
@@ -374,7 +383,7 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
         );
       },
     };
-  }, [entitlements?.meError, isStaff, ownerKey, toast, upgrade?.requestId]);
+  }, [entitlements?.meError, impersonating, isStaff, ownerKey, toast, upgrade?.requestId]);
 
   return (
     <EmbeddedCheckoutContext.Provider value={checkoutApi}>

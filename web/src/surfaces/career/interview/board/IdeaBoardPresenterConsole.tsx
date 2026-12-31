@@ -57,12 +57,15 @@ function usePopup(
   useEffect(() => {
     if (!enabled) return;
     let popup: Window | null = null;
+    let body: HTMLElement | null = null;
     try {
       popup = window.open('', WINDOW_NAME, 'popup=yes,width=980,height=660');
+      body = popup?.document?.body ?? null;
     } catch {
       popup = null;
+      body = null;
     }
-    if (!popup || !popup.document?.body) {
+    if (!popup || !body) {
       setHost('blocked');
       return;
     }

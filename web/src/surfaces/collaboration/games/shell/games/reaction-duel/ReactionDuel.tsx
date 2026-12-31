@@ -152,6 +152,10 @@ export function ReactionDuel() {
     } else if (msg.kind === 'tap') {
       // Host tallies remote taps toward the round it is running.
       if (!amHost) return;
+      if (msg.round !== round) return;
+      if (!players.some((p) => p.id === fromId)) return;
+      if (typeof msg.ms !== 'number' || !Number.isFinite(msg.ms) || msg.ms < 0) return;
+      if (fromId in roundTapsRef.current) return;
       roundTapsRef.current = { ...roundTapsRef.current, [fromId]: msg.ms };
       maybeResolve(msg.round);
     } else if (msg.kind === 'result') {
@@ -171,6 +175,14 @@ export function ReactionDuel() {
   useEffect(() => {
     if (connected && amHost && !isSpectator && phase === 'idle') armRound(round);
   }, [connected, amHost, isSpectator, phase, round, armRound]);
+
+  // If a racer leaves mid-round, re-check resolution against the remaining field.
+  useEffect(() => {
+    if (!amHost) return;
+    if (phase !== 'armed' && phase !== 'go' && phase !== 'tapped') return;
+    if (players.length === 0) return;
+    maybeResolve(round);
+  }, [amHost, phase, players, round, maybeResolve]);
 
   const tap = () => {
     if (isSpectator) return;

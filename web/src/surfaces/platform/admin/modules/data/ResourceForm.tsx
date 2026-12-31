@@ -512,7 +512,11 @@ function FieldInput({
   const isoNow = (daysOffset = 0) => {
     const d = new Date();
     d.setDate(d.getDate() + daysOffset);
-    return field.type === 'date' ? d.toISOString().slice(0, 10) : d.toISOString();
+    if (field.type !== 'date') return d.toISOString();
+    const year = String(d.getFullYear()).padStart(4, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   return (

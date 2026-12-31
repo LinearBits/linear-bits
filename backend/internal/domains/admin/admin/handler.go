@@ -32,6 +32,11 @@ type authCacheInvalidator interface {
 	InvalidateAuthCache(pid string)
 }
 
+// sessionCacheEvictor is optionally implemented by Authenticator (auth.Handler).
+type sessionCacheEvictor interface {
+	EvictSessionCache(ctx context.Context, token string)
+}
+
 func (h *Handler) invalidateAccessCaches(profileID string) {
 	if h == nil || strings.TrimSpace(profileID) == "" {
 		return

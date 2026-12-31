@@ -238,8 +238,6 @@ with trusted_attempts as (
   where a.profile_id = $1
     and a.kind = 'learning_event'
     and (a.detail ? 'fsrsGrade' or (a.detail ? 'scheduler' and not a.detail ? 'practice'))
-  order by a.created_at desc
-  limit 2000
 )
 select
   (select count(*) from learn.learning_daily_completions c
@@ -257,7 +255,11 @@ select
               and prior.detail ? 'fsrsGrade'
               and (prior.created_at, prior.id) < (a.created_at, a.id))
       ) spaced)
-     + (select count(*) from trusted_attempts a where not a.detail ? 'fsrsGrade'),
+     + (select count(*) from (
+          select distinct a.problem_id, (a.created_at at time zone 'utc')::date
+          from trusted_attempts a
+          where not a.detail ? 'fsrsGrade'
+       ) sched),
      1000000)::int),
   -- Night Owl accepts only trusted study evidence. A database-stamped clock on
   -- a client-written attempt is not an attestation that the work succeeded.
@@ -459,7 +461,7 @@ func masteredTopics(runs []runEvidence, topics []RewardTopicProblemsMeta) int {
 	type pass struct{ id, version string }
 	passes := map[pass]bool{}
 	for _, run := range runs {
-		if run.passed {
+		if run.passed && !run.assisted {
 			passes[pass{run.problemID, run.version}] = true
 		}
 	}

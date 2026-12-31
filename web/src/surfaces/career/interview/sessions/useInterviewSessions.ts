@@ -70,9 +70,11 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [archivingIds, setArchivingIds] = useState<ReadonlySet<string>>(() => new Set());
-  // Read inside toggleArchived, which must not wait for a render to see a save
-  // already in flight for the same room.
+  // Read inside toggleArchived / removeSession, which must not wait for a render
+  // to see a mutation already in flight for the same room.
   const archivingRef = useRef(new Set<string>());
+  const deletingRef = useRef(new Set<string>());
+  const ownerGenRef = useRef(0);
   const setArchiving = useCallback((id: string, busy: boolean) => {
     if (busy) archivingRef.current.add(id);
     else archivingRef.current.delete(id);
@@ -84,6 +86,9 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   // own read is in flight.
   const [rowsOwner, setRowsOwner] = useState(userId);
   if (rowsOwner !== userId) {
+    ownerGenRef.current += 1;
+    deletingRef.current.clear();
+    archivingRef.current.clear();
     setRowsOwner(userId);
     setItems([]);
     setTotal(0);
@@ -91,7 +96,15 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
     setArchivedCount(null);
     setWorkingLiveCount(0);
     setConfirmDeleteId(null);
+    setDeletingId(null);
+    setArchivingIds(new Set());
   }
+  useEffect(
+    () => () => {
+      ownerGenRef.current += 1;
+    },
+    [],
+  );
   // What is on screen now, for deciding whether a failed re-read may keep it.
   const shownRef = useRef({ count: 0, offset: 0, archived: false });
   shownRef.current = { count: items.length, offset: windowOffset, archived: loadedArchived };
@@ -216,10 +229,14 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
 
   const removeSession = useCallback(
     async (session: InterviewSummary) => {
+      if (deletingRef.current.has(session.id)) return;
+      const gen = ownerGenRef.current;
+      deletingRef.current.add(session.id);
       setDeleteError(null);
       setDeletingId(session.id);
       try {
         const result = await deleteInterviewSession(session.id);
+        if (gen !== ownerGenRef.current) return;
         if (!result.ok) {
           setDeleteError(
             result.status === 409
@@ -243,9 +260,13 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
         // The window has a hole now; refill the page (and view) the user is on now.
         void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
       } catch {
+        if (gen !== ownerGenRef.current) return;
         setDeleteError('Could not delete this room.');
       } finally {
-        setDeletingId(null);
+        if (gen === ownerGenRef.current) {
+          deletingRef.current.delete(session.id);
+          setDeletingId((current) => (current === session.id ? null : current));
+        }
       }
     },
     [runtime],
@@ -254,11 +275,13 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
   const toggleArchived = useCallback(
     async (session: InterviewSummary) => {
       if (archivingRef.current.has(session.id)) return;
+      const gen = ownerGenRef.current;
       const archive = !session.archivedAt;
       setArchiveError(null);
       setArchiving(session.id, true);
       try {
         const result = await setInterviewSessionArchived(session.id, archive);
+        if (gen !== ownerGenRef.current) return;
         if (!result.ok) {
           setArchiveError(
             humanizeRequestError(
@@ -277,9 +300,10 @@ export function useInterviewSessions(options?: { enabled?: boolean | undefined }
         );
         void refreshRef.current(filteringRef.current ? 0 : windowOffsetFor(pageRef.current));
       } catch {
+        if (gen !== ownerGenRef.current) return;
         setArchiveError(archive ? 'Could not archive this room.' : 'Could not restore this room.');
       } finally {
-        setArchiving(session.id, false);
+        if (gen === ownerGenRef.current) setArchiving(session.id, false);
       }
     },
     [setArchiving],

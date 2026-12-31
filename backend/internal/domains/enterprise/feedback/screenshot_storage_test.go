@@ -16,6 +16,7 @@ type fakeScreenshotStore struct {
 	durable   bool
 	uploadErr error
 	getErr    error
+	deleteErr error
 	deleted   []string
 }
 
@@ -46,6 +47,9 @@ func (f *fakeScreenshotStore) Download(_ context.Context, key string) (io.ReadCl
 }
 
 func (f *fakeScreenshotStore) Delete(_ context.Context, key string) error {
+	if f.deleteErr != nil {
+		return f.deleteErr
+	}
 	f.deleted = append(f.deleted, key)
 	delete(f.objects, key)
 	return nil
@@ -104,4 +108,21 @@ func TestUploadAndDownloadFeedbackScreenshot(t *testing.T) {
 			t.Fatalf("err = %v, want exceeds cap error", err)
 		}
 	})
+}
+
+func TestPurgeScreenshotsForProfileReturnsErrors(t *testing.T) {
+	t.Parallel()
+	var nilRepo *Repository
+	if err := nilRepo.PurgeScreenshotsForProfile(context.Background(), "bad-id"); err != nil {
+		t.Fatalf("nil repo should return nil, got %v", err)
+	}
+	repo := &Repository{screenshots: &fakeScreenshotStore{durable: true}}
+	if err := repo.PurgeScreenshotsForProfile(context.Background(), "not-a-uuid"); err == nil {
+		t.Fatal("expected error for invalid profile UUID")
+	}
+	delBoom := errors.New("bucket delete failed")
+	store := &fakeScreenshotStore{durable: true, deleteErr: delBoom}
+	if err := deleteFeedbackScreenshotErr(context.Background(), store, "private/feedback-screenshots/a.webp"); !errors.Is(err, delBoom) {
+		t.Fatalf("deleteFeedbackScreenshotErr = %v, want %v", err, delBoom)
+	}
 }

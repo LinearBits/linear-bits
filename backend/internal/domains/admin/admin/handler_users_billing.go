@@ -260,7 +260,12 @@ func (h *Handler) handlePatchUserBilling(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	planID := billing.NormalizePlanID(body.PlanID)
+	rawPlan := strings.TrimSpace(strings.ToLower(body.PlanID))
+	if rawPlan != "" && rawPlan != billing.PlanFree && rawPlan != billing.PlanStarter && rawPlan != billing.PlanPro {
+		httputil.WriteErr(w, http.StatusBadRequest, "unknown plan_id "+strconv.Quote(rawPlan))
+		return
+	}
+	planID := billing.NormalizePlanID(rawPlan)
 	status := strings.TrimSpace(strings.ToLower(body.SubscriptionStatus))
 	if status == "" {
 		status = "active"

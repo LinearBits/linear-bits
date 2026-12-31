@@ -69,6 +69,7 @@ export function CompsWorkbench() {
   const [pendingResend, setPendingResend] = useState<CompRecord | null>(null);
   const [exporting, setExporting] = useState(false);
   const request = useLatestRequest();
+  const shownFilterKeyRef = useRef('');
   // The ledger filter lives in the URL, so a filtered view can be shared or
   // reloaded; typing is free until Search (or Enter) commits it.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -118,12 +119,20 @@ export function CompsWorkbench() {
 
   const load = useCallback(() => {
     const mine = request.begin();
+    const currentScopeKey = JSON.stringify([page, query, statusFilter]);
     setLoading(true);
     const start = page * PAGE_SIZE;
     void listComps({ start, end: start + PAGE_SIZE, q: query, status: statusFilter })
       .then((res) => {
         if (!request.isLatest(mine)) return;
         if (!res.ok) {
+          if (shownFilterKeyRef.current !== currentScopeKey) {
+            shownFilterKeyRef.current = currentScopeKey;
+            setComps([]);
+            setTotal(0);
+            setLive(0);
+            setChecked(new Set());
+          }
           setError(res.error);
           return;
         }
@@ -133,6 +142,7 @@ export function CompsWorkbench() {
           setPage(Math.max(0, Math.ceil(res.data.total / PAGE_SIZE) - 1));
           return;
         }
+        shownFilterKeyRef.current = currentScopeKey;
         const loadedIds = new Set(res.data.comps.map((c) => c.id));
         setChecked((prev) => {
           if (prev.size === 0) return prev;
@@ -146,6 +156,13 @@ export function CompsWorkbench() {
       })
       .catch((err: unknown) => {
         if (!request.isLatest(mine)) return;
+        if (shownFilterKeyRef.current !== currentScopeKey) {
+          shownFilterKeyRef.current = currentScopeKey;
+          setComps([]);
+          setTotal(0);
+          setLive(0);
+          setChecked(new Set());
+        }
         setError(err instanceof Error ? err.message : 'Could not load gifts');
       })
       .finally(() => {

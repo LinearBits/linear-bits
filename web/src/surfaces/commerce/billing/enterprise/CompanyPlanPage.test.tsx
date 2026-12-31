@@ -205,22 +205,25 @@ describe('CompanyPlanPage', () => {
     expect(screen.queryByRole('button', { name: 'Change seats' })).toBeNull();
   });
 
-  it('goes no lower than the fewest seats the plan sells', () => {
+  it('shows an error below the fewest seats the plan sells instead of clamping', () => {
     state.page = testCompanyPage({
       company: testCompany({ seats: 5, seats_used: 1, min_seats: 3 }),
     });
     render(<CompanyPlanPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Change seats' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Seats' }), { target: { value: '1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Review change' }));
-    expect(dialog().getByText(/3 seats/)).toBeTruthy();
+    expect(screen.getByText('Enter at least 3 seats.')).toBeTruthy();
+    expect(
+      (screen.getByRole('button', { name: 'Review change' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('treats an empty seat box as no change', () => {
+  it('requires a whole number of seats when the seat box is empty', () => {
     render(<CompanyPlanPage />);
     fireEvent.click(screen.getByRole('button', { name: 'Change seats' }));
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Seats' }), { target: { value: '' } });
-    expect(screen.getByText('This is what you have now.')).toBeTruthy();
+    expect(screen.getByText('Enter a whole number of seats.')).toBeTruthy();
     expect(
       (screen.getByRole('button', { name: 'Review change' }) as HTMLButtonElement).disabled,
     ).toBe(true);

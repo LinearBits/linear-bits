@@ -7,15 +7,19 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
 )
 
 type memoryCoachThreadStore struct {
 	coachingTestStore
+	mu       sync.Mutex
 	threads  map[string]*AICoachThread
 	messages map[string][]AICoachMessage
 	nextSeq  int
@@ -92,7 +96,32 @@ func (s *memoryCoachThreadStore) DeleteAICoachThread(_ context.Context, _, threa
 	return true, nil
 }
 
+func (s *memoryCoachThreadStore) ClaimAICoachPendingConfirmation(_ context.Context, _, threadID, toolCallID string) (*AICoachThread, *LearningAIPendingToolConfirmation, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, ok := s.threads[threadID]
+	if !ok {
+		return nil, nil, false, nil
+	}
+	pending := t.PendingConfirmation
+	if pending == nil {
+		cp := *t
+		return &cp, nil, false, nil
+	}
+	if pending.ToolCallID != "" && strings.TrimSpace(toolCallID) != pending.ToolCallID {
+		cp := *t
+		return &cp, nil, true, nil
+	}
+	claimed := *pending
+	t.PendingConfirmation = nil
+	t.UpdatedAt = time.Now().UTC()
+	cp := *t
+	return &cp, &claimed, false, nil
+}
+
 func (s *memoryCoachThreadStore) AppendAICoachMessages(_ context.Context, _, threadID string, msgs []AICoachMessageInput, pending *LearningAIPendingToolConfirmation, setPending bool, autoTitle string) ([]AICoachMessage, *AICoachThread, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	t, ok := s.threads[threadID]
 	if !ok {
 		return nil, nil, nil
@@ -296,5 +325,75 @@ func TestAICoachConfirmClosesSiblingsGuardsNilMCPAndRejectsResourceTamper(t *tes
 	mux.ServeHTTP(metaRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/threads", strings.NewReader(`{"contextKind":"learn","contextMeta":`+bigMeta+`}`)))
 	if metaRec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 on oversized contextMeta, got %d %s", metaRec.Code, metaRec.Body.String())
+	}
+}
+
+func TestAICoachConfirmRequiresMatchingToolCallIDClaimsOnceAndChecksQuota(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"Confirmed."}}]}`)
+	}))
+	defer srv.Close()
+
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	client := resumeopenai.NewClientWithKey("sk-test")
+	store := newMemoryCoachThreadStore()
+	owner := &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", PlanID: "free", IsAnonymous: false}
+	h := newAIEnabledHandler(store, coachingTestAuth{profile: owner})
+	h.ConfigureAI(nil, nil, client, 20)
+	h.ConfigureAIMCP(&stubAIMCPBridge{
+		tools: []LearningAIMCPTool{
+			{QualifiedName: "linearbits__create_study_plan", Source: "linearbits", ServerName: "LinearBits", Name: "create_study_plan", ReadOnly: false},
+		},
+	})
+	mux := http.NewServeMux()
+	h.RegisterCoachChat(mux)
+
+	thread, _ := store.CreateAICoachThread(context.Background(), owner.ID, "Confirm guards", "learn", nil, nil)
+	_, _, _ = store.AppendAICoachMessages(context.Background(), owner.ID, thread.ID, []AICoachMessageInput{
+		{Role: "user", Content: "create plan"},
+		{Role: "assistant", ToolCalls: []resumeopenai.ToolCall{{ID: "call_guard", Name: "linearbits__create_study_plan", Arguments: json.RawMessage(`{}`)}}},
+	}, &LearningAIPendingToolConfirmation{
+		Kind: "tool", ToolCallID: "call_guard", Source: "linearbits", ServerName: "LinearBits",
+		Name: "create_study_plan", QualifiedName: "linearbits__create_study_plan", Arguments: json.RawMessage(`{}`),
+	}, true, "")
+
+	// Empty toolCallId when pending carries one must return 409.
+	emptyRec := httptest.NewRecorder()
+	mux.ServeHTTP(emptyRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+thread.ID+`","approved":true}`)))
+	if emptyRec.Code != http.StatusConflict {
+		t.Fatalf("empty toolCallId status = %d, want 409; body=%s", emptyRec.Code, emptyRec.Body.String())
+	}
+
+	// Exhausted platform AI quota returns 402 without clearing pending_confirmation.
+	zero := 0
+	quotaEngine := entitlement.NewMemoryEngine(nil, []entitlement.GrantRule{{
+		SourceKind: entitlement.RuleSourcePlan, SourceID: "free",
+		EntitlementKey: entitlementkit.MeterAIRequests, Amount: &zero,
+	}}, map[string]entitlement.EntitlementDef{
+		entitlementkit.MeterAIRequests: {Key: entitlementkit.MeterAIRequests, Kind: "meter", ResetPeriod: "day", Active: true},
+	})
+	h.applyEntitlementEngine(quotaEngine)
+	quotaRec := httptest.NewRecorder()
+	mux.ServeHTTP(quotaRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+thread.ID+`","approved":true,"toolCallId":"call_guard"}`)))
+	if quotaRec.Code != http.StatusPaymentRequired {
+		t.Fatalf("exhausted quota status = %d, want 402; body=%s", quotaRec.Code, quotaRec.Body.String())
+	}
+	stillPending, _, _ := store.GetAICoachThread(context.Background(), owner.ID, thread.ID)
+	if stillPending.PendingConfirmation == nil {
+		t.Fatal("402 quota refusal must not clear pending confirmation")
+	}
+
+	// Remove zero-limit engine and confirm twice: first claims and succeeds, second gets 409.
+	h.applyEntitlementEngine(nil)
+	first := httptest.NewRecorder()
+	mux.ServeHTTP(first, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+thread.ID+`","approved":true,"toolCallId":"call_guard"}`)))
+	if first.Code != http.StatusOK {
+		t.Fatalf("first confirm status = %d; body=%s", first.Code, first.Body.String())
+	}
+	second := httptest.NewRecorder()
+	mux.ServeHTTP(second, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+thread.ID+`","approved":true,"toolCallId":"call_guard"}`)))
+	if second.Code != http.StatusConflict {
+		t.Fatalf("second confirm status = %d, want 409; body=%s", second.Code, second.Body.String())
 	}
 }

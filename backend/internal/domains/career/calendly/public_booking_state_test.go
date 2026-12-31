@@ -184,3 +184,112 @@ func TestOwnerCancelOfACanceledBookingAnswersConflict(t *testing.T) {
 		t.Fatalf("status=%d body=%s; want 409 already canceled", rec.Code, rec.Body.String())
 	}
 }
+
+type racingBookingStore struct {
+	*bookingContractStore
+	calls int
+}
+
+func (s *racingBookingStore) GetBooking(_ context.Context, id, ownerID string) (*Booking, error) {
+	s.calls++
+	bk := s.booking
+	if s.calls > 1 {
+		bk.Status = "canceled"
+	}
+	return &bk, nil
+}
+
+func (s *racingBookingStore) GetBookingByToken(_ context.Context, _ string) (*Booking, error) {
+	s.calls++
+	bk := s.booking
+	if s.calls > 1 {
+		bk.Status = "canceled"
+	}
+	return &bk, nil
+}
+
+func (s *racingBookingStore) CreateBookingWithEffects(context.Context, BookingInput, bookingEffects) (*Booking, error) {
+	return nil, nil
+}
+
+func (s *racingBookingStore) CancelBookingWithEffects(context.Context, string, string, bookingEffects) (*Booking, bool, error) {
+	return nil, false, nil
+}
+
+func (s *racingBookingStore) CancelBookingByTokenWithEffects(context.Context, string, bookingEffects) (*Booking, bool, error) {
+	return nil, false, nil
+}
+
+func (s *racingBookingStore) RescheduleBookingByTokenWithEffects(context.Context, string, string, string, time.Time, time.Time, time.Time, time.Time, bookingEffects) (*Booking, error) {
+	return nil, nil
+}
+
+func (s *racingBookingStore) RulesForOwner(context.Context, string) ([]AvailabilityRule, error) {
+	return []AvailabilityRule{
+		{DayOfWeek: 0, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 1, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 2, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 3, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 4, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 5, StartMinute: 0, EndMinute: 1440},
+		{DayOfWeek: 6, StartMinute: 0, EndMinute: 1440},
+	}, nil
+}
+
+func (s *racingBookingStore) OverridesForOwner(context.Context, string) ([]Override, error) {
+	return nil, nil
+}
+
+func (s *racingBookingStore) ConfirmedBookingsInRange(context.Context, string, time.Time, time.Time) ([]Slot, error) {
+	return nil, nil
+}
+
+func TestConcurrentCancelAndRescheduleReturnConflictNotNotFound(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Hour)
+	newSlot := now.Add(48 * time.Hour).Format(time.RFC3339)
+
+	t.Run("owner cancel race", func(t *testing.T) {
+		base, bk := bookingContractFixture()
+		base.booking.StartsAt = now.Add(24 * time.Hour)
+		base.booking.EndsAt = now.Add(24*time.Hour + 30*time.Minute)
+		store := &racingBookingStore{bookingContractStore: base}
+		h := NewHandler(store, bookingContractAuth{ownerID: bk.OwnerProfileID}, nil, nil)
+		mux := http.NewServeMux()
+		h.Register(mux)
+
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPatch, "/api/calendly/bookings/"+bk.ID, strings.NewReader(`{"action":"cancel"}`)))
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already canceled") {
+			t.Fatalf("status=%d body=%s; want 409 already canceled", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("manage cancel race", func(t *testing.T) {
+		base, bk := bookingContractFixture()
+		base.booking.StartsAt = now.Add(24 * time.Hour)
+		base.booking.EndsAt = now.Add(24*time.Hour + 30*time.Minute)
+		store := &racingBookingStore{bookingContractStore: base}
+		rec := httptest.NewRecorder()
+		manageMux(t, store, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/calendly/manage/"+bk.ManageToken+"/cancel", nil))
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already canceled") {
+			t.Fatalf("status=%d body=%s; want 409 already canceled", rec.Code, rec.Body.String())
+		}
+	})
+
+	t.Run("manage reschedule race", func(t *testing.T) {
+		base, bk := bookingContractFixture()
+		base.booking.StartsAt = now.Add(24 * time.Hour)
+		base.booking.EndsAt = now.Add(24*time.Hour + 30*time.Minute)
+		base.eventType.Status = "active"
+		base.eventType.LinkEnabled = true
+		base.eventType.DurationMinutes = 30
+		base.eventType.MaxAdvanceDays = 30
+		base.eventType.Timezone = "UTC"
+		store := &racingBookingStore{bookingContractStore: base}
+		rec := httptest.NewRecorder()
+		manageMux(t, store, nil).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/calendly/manage/"+bk.ManageToken+"/reschedule", strings.NewReader(`{"startsAt":"`+newSlot+`"}`)))
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "already canceled") {
+			t.Fatalf("status=%d body=%s; want 409 already canceled", rec.Code, rec.Body.String())
+		}
+	})
+}

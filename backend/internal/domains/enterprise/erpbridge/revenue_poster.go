@@ -216,6 +216,11 @@ func (p *revenuePoster) tick(ctx context.Context) (int, error) {
 			continue
 		}
 		if err := p.store.MarkRevenuePosted(ctx, row, booking.InvoiceID, booking.InvoiceNumber); err != nil {
+			if errors.Is(err, ErrRevenuePostingNotPending) {
+				slog.WarnContext(ctx, "erpbridge: revenue posting already settled before mark",
+					"stripe_object_id", row.StripeObjectID, "kind", row.Kind, "invoice_id", booking.InvoiceID)
+				continue
+			}
 			return posted, err
 		}
 		posted++

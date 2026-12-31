@@ -160,5 +160,10 @@ func (h *Handler) revokeUserSession(
 	if err := tx.Commit(ctx); err != nil {
 		return false, &userSessionsStepError{msg: "revoke failed", err: err}
 	}
+	if ev, ok := h.auth.(sessionCacheEvictor); ok {
+		evCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		ev.EvictSessionCache(evCtx, match.token)
+		cancel()
+	}
 	return match.Current, nil
 }

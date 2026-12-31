@@ -1,9 +1,36 @@
 package billing
 
 import (
+	"context"
+	"net/http"
 	"testing"
 	"time"
+
+	"github.com/stripe/stripe-go/v82"
 )
+
+func TestIsDefinitiveStripeRejection(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"400 invalid request", &stripe.Error{HTTPStatusCode: http.StatusBadRequest}, true},
+		{"402 card error", &stripe.Error{HTTPStatusCode: http.StatusPaymentRequired}, true},
+		{"422 unprocessable", &stripe.Error{HTTPStatusCode: http.StatusUnprocessableEntity}, true},
+		{"409 conflict kept", &stripe.Error{HTTPStatusCode: http.StatusConflict}, false},
+		{"500 server error kept", &stripe.Error{HTTPStatusCode: http.StatusInternalServerError}, false},
+		{"503 unavailable kept", &stripe.Error{HTTPStatusCode: http.StatusServiceUnavailable}, false},
+		{"deadline exceeded kept", context.DeadlineExceeded, false},
+		{"nil error", nil, false},
+	}
+	for _, tc := range cases {
+		if got := isDefinitiveStripeRejection(tc.err); got != tc.want {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
 
 func TestCompanyAccessUntil(t *testing.T) {
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)

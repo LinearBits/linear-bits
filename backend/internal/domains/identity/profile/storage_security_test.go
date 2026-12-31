@@ -11,7 +11,28 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
+
+type unauthenticatedIntegrationAuth struct{}
+
+func (unauthenticatedIntegrationAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return nil, http.StatusUnauthorized, "unauthorized"
+}
+
+type impersonatingIntegrationAuth struct{}
+
+func (impersonatingIntegrationAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return &identitykit.Profile{ID: "22222222-2222-4222-8222-222222222222"}, 0, ""
+}
+
+func (impersonatingIntegrationAuth) IsImpersonating(context.Context) bool { return true }
+
+type ownerIntegrationAuth struct{ id string }
+
+func (a ownerIntegrationAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return &identitykit.Profile{ID: a.id}, 0, ""
+}
 
 func TestSignS3RequestMatchesAWSSigV4LifecycleVector(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "https://examplebucket.s3.amazonaws.com/?lifecycle", nil)
@@ -139,7 +160,10 @@ func (s *callbackStorageStore) SaveStorageOAuthState(context.Context, []byte, st
 	return nil
 }
 
-func (s *callbackStorageStore) ConsumeStorageOAuthState(context.Context, []byte, string) (storageOAuthState, bool, error) {
+func (s *callbackStorageStore) ConsumeStorageOAuthState(_ context.Context, _ []byte, _ string, profileID string) (storageOAuthState, bool, error) {
+	if s.state.ProfileID != profileID {
+		return storageOAuthState{}, false, nil
+	}
 	s.consumeCalls++
 	if s.consumeCalls > 1 {
 		return storageOAuthState{}, false, nil
@@ -162,14 +186,44 @@ func TestStorageOAuthCallbackBindsSessionAndConsumesStateOnce(t *testing.T) {
 	handler.repo = store
 	target := "/api/integrations/storage/google_drive/oauth/callback?state=" + url.QueryEscape(stateValue) + "&code=authorization-code"
 
-	first := serveIntegrationRequest(t, handler, http.MethodGet, target, "")
-	if first.Code != http.StatusSeeOther || !strings.Contains(first.Header().Get("Location"), "storageStatus=invalid_session") {
-		t.Fatalf("first callback status=%d location=%q", first.Code, first.Header().Get("Location"))
+	// Wrong signed-in user must not consume the victim's single-use state.
+	wrongUser := serveIntegrationRequest(t, handler, http.MethodGet, target, "")
+	if want := "https://app.example.com/profile?storageProvider=google_drive&storageStatus=invalid_state#integrations"; wrongUser.Code != http.StatusSeeOther || wrongUser.Header().Get("Location") != want {
+		t.Fatalf("wrong user callback status=%d location=%q, want %q", wrongUser.Code, wrongUser.Header().Get("Location"), want)
 	}
-	if want := "https://app.example.com/profile?storageProvider=google_drive&storageStatus=invalid_session#integrations"; first.Header().Get("Location") != want {
-		t.Fatalf("first callback location=%q, want %q", first.Header().Get("Location"), want)
+	if store.consumeCalls != 0 {
+		t.Fatalf("wrong user consumed victim OAuth state: consumeCalls=%d", store.consumeCalls)
 	}
-	second := serveIntegrationRequest(t, handler, http.MethodGet, target, "")
+
+	// Unauthenticated caller must be rejected before touching OAuth state.
+	unauthHandler := &Handler{repo: store, auth: unauthenticatedIntegrationAuth{}}
+	unauth := serveIntegrationRequest(t, unauthHandler, http.MethodGet, target, "")
+	if want := "https://app.example.com/profile?storageProvider=google_drive&storageStatus=invalid_session#integrations"; unauth.Code != http.StatusSeeOther || unauth.Header().Get("Location") != want {
+		t.Fatalf("unauth callback status=%d location=%q, want %q", unauth.Code, unauth.Header().Get("Location"), want)
+	}
+	if store.consumeCalls != 0 {
+		t.Fatalf("unauth caller consumed victim OAuth state: consumeCalls=%d", store.consumeCalls)
+	}
+
+	// Impersonating caller must be rejected before touching OAuth state.
+	impHandler := &Handler{repo: store, auth: impersonatingIntegrationAuth{}}
+	impResp := serveIntegrationRequest(t, impHandler, http.MethodGet, target, "")
+	if want := "https://app.example.com/profile?storageProvider=google_drive&storageStatus=invalid_session#integrations"; impResp.Code != http.StatusSeeOther || impResp.Header().Get("Location") != want {
+		t.Fatalf("impersonating callback status=%d location=%q, want %q", impResp.Code, impResp.Header().Get("Location"), want)
+	}
+	if store.consumeCalls != 0 {
+		t.Fatalf("impersonating caller consumed victim OAuth state: consumeCalls=%d", store.consumeCalls)
+	}
+
+	// Victim's own session consumes the state once; replay fails.
+	ownerHandler := &Handler{repo: store, auth: ownerIntegrationAuth{id: store.state.ProfileID}}
+	first := serveIntegrationRequest(t, ownerHandler, http.MethodGet, target, "")
+	if first.Code != http.StatusSeeOther || !strings.Contains(first.Header().Get("Location"), "storageStatus=denied") && !strings.Contains(first.Header().Get("Location"), "storageStatus=server_error") {
+		if first.Code != http.StatusSeeOther || store.consumeCalls != 1 {
+			t.Fatalf("owner callback status=%d location=%q consumeCalls=%d", first.Code, first.Header().Get("Location"), store.consumeCalls)
+		}
+	}
+	second := serveIntegrationRequest(t, ownerHandler, http.MethodGet, target, "")
 	if second.Code != http.StatusSeeOther || !strings.Contains(second.Header().Get("Location"), "storageStatus=invalid_state") {
 		t.Fatalf("replay status=%d location=%q", second.Code, second.Header().Get("Location"))
 	}

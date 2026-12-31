@@ -225,6 +225,15 @@ on conflict (user_id) do update
 set plan_id = excluded.plan_id,
     subscription_status = excluded.subscription_status,
     current_period_end = case when $5 then null when $6::timestamptz is not null then $6 else billing.accounts.current_period_end end,
+    past_due_since = case when excluded.subscription_status in ('past_due', 'unpaid') then billing.accounts.past_due_since else null end,
+    access_revoked_through = case
+      when excluded.subscription_status in ('active', 'trialing') then null
+      when excluded.subscription_status = 'comp' and (
+        (case when $5 then null when $6::timestamptz is not null then $6 else billing.accounts.current_period_end end) is null
+        or (case when $5 then null when $6::timestamptz is not null then $6 else billing.accounts.current_period_end end) > billing.accounts.access_revoked_through
+      ) then null
+      else billing.accounts.access_revoked_through
+    end,
     updated_at = now()`, profileID, planID, status, insertEnd, clearPeriodEnd, periodEnd)
 	return err
 }

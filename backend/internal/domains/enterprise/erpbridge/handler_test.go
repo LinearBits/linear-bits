@@ -55,6 +55,7 @@ type stubRuntime struct {
 	handler          http.Handler
 	workspaces       []erp.WorkspaceSummary
 	tenants          []erp.TenantOverview
+	tenantsErr       error
 	provisioned      *erp.ProvisionWorkspaceResult
 	provisionErr     error
 	healthErr        error
@@ -130,6 +131,9 @@ func (s *stubRuntime) ResolveWorkspaceHost(_ context.Context, host string) (*erp
 	return &erp.WorkspaceHostInfo{Matched: false, BaseDomain: "localhost"}, nil
 }
 func (s *stubRuntime) ListAllTenants(context.Context, int) ([]erp.TenantOverview, error) {
+	if s.tenantsErr != nil {
+		return nil, s.tenantsErr
+	}
 	return s.tenants, nil
 }
 func (s *stubRuntime) ProvisionWorkspaceForPadUser(context.Context, erp.ProvisionWorkspaceRequest) (*erp.ProvisionWorkspaceResult, error) {
@@ -740,5 +744,37 @@ func TestEntityPortAndMemberWorkspacesPropagateSignIn(t *testing.T) {
 		if got != want {
 			t.Fatalf("entity op %d sign-in = %+v, want %+v", i, got, want)
 		}
+	}
+}
+
+func TestAdminOverviewReportsTenantListFailure(t *testing.T) {
+	rt := &stubRuntime{tenantsErr: errors.New("tenant query timeout")}
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/erp/admin/overview", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var out erpAdminOverviewResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.TenantsAvailable || out.TenantsError == "" {
+		t.Fatalf("expected tenantsAvailable=false with tenantsError, got %+v", out)
+	}
+
+	rt.tenantsErr = nil
+	rt.tenants = []erp.TenantOverview{{TenantType: "organization"}}
+	recOK := httptest.NewRecorder()
+	mux.ServeHTTP(recOK, httptest.NewRequest(http.MethodGet, "/api/erp/admin/overview", nil))
+	var okOut erpAdminOverviewResponse
+	if err := json.Unmarshal(recOK.Body.Bytes(), &okOut); err != nil {
+		t.Fatal(err)
+	}
+	if !okOut.TenantsAvailable || okOut.TenantsError != "" || okOut.TenantSummary.Organization != 1 {
+		t.Fatalf("unexpected healthy overview: %+v", okOut)
 	}
 }

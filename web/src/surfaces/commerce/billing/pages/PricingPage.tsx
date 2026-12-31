@@ -13,7 +13,7 @@ import { useSiteStats } from '@/shell/config/siteStats';
 import { LandingSiteFooterSlot } from '@/components/shared/surfaceSlots';
 import { openInterviewCanvasTab } from '@/lib/navigation/openInterviewCanvas';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { planDisplayName } from '@/platform';
+import { effectivePlanId, planDisplayName, planHeldDuringOutage } from '@/platform';
 import { CycleSavingsBanner } from '../cards/CycleSavingsBanner';
 import { CycleToggle } from '../cards/CycleToggle';
 import { BillingValueRoiCard } from '../cards/BillingValueRoiCard';
@@ -48,26 +48,19 @@ import {
   staffPlanCardFlags,
   STAFF_ACCESS_LEDE,
   STAFF_ACCESS_NAME,
+  useStaffAccess,
 } from '@/store/billing/staffAccess';
 import '@/styles/marketing-tokens.css';
 import './PricingPage.css';
 import { useFreeTierCopy } from '../catalog/freeTierCopy';
 import { minorToMajor } from '@linearbits/shared/billing/money';
-import { cycleFromUrl, faqEntries, yearOfferFromUrl } from './pricingFaq';
-
-/** ISO 8601 period per cycle, for schema.org `billingDuration`. */
-const BILLING_DURATION: Record<BillingCycle, string> = {
-  week: 'P1W',
-  month: 'P1M',
-  year: 'P1Y',
-};
-
-/** Cycle noun used in the structured-data offer name ("Pro (yearly)"). */
-const CYCLE_NOUN: Record<BillingCycle, string> = {
-  week: 'weekly',
-  month: 'monthly',
-  year: 'yearly',
-};
+import {
+  BILLING_DURATION,
+  CYCLE_NOUN,
+  cycleFromUrl,
+  faqEntries,
+  yearOfferFromUrl,
+} from './pricingFaq';
 
 /** Dedicated pricing route: cycle toggle, Free + Pro cards, the collapsible matrix, and FAQ. */
 export function PricingPage() {
@@ -162,7 +155,9 @@ export function PricingPage() {
   });
   const runtime = useAppRuntime();
   const auth = useAuthOptional();
-  const billingMe = useOptionalEntitlements()?.me;
+  const entitlements = useOptionalEntitlements();
+  const billingMe = entitlements?.me;
+  const isStaff = useStaffAccess();
   const signedIn = !!auth?.profile && !auth.isAnonymous;
   const openLibrary = useCallback(() => {
     enterBrowse();
@@ -212,9 +207,24 @@ export function PricingPage() {
   ).toUpperCase();
   // A parked `?promo=` code is previewed once the live price is known; the
   // field itself only shows where a guest or a Free member can buy.
+  const preCheckoutProfilePlan = effectivePlanId(
+    auth?.profile?.plan_id,
+    auth?.profile?.subscription_status,
+    auth?.profile?.current_period_end,
+  );
+  const preCheckoutPlan =
+    !signedIn || entitlements?.accountMismatch || isStaff
+      ? 'free'
+      : planHeldDuringOutage(
+          entitlements?.meError === true,
+          entitlements?.effectivePlanId,
+          preCheckoutProfilePlan,
+        );
+  const preCheckoutOnPaidPlan = signedIn && !isStaff && preCheckoutPlan !== 'free';
   const promo = usePromoCode({
     planId: paidPlan?.priceConfirmed ? paidPlan.id : null,
     interval: activeCycle,
+    enabled: !isStaff && !preCheckoutOnPaidPlan,
   });
   const checkout = usePlanCheckout({ onFree: startFree, plans: model.plans, promo });
   const cards = useMemo(
@@ -350,6 +360,7 @@ export function PricingPage() {
                   <CycleSavingsBanner
                     paidPlan={paidPlan}
                     activeCycle={activeCycle}
+                    trialEligible={billingMe?.trial_eligible}
                     regionalAccess={regionalAccess}
                   />
                 </div>
@@ -385,6 +396,7 @@ export function PricingPage() {
                     isPlanActive={membership.isPlanActive}
                     accessIncluded={membership.accessIncluded}
                     promoTrial={promo.appliedFor(plan.id, cycle)}
+                    trialEligible={billingMe?.trial_eligible}
                     busy={checkout.isBusy(plan, cycle)}
                     checkoutDisabled={paidCheckoutBlocked || checkout.billingUnreadable}
                     // A paying member leaves for Free in billing. "Start free"

@@ -2,7 +2,9 @@ package learning
 
 import (
 	"context"
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -60,7 +62,10 @@ var incrementIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4
 // ignored (the row still merges as an absolute), never a reason to 400.
 func (p progressPushRequest) split() ([]ProblemProgressDTO, map[string]progressIncrement) {
 	rows := make([]ProblemProgressDTO, len(p.Problems))
-	var increments map[string]progressIncrement
+	var (
+		increments map[string]progressIncrement
+		seenIncID  map[string]struct{}
+	)
 	for i, row := range p.Problems {
 		rows[i] = row.ProblemProgressDTO
 		id := strings.ToLower(strings.TrimSpace(row.IncrementID))
@@ -76,10 +81,15 @@ func (p progressPushRequest) split() ([]ProblemProgressDTO, map[string]progressI
 		}
 		if increments == nil {
 			increments = make(map[string]progressIncrement)
+			seenIncID = make(map[string]struct{})
 		}
 		if _, dup := increments[problemID]; dup {
 			continue
 		}
+		if _, dupInc := seenIncID[id]; dupInc {
+			continue
+		}
+		seenIncID[id] = struct{}{}
 		increments[problemID] = progressIncrement{ID: id, Attempts: row.AttemptsDelta, Correct: row.CorrectDelta}
 	}
 	return rows, increments
@@ -200,21 +210,30 @@ where profile_id = $1 and problem_id = any($2::text[])`, uid, ids)
 	if err := counters.Err(); err != nil {
 		return nil, nil, err
 	}
-	seen := make(map[string][2]int, len(incrementIDs))
+	type priorIncrement struct {
+		problemID string
+		attempts  int
+		correct   int
+	}
+	seen := make(map[string]priorIncrement, len(incrementIDs))
 	replays, err := tx.Query(ctx, `
-select increment_id::text, attempts, correct from learn.learning_progress_increments
+select increment_id::text, problem_id, attempts, correct from learn.learning_progress_increments
 where profile_id = $1 and increment_id = any($2::uuid[])`, uid, incrementIDs)
 	if err != nil {
 		return nil, nil, err
 	}
 	for replays.Next() {
-		var id string
-		var attempts, correct int
-		if err := replays.Scan(&id, &attempts, &correct); err != nil {
+		var (
+			id        string
+			problemID string
+			attempts  int
+			correct   int
+		)
+		if err := replays.Scan(&id, &problemID, &attempts, &correct); err != nil {
 			replays.Close()
 			return nil, nil, err
 		}
-		seen[id] = [2]int{attempts, correct}
+		seen[id] = priorIncrement{problemID: problemID, attempts: attempts, correct: correct}
 	}
 	replays.Close()
 	if err := replays.Err(); err != nil {
@@ -223,10 +242,19 @@ where profile_id = $1 and increment_id = any($2::uuid[])`, uid, incrementIDs)
 
 	floors := make(map[string][2]int, len(increments))
 	applied := make([]AppliedProgressIncrement, 0, len(increments))
-	for problemID, inc := range increments {
+	usedIncID := make(map[string]struct{}, len(increments))
+	for _, problemID := range slices.Sorted(maps.Keys(increments)) {
+		inc := increments[problemID]
+		if _, dup := usedIncID[inc.ID]; dup {
+			continue
+		}
+		usedIncID[inc.ID] = struct{}{}
 		if prior, replay := seen[inc.ID]; replay {
+			if prior.problemID != problemID {
+				continue
+			}
 			applied = append(applied, AppliedProgressIncrement{
-				ProblemID: problemID, IncrementID: inc.ID, Attempts: prior[0], Correct: prior[1],
+				ProblemID: problemID, IncrementID: inc.ID, Attempts: prior.attempts, Correct: prior.correct,
 			})
 			continue
 		}

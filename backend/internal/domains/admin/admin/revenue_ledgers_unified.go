@@ -36,9 +36,10 @@ type unifiedRevenueTotal struct {
 }
 
 type unifiedRevenueLedgerResponse struct {
-	Rows   []unifiedRevenueRow   `json:"rows"`
-	Total  int                   `json:"total"`
-	Totals []unifiedRevenueTotal `json:"totals"`
+	Rows      []unifiedRevenueRow   `json:"rows"`
+	Total     int                   `json:"total"`
+	Totals    []unifiedRevenueTotal `json:"totals"`
+	Truncated bool                  `json:"truncated,omitempty"`
 }
 
 // handleUnifiedRevenueLedger serves GET /api/admin/billing/unified-ledger by
@@ -73,16 +74,17 @@ func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Requ
 	}
 
 	start, end := parsePagination(r)
-	out, totals, total, err := h.mergeUnifiedRevenueLedger(r.Context(), source, since, q, start, end)
+	out, totals, total, truncated, err := h.mergeUnifiedRevenueLedger(r.Context(), source, since, q, start, end)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "unified revenue ledger failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, unifiedRevenueLedgerResponse{
-		Rows:   out,
-		Total:  total,
-		Totals: totals,
+		Rows:      out,
+		Total:     total,
+		Totals:    totals,
+		Truncated: truncated,
 	})
 }
 
@@ -92,8 +94,12 @@ func (h *Handler) mergeUnifiedRevenueLedger(
 	since time.Time,
 	searchQuery string,
 	start, end int,
-) ([]unifiedRevenueRow, []unifiedRevenueTotal, int, error) {
+) ([]unifiedRevenueRow, []unifiedRevenueTotal, int, bool, error) {
 	var merged []unifiedRevenueRow
+	type totKey struct{ source, currency string }
+	totMap := map[totKey]*unifiedRevenueTotal{}
+	total := 0
+	truncated := false
 
 	if source == "" || source == "pad_stripe" {
 		var f ledgerFilter
@@ -107,20 +113,42 @@ func (h *Handler) mergeUnifiedRevenueLedger(
 				" or coalesce(u.erp_invoice_number, '') ilike " + ph + ` escape '\'` +
 				" or u.entry_kind ilike " + ph + ` escape '\')`)
 		}
-		padRows, err := h.queryPadRevenueLedger(ctx, f, searchQuery)
+		padRows, padTotals, padTotal, padTruncated, err := h.queryPadRevenueLedger(ctx, f, searchQuery)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, 0, false, err
 		}
 		merged = append(merged, padRows...)
+		total += padTotal
+		truncated = truncated || padTruncated
+		for _, pt := range padTotals {
+			k := totKey{source: pt.Source, currency: pt.Currency}
+			cur, ok := totMap[k]
+			if !ok {
+				cur = &unifiedRevenueTotal{Source: pt.Source, Currency: pt.Currency}
+				totMap[k] = cur
+			}
+			cur.Count += pt.Count
+			cur.AmountMinor += pt.AmountMinor
+		}
 	}
 
 	if (source == "" || source == "erp_saas") && h.erpRevenue != nil {
 		saasRows, err := h.erpRevenue.ListSaaSRevenueEntries(ctx, since, searchQuery)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, 0, false, err
 		}
+		total += len(saasRows)
 		for _, entry := range saasRows {
-			merged = append(merged, formatUnifiedRevenueEntry(entry))
+			row := formatUnifiedRevenueEntry(entry)
+			merged = append(merged, row)
+			k := totKey{source: row.Source, currency: row.Currency}
+			cur, ok := totMap[k]
+			if !ok {
+				cur = &unifiedRevenueTotal{Source: row.Source, Currency: row.Currency}
+				totMap[k] = cur
+			}
+			cur.Count++
+			cur.AmountMinor += row.AmountMinor
 		}
 	}
 
@@ -131,18 +159,6 @@ func (h *Handler) mergeUnifiedRevenueLedger(
 		return merged[i].ExternalID > merged[j].ExternalID
 	})
 
-	type totKey struct{ source, currency string }
-	totMap := map[totKey]*unifiedRevenueTotal{}
-	for _, row := range merged {
-		k := totKey{source: row.Source, currency: row.Currency}
-		cur, ok := totMap[k]
-		if !ok {
-			cur = &unifiedRevenueTotal{Source: row.Source, Currency: row.Currency}
-			totMap[k] = cur
-		}
-		cur.Count++
-		cur.AmountMinor += row.AmountMinor
-	}
 	totals := make([]unifiedRevenueTotal, 0, len(totMap))
 	for _, t := range totMap {
 		totals = append(totals, *t)
@@ -154,14 +170,13 @@ func (h *Handler) mergeUnifiedRevenueLedger(
 		return totals[i].Currency < totals[j].Currency
 	})
 
-	total := len(merged)
-	if start >= total {
-		return []unifiedRevenueRow{}, totals, total, nil
+	if start >= len(merged) {
+		return []unifiedRevenueRow{}, totals, total, truncated, nil
 	}
-	if end > total {
-		end = total
+	if end > len(merged) {
+		end = len(merged)
 	}
-	return merged[start:end], totals, total, nil
+	return merged[start:end], totals, total, truncated, nil
 }
 
 func formatUnifiedRevenueEntry(e erpcontract.UnifiedRevenueEntry) unifiedRevenueRow {

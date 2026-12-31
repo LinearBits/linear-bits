@@ -29,15 +29,23 @@ type compositeStoredFilePurger struct {
 }
 
 func (p compositeStoredFilePurger) PurgeStoredFiles(ctx context.Context, profileID string) {
+	if err := p.purgeStoredFilesErr(ctx, profileID); err != nil {
+		slog.ErrorContext(ctx, "privacy: purge feedback screenshots failed", "profile_id", profileID, "error", err)
+	}
+}
+
+func (p compositeStoredFilePurger) purgeStoredFilesErr(ctx context.Context, profileID string) error {
 	if p.jobs != nil {
 		p.jobs.PurgeStoredFiles(ctx, profileID)
 	}
+	var fbErr error
 	if p.feedback != nil {
-		p.feedback.PurgeScreenshotsForProfile(ctx, profileID)
+		fbErr = p.feedback.PurgeScreenshotsForProfile(ctx, profileID)
 	}
 	if p.problemCanvas != nil {
 		p.problemCanvas.PurgeVersionsForProfile(ctx, profileID)
 	}
+	return fbErr
 }
 
 // jobsAccountExport is the profile repository's account closure and export,
@@ -56,7 +64,15 @@ func (a jobsAccountExport) ExportProfileData(ctx context.Context, profileID stri
 		return nil, err
 	}
 	if a.canvasVersions != nil {
-		a.canvasVersions.HydrateExportedVersions(ctx, profileID, out["problem_canvas_versions"])
+		if strict, ok := a.canvasVersions.(interface {
+			HydrateExportedVersionsErr(context.Context, string, any) error
+		}); ok {
+			if err := strict.HydrateExportedVersionsErr(ctx, profileID, out["problem_canvas_versions"]); err != nil {
+				return nil, err
+			}
+		} else {
+			a.canvasVersions.HydrateExportedVersions(ctx, profileID, out["problem_canvas_versions"])
+		}
 	}
 	if a.jobs != nil {
 		sections, err := a.jobs.ExportProfileData(ctx, profileID)
@@ -97,7 +113,15 @@ func (a jobsAccountExport) AnonymizeProfile(ctx context.Context, profileID strin
 		}
 	}
 	if a.storedFiles != nil {
-		a.storedFiles.PurgeStoredFiles(ctx, profileID)
+		if strict, ok := a.storedFiles.(interface {
+			purgeStoredFilesErr(context.Context, string) error
+		}); ok {
+			if err := strict.purgeStoredFilesErr(ctx, profileID); err != nil {
+				return false, err
+			}
+		} else {
+			a.storedFiles.PurgeStoredFiles(ctx, profileID)
+		}
 	} else if a.jobs != nil {
 		a.jobs.PurgeStoredFiles(ctx, profileID)
 	}

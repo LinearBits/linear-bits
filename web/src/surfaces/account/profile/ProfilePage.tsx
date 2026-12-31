@@ -486,7 +486,7 @@ export function ProfilePage() {
             <ProfileIntegrationsSection storageReturn={storageReturn} />
             {!showGuestPreview && profile?.id ? (
               <Suspense fallback={null}>
-                <McpHubSection readOnly={Boolean(impersonating)} />
+                <McpHubSection key={profile.id} readOnly={Boolean(impersonating)} />
               </Suspense>
             ) : null}
           </div>

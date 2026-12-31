@@ -31,6 +31,10 @@ func (h *Handler) requireDebugTrace(ctx context.Context, p *identitykit.Profile)
 	return entitlementkit.Require(ctx, h.engine, tokenResolveOptions(p), entitlementkit.FlagDebugTrace)
 }
 
+func debugTraceSpendRef(nonce string) string {
+	return "debug:" + nonce
+}
+
 // spendDebugTrace is requireCodeExecution for a debug trace. hasExecution is
 // whether the plan holds code_execution.
 func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *identitykit.Profile, nonce string, hasExecution bool) (RunQuota, *identitykit.Profile, bool) {
@@ -49,7 +53,7 @@ func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *ide
 		return RunQuota{}, nil, false
 	}
 	allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), tokenResolveOptions(p),
-		entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, "debug:"+nonce, time.Now())
+		entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, debugTraceSpendRef(nonce), time.Now())
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "debug allowance unavailable")
 		return RunQuota{}, nil, false

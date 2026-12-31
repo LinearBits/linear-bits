@@ -19,6 +19,8 @@ func TestPublicItemStripsQuizAnswerKeys(t *testing.T) {
 			"id": "q1",
 			"prompt": "Which invariant matters?",
 			"explain": "Keep the window valid.",
+			"explanation": "Window shrinks from the left.",
+			"explanations": {"a": "Correct rationale"},
 			"choices": [
 				{"id": "a", "label": "Window validity", "isCorrect": true},
 				{"id": "b", "label": "Random order", "correct": false}
@@ -38,16 +40,17 @@ func TestPublicItemStripsQuizAnswerKeys(t *testing.T) {
 		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
 	}
 	raw := rec.Body.String()
-	if strings.Contains(raw, "isCorrect") || strings.Contains(raw, `"correct"`) {
-		t.Fatalf("public item leaked answer keys: %s", raw)
+	for _, forbidden := range []string{"isCorrect", `"correct"`, `"explain"`, `"explanation"`, `"explanations"`} {
+		if strings.Contains(raw, forbidden) {
+			t.Fatalf("public item leaked %s: %s", forbidden, raw)
+		}
 	}
 
 	var got ContentItem
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}
-	// Everything that is not an answer key must survive: the lesson still has to
-	// render its prompts, choices and explanations.
+	// Everything that is not an answer key or explanation must survive.
 	var payload map[string]any
 	if err := json.Unmarshal(got.LessonBody, &payload); err != nil {
 		t.Fatalf("lessonBody is not valid json: %v (%s)", err, got.LessonBody)
@@ -57,7 +60,7 @@ func TestPublicItemStripsQuizAnswerKeys(t *testing.T) {
 		t.Fatalf("questions = %v", payload["questions"])
 	}
 	q0, _ := questions[0].(map[string]any)
-	if q0["prompt"] != "Which invariant matters?" || q0["explain"] != "Keep the window valid." {
+	if q0["prompt"] != "Which invariant matters?" {
 		t.Fatalf("question content lost: %#v", q0)
 	}
 	choices, _ := q0["choices"].([]any)

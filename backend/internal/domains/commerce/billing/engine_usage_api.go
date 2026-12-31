@@ -349,40 +349,26 @@ func (h *Handler) handleRemoveAddon(w http.ResponseWriter, r *http.Request) {
 }
 
 // removeAddon stops Stripe billing an add-on and, when it ends now, closes the
-// local row. It runs under the per-profile lock subscription webhooks apply
-// under (as attach does): a webhook that fetched the subscription before the
-// removal otherwise wrote the item back as active after it. A webhook queued
-// behind the lock re-fetches the subscription, so it sees the removal.
+// local row. Stripe HTTP runs under the per-profile add-on lease outside any
+// Postgres transaction (matching addAddonToExistingSubscription); the local
+// close runs inside WithSubscriptionEvent so webhooks serialize cleanly.
 func (h *Handler) removeAddon(r *http.Request, profileID, offerID string) (bool, error) {
-	remove := func(locked *Handler) (bool, error) {
-		atPeriodEnd, err := locked.cancelStripeAddon(r, profileID, offerID)
-		// An add-on ending with its paid period keeps access until then; Stripe's
-		// deletion event closes the row.
-		if err != nil || atPeriodEnd {
-			return atPeriodEnd, err
-		}
-		return false, locked.engine.CancelSubscriptionItem(r.Context(), profileID, offerID)
-	}
-	// The add-on lease orders removal with a concurrent attach for the same
-	// profile on any replica; attach does not hold the profile row lock while it
-	// calls Stripe.
-	// The write runs on the lease's connection, so removal holds at most that
-	// connection plus one transient connection for entitlement effects.
 	unlock, serializer, err := h.lockAddonProfile(r.Context(), profileID)
 	if err != nil {
 		return false, err
 	}
 	defer unlock()
-	if serializer == nil {
-		return remove(h)
+	atPeriodEnd, err := h.cancelStripeAddon(r, profileID, offerID)
+	// An add-on ending with its paid period keeps access until then; Stripe's
+	// deletion event closes the row.
+	if err != nil || atPeriodEnd {
+		return atPeriodEnd, err
 	}
-	var atPeriodEnd bool
-	applied, err := serializer.WithSubscriptionEvent(r.Context(), profileID, "", time.Time{}, func(txStore Store) error {
-		locked := *h
-		locked.repo = txStore
-		var removeErr error
-		atPeriodEnd, removeErr = remove(&locked)
-		return removeErr
+	if serializer == nil {
+		return false, h.engine.CancelSubscriptionItem(r.Context(), profileID, offerID)
+	}
+	applied, err := serializer.WithSubscriptionEvent(r.Context(), profileID, "", time.Time{}, func(Store) error {
+		return h.engine.CancelSubscriptionItem(r.Context(), profileID, offerID)
 	})
 	if err != nil {
 		return false, err
@@ -390,7 +376,7 @@ func (h *Handler) removeAddon(r *http.Request, profileID, offerID string) (bool,
 	if !applied {
 		return false, fmt.Errorf("addon removal serialization skipped for profile %s", profileID)
 	}
-	return atPeriodEnd, nil
+	return false, nil
 }
 
 func (h *Handler) fulfillOfferCheckout(r *http.Request, profileID string, sess stripeCheckoutSession) error {

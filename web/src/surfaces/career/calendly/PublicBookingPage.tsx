@@ -93,7 +93,7 @@ function validInviteePhone(phone: string): boolean {
  * connection — keeps the invitee on the form with the time they picked.
  */
 function reserveLostSlot(status: number | undefined): boolean {
-  return status === undefined || status === 404 || status === 409 || status === 410;
+  return status === 404 || status === 409 || status === 410;
 }
 
 // ─── Book flow ───────────────────────────────────────────────────────────────

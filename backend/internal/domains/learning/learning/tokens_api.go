@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -24,6 +25,10 @@ import (
 // The client contract lives in web/src/platform/api/tokensApi.ts.
 
 const maxTokenSpendReqBytes = 1 << 12
+
+// dojoTargetIDPattern restricts dojo_session target IDs to canonical slugs or
+// prefixed game keys (e.g., "vim", "problem-arcade:two-sum").
+var dojoTargetIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9:_-]*$`)
 
 // Release policy for the `token_unlocks` flag — freeze spending, not holdings.
 // Every route that debits the wallet for an unlock closes; the balance and
@@ -240,6 +245,19 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 	if req.ExpectedProfileID != "" && req.ExpectedProfileID != p.ID {
 		setTokenCacheHeaders(w)
 		httputil.WriteErr(w, http.StatusPreconditionFailed, "account changed; reload and try again")
+		return
+	}
+	switch req.ActionKey {
+	case entitlementkit.TokenActionProblemUnlock,
+		entitlementkit.TokenActionDojoSession,
+		entitlementkit.TokenActionTimedAssessment:
+	default:
+		setTokenCacheHeaders(w)
+		httputil.WriteErr(w, http.StatusNotFound, "token action unavailable")
+		return
+	}
+	if req.ActionKey == entitlementkit.TokenActionDojoSession && !dojoTargetIDPattern.MatchString(req.TargetID) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid target_id")
 		return
 	}
 	if req.ActionKey == entitlementkit.TokenActionProblemUnlock {

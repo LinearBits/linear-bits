@@ -99,6 +99,9 @@ export function MindMeld() {
 
   const send = useGameChannel<MeldMsg>((msg, fromId) => {
     if (msg.kind === 'answer') {
+      if (!isHost) return;
+      if (!players.some((p) => p.id === fromId)) return;
+      if (msg.choice !== 0 && msg.choice !== 1) return;
       recordAnswer(msg.round, fromId, msg.choice);
     } else if (msg.kind === 'rematch') {
       // Non-hosts follow the host's reset even before its state echo lands.

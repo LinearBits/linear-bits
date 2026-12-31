@@ -1,5 +1,6 @@
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AlertTriangleIcon, Loader2Icon, ReceiptIcon, Undo2Icon } from 'lucide-react';
 import { btnCls, dangerCls, Field, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
@@ -108,22 +109,27 @@ export function SupportBillingPanel({
   // bug that leads to refunding the wrong person.
   const activeUserRef = useRef(userId);
   activeUserRef.current = userId;
+  const cancelAtPeriodEndRef = useRef(cancelAtPeriodEnd);
+  cancelAtPeriodEndRef.current = cancelAtPeriodEnd;
+  const loadReq = useLatestRequest();
   const mountedRef = useRef(false);
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      loadReq.begin();
     };
-  }, []);
+  }, [loadReq]);
 
   const stillCurrent = (target: string) => mountedRef.current && activeUserRef.current === target;
 
   const load = useCallback(async () => {
     const target = userId;
+    const reqId = loadReq.begin();
     setLoading(true);
     setError('');
     const res = await getUserPayments(target);
-    if (!stillCurrent(target)) return;
+    if (!stillCurrent(target) || !loadReq.isLatest(reqId)) return;
     if (!res.ok) {
       // `canEditBilling` below mirrors the route's CanManageBilling gate, so a
       // 403 here means the client's cached role outlived the server's: the
@@ -141,18 +147,20 @@ export function SupportBillingPanel({
       setRefunds(res.data?.refunds ?? []);
     }
     setLoading(false);
-  }, [userId]);
+  }, [loadReq, userId]);
 
   useEffect(() => {
     setPending(null);
     setCancelMode(null);
-    setCancelPending(typeof cancelAtPeriodEnd === 'boolean' ? cancelAtPeriodEnd : null);
+    setCancelPending(
+      typeof cancelAtPeriodEndRef.current === 'boolean' ? cancelAtPeriodEndRef.current : null,
+    );
     setConfirmTrial(false);
     setNote('');
     setRefundAmount('');
     setAmountError('');
     void load();
-  }, [cancelAtPeriodEnd, load]);
+  }, [load]);
 
   const refundIntentKey = useRef(createOperatorIntentKey());
   const runRefund = async () => {

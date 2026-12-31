@@ -197,7 +197,7 @@ func (c *Client) SpendForUnlock(ctx context.Context, opts learncontract.Entitlem
 		return out.Result, err
 	}
 	if out.ErrTag != "" {
-		return out.Result, &learncontract.StatusError{Status: http.StatusConflict, Code: out.ErrTag, Message: out.ErrMessage}
+		return out.Result, &learncontract.StatusError{Status: learnTokenErrStatus(out.ErrTag), Code: out.ErrTag, Message: out.ErrMessage}
 	}
 	return out.Result, nil
 }
@@ -221,7 +221,7 @@ func (c *Client) SpendForAction(ctx context.Context, opts learncontract.Entitlem
 		return out.Result, err
 	}
 	if out.ErrTag != "" {
-		return out.Result, &learncontract.StatusError{Status: http.StatusConflict, Code: out.ErrTag, Message: out.ErrMessage}
+		return out.Result, &learncontract.StatusError{Status: learnTokenErrStatus(out.ErrTag), Code: out.ErrTag, Message: out.ErrMessage}
 	}
 	return out.Result, nil
 }
@@ -342,6 +342,21 @@ func (c *Client) MLDailySignupCounts(ctx context.Context, from, to time.Time) (m
 	var out map[string]float64
 	_, err := c.rpc.DoJSON(ctx, http.MethodGet, "/api/internal/v1/learn-billing/profiles/ml-signups?"+q.Encode(), nil, &out)
 	return out, err
+}
+
+func learnTokenErrStatus(tag string) int {
+	switch tag {
+	case "insufficient_tokens":
+		return http.StatusPaymentRequired
+	case "token_action_unknown":
+		return http.StatusNotFound
+	case "token_action_not_unlock", "token_action_not_usage", "token_expected_cost_invalid":
+		return http.StatusBadRequest
+	case "token_price_changed", "token_unlock_revoked":
+		return http.StatusConflict
+	default:
+		return http.StatusConflict
+	}
 }
 
 func mapRemoteEntitlementErr(err error) error {

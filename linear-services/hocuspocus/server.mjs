@@ -353,6 +353,7 @@ function evictDocument(documentName) {
 const redisSync = redisUrl
   ? new RedisSyncExtension({
       redisUrl,
+      documentSize,
       onEvict: (documentName) => evictDocument(documentName, { remote: true }),
       onRecheck: (documentName) => revocation.recheckDocument(documentName, { remote: true }),
       log,

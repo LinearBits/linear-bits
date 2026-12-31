@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -14,8 +15,10 @@ import (
 
 // CompanyStore is the Postgres side of the Enterprise plan.
 type CompanyStore struct {
-	pool     *pgxpool.Pool
-	profiles ProfileStore
+	pool              *pgxpool.Pool
+	profiles          ProfileStore
+	checkoutSlotsOnce sync.Once
+	checkoutSlots     chan struct{}
 }
 
 // NewCompanyStore reads and writes company plans through db.
@@ -245,32 +248,70 @@ where id = $1::uuid returning stripe_customer_id`, companyID, customerID).Scan(&
 	return bound, err
 }
 
+func (s *CompanyStore) acquireCheckoutSlot(ctx context.Context) (func(), error) {
+	s.checkoutSlotsOnce.Do(func() {
+		maxConcurrent := 1
+		if s.pool != nil && s.pool.Config() != nil {
+			if n := int(s.pool.Config().MaxConns / 2); n > maxConcurrent {
+				maxConcurrent = n
+			}
+		}
+		s.checkoutSlots = make(chan struct{}, maxConcurrent)
+	})
+	select {
+	case s.checkoutSlots <- struct{}{}:
+		return func() { <-s.checkoutSlots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
 // WithCheckoutLock runs fn while no other request can open, close or discard a
-// checkout for the company. fn gets the company as it is now and how many
-// people hold a seat. The lock leaves the company's row free, so fn may update
-// it and call Stripe.
+// checkout for the company. It holds a session-level advisory lock on a
+// dedicated pooled connection with no open Postgres transaction, so Stripe HTTP
+// calls inside fn never hold an idle-in-transaction lock.
 func (s *CompanyStore) WithCheckoutLock(
 	ctx context.Context, companyID string, fn func(company *CompanyAccount, seated int) error,
 ) error {
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `
-select pg_advisory_xact_lock(hashtextextended('billing.company_checkout:' || $1, 0))`, companyID); err != nil {
-			return err
+	lockCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	releaseSlot, err := s.acquireCheckoutSlot(lockCtx)
+	if err != nil {
+		return err
+	}
+	defer releaseSlot()
+	conn, err := s.pool.Acquire(lockCtx)
+	if err != nil {
+		return err
+	}
+	if _, err := conn.Exec(lockCtx, `
+select pg_advisory_lock(hashtextextended('billing.company_checkout:' || $1, 0))`, companyID); err != nil {
+		dropLeaseConn(context.Background(), conn)
+		return err
+	}
+	defer func() {
+		unlockCtx, unlockCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer unlockCancel()
+		if _, err := conn.Exec(unlockCtx, `
+select pg_advisory_unlock(hashtextextended('billing.company_checkout:' || $1, 0))`, companyID); err != nil {
+			dropLeaseConn(context.Background(), conn)
+			return
 		}
-		company, err := oneCompany(ctx, tx, `where a.id = $1::uuid`, companyID)
-		if err != nil {
-			return err
-		}
-		if company == nil {
-			return ErrCompanyNotFound
-		}
-		var seated int
-		if err := tx.QueryRow(ctx, `
+		conn.Release()
+	}()
+	company, err := oneCompany(ctx, conn, `where a.id = $1::uuid`, companyID)
+	if err != nil {
+		return err
+	}
+	if company == nil {
+		return ErrCompanyNotFound
+	}
+	var seated int
+	if err := conn.QueryRow(ctx, `
 select count(*) from billing.company_members where company_id = $1::uuid and has_seat`, companyID).Scan(&seated); err != nil {
-			return err
-		}
-		return fn(company, seated)
-	})
+		return err
+	}
+	return fn(company, seated)
 }
 
 // UpdateBilling loads the company under its row lock, lets apply compute its

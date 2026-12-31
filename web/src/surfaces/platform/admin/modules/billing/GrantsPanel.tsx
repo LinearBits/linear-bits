@@ -343,6 +343,7 @@ export function GrantsPanel({ model }: { model: BillingCatalogModel }) {
               grantDraft.content_ref_type.trim(),
               grantDraft.content_ref_id.trim(),
               grantDraft.amount ? grantAmount : null,
+              grantDraft.expires_at,
             ]),
           );
           const res = await run(

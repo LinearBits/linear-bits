@@ -168,6 +168,7 @@ export function minHeapPop(heap: number[]): [number[], number] {
 export function medianFromHeaps(low: number[], high: number[]): number {
   if (low.length === 0 && high.length === 0) return 0;
   if (low.length > high.length) return low[0]!;
+  if (high.length > low.length) return high[0]!;
   if (low.length === 0) return high[0]!;
   if (high.length === 0) return low[0]!;
   return (low[0]! + high[0]!) / 2;

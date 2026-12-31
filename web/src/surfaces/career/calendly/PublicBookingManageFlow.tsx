@@ -152,7 +152,14 @@ export function ManageFlow({ token }: { token: string }) {
         dateInputOffset(BOOKING_WINDOW_DAYS),
       );
       if (requestId !== slotsRequestRef.current) return;
-      if (list !== null) setFirstWindow(list);
+      if (list !== null) {
+        setFirstWindow(list);
+      } else {
+        setFirstWindow(null);
+        setError(
+          'That time is no longer available, and available times could not be reloaded. Please try again.',
+        );
+      }
       setSlotsLoading(false);
     } catch {
       setError('Could not reschedule this booking. Please try again.');
@@ -292,9 +299,14 @@ export function ManageFlow({ token }: { token: string }) {
             onLoadMore={slotWindows.loadMore}
           />
           {error ? (
-            <p role="alert" className="mt-3 text-sm text-bad">
-              {error}
-            </p>
+            <div role="alert" className="mt-3 flex flex-wrap items-center gap-2 text-sm text-bad">
+              <span>{error}</span>
+              {!slotsLoading && firstWindow === null ? (
+                <Button variant="ghost" size="sm" onClick={() => void startReschedule()}>
+                  Reload times
+                </Button>
+              ) : null}
+            </div>
           ) : null}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button

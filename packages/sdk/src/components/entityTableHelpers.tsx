@@ -74,7 +74,11 @@ export function formatPlainValue(
   }
   if (field.type === 'ref') {
     const str = String(raw);
-    return refLabels?.get(str) ?? str;
+    return (
+      (field.refEntity ? refLabels?.get(`${field.refEntity}:${str}`) : undefined) ??
+      refLabels?.get(str) ??
+      str
+    );
   }
   if (field.type === 'date' || field.type === 'datetime') {
     const dt = new Date(String(raw));

@@ -92,29 +92,38 @@ select next_allowed_at from learn.learning_checkpoint_grade_throttle where key_h
 	return false, wait, nil
 }
 
+const recordCheckpointGradeSQL = `
+insert into learn.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
+values (
+  $1,
+  case when $7::boolean then 0 else 1 end,
+  $2::timestamptz + least(
+    make_interval(secs => greatest($3::float8, 0) * power(2, least(greatest((case when $7::boolean then 0 else 1 end) - $4::int, 0), 30))),
+    make_interval(secs => $5::float8)),
+  now()
+)
+on conflict (key_hash) do update
+set failures = case
+      when $7::boolean then 0
+      else least(learn.learning_checkpoint_grade_throttle.failures + 1, $6::int)
+    end,
+    next_allowed_at = $2::timestamptz + least(
+      make_interval(secs => greatest($3::float8, 0) * power(2, least(greatest((case
+        when $7::boolean then 0
+        else least(learn.learning_checkpoint_grade_throttle.failures + 1, $6::int)
+      end) - $4::int, 0), 30))),
+      make_interval(secs => $5::float8)),
+    updated_at = now()`
+
 // RecordCheckpointGrade resets the failure run on a pass and extends it on a
-// fail, and drops rows that lapsed more than a day ago.
+// fail atomically in SQL, and drops rows that lapsed more than a day ago.
 func (r *Repository) RecordCheckpointGrade(
 	ctx context.Context, key string, passed bool, now time.Time, base time.Duration,
 ) error {
 	hash := checkpointGradeKeyHash(key)
-	var failures int
-	if err := r.db.Pool().QueryRow(ctx, `
-select failures from learn.learning_checkpoint_grade_throttle where key_hash = $1`, hash,
-	).Scan(&failures); err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	if passed {
-		failures = 0
-	} else {
-		failures = min(failures+1, checkpointGradeMaxFailures)
-	}
-	if _, err := r.db.Pool().Exec(ctx, `
-insert into learn.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
-values ($1, $2, $3, now())
-on conflict (key_hash) do update
-set failures = excluded.failures, next_allowed_at = excluded.next_allowed_at, updated_at = now()`,
-		hash, failures, now.Add(checkpointGradeCooldown(base, failures))); err != nil {
+	if _, err := r.db.Pool().Exec(ctx, recordCheckpointGradeSQL,
+		hash, now, base.Seconds(), checkpointGradeFreeFailures,
+		checkpointGradeMaxCooldown.Seconds(), checkpointGradeMaxFailures, passed); err != nil {
 		return err
 	}
 	_, err := r.db.Pool().Exec(ctx, `

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/aispend"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
@@ -112,7 +113,7 @@ func (c *Client) RecordAdminAudit(ctx context.Context, actor *jobcontract.Profil
 		payload["actor_role"] = actor.ResolvedAdminRole()
 	}
 	if r != nil {
-		payload["ip_address"] = r.RemoteAddr
+		payload["ip_address"] = clientip.From(r)
 		payload["user_agent"] = r.UserAgent()
 	}
 	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/audit", payload, nil)

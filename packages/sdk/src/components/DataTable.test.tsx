@@ -223,4 +223,24 @@ describe('DataTable hideable columns & empty SVG', () => {
     const { container } = render(table({ rows: [] }));
     expect(container.querySelector('svg.design-empty-state__svg')).toBeTruthy();
   });
+
+  it('toggles row selection in onChange while preserving shiftKey from click or keyboard', () => {
+    const onToggle = vi.fn();
+    const { getAllByRole } = render(
+      table({
+        selection: {
+          selected: new Set<string>(),
+          onToggle,
+          onToggleAll: vi.fn(),
+        },
+      }),
+    );
+    const [first, second] = getAllByRole('checkbox', { name: 'Tick this row' });
+    fireEvent.click(first!, { shiftKey: true });
+    expect(onToggle).toHaveBeenLastCalledWith('a', 0, true);
+
+    fireEvent.keyDown(second!, { key: ' ', shiftKey: true });
+    fireEvent.click(second!, { detail: 0, shiftKey: false });
+    expect(onToggle).toHaveBeenLastCalledWith('b', 1, true);
+  });
 });

@@ -393,7 +393,7 @@ func (s *Handler) currentAuthenticatedProfileID(r *http.Request) string {
 		return ""
 	}
 	p, epoch, err := s.profileAndEpoch(r.Context(), pid)
-	if err != nil || p == nil || erasedAccount(p) || p.IsSuspended() || s.sessionRevokedWithEpoch(r.Context(), epoch) {
+	if err != nil || p == nil || erasedAccount(p) || p.IsSuspended() || sessionRevokedWithEpoch(r.Context(), s, epoch) {
 		return ""
 	}
 	return p.ID

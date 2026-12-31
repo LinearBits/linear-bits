@@ -316,14 +316,18 @@ func (r *Repository) SaveStorageOAuthState(ctx context.Context, stateHash []byte
 	return nil
 }
 
-func (r *Repository) ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider string) (storageOAuthState, bool, error) {
+func (r *Repository) ConsumeStorageOAuthState(ctx context.Context, stateHash []byte, provider, profileID string) (storageOAuthState, bool, error) {
+	profileUID, err := database.ParseUUID(profileID)
+	if err != nil {
+		return storageOAuthState{}, false, err
+	}
 	var state storageOAuthState
 	var uid pgtype.UUID
-	err := r.db.Pool().QueryRow(ctx, `
+	err = r.db.Pool().QueryRow(ctx, `
 		delete from identity.profile_storage_oauth_states
-		where state_hash = $1 and provider = $2 and expires_at > now()
+		where state_hash = $1 and provider = $2 and profile_id = $3 and expires_at > now()
 		returning profile_id, provider, verifier_enc, activate, expires_at
-	`, stateHash, provider).Scan(&uid, &state.Provider, &state.VerifierEnc, &state.Activate, &state.ExpiresAt)
+	`, stateHash, provider, profileUID).Scan(&uid, &state.Provider, &state.VerifierEnc, &state.Activate, &state.ExpiresAt)
 	if database.IsNoRows(err) {
 		return storageOAuthState{}, false, nil
 	}

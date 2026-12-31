@@ -185,18 +185,21 @@ function createAudioRecorderStore(runtime: AppRuntime): AudioRecorderStore {
     bufferedBytes = 0;
   };
 
-  const releaseEngine = () => {
-    engineEpoch += 1;
-    cleanupEngine();
-    limitError = null;
-    if (timeline.getRecording()) timeline.stopRecording();
-    setLevel(0);
-    syncNavigationRisk();
-    emit();
-  };
-
   const finalizeTake = () => {
     stopPending = false;
+    if (disposeAfterStop) {
+      disposeAfterStop = false;
+      engineEpoch += 1;
+      cleanupEngine();
+      limitError = null;
+      if (timeline.getRecording()) timeline.stopRecording();
+      if (state.take) URL.revokeObjectURL(state.take.url);
+      state = { ...IDLE_STATE };
+      setLevel(0);
+      syncNavigationRisk();
+      emit();
+      return;
+    }
     const stoppedForLimit = limitError;
     const type = recorder?.mimeType || takeMimeType || 'audio/webm';
     const blob = new Blob(chunks, { type });
@@ -217,10 +220,6 @@ function createAudioRecorderStore(runtime: AppRuntime): AudioRecorderStore {
     if (timeline.getRecording()) timeline.stopRecording();
     limitError = null;
     patch({ status: 'idle', elapsedSec: 0, take, error: stoppedForLimit });
-    if (disposeAfterStop) {
-      disposeAfterStop = false;
-      releaseEngine();
-    }
   };
 
   const requestStop = (): boolean => {

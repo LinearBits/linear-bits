@@ -370,7 +370,11 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 	if status == "active" || status == "trialing" {
 		revoked := false
 		if periodEnd != nil {
-			if live, err := h.repo.GetByProfileID(r.Context(), profileID); err == nil && live != nil && live.AccessRevokedThrough != nil && !periodEnd.After(*live.AccessRevokedThrough) {
+			live, err := h.repo.GetByProfileID(r.Context(), profileID)
+			if err != nil {
+				return err
+			}
+			if live != nil && live.AccessRevokedThrough != nil && !periodEnd.After(*live.AccessRevokedThrough) {
 				revoked = true
 			}
 		}

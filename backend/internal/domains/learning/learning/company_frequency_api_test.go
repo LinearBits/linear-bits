@@ -50,8 +50,10 @@ func TestCompanyFrequencyIsServedToProOnly(t *testing.T) {
 		t.Fatalf("cache control = %q", got)
 	}
 
+	if rec := get(memoryRoomBookAuth{code: http.StatusUnauthorized, message: "sign in required"}); rec.Code != http.StatusUnauthorized || strings.Contains(rec.Body.String(), "score") {
+		t.Fatalf("guest = %d %s", rec.Code, rec.Body)
+	}
 	for name, auth := range map[string]memoryRoomBookAuth{
-		"guest":     {code: http.StatusUnauthorized, message: "sign in required"},
 		"free":      profile("free", ""),
 		"starter":   profile("starter", "active"),
 		"cancelled": profile("pro", "canceled"),

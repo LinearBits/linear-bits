@@ -366,6 +366,50 @@ export declare function pickRecordLabel(record: EntityRecord): string;
 export declare function formatRowsPlainText(field: EntityField, value: unknown, formatSub: (sub: EntityField, row: EntityRecord) => string): string;
 //# sourceMappingURL=entityRows.d.ts.map
 
+// --- components/entityTableDialogs.d.ts ---
+import type { RefObject } from 'react';
+import type { EntityApi, NotifyTone, PlatformHost } from '../host';
+import type { EntityAction, EntityRecord, EntitySurface } from '../module';
+export declare function EntityRecordFieldsGrid<R extends EntityRecord>({ surface, record, refLabels, }: {
+    readonly surface: EntitySurface;
+    readonly record: R;
+    readonly refLabels: ReadonlyMap<string, string>;
+}): import("react").JSX.Element;
+export interface EntityTableDialogsProps<R extends EntityRecord> {
+    readonly surface: EntitySurface;
+    readonly sheet: {
+        readonly kind: 'closed';
+    } | {
+        readonly kind: 'detail';
+        readonly record: R;
+    } | {
+        readonly kind: 'create';
+    } | {
+        readonly kind: 'edit';
+        readonly record: R;
+    };
+    readonly effectiveApi: EntityApi<R> | undefined;
+    readonly host: PlatformHost | null;
+    readonly newButtonRef: RefObject<HTMLButtonElement | null>;
+    readonly deleteTarget: R | null;
+    readonly deleting: boolean;
+    readonly pendingAction: {
+        readonly action: EntityAction;
+        readonly record: R;
+    } | null;
+    readonly actionBusy: boolean;
+    readonly recordLabel: (record: R) => string;
+    readonly notify: (message: string, tone?: NotifyTone) => void;
+    readonly onCloseSheet: () => void;
+    readonly onSaved: (saved: R, verb: string) => void;
+    readonly onConfirmDelete: () => void;
+    readonly onCloseDelete: () => void;
+    readonly onConfirmAction: () => void;
+    readonly onCloseAction: () => void;
+}
+export declare function EntityTableDialogs<R extends EntityRecord>({ surface, sheet, effectiveApi, host, newButtonRef, deleteTarget, deleting, pendingAction, actionBusy, recordLabel, notify, onCloseSheet, onSaved, onConfirmDelete, onCloseDelete, onConfirmAction, onCloseAction, }: EntityTableDialogsProps<R>): import("react").JSX.Element;
+//# sourceMappingURL=entityTableDialogs.d.ts.map
+
 // --- components/entityTableHelpers.d.ts ---
 import type { ReactNode } from 'react';
 import type { EntityField, EntityRecord, EntitySurface } from '../module';

@@ -122,7 +122,19 @@ func (c *CompanyPlans) applyCompanyEvent(
 				return err
 			}
 		}
-		if charge == nil || !chargeFullyRefunded(charge) {
+		if charge == nil {
+			return nil
+		}
+		if c.billing.support != nil {
+			refs, err := c.billing.chargeGrantRefs(ctx, charge)
+			if err != nil {
+				return err
+			}
+			if err := c.billing.recordWebhookRefundMovements(ctx, "", charge, refs, "refund", "", 0); err != nil {
+				return err
+			}
+		}
+		if !chargeFullyRefunded(charge) {
 			return nil
 		}
 		return c.revokeCompanyCharge(r, company, charge)
@@ -289,6 +301,15 @@ func (c *CompanyPlans) applyCompanyDispute(r *http.Request, company *CompanyAcco
 	}
 	if charge == nil {
 		return nil
+	}
+	if c.billing.support != nil {
+		refs, err := c.billing.chargeGrantRefs(ctx, charge)
+		if err != nil {
+			return err
+		}
+		if err := c.billing.recordWebhookRefundMovements(ctx, "", charge, refs, "dispute", dispute.ID, dispute.Amount); err != nil {
+			return err
+		}
 	}
 	current, _, err := c.paidCurrentPeriod(r, company, charge)
 	if err != nil {

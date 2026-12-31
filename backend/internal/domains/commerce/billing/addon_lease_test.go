@@ -13,8 +13,22 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
+
+type stubAddonEngine struct {
+	*entitlement.Engine
+	item *entitlementkit.SubscriptionItem
+}
+
+func (s stubAddonEngine) GetSubscriptionItem(context.Context, string, string) (*entitlementkit.SubscriptionItem, error) {
+	return s.item, nil
+}
+
+func (stubAddonEngine) CancelSubscriptionItem(context.Context, string, string) error {
+	return nil
+}
 
 type leasingAddonStore struct {
 	serializingAddonStore
@@ -52,7 +66,7 @@ func (l *fakeAddonLease) Release() { l.store.released++ }
 
 func newLeasingAddonHandler(store *leasingAddonStore) *Handler {
 	h := NewHandler(store, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
+	WithEngine(stubAddonEngine{Engine: entitlement.NewMemoryEngine(nil, nil, nil)})(h)
 	return h
 }
 

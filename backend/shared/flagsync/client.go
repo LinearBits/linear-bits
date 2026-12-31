@@ -17,6 +17,10 @@ import (
 // refreshing from Core Platform.
 const DefaultTTL = 15 * time.Second
 
+// defaultFailureBackoff prevents callers from stalling serially on refresh
+// timeouts when Core Platform is unreachable.
+const defaultFailureBackoff = 5 * time.Second
+
 // Snapshot describes the feature flags and global kill-switches returned by Core
 // Platform (`GET /api/internal/v1/flags`).
 type Snapshot struct {
@@ -46,11 +50,12 @@ type Gate struct {
 	defaults map[string]bool
 	now      func() time.Time
 
-	mu        sync.RWMutex
-	refreshMu sync.Mutex
-	cached    map[string]bool
-	expiresAt time.Time
-	hasLoaded bool
+	mu         sync.RWMutex
+	refreshMu  sync.Mutex
+	cached     map[string]bool
+	expiresAt  time.Time
+	retryAfter time.Time
+	hasLoaded  bool
 }
 
 // New constructs a signed Core Platform feature-flag Gate.
@@ -98,6 +103,7 @@ func (g *Gate) Invalidate() {
 	}
 	g.mu.Lock()
 	g.expiresAt = time.Time{}
+	g.retryAfter = time.Time{}
 	g.mu.Unlock()
 }
 
@@ -121,6 +127,10 @@ func (g *Gate) Enabled(ctx context.Context, key string) bool {
 func (g *Gate) Refresh(ctx context.Context) (Snapshot, error) {
 	var out Snapshot
 	if _, err := g.rpc.DoJSON(ctx, http.MethodGet, "/api/internal/v1/flags", nil, &out); err != nil {
+		now := g.now().UTC()
+		g.mu.Lock()
+		g.retryAfter = now.Add(defaultFailureBackoff)
+		g.mu.Unlock()
 		return Snapshot{}, err
 	}
 	now := g.now().UTC()
@@ -131,6 +141,7 @@ func (g *Gate) Refresh(ctx context.Context) (Snapshot, error) {
 	g.mu.Lock()
 	g.cached = next
 	g.expiresAt = now.Add(g.ttl)
+	g.retryAfter = time.Time{}
 	g.hasLoaded = true
 	g.mu.Unlock()
 	if out.FetchedAt.IsZero() {
@@ -142,10 +153,14 @@ func (g *Gate) Refresh(ctx context.Context) (Snapshot, error) {
 func (g *Gate) snapshot(ctx context.Context) map[string]bool {
 	now := g.now().UTC()
 	g.mu.RLock()
-	if g.hasLoaded && now.Before(g.expiresAt) {
+	if (g.hasLoaded && now.Before(g.expiresAt)) || now.Before(g.retryAfter) {
 		snap := g.cached
+		loaded := g.hasLoaded
 		g.mu.RUnlock()
-		return snap
+		if loaded {
+			return snap
+		}
+		return nil
 	}
 	g.mu.RUnlock()
 
@@ -154,10 +169,14 @@ func (g *Gate) snapshot(ctx context.Context) map[string]bool {
 
 	now = g.now().UTC()
 	g.mu.RLock()
-	if g.hasLoaded && now.Before(g.expiresAt) {
+	if (g.hasLoaded && now.Before(g.expiresAt)) || now.Before(g.retryAfter) {
 		snap := g.cached
+		loaded := g.hasLoaded
 		g.mu.RUnlock()
-		return snap
+		if loaded {
+			return snap
+		}
+		return nil
 	}
 	g.mu.RUnlock()
 

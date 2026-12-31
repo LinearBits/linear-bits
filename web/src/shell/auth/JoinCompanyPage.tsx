@@ -51,8 +51,10 @@ export function JoinCompanyPage() {
   const audience = accountId ? `${accountId}\0${identityEpoch}` : null;
   const audienceRef = useRef(audience);
   audienceRef.current = audience;
+  const joinInFlightRef = useRef(false);
 
   useEffect(() => {
+    joinInFlightRef.current = false;
     setJoining(false);
     setJoinError(null);
     setInAnother(false);
@@ -60,7 +62,8 @@ export function JoinCompanyPage() {
   }, [audience]);
 
   const join = useCallback(async () => {
-    if (!audience) return;
+    if (!audience || joinInFlightRef.current) return;
+    joinInFlightRef.current = true;
     const stale = () => audienceRef.current !== audience;
     setJoining(true);
     setJoinError(null);
@@ -88,7 +91,10 @@ export function JoinCompanyPage() {
     } catch (err) {
       if (!stale()) setJoinError(humanizeThrownError(err, 'Could not join the company.'));
     } finally {
-      if (!stale()) setJoining(false);
+      if (!stale()) {
+        joinInFlightRef.current = false;
+        setJoining(false);
+      }
     }
   }, [audience, refreshEntitlements, refreshProfile, runtime, token]);
 

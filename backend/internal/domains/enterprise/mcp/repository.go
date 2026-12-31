@@ -203,6 +203,25 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	}
 	now := time.Now()
 	if revoked != nil {
+		// Allow a 20s concurrent-refresh grace window only when an unused
+		// active sibling exists in this exact token family (RFC 9700).
+		var dbNow time.Time
+		var hasUnusedActiveSibling bool
+		if err := tx.QueryRow(ctx, `
+			SELECT now(), EXISTS (
+				SELECT 1
+				FROM platform.mcp_oauth_tokens
+				WHERE family_id = $1::uuid
+				  AND id <> $2::uuid
+				  AND revoked_at IS NULL
+				  AND last_used_at IS NULL
+				  AND (refresh_expires_at IS NULL OR refresh_expires_at > now())
+			)`, familyID, id).Scan(&dbNow, &hasUnusedActiveSibling); err != nil {
+			return "", "", false, false, err
+		}
+		if shouldGraceConcurrentRefresh(revoked, refreshExpires, hasUnusedActiveSibling, dbNow) {
+			return "", "", false, false, nil
+		}
 		// Scope reuse revocation strictly to this token family (RFC 9700) so
 		// independent devices/grants using the same client_id are unaffected,
 		// and a second login can never suppress theft detection.

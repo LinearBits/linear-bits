@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckIcon } from 'lucide-react';
 import { queryClient } from '@/platform/api/query/queryClient';
@@ -86,6 +86,7 @@ export function NotificationPreferences({
   preferences: ReturnType<typeof useNotificationPreferences>;
   onRetryFocus: () => void;
 }) {
+  const idPrefix = useId();
   return (
     <div className="min-h-24 divide-y divide-edge/60 overflow-y-auto overscroll-contain p-2">
       {preferences.failed ? (
@@ -118,28 +119,33 @@ export function NotificationPreferences({
       {preferences.loaded &&
         events.map((entry) => {
           const enabled = preferences.isEnabled(entry.event);
+          const labelId = `${idPrefix}-${entry.event}-label`;
+          const descId = `${idPrefix}-${entry.event}-desc`;
           return (
-            <label
+            <div
               key={entry.event}
-              className="flex cursor-pointer items-start justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-panel2/50"
+              className="flex items-start justify-between gap-3 rounded-lg px-2 py-2.5 transition hover:bg-panel2/50"
             >
               <span className="min-w-0 break-words">
-                <span className="block text-xs font-medium text-ink">{entry.label}</span>
-                <span className={cn(chromeText.tight, 'mt-0.5 block text-ink3')}>
+                <span id={labelId} className="block text-xs font-medium text-ink">
+                  {entry.label}
+                </span>
+                <span id={descId} className={cn(chromeText.tight, 'mt-0.5 block text-ink3')}>
                   {entry.description}
                 </span>
               </span>
               <button
-                tabIndex={0}
+                tabIndex={preferences.saving ? -1 : 0}
                 type="button"
                 role="switch"
-                aria-label={entry.label}
+                aria-labelledby={labelId}
+                aria-describedby={descId}
                 aria-checked={enabled}
                 aria-busy={preferences.saving === entry.event}
-                aria-disabled={Boolean(preferences.saving)}
+                disabled={Boolean(preferences.saving)}
                 onClick={() => void preferences.toggle(entry.event)}
                 className={cn(
-                  'mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+                  'mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60',
                   enabled
                     ? 'border-accent bg-accent justify-end pr-0.5'
                     : 'border-edge bg-panel2 justify-start pl-0.5',
@@ -149,7 +155,7 @@ export function NotificationPreferences({
                   {enabled ? <CheckIcon className="size-2.5" aria-hidden="true" /> : null}
                 </span>
               </button>
-            </label>
+            </div>
           );
         })}
     </div>

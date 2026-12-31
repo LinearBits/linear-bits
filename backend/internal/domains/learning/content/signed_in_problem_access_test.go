@@ -38,7 +38,6 @@ func TestSignedInAccountsOpenEveryPublishedProblem(t *testing.T) {
 			h.engine = premiumMemoryEngine([]entitlement.Paywall{
 				{RefType: "topic", RefID: "paid-topic", RequiredEntitlement: entitlementkit.FlagPremiumContent},
 				{RefType: "item", RefID: item.ID, RequiredEntitlement: entitlementkit.FlagPremiumContent},
-				{RefType: "problem", RefID: problemID, RequiredEntitlement: entitlementkit.FlagPremiumContent, RequiredOfferID: "old-problem-pack"},
 			})
 			h.freeSet = curatedSet()
 

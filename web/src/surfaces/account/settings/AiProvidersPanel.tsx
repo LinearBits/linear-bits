@@ -4,6 +4,7 @@ import { Admonition } from '@linearbits/design/ui/Admonition';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { Button } from '@linearbits/shared/ui/formControls';
 import { describeAllowance, resolvePlanAllowance } from '@/lib/billing/planAllowances';
+import { currentAccountSession } from '@/lib/session/accountSession';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
@@ -107,6 +108,21 @@ export function AiProvidersPanel({
   const localBlocked = selected.category === 'local' && !localEndpointsAllowed;
   const [busyAction, setBusyAction] = useState<ProviderAction | null>(null);
   const busy = busyAction !== null;
+  const mountedRef = useRef(true);
+  const identityEpochRef = useRef(currentAccountSession().identityEpoch);
+  identityEpochRef.current = currentAccountSession().identityEpoch;
+  const busyEpochRef = useRef<number | null>(null);
+  const routeSavingEpochRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const stillActive = (startedEpoch: number) =>
+    mountedRef.current && currentAccountSession().identityEpoch === startedEpoch;
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [error, setError] = useState('');
@@ -137,11 +153,17 @@ export function AiProvidersPanel({
   }, [providers, status]);
 
   const saveRoutes = async () => {
+    const startedEpoch = identityEpochRef.current;
+    if (routeSaving || routeSavingEpochRef.current === startedEpoch || locked || !routeDirty) {
+      return;
+    }
+    routeSavingEpochRef.current = startedEpoch;
     setRouteSaving(true);
     setRouteError('');
     setRouteSuccess('');
     try {
       const result = await updateAIFeatureRoutes(routes);
+      if (!stillActive(startedEpoch)) return;
       if (!result.ok) {
         setRouteError(humanizeRequestError(result, SAVE_FAILED));
         return;
@@ -150,9 +172,11 @@ export function AiProvidersPanel({
       setRouteDirty(false);
       setRouteSuccess('Feature AI routing saved.');
     } catch {
+      if (!stillActive(startedEpoch)) return;
       setRouteError(SAVE_FAILED);
     } finally {
-      setRouteSaving(false);
+      if (routeSavingEpochRef.current === startedEpoch) routeSavingEpochRef.current = null;
+      if (stillActive(startedEpoch)) setRouteSaving(false);
     }
   };
 
@@ -186,11 +210,15 @@ export function AiProvidersPanel({
     message: string,
     actionName: ProviderAction,
   ): Promise<void> => {
+    const startedEpoch = identityEpochRef.current;
+    if (busyEpochRef.current === startedEpoch) return;
+    busyEpochRef.current = startedEpoch;
     setBusyAction(actionName);
     setError('');
     setSuccess('');
     try {
       const result = await action();
+      if (!stillActive(startedEpoch)) return;
       if (!result.ok) {
         setError(humanizeRequestError(result, SAVE_FAILED));
         return;
@@ -203,9 +231,11 @@ export function AiProvidersPanel({
       }
       setSuccess(message);
     } catch {
+      if (!stillActive(startedEpoch)) return;
       setError(SAVE_FAILED);
     } finally {
-      setBusyAction(null);
+      if (busyEpochRef.current === startedEpoch) busyEpochRef.current = null;
+      if (stillActive(startedEpoch)) setBusyAction(null);
     }
   };
 
@@ -359,11 +389,14 @@ export function AiProvidersPanel({
         aria-labelledby={`${ids}-provider`}
         onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
+          if (busy || busyEpochRef.current === identityEpochRef.current) return;
           if (locked) {
             requirePro();
             return;
           }
+          if (!showEditor || isSelectedDisabled || localBlocked || !modelValid) return;
+          if (!keyOptional && !apiKey.trim()) return;
+          if (isCustomOrLocal && !(baseUrl.trim() || selected.defaultBaseUrl)) return;
           void run(
             () =>
               connectAIProvider({

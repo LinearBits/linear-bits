@@ -211,7 +211,9 @@ func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, r
 			if err != nil {
 				return err
 			}
-			h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount)
+			if err := h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount); err != nil {
+				return err
+			}
 		}
 		slog.InfoContext(r.Context(), "billing: partial refund does not revoke whole purchase",
 			"charge", ch.ID, "amount", ch.Amount, "amount_refunded", ch.AmountRefunded)
@@ -221,7 +223,9 @@ func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, r
 	if err != nil {
 		return err
 	}
-	h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount)
+	if err := h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount); err != nil {
+		return err
+	}
 	for _, ref := range refs {
 		if h.engine != nil {
 			revoked, err := h.engine.RevokeGrantsByStripeRef(r.Context(), profileID, ref)

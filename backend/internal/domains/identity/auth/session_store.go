@@ -146,20 +146,26 @@ func (s *ctxSessionStore) Delete(token string) error {
 // --- scs.CtxStore ---
 
 func (s *ctxSessionStore) FindCtx(ctx context.Context, token string) ([]byte, bool, error) {
+	data, _, found, err := s.findWithExpiry(ctx, token)
+	return data, found, err
+}
+
+func (s *ctxSessionStore) findWithExpiry(ctx context.Context, token string) ([]byte, time.Time, bool, error) {
 	ctx, cancel := context.WithTimeout(ctx, sessionStoreTimeout)
 	defer cancel()
 	var data []byte
+	var expiry time.Time
 	err := s.db.QueryRowContext(ctx,
-		`SELECT data FROM identity.sessions WHERE token = $1 AND current_timestamp < expiry`,
+		`SELECT data, expiry FROM identity.sessions WHERE token = $1 AND current_timestamp < expiry`,
 		token,
-	).Scan(&data)
+	).Scan(&data, &expiry)
 	if err == sql.ErrNoRows {
-		return nil, false, nil
+		return nil, time.Time{}, false, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, time.Time{}, false, err
 	}
-	return data, true, nil
+	return data, expiry, true, nil
 }
 
 func (s *ctxSessionStore) CommitCtx(ctx context.Context, token string, b []byte, expiry time.Time) error {

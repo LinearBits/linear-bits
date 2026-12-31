@@ -88,6 +88,9 @@ export function WouldYouRather() {
 
   const send = useGameChannel<WyrMsg>((msg, fromId) => {
     if (msg.kind === 'answer') {
+      if (!isHost) return;
+      if (!players.some((p) => p.id === fromId)) return;
+      if (msg.choice !== 'a' && msg.choice !== 'b') return;
       recordAnswer(msg.round, fromId, msg.choice);
     } else if (msg.kind === 'rematch') {
       if (!isHost) setState(freshState());
@@ -200,14 +203,17 @@ export function WouldYouRather() {
     const sorted = [...players].sort(
       (a, b) => (state.scores[b.id] ?? 0) - (state.scores[a.id] ?? 0),
     );
-    const topId = sorted[0]?.id;
-    const topScore = topId ? (state.scores[topId] ?? 0) : 0;
+    let placement = 0;
+    let prevScore: number | null = null;
     void report(
-      sorted.map((p) => ({
-        peerId: p.id,
-        placement: (state.scores[p.id] ?? 0) === topScore ? 1 : 2,
-        score: state.scores[p.id] ?? 0,
-      })),
+      sorted.map((p, index) => {
+        const score = state.scores[p.id] ?? 0;
+        if (score !== prevScore) {
+          placement = index + 1;
+          prevScore = score;
+        }
+        return { peerId: p.id, placement, score };
+      }),
     );
   }, [state.phase, state.scores, players, report]);
 

@@ -1,13 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
-  Loader2Icon,
-  SaveIcon,
-  SendIcon,
-  Trash2Icon,
-  XIcon,
-} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { XIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pullAdminCatalogShared } from '../contentSelection';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
@@ -17,10 +9,7 @@ import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useDraft } from '@admin/lib/useDraft';
 import {
   UnsavedPill,
-  btnCls,
-  dangerCls,
   LoadingLine,
-  primaryBtnCls,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
@@ -56,6 +45,7 @@ import {
 import { PlanTemplateItemsEditor, StatusBadge } from './PlanTemplateItemsEditor';
 import { PlanTemplatesSidebar } from './PlanTemplatesSidebar';
 import { PlanTemplateFieldsGrid } from './PlanTemplateFieldsGrid';
+import { PlanTemplateActionBar } from './PlanTemplateActionBar';
 
 export function PlanTemplatesPanel() {
   const runtime = useAppRuntime();
@@ -76,6 +66,10 @@ export function PlanTemplatesPanel() {
   const [error, setError] = useState('');
   const [exporting, setExporting] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const selectedIdRef = useRef<string | null>(null);
+  selectedIdRef.current = selected?.id ?? null;
+  const creatingRef = useRef(false);
+  creatingRef.current = creating;
 
   useUnsavedChangesWarning(dirty);
 
@@ -142,7 +136,7 @@ export function PlanTemplatesPanel() {
   });
 
   const openTemplate = (id: string) => {
-    if (selected?.id === id && !creating) return;
+    if (saving || reordering || (selected?.id === id && !creating)) return;
     guardDiscard(() => {
       const requestID = request.begin();
       setLoading(true);
@@ -162,7 +156,7 @@ export function PlanTemplatesPanel() {
   };
 
   const startNew = () => {
-    if (!canEdit) return;
+    if (!canEdit || saving || reordering) return;
     guardDiscard(() => {
       request.begin();
       const next = { ...EMPTY_DRAFT, sortOrder: templates.length * 10 };
@@ -176,12 +170,14 @@ export function PlanTemplatesPanel() {
   const save = useCallback(async () => {
     // Neither creating nor holding a template happens when the first load fails;
     // the update branch below would then dereference a null `selected`.
-    if (!canEdit || !dirty || saving || (!creating && !selected)) return;
+    if (!canEdit || !dirty || saving || reordering || (!creating && !selected)) return;
     const validationError = validateDraft(draft, creating);
     if (validationError) {
       setError(validationError);
       return;
     }
+    const targetId = creating ? null : (selected?.id ?? null);
+    const wasCreating = creating;
     setSaving(true);
     const input = normalizeDraft(draft, creating);
     const result = creating
@@ -195,13 +191,19 @@ export function PlanTemplatesPanel() {
       setError(result.error);
       return;
     }
-    applyTemplate(result.data);
-    toast(creating ? 'Plan template created' : 'Plan template saved', 'good');
+    if (selectedIdRef.current === targetId && creatingRef.current === wasCreating) {
+      applyTemplate(result.data);
+    }
+    toast(wasCreating ? 'Plan template created' : 'Plan template saved', 'good');
     const rows = await fetchAdminPlanTemplates().catch(() => null);
     if (rows) setTemplates(rows);
-  }, [applyTemplate, canEdit, creating, dirty, draft, saving, selected, toast]);
+    else toast('Saved, but could not refresh the template list.', 'info');
+  }, [applyTemplate, canEdit, creating, dirty, draft, reordering, saving, selected, toast]);
 
-  const saveScope = useAdminSaveShortcut(() => void save(), canEdit && dirty && !saving);
+  const saveScope = useAdminSaveShortcut(
+    () => void save(),
+    canEdit && dirty && !saving && !reordering,
+  );
 
   const catalogOptions = useMemo(() => flattenCatalog(catalog), [catalog]);
   const previewByID = useMemo(() => {
@@ -291,20 +293,23 @@ export function PlanTemplatesPanel() {
     if (!canEdit || visibleIndex < 0 || index < 0 || target < 0 || dirty) return;
     const ordered = [...templates];
     [ordered[index], ordered[target]] = [ordered[target]!, ordered[index]!];
+    const targetId = selected?.id ?? null;
     setReordering(true);
     const result = await reorderAdminPlanTemplates(ordered);
     if (!result.ok) {
       // Re-read the versions: a stale list makes every later move conflict again.
-      await load(selected?.id);
+      await load(targetId ?? undefined);
       setReordering(false);
       setError(result.error);
       return;
     }
-    setReordering(false);
     setTemplates(result.data.rows);
-    if (selected) {
+    if (targetId && selectedIdRef.current === targetId && !creatingRef.current) {
       try {
-        applyTemplate(await fetchAdminPlanTemplate(selected.id));
+        const refreshed = await fetchAdminPlanTemplate(targetId);
+        if (selectedIdRef.current === targetId && !creatingRef.current) {
+          applyTemplate(refreshed);
+        }
       } catch (reorderError) {
         setError(
           reorderError instanceof Error
@@ -313,27 +318,31 @@ export function PlanTemplatesPanel() {
         );
       }
     }
+    setReordering(false);
     toast('Template order saved', 'good');
   };
 
   const confirmAction = async () => {
     if (!canEdit || !selected || !pendingAction) return;
     const action = pendingAction;
+    const targetId = selected.id;
     const result =
       action === 'publish'
-        ? await publishAdminPlanTemplate(selected.id, selected.version)
+        ? await publishAdminPlanTemplate(targetId, selected.version)
         : action === 'archive'
-          ? await archiveAdminPlanTemplate(selected.id, selected.version)
+          ? await archiveAdminPlanTemplate(targetId, selected.version)
           : action === 'restore'
-            ? await restoreAdminPlanTemplate(selected.id, selected.version)
-            : await deleteAdminPlanTemplate(selected.id, selected.version);
+            ? await restoreAdminPlanTemplate(targetId, selected.version)
+            : await deleteAdminPlanTemplate(targetId, selected.version);
     if (!result.ok) throw new Error(result.error);
     if (action === 'delete') {
       toast('Plan template deleted', 'good');
       await load();
       return;
     }
-    applyTemplate(result.data as AdminPlanTemplate);
+    if (selectedIdRef.current === targetId && !creatingRef.current) {
+      applyTemplate(result.data as AdminPlanTemplate);
+    }
     toast(
       action === 'publish'
         ? 'Plan template published'
@@ -344,6 +353,7 @@ export function PlanTemplatesPanel() {
     );
     const rows = await fetchAdminPlanTemplates().catch(() => null);
     if (rows) setTemplates(rows);
+    else toast('Updated, but could not refresh the template list.', 'info');
   };
 
   const unresolvedDraftIDs = draft.itemIds.filter((id) => !previewByID.get(id)?.live);
@@ -376,7 +386,8 @@ export function PlanTemplatesPanel() {
   const itemsManagedInFreeSet = selected?.isFreeSet === true;
   // After a failed first load there is no template and no new draft to edit.
   const editorReady = creating || selected !== null;
-  const fieldsDisabled = !canEdit || !editorReady || selected?.status === 'archived' || saving;
+  const fieldsDisabled =
+    !canEdit || !editorReady || selected?.status === 'archived' || saving || reordering;
   const itemControlsDisabled = fieldsDisabled || itemsManagedInFreeSet;
 
   if (loading && templates.length === 0 && !creating) {
@@ -482,86 +493,21 @@ export function PlanTemplatesPanel() {
             }
           />
 
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-edge pt-2.5">
-            {canEdit ? (
-              <>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  className={primaryBtnCls}
-                  disabled={!dirty || saving || !editorReady || selected?.status === 'archived'}
-                  onClick={() => void save()}
-                >
-                  {saving ? (
-                    <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <SaveIcon className="h-3.5 w-3.5" />
-                  )}
-                  {creating ? 'Create draft' : 'Save changes'}
-                </button>
-                {!creating && selected?.status === 'draft' ? (
-                  <>
-                    <button
-                      tabIndex={!canPublish ? -1 : 0}
-                      type="button"
-                      className={btnCls}
-                      disabled={!canPublish}
-                      title={publishBlocked || 'Publish this template to learners'}
-                      onClick={() => setPendingAction('publish')}
-                    >
-                      <SendIcon className="h-3.5 w-3.5" /> Publish
-                    </button>
-                    <button
-                      tabIndex={dirty || selected.isFreeSet ? -1 : 0}
-                      type="button"
-                      className={btnCls}
-                      disabled={dirty || selected.isFreeSet}
-                      onClick={() => setPendingAction('archive')}
-                    >
-                      <ArchiveIcon className="h-3.5 w-3.5" /> Archive
-                    </button>
-                  </>
-                ) : null}
-                {!creating && selected?.status === 'published' ? (
-                  <button
-                    tabIndex={dirty || selected.isFreeSet ? -1 : 0}
-                    type="button"
-                    className={btnCls}
-                    disabled={dirty || selected.isFreeSet}
-                    onClick={() => setPendingAction('archive')}
-                  >
-                    <ArchiveIcon className="h-3.5 w-3.5" /> Archive
-                  </button>
-                ) : null}
-                {!creating && selected?.status === 'archived' ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className={btnCls}
-                    onClick={() => setPendingAction('restore')}
-                  >
-                    <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Restore to draft
-                  </button>
-                ) : null}
-                {!creating && selected && selected.status !== 'published' && !selected.isFreeSet ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className={dangerCls}
-                    disabled={dirty || selected.referencedPlanCount > 0}
-                    onClick={() => setPendingAction('delete')}
-                  >
-                    <Trash2Icon className="h-3.5 w-3.5" /> Delete
-                  </button>
-                ) : null}
-              </>
-            ) : null}
-            {selected?.isFreeSet ? (
-              <span className="rounded-full border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-accent">
-                Free practice source · protected from archive/delete
-              </span>
-            ) : null}
-          </div>
+          <PlanTemplateActionBar
+            canEdit={canEdit}
+            creating={creating}
+            selected={selected}
+            saving={saving}
+            reordering={reordering}
+            dirty={dirty}
+            canPublish={canPublish}
+            publishBlocked={publishBlocked}
+            canSave={
+              dirty && !saving && !reordering && editorReady && selected?.status !== 'archived'
+            }
+            onSave={() => void save()}
+            onPendingAction={setPendingAction}
+          />
         </section>
       </div>
 

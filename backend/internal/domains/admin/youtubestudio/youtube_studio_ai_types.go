@@ -188,3 +188,49 @@ func studioAIModelFor(provider, chosen, credentialModel string, openAIModels []s
 // errStudioAIKeyNotEncrypted refuses a key that only the plain-text
 // preferences row could hold.
 var errStudioAIKeyNotEncrypted = errors.New("studio AI key not stored encrypted")
+
+type studioAIValidationError struct {
+	err error
+}
+
+func (e *studioAIValidationError) Error() string { return e.err.Error() }
+func (e *studioAIValidationError) Unwrap() error { return e.err }
+
+type studioPlatformAISettingsStore interface {
+	GetPlatformAISettings(ctx context.Context) (aikit.PlatformAISettings, error)
+}
+
+func studioDisabledProviders(ctx context.Context, h *Handler) ([]string, error) {
+	store, ok := h.studioProfileAIStore().(studioPlatformAISettingsStore)
+	if !ok || store == nil {
+		return nil, nil
+	}
+	settings, err := store.GetPlatformAISettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return settings.DisabledProviders, nil
+}
+
+func isStudioAIValidationError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, needle := range []string{
+		"invalid api key",
+		"api key",
+		"invalid ai model",
+		"unsupported ai provider",
+		"invalid base url",
+		"invalid provider label",
+		"must start with",
+		"too short",
+		"too long",
+	} {
+		if strings.Contains(msg, needle) {
+			return true
+		}
+	}
+	return false
+}

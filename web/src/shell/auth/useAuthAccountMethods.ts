@@ -91,7 +91,7 @@ export function useAuthAccountMethods({
         await clearDefinitiveSession({ stashUnsent: true });
       } else {
         markSessionUnverified();
-        return userId;
+        return identityRef.current.id ?? activeId;
       }
     }
     if (signingIn.current) return signingIn.current;

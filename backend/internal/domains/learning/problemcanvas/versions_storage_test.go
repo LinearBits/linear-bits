@@ -125,3 +125,14 @@ func TestExportTimestamp(t *testing.T) {
 		t.Fatal("expected false for invalid timestamp string")
 	}
 }
+
+func TestHydrateExportedVersionsErrReportsInvalidMetadata(t *testing.T) {
+	t.Parallel()
+	repo := &Repository{versions: &fakeVersionStore{durable: true}}
+	err := repo.HydrateExportedVersionsErr(context.Background(), "owner-1", []map[string]any{
+		{"item_id": "two-sum", "canvas_updated_at": "bad-ts", "doc": nil},
+	})
+	if err == nil {
+		t.Fatal("expected error for unhydratable exported version row")
+	}
+}

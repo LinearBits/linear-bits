@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BellRingIcon, FlameIcon, PlayIcon } from 'lucide-react';
 import { track } from '@/lib/analytics/track';
 import {
@@ -49,17 +49,37 @@ export function HabitStrip() {
   const [saveFailed, setSaveFailed] = useState<string | null>(null);
   const [freezing, setFreezing] = useState(false);
   const [freezeFailed, setFreezeFailed] = useState<string | null>(null);
+  const accountKeyRef = useRef(accountKey);
+  accountKeyRef.current = accountKey;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    setSaving(false);
+    setFreezing(false);
+  }, [accountKey]);
 
   const handleUseFreeze = useCallback(async () => {
     if (!accountKey || freezing) return;
+    const capturedAccountKey = accountKey;
+    const capturedIdentity = currentAccountSession().identity;
+    const isSameAccount = () =>
+      mountedRef.current &&
+      accountKeyRef.current === capturedAccountKey &&
+      currentAccountSession().identity === capturedIdentity;
     setFreezing(true);
     setFreezeFailed(null);
     const res = await import('@/platform/api/learningMistakeApi')
       .then(({ activateStreakFreeze }) => activateStreakFreeze())
       .catch(() => null);
+    if (!isSameAccount()) return;
     if (res?.ok) await refreshLearningStreak().catch(() => undefined);
-    else setFreezeFailed(accountKey);
-    setFreezing(false);
+    else setFreezeFailed(capturedAccountKey);
+    if (isSameAccount()) setFreezing(false);
   }, [accountKey, freezing]);
   const freezeSummary = summary?.freezes ?? null;
 
@@ -86,6 +106,12 @@ export function HabitStrip() {
     current === null && Boolean(reminderPrefsQuery) && reminderPrefsResult.isError;
   const toggleReminders = useCallback(async () => {
     if (!accountKey || !reminderPrefsQuery || saving) return;
+    const capturedAccountKey = accountKey;
+    const capturedIdentity = currentAccountSession().identity;
+    const isSameAccount = () =>
+      mountedRef.current &&
+      accountKeyRef.current === capturedAccountKey &&
+      currentAccountSession().identity === capturedIdentity;
     const next: LearningReminderPreferences = {
       optedIn: !(current?.optedIn ?? false),
       cadence: current?.cadence ?? 'daily',
@@ -96,12 +122,13 @@ export function HabitStrip() {
     setSaving(true);
     setSaveFailed(null);
     const res = await putLearningReminderPreferences(next).catch(() => null);
+    if (!isSameAccount()) return;
     setSaving(false);
     if (!res?.ok) {
-      setSaveFailed(accountKey);
+      setSaveFailed(capturedAccountKey);
       return;
     }
-    setAccountQueryData(currentAccountSession().identity, reminderPrefsQuery, res.data ?? next);
+    setAccountQueryData(capturedIdentity, reminderPrefsQuery, res.data ?? next);
     if (next.optedIn) track('reminder_opt_in', { surface: 'learning_dashboard' });
   }, [accountKey, current, reminderPrefsQuery, saving]);
 

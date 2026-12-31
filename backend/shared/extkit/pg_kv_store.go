@@ -120,10 +120,10 @@ func (s *PGKVResourceStore) buildListSQL(uid any, params ListParams) (sqlQuery s
 		size = 25
 	}
 	size = min(size, 200)
-	offset := 0
-	if page-1 <= 1_000_000/size {
-		offset = (page - 1) * size
+	if page-1 > 1_000_000/size {
+		return "", nil, false
 	}
+	offset := (page - 1) * size
 
 	var q strings.Builder
 	args = make([]any, 0, 8+len(params.Filter)*2+len(params.SearchFields)*2)
@@ -241,6 +241,15 @@ func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPa
 	}
 	query, args, ok := s.buildListSQL(uid, params)
 	if !ok {
+		page := max(1, params.Page)
+		size := params.Size
+		if size <= 0 {
+			size = 25
+		}
+		size = min(size, 200)
+		if page-1 > 1_000_000/size {
+			return ListPage[map[string]any]{}, fmt.Errorf("%w: page offset exceeds limit", ErrBadInput)
+		}
 		return ListPage[map[string]any]{}, fmt.Errorf("%w: invalid filter or sort field", ErrBadInput)
 	}
 	rows, err := s.pool.Query(ctx, query, args...)

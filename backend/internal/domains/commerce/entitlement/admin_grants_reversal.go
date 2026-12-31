@@ -118,16 +118,53 @@ for update`, pid, grant.EntitlementKey).Scan(&balance); err != nil {
 	}
 	clawback := int(granted)
 	if grant.UnspentOnly {
+		// FIFO debit attribution across overlapping grants: debits after this
+		// grant consume unspent credits that existed before it first (adjusted
+		// for non-spend debits that removed earlier credits, never revokes of
+		// credits added after this grant).
 		var spent int64
 		if err := tx.QueryRow(ctx, `
-select coalesce(-sum(l.delta), 0)::bigint
-from billing.meter_ledger l
-join billing.meter_ledger c
-  on c.profile_id = l.profile_id and c.meter_key = l.meter_key
- and c.reason = 'admin_grant' and c.ref_id = $3 and c.delta > 0
-where l.profile_id = $1 and l.meter_key = $2
-  and l.delta < 0 and l.id > c.id
-  and l.reason <> all($4::text[])`,
+with grant_row as (
+  select c.id
+  from billing.meter_ledger c
+  where c.profile_id = $1 and c.meter_key = $2
+    and c.reason = 'admin_grant' and c.ref_id = $3 and c.delta > 0
+  order by c.id
+  limit 1
+),
+totals as (
+  select
+    greatest(coalesce((
+      select sum(l.delta)::bigint
+      from billing.meter_ledger l
+      where l.profile_id = $1 and l.meter_key = $2 and l.id < g.id
+    ), 0), 0) as prior_balance,
+    coalesce((
+      select -sum(l.delta)::bigint
+      from billing.meter_ledger l
+      where l.profile_id = $1 and l.meter_key = $2 and l.id > g.id
+        and l.delta < 0
+        and l.reason = any($4::text[])
+        and not (
+          l.reason in ('admin_grant_revoke', 'refund', 'dispute')
+          and exists (
+            select 1 from billing.meter_ledger cg
+            where cg.profile_id = $1 and cg.meter_key = $2
+              and cg.delta > 0 and cg.ref_id = l.ref_id and cg.id > g.id
+          )
+        )
+    ), 0) as prior_non_spend,
+    coalesce((
+      select -sum(l.delta)::bigint
+      from billing.meter_ledger l
+      where l.profile_id = $1 and l.meter_key = $2 and l.id > g.id
+        and l.delta < 0
+        and l.reason <> all($4::text[])
+    ), 0) as spend_after
+  from grant_row g
+)
+select greatest(spend_after - greatest(prior_balance - prior_non_spend, 0), 0)::bigint
+from totals`,
 			pid, grant.EntitlementKey, ref, nonSpendDebitReasons).Scan(&spent); err != nil {
 			return 0, err
 		}

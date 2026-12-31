@@ -418,6 +418,7 @@ export function BillingSection({
               }
               {...(plan.priceCents <= 0 ? freePlanCardMeter(plan) : {})}
               promoTrial={promo.appliedFor(plan.id, cycle)}
+              trialEligible={sharedEntitlements?.me?.trial_eligible}
               {...(includedAccess
                 ? {
                     freeActionLabel: companyIncludes

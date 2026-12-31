@@ -297,7 +297,9 @@ func (h *Handler) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 		// failProfile detaches from r.Context(): a pending profile cannot be
 		// deleted, so a canceled request must not leave it stuck there.
 		h.failProfile(r.Context(), value.ID, caller.ID, publicWorkerMessage(message))
-		value.Status, value.Error = "failed", message
+		w.Header().Set("Retry-After", "10")
+		httputil.WriteErr(w, http.StatusServiceUnavailable, message)
+		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, toProfileResponse(*value))
 }
@@ -411,12 +413,16 @@ func (h *Handler) handleDeleteProfile(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "Voice profile has active work")
 		return
 	}
-	if err := h.storage.DeleteProfile(value.SamplePath); err != nil {
-		slog.ErrorContext(r.Context(), "voiceclone: delete profile files", "profile_id", id, "error", err)
-		httputil.WriteErr(w, http.StatusInternalServerError, "local file cleanup failed")
-		return
+	var (
+		samplePath string
+		deleted    bool
+	)
+	if deleter, ok := h.repo.(profileDeleterReturningPath); ok {
+		samplePath, deleted, err = deleter.DeleteProfileReturningSamplePath(r.Context(), id, caller.ID)
+	} else {
+		samplePath = value.SamplePath
+		deleted, err = h.repo.DeleteProfile(r.Context(), id, caller.ID)
 	}
-	deleted, err := h.repo.DeleteProfile(r.Context(), id, caller.ID)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
@@ -424,6 +430,9 @@ func (h *Handler) handleDeleteProfile(w http.ResponseWriter, r *http.Request) {
 	if !deleted {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
+	}
+	if err := h.storage.DeleteProfile(samplePath); err != nil {
+		slog.ErrorContext(r.Context(), "voiceclone: orphaned profile files after delete", "profile_id", id, "sample_path", samplePath, "error", err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

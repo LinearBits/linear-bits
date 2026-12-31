@@ -182,8 +182,9 @@ func (s *reviewDigestPostgresStore) Signal(
 	var firstRunSent bool
 	if err := s.pool.QueryRow(ctx, `
 		select exists(select 1 from learn.learning_reminder_digests d
-		  where d.profile_id=$1::uuid and d.reason='unfinished_first_run' and d.outcome='queued')`,
-		profileID,
+		  where d.profile_id=$1::uuid and d.reason='unfinished_first_run'
+		    and (d.outcome='queued' or (d.outcome='skipped' and d.created_at >= $2::timestamptz)))`,
+		profileID, now.AddDate(0, 0, -30),
 	).Scan(&firstRunSent); err != nil {
 		return reviewSignal{}, err
 	}
@@ -327,7 +328,7 @@ func (s *reviewDigestPostgresStore) PruneLedger(
 		delete from learn.learning_reminder_digests
 		where ctid = any (array(
 		  select ctid from learn.learning_reminder_digests
-		  where created_at < $1 and reason <> 'unfinished_first_run'
+		  where created_at < $1 and (reason <> 'unfinished_first_run' or outcome <> 'queued')
 		  order by created_at
 		  limit $2
 		))`,

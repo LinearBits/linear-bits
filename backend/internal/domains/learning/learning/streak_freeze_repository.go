@@ -20,12 +20,13 @@ const countSpentStreakFreezesSQL = `
 select count(*)::int from learn.learning_streak_freezes
 where profile_id = $1 and created_at >= $2 and created_at < $3`
 
-func (r *Repository) CountStreakFreezesSpent(ctx context.Context, profileID string, now time.Time, loc *time.Location) (int, error) {
+func (r *Repository) CountStreakFreezesSpent(ctx context.Context, profileID string, now time.Time, _ *time.Location) (int, error) {
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return 0, err
 	}
-	from, to := streakFreezeMonth(now, loc)
+	// Monthly freeze quota is always anchored to UTC so callers cannot rotate ?tz=.
+	from, to := streakFreezeMonth(now, time.UTC)
 	var used int
 	err = r.db.Pool().QueryRow(ctx, countSpentStreakFreezesSQL, pid, from, to).Scan(&used)
 	return used, err
@@ -56,7 +57,7 @@ order by freeze_date desc`, pid, utcDay(since))
 	return out, rows.Err()
 }
 
-func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, freezeDate time.Time, source string, allowance int, now time.Time, loc *time.Location) error {
+func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, freezeDate time.Time, source string, allowance int, now time.Time, _ *time.Location) error {
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {
 		return err
@@ -80,7 +81,8 @@ func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, free
 	if exists {
 		return nil
 	}
-	from, to := streakFreezeMonth(now, loc)
+	// Monthly freeze quota is always anchored to UTC so callers cannot rotate ?tz=.
+	from, to := streakFreezeMonth(now, time.UTC)
 	var used int
 	if err := tx.QueryRow(ctx, countSpentStreakFreezesSQL, pid, from, to).Scan(&used); err != nil {
 		return err

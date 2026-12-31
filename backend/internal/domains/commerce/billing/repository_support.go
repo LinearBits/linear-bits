@@ -2,6 +2,7 @@ package billing
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
@@ -16,9 +17,13 @@ import (
 // SupportOpsStore in support_ops.go for why.
 
 func (r *Repository) RecordRefund(ctx context.Context, rec RefundRecord) error {
-	profileID, err := database.ParseUUID(rec.ProfileID)
-	if err != nil {
-		return err
+	var profileID any
+	if strings.TrimSpace(rec.ProfileID) != "" {
+		uid, err := database.ParseUUID(rec.ProfileID)
+		if err != nil {
+			return err
+		}
+		profileID = uid
 	}
 	var actorID any
 	if rec.ActorProfileID != "" {
@@ -30,7 +35,7 @@ func (r *Repository) RecordRefund(ctx context.Context, rec RefundRecord) error {
 	}
 	// on conflict do nothing: the Stripe refund id is unique, so a retried
 	// handler call after a successful Stripe refund cannot duplicate the row.
-	_, err = r.db.Pool().Exec(ctx, `
+	_, err := r.db.Pool().Exec(ctx, `
 insert into billing.refunds
   (profile_id, stripe_charge_id, stripe_session_id, stripe_refund_id, stripe_customer_id,
    amount_cents, currency, reason, note, status, actor_profile_id, actor_email)

@@ -11,21 +11,22 @@ import (
 	"github.com/stripe/stripe-go/v82"
 )
 
-// syncSubscription re-reads subscriptionID from Stripe and records it on the
-// company. The read happens under the company's lock and Stripe's answer is
-// always current, so webhooks may arrive in any order.
+// syncSubscription re-reads subscriptionID from Stripe before opening the
+// company row-lock transaction so slow Stripe HTTP never holds FOR UPDATE.
 func (c *CompanyPlans) syncSubscription(ctx context.Context, companyID, subscriptionID string, payload *stripe.Subscription) (before, after *CompanyAccount, err error) {
+	sub := payload
+	if c.billing.secret != "" {
+		if sub, err = c.billing.stripe.fetchSubscriptionForBilling(ctx, subscriptionID); err != nil {
+			return nil, nil, err
+		}
+	}
+	if sub == nil {
+		return nil, nil, fmt.Errorf("company subscription %s is unreadable", subscriptionID)
+	}
 	var duplicateOf string
 	before, after, err = c.store.UpdateBilling(ctx, companyID, func(current CompanyAccount, _ int) (*CompanyAccount, error) {
-		sub := payload
-		if c.billing.secret != "" {
-			var err error
-			if sub, err = c.billing.stripe.fetchSubscriptionForBilling(ctx, subscriptionID); err != nil {
-				return nil, err
-			}
-		}
-		if sub == nil {
-			return nil, fmt.Errorf("company subscription %s is unreadable", subscriptionID)
+		if current.StripeSubscriptionID == sub.ID && subscriptionEnded(stripe.SubscriptionStatus(current.Status)) && !subscriptionEnded(sub.Status) {
+			return nil, nil
 		}
 		if current.StripeSubscriptionID != "" && current.StripeSubscriptionID != sub.ID {
 			if subscriptionEnded(sub.Status) {

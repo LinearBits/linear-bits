@@ -20,17 +20,42 @@ interface TermsDraft {
   endsOn: string;
 }
 
+const MAX_SEATS = 100_000;
+
+function formatLocalDate(date: Date): string {
+  const year = String(date.getFullYear()).padStart(4, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function nextYear(): string {
   const date = new Date();
   date.setFullYear(date.getFullYear() + 1);
-  return date.toISOString().slice(0, 10);
+  return formatLocalDate(date);
+}
+
+function isValidCalendarDate(raw: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
 }
 
 /** The last moment of the chosen day, so "until 31 March" includes that day. */
 function readTerms(draft: TermsDraft): InvoicedTerms | null {
   const seats = /^\d+$/.test(draft.seats.trim()) ? Number(draft.seats) : 0;
+  if (!draft.unlimited && (seats < 1 || seats > MAX_SEATS)) return null;
+  if (!isValidCalendarDate(draft.endsOn)) return null;
   const ends = new Date(`${draft.endsOn}T23:59:59Z`);
-  if ((!draft.unlimited && seats < 1) || Number.isNaN(ends.getTime())) return null;
+  if (Number.isNaN(ends.getTime())) return null;
   return {
     seats: draft.unlimited ? 0 : seats,
     unlimited: draft.unlimited,
@@ -51,7 +76,11 @@ function TermsFields({
         <Field label="Seats">
           <input
             className={inputCls}
+            type="number"
             inputMode="numeric"
+            min={1}
+            max={MAX_SEATS}
+            step={1}
             value={draft.unlimited ? '' : draft.seats}
             disabled={draft.unlimited}
             placeholder={draft.unlimited ? 'No limit' : ''}
@@ -160,13 +189,19 @@ export function EditInvoicedCompany({
   onSaved: () => void;
 }) {
   const { toast } = useToast();
-  const [terms, setTerms] = useState<TermsDraft>(() => ({
+  const [initialTerms] = useState<TermsDraft>(() => ({
     seats: company.unlimited ? '' : String(company.seats),
     unlimited: company.unlimited,
     endsOn: company.current_period_end?.slice(0, 10) ?? nextYear(),
   }));
+  const [terms, setTerms] = useState<TermsDraft>(initialTerms);
   const [confirming, setConfirming] = useState(false);
   const read = readTerms(terms);
+  const dirty =
+    terms.unlimited !== initialTerms.unlimited ||
+    terms.seats !== initialTerms.seats ||
+    terms.endsOn !== initialTerms.endsOn;
+  useUnsavedChangesWarning(dirty);
 
   return (
     <form

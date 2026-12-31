@@ -193,35 +193,42 @@ export function usePlayer(total: number, sequenceKey?: unknown): Player {
   }, [isPlaying, frameTotal, speed, clear]);
 
   const next = useCallback(() => {
+    latest.current.isPlaying = false;
     setPlaying(false);
     setIndex((i) => clampFrameIndex(i + 1, latest.current.frameTotal));
   }, []);
 
   const prev = useCallback(() => {
+    latest.current.isPlaying = false;
     setPlaying(false);
     setIndex((i) => clampFrameIndex(i - 1, latest.current.frameTotal));
   }, []);
 
   const reset = useCallback(() => {
+    latest.current.isPlaying = false;
     setPlaying(false);
     setIndex(0);
   }, []);
 
   const goTo = useCallback((i: number) => {
+    latest.current.isPlaying = false;
     setPlaying(false);
     setIndex(clampFrameIndex(i, latest.current.frameTotal));
   }, []);
 
   const togglePlay = useCallback(() => {
-    const { frameTotal, loopStart, loopEnd, reversed, isPlaying } = latest.current;
+    const { frameTotal, loopStart, loopEnd, reversed } = latest.current;
     const range = playbackRange(frameTotal, loopStart, loopEnd);
     if (frameTotal <= 1 || range.start === range.end) {
       if (frameTotal > 1) setIndex(range.start);
+      latest.current.isPlaying = false;
       setPlaying(false);
       return;
     }
-    if (!isPlaying) setIndex((index) => resumeFrame(index, range, reversed));
-    setPlaying((p) => !p);
+    const nextPlaying = !latest.current.isPlaying;
+    latest.current.isPlaying = nextPlaying;
+    if (nextPlaying) setIndex((index) => resumeFrame(index, range, reversed));
+    setPlaying(nextPlaying);
   }, []);
 
   const clearLoop = useCallback(() => {

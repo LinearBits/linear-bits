@@ -17,12 +17,14 @@ export function SeatCalculator({
   prices,
   price,
   seats,
+  error,
   onInterval,
   onSeats,
 }: {
   prices: readonly SeatPrice[];
   price: SeatPrice;
   seats: string;
+  error?: string | undefined;
   onInterval: (interval: string) => void;
   onSeats: (seats: string) => void;
 }) {
@@ -64,6 +66,7 @@ export function SeatCalculator({
         <Field
           label="How many people?"
           hint={`At least ${price.min_seats.toLocaleString()}. You can change this later.`}
+          error={error}
         >
           <TextInput
             type="number"
@@ -71,7 +74,13 @@ export function SeatCalculator({
             min={price.min_seats}
             value={seats}
             onChange={(event) => onSeats(event.target.value)}
-            onBlur={() => onSeats(String(people))}
+            onBlur={() => {
+              const trimmed = seats.trim();
+              const parsed = trimmed === '' ? NaN : Number(trimmed);
+              if (Number.isInteger(parsed) && parsed >= price.min_seats && parsed <= 100_000) {
+                onSeats(String(clampSeats(parsed, price.min_seats)));
+              }
+            }}
             className="max-w-40 text-base tabular-nums pointer-coarse:min-h-11"
           />
         </Field>

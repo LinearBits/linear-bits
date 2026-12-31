@@ -459,4 +459,24 @@ describe('usePlayer (scheduled playback)', () => {
     expect(h.get().isPlaying).toBe(true);
     h.unmount();
   });
+
+  it('computes next isPlaying and frame reset atomically across batched togglePlay calls', () => {
+    const h = mountPlayer(4);
+    act(() => {
+      h.get().goTo(3);
+    });
+    act(() => {
+      h.get().togglePlay();
+      h.get().togglePlay();
+    });
+    expect(h.get().isPlaying).toBe(false);
+    expect(h.get().index).toBe(0);
+    act(() => {
+      h.get().goTo(3);
+      h.get().togglePlay();
+    });
+    expect(h.get().isPlaying).toBe(true);
+    expect(h.get().index).toBe(0);
+    h.unmount();
+  });
 });

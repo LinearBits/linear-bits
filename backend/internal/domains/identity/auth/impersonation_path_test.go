@@ -148,6 +148,23 @@ func TestImpersonatedSessionCannotOpenWebSocketAsTarget(t *testing.T) {
 		t.Fatalf("impersonated /ws upgrade: status=%d body=%s, want 403", rec.Code, rec.Body.String())
 	}
 
+	// RFC 6455 allows comma-separated token lists and repeated Upgrade headers.
+	for _, vals := range [][]string{
+		{"h2c, websocket"},
+		{"foo", "WebSocket, bar"},
+	} {
+		req := impersonatingCookieRequest(t, manager, http.MethodGet, "/ws?room=ABCDEFGH2345", "")
+		req.Header.Set("Connection", "Upgrade")
+		for _, v := range vals {
+			req.Header.Add("Upgrade", v)
+		}
+		rec = httptest.NewRecorder()
+		handlerUnderTest.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("impersonated /ws upgrade with %v: status=%d body=%s, want 403", vals, rec.Code, rec.Body.String())
+		}
+	}
+
 	rec = httptest.NewRecorder()
 	handlerUnderTest.ServeHTTP(rec, impersonatingCookieRequest(t, manager, http.MethodGet, "/api/learning/progress", ""))
 	if rec.Code != http.StatusOK {

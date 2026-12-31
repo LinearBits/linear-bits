@@ -1,3 +1,18 @@
+// A stable fallback, so a card without rooms does not defeat its memo.
+export const NO_ROOMS: readonly ProblemMemoryRoom[] = [];
+
+// dnd-kit memoizes a sensor on its options' identity, so inline literals
+// handed every card a fresh `sensors` array per render.
+const POINTER_SENSOR_OPTIONS = { activationConstraint: { distance: 6 } };
+const KEYBOARD_SENSOR_OPTIONS = { coordinateGetter: sortableKeyboardCoordinates };
+
+export function useRoomSensors() {
+  return useSensors(
+    useSensor(PointerSensor, POINTER_SENSOR_OPTIONS),
+    useSensor(KeyboardSensor, KEYBOARD_SENSOR_OPTIONS),
+  );
+}
+
 import { consoleChrome } from '@admin/shell/console';
 import { memo } from 'react';
 import {
@@ -10,8 +25,20 @@ import {
   SaveIcon,
   StarIcon,
 } from 'lucide-react';
-import { DndContext, closestCenter, type DragEndEvent, type useSensors } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { stampedTime } from '@admin/lib/format';
 import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';

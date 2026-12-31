@@ -79,6 +79,9 @@ export function TechStudyPackDrawer({
           new Blob([html], { type: 'text/html;charset=utf-8' }),
         );
       }
+    } catch {
+      if (popup && !popup.closed) popup.close();
+      pushToast('Could not prepare the printable Study Pack. Please try again.', 'bad');
     } finally {
       setPrinting(false);
     }

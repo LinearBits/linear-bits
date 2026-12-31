@@ -35,7 +35,12 @@ type RevenueSource struct {
 	OfferName   string
 }
 
-const revenueClaimLease = "5 minutes"
+var ErrRevenuePostingNotPending = errors.New("erpbridge: revenue posting not pending")
+
+const (
+	revenueClaimLease          = "5 minutes"
+	revenueRefundEnqueueLockID = "erpbridge:revenue_refunds"
+)
 
 // billing.erp_revenue_postings has no RLS, so revenue posting bookkeeping
 // stays on the main pool rather than contending for the small RLS bypass pool.
@@ -108,18 +113,44 @@ func (r *Repository) enqueuePurchasePostings(ctx context.Context, since time.Tim
 			occurredAts = append(occurredAts, now)
 		}
 	}
-	tag, err := pool.Exec(ctx, `
+	var affected int64
+	const insertSQL = `
 		INSERT INTO billing.erp_revenue_postings
 		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
 		SELECT obj_id, kind, charge_id, amount_minor, currency, occurred_at
 		  FROM unnest($1::text[], $2::text[], $3::text[], $4::bigint[], $5::text[], $6::timestamptz[])
 		    AS r(obj_id, kind, charge_id, amount_minor, currency, occurred_at)
-		ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
-		objectIDs, kinds, chargeIDs, amounts, currencies, occurredAts)
+		 WHERE r.kind <> 'refund'
+		    OR NOT EXISTS (
+		      SELECT 1
+		        FROM billing.erp_revenue_postings existing
+		       WHERE existing.kind = 'refund'
+		         AND existing.charge_object_id = r.charge_id
+		    )
+		ON CONFLICT (stripe_object_id, kind) DO NOTHING`
+	if includeRefunds {
+		err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			if _, lockErr := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", revenueRefundEnqueueLockID); lockErr != nil {
+				return lockErr
+			}
+			tag, execErr := tx.Exec(ctx, insertSQL, objectIDs, kinds, chargeIDs, amounts, currencies, occurredAts)
+			if execErr != nil {
+				return execErr
+			}
+			affected = tag.RowsAffected()
+			return nil
+		})
+	} else {
+		tag, execErr := pool.Exec(ctx, insertSQL, objectIDs, kinds, chargeIDs, amounts, currencies, occurredAts)
+		err = execErr
+		if err == nil {
+			affected = tag.RowsAffected()
+		}
+	}
 	if err != nil {
 		return 0, err
 	}
-	return tag.RowsAffected(), nil
+	return affected, nil
 }
 
 func uniqueOfferIDs(purchases []PurchaseRevenueRow) []string {
@@ -181,18 +212,36 @@ func (r *Repository) EnqueueRefundPostings(ctx context.Context, refunds []Revenu
 	if len(refundIDs) == 0 {
 		return 0, nil
 	}
-	tag, err := pool.Exec(ctx, `
-		INSERT INTO billing.erp_revenue_postings
-		  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
-		SELECT refund_id, 'refund', charge_id, amount_minor, currency, occurred_at
-		FROM unnest($1::text[], $2::text[], $3::bigint[], $4::text[], $5::timestamptz[])
-		  AS r(refund_id, charge_id, amount_minor, currency, occurred_at)
-		ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
-		refundIDs, chargeIDs, amounts, currencies, occurredAts)
+	var affected int64
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, lockErr := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", revenueRefundEnqueueLockID); lockErr != nil {
+			return lockErr
+		}
+		tag, execErr := tx.Exec(ctx, `
+			INSERT INTO billing.erp_revenue_postings
+			  (stripe_object_id, kind, charge_object_id, amount_minor, currency, occurred_at)
+			SELECT refund_id, 'refund', charge_id, amount_minor, currency, occurred_at
+			FROM unnest($1::text[], $2::text[], $3::bigint[], $4::text[], $5::timestamptz[])
+			  AS r(refund_id, charge_id, amount_minor, currency, occurred_at)
+			WHERE NOT EXISTS (
+			  SELECT 1
+			    FROM billing.erp_revenue_postings existing
+			   WHERE existing.kind = 'refund'
+			     AND existing.stripe_object_id = r.charge_id
+			     AND existing.charge_object_id = r.charge_id
+			)
+			ON CONFLICT (stripe_object_id, kind) DO NOTHING`,
+			refundIDs, chargeIDs, amounts, currencies, occurredAts)
+		if execErr != nil {
+			return execErr
+		}
+		affected = tag.RowsAffected()
+		return nil
+	})
 	if err != nil {
 		return 0, err
 	}
-	return tag.RowsAffected(), nil
+	return affected, nil
 }
 
 // DueRevenuePostings atomically claims unbooked rows due for an attempt using
@@ -206,10 +255,21 @@ func (r *Repository) DueRevenuePostings(ctx context.Context, limit int) ([]Reven
 	}
 	rows, err := pool.Query(ctx, `
 		WITH due AS (
-		  SELECT stripe_object_id, kind
-		    FROM billing.erp_revenue_postings
-		   WHERE posted_at IS NULL AND next_attempt_at <= now()
-		   ORDER BY (kind = 'refund'), occurred_at, stripe_object_id
+		  SELECT p.stripe_object_id, p.kind
+		    FROM billing.erp_revenue_postings p
+		   WHERE p.posted_at IS NULL AND p.next_attempt_at <= now()
+		     AND NOT (
+		       p.kind = 'refund'
+		       AND p.stripe_object_id = p.charge_object_id
+		       AND EXISTS (
+		         SELECT 1
+		           FROM billing.erp_revenue_postings r2
+		          WHERE r2.kind = 'refund'
+		            AND r2.charge_object_id = p.charge_object_id
+		            AND r2.stripe_object_id <> p.stripe_object_id
+		       )
+		     )
+		   ORDER BY (p.kind = 'refund'), p.occurred_at, p.stripe_object_id
 		   FOR UPDATE SKIP LOCKED
 		   LIMIT $1
 		)
@@ -328,17 +388,24 @@ func (r *Repository) RevenueSourcesBySessions(ctx context.Context, sessions []st
 }
 
 // MarkRevenuePosted records the ERP document a row was booked as.
+// It returns ErrRevenuePostingNotPending when no unposted row matches.
 func (r *Repository) MarkRevenuePosted(ctx context.Context, p RevenuePosting, invoiceID, invoiceNumber string) error {
 	pool, err := r.revenuePool(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = pool.Exec(ctx, `
+	tag, err := pool.Exec(ctx, `
 		UPDATE billing.erp_revenue_postings
 		   SET posted_at = now(), erp_invoice_id = $3, erp_invoice_number = $4,
 		       attempts = attempts + 1, last_error = '', updated_at = now()
-		 WHERE stripe_object_id = $1 AND kind = $2`, p.StripeObjectID, p.Kind, invoiceID, invoiceNumber)
-	return err
+		 WHERE stripe_object_id = $1 AND kind = $2 AND posted_at IS NULL`, p.StripeObjectID, p.Kind, invoiceID, invoiceNumber)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrRevenuePostingNotPending
+	}
+	return nil
 }
 
 // MarkRevenueFailed records a failed attempt and when to try again.
@@ -352,6 +419,34 @@ func (r *Repository) MarkRevenueFailed(ctx context.Context, p RevenuePosting, ca
 		   SET attempts = attempts + 1, last_error = $3, next_attempt_at = $4, updated_at = now()
 		 WHERE stripe_object_id = $1 AND kind = $2 AND posted_at IS NULL`, p.StripeObjectID, p.Kind, revenueFailureText(cause), retryAt)
 	return err
+}
+
+// MarkRevenueFailedWithBackoff increments attempts atomically and schedules
+// next_attempt_at using exponential backoff computed from the incremented
+// attempts count (capped at revenueRetryMax).
+func (r *Repository) MarkRevenueFailedWithBackoff(ctx context.Context, p RevenuePosting, cause string, now time.Time) (bool, error) {
+	pool, err := r.revenuePool(ctx)
+	if err != nil {
+		return false, err
+	}
+	tag, err := pool.Exec(ctx, `
+		UPDATE billing.erp_revenue_postings
+		   SET attempts = attempts + 1,
+		       last_error = $3,
+		       next_attempt_at = $4::timestamptz + make_interval(secs => LEAST($6::double precision, $5::double precision * power(2::double precision, LEAST(attempts + 1, 9)))),
+		       updated_at = now()
+		 WHERE stripe_object_id = $1 AND kind = $2 AND posted_at IS NULL`,
+		p.StripeObjectID,
+		p.Kind,
+		revenueFailureText(cause),
+		now,
+		float64(revenueRetryBase/time.Second),
+		float64(revenueRetryMax/time.Second),
+	)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 // revenueFailureText bounds an error for last_error. A plain byte cut could

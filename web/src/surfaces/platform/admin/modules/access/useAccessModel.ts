@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   accountQuery,
+  invalidateAccountQueries,
   setAccountQueryData,
   useAccountQuery,
 } from '@/platform/api/query/accountQuery';
@@ -161,36 +162,50 @@ export function useAccessModel(): AccessModel {
 
   const latestDraftRef = useRef(draft);
   latestDraftRef.current = draft;
+  const policyQueryRef = useRef(policyQuery);
+  policyQueryRef.current = policyQuery;
+  const savingRef = useRef(false);
 
   const save = useCallback(async () => {
-    if (!selected || !draft) return { ok: false, error: 'Nothing selected' };
+    if (!selected || !draft || savingRef.current) {
+      return {
+        ok: false,
+        error: savingRef.current ? 'Save already in progress' : 'Nothing selected',
+      };
+    }
     const savedDraft = draft;
+    const targetId = selected.id;
+    savingRef.current = true;
     setSaving(true);
     try {
-      const res = await saveAdminAccess(selected.id, draft.role, draft.grants);
+      const res = await saveAdminAccess(targetId, draft.role, draft.grants);
       if (!res.ok) return { ok: false, error: res.error };
       // The server normalises role, grants and is_admin together, so the row is
       // replaced from the response rather than merged from the draft.
       const saved = res.data;
+      const liveQuery = policyQueryRef.current;
       if (!saved.admin_role) {
-        setAccountQueryData(identity, policyQuery, (previous) =>
+        setAccountQueryData(identity, liveQuery, (previous) =>
           previous
             ? {
                 ...previous,
-                admins: previous.admins.filter((row) => row.id !== selected.id),
+                admins: previous.admins.filter((row) => row.id !== targetId),
               }
             : { admins: [], allowedDomains: [] },
         );
-        setSelectedId((current) => (current === selected.id ? null : current));
-        if (seededFor.current === selected.id) seededFor.current = null;
+        setSelectedId((current) => (current === targetId ? null : current));
+        if (seededFor.current === targetId) seededFor.current = null;
+        if (liveQuery !== policyQuery) {
+          void invalidateAccountQueries(['admin', 'access-policy']);
+        }
         return { ok: true };
       }
-      setAccountQueryData(identity, policyQuery, (previous) => {
+      setAccountQueryData(identity, liveQuery, (previous) => {
         if (!previous) return { admins: [], allowedDomains: [] };
         return {
           ...previous,
           admins: previous.admins.map((row) =>
-            row.id === selected.id
+            row.id === targetId
               ? {
                   ...row,
                   admin_role: saved.admin_role ?? '',
@@ -203,13 +218,17 @@ export function useAccessModel(): AccessModel {
           ),
         };
       });
-      if (seededFor.current === selected.id && latestDraftRef.current === savedDraft) {
+      if (liveQuery !== policyQuery) {
+        void invalidateAccountQueries(['admin', 'access-policy']);
+      }
+      if (seededFor.current === targetId && latestDraftRef.current === savedDraft) {
         seededFor.current = null;
       }
       return { ok: true };
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'Could not save access' };
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, [selected, draft, identity, policyQuery]);
@@ -259,6 +278,8 @@ export function useAccessModel(): AccessModel {
   }, [candidateQuery, emailEligible]);
 
   const addAdmin = useCallback(async (profileId: string, role: string) => {
+    if (savingRef.current) return { ok: false, error: 'Save already in progress' };
+    savingRef.current = true;
     setSaving(true);
     try {
       // A new admin starts with an empty grid on purpose: the role opens the
@@ -278,6 +299,7 @@ export function useAccessModel(): AccessModel {
     } catch (err) {
       return { ok: false, error: err instanceof Error ? err.message : 'Could not grant access' };
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, []);

@@ -201,6 +201,10 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, ErrRefundReasonInvalid.Error())
 		return
 	}
+	if body.AmountCents < 0 {
+		httputil.WriteErr(w, http.StatusBadRequest, "amount_cents cannot be negative")
+		return
+	}
 	body.Note = truncateUTF8(body.Note, 1000)
 
 	// Ownership check. Without it, a billing manager who can name any charge id
@@ -231,7 +235,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	amount := body.AmountCents
-	if amount <= 0 {
+	if amount == 0 {
 		amount = remaining
 	}
 

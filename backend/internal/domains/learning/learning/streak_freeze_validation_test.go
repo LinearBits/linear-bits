@@ -113,3 +113,42 @@ func TestStreakFreezeDoesNotSpendWhenActivityCannotBeRead(t *testing.T) {
 		t.Fatalf("status=%d freezes=%v body=%s", rec.Code, store.freezes, rec.Body.String())
 	}
 }
+
+func TestStreakFreezeQuotaUsesUTCAndDoesNotPersistTZOnFailure(t *testing.T) {
+	days := newZonedActivityDays()
+	store := &commercialLearningFakeStore{}
+	h := NewHandler(store, freeAuth())
+	h.activityDays = days
+	// 2026-11-30 23:30 UTC is already December in Asia/Tokyo, but still November in UTC.
+	now := time.Date(2026, time.November, 30, 23, 30, 0, 0, time.UTC)
+	h.now = func() time.Time { return now }
+	id := freeAuth().profile.ID
+	_ = days.RecordActivityDay(context.Background(), id, ActivityReview, now.AddDate(0, 0, -1))
+
+	// A failed validation request must not persist ?tz=.
+	badRec := httptest.NewRecorder()
+	h.handleUseStreakFreeze(badRec, httptest.NewRequest("POST", "/api/learning/streak-freezes?tz=Asia%2FTokyo", strings.NewReader(`{"date":"invalid"}`)))
+	if badRec.Code != 400 {
+		t.Fatalf("bad date status=%d", badRec.Code)
+	}
+	if z, _ := days.ActivityTimeZone(context.Background(), id); z != "" {
+		t.Fatalf("failed request persisted timezone %q", z)
+	}
+
+	// Spending the 1 November freeze works in UTC.
+	rec1 := httptest.NewRecorder()
+	h.handleUseStreakFreeze(rec1, httptest.NewRequest("POST", "/api/learning/streak-freezes?tz=UTC", strings.NewReader(`{"date":"2026-11-28"}`)))
+	if rec1.Code != 200 {
+		t.Fatalf("first freeze status=%d body=%s", rec1.Code, rec1.Body.String())
+	}
+	// Attempting to rotate ?tz=Asia/Tokyo to cross into December must still hit 429 on UTC quota
+	// and must not overwrite the saved timezone on failure.
+	rec2 := httptest.NewRecorder()
+	h.handleUseStreakFreeze(rec2, httptest.NewRequest("POST", "/api/learning/streak-freezes?tz=Asia%2FTokyo", strings.NewReader(`{"date":"2026-11-27"}`)))
+	if rec2.Code != 429 {
+		t.Fatalf("tz-rotated freeze status=%d want 429; body=%s", rec2.Code, rec2.Body.String())
+	}
+	if z, _ := days.ActivityTimeZone(context.Background(), id); z != "UTC" {
+		t.Fatalf("failed 429 request persisted timezone %q, want UTC", z)
+	}
+}

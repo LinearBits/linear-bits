@@ -6,6 +6,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -369,5 +372,52 @@ func TestProxyForwardsOnlyTheResolvedClientAddress(t *testing.T) {
 	got = forward("[2001:db8:1:2:aaaa:bbbb:cccc:dddd]:443", nil)
 	if xff := got.Get("X-Forwarded-For"); xff != "2001:db8:1:2::" {
 		t.Fatalf("X-Forwarded-For = %q, want the /64 2001:db8:1:2::", xff)
+	}
+}
+
+func TestStartKeepsInitialChildAliveWhenParentContextIsCanceled(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node not on PATH")
+	}
+	dir := t.TempDir()
+	script := `import http from "node:http";
+const port = Number(process.env.HOCUSPOCUS_PORT || process.env.PORT);
+const srv = http.createServer((req, res) => {
+  res.writeHead(200, { "Content-Type": "application/json" });
+  res.end('{"ok":true}');
+});
+srv.listen(port, "127.0.0.1");
+process.on("SIGTERM", () => srv.close(() => process.exit(0)));
+`
+	if err := os.WriteFile(filepath.Join(dir, "server.mjs"), []byte(script), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOCUSPOCUS_SERVER_DIR", dir)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	relay, err := Start(ctx, "8070", WithFatalHandler(func(err error) {
+		t.Errorf("unexpected fatal handler: %v", err)
+	}))
+	if err != nil {
+		t.Fatalf("Start failed: %v", err)
+	}
+	defer func() {
+		stopCtx, stopCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stopCancel()
+		_ = relay.Shutdown(stopCtx)
+	}()
+
+	// Simulate SIGTERM cancelling the parent context before HTTP drain finishes.
+	cancel()
+	time.Sleep(150 * time.Millisecond)
+
+	relay.mu.Lock()
+	first := relay.child
+	relay.mu.Unlock()
+	if first == nil || first.exited() {
+		t.Fatal("initial child exited when parent ctx was canceled instead of waiting for Shutdown")
+	}
+	if err := probe(context.Background(), first.upstream); err != nil {
+		t.Fatalf("initial child stopped serving healthz after parent ctx cancel: %v", err)
 	}
 }

@@ -142,15 +142,11 @@ func (h *Handler) accountHoldsProblem(
 	}
 	if h.engine != nil && h.engine.HasPaywallRegistry() {
 		if pw, ok := h.engine.PaywallFor(ctx, "problem", problemID); ok {
-			if isStandaloneOfferWall(pw) {
-				if !h.offerRowHeld(ctx, opts, res, offerCache, pw) {
-					return false
-				}
-			} else if pw.RequiredOfferID == "" {
-				if !res.HasContent(pw.RefType, pw.RefID) &&
-					(pw.RequiredEntitlement == "" || !res.HasFlag(pw.RequiredEntitlement)) {
-					return false
-				}
+			allowed := res.HasContent(pw.RefType, pw.RefID) ||
+				(pw.RequiredEntitlement != "" && res.HasFlag(pw.RequiredEntitlement)) ||
+				(pw.RequiredOfferID != "" && h.offerRowHeld(ctx, opts, res, offerCache, pw))
+			if !allowed {
+				return false
 			}
 		}
 		// A Pro course has no problem-level row; without this a signed-in

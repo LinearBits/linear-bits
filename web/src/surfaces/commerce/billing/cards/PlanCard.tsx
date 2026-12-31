@@ -54,6 +54,7 @@ export function PlanCard({
   freeActionLabel,
   freeActionDisabled = false,
   promoTrial = null,
+  trialEligible,
   onSelect,
   onManage,
 }: {
@@ -95,6 +96,8 @@ export function PlanCard({
    * as a card-required trial, so the CTA reads "Start free month".
    */
   promoTrial?: { code: string; trialDays: number } | null;
+  /** Whether the viewer is eligible for a free trial (`false` suppresses trial CTA/copy). */
+  trialEligible?: boolean | undefined;
   /**
    * One line under a card's own bullets (the Free card's run meter and where
    * unsaved work lives). A card lists only what its plan grants — never the
@@ -139,7 +142,8 @@ export function PlanCard({
   const isFeatured = featured ?? plan.highlight;
   // Per-cycle trial: weekly is 0 in the catalog, and promising a trial the
   // weekly checkout will not grant is a promise the card cannot keep.
-  const trialDays = plan.cycleTrialDays[effectiveCycle] ?? plan.trialDays;
+  const trialDays =
+    trialEligible === false ? 0 : (plan.cycleTrialDays[effectiveCycle] ?? plan.trialDays);
   // Current and cadence-unknown active share the same badge and CTA — not the
   // featured chrome. Featured styling made Pro look like a different card from
   // Free, which is the mismatch subscribers kept seeing.

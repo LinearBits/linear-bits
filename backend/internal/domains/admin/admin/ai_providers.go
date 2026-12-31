@@ -3,7 +3,11 @@ package admin
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
+	"slices"
+	"strings"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -75,10 +79,24 @@ func (h *Handler) handlePutAdminAIProviders(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	before, _ := store.GetPlatformAISettings(r.Context())
+	before, err := store.GetPlatformAISettings(r.Context())
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "get platform AI settings failed")
+		return
+	}
+	var validated []string
+	for _, p := range body.DisabledProviders {
+		p = strings.ToLower(strings.TrimSpace(p))
+		if _, ok := aikit.AIProviderByID(p); ok && !slices.Contains(validated, p) {
+			validated = append(validated, p)
+		}
+	}
+	if validated == nil {
+		validated = []string{}
+	}
 	newSettings := aikit.PlatformAISettings{
 		PlatformFallbackEnabled: body.PlatformFallbackEnabled,
-		DisabledProviders:       body.DisabledProviders,
+		DisabledProviders:       validated,
 	}
 	if err := store.UpdatePlatformAISettings(r.Context(), newSettings); err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update platform AI settings failed")
@@ -94,5 +112,24 @@ func (h *Handler) handlePutAdminAIProviders(w http.ResponseWriter, r *http.Reque
 		Before:   beforeJSON,
 		After:    afterJSON,
 	})
-	h.handleGetAdminAIProviders(w, r)
+	now := time.Now().UTC()
+	respSettings := newSettings
+	respSettings.UpdatedAt = &now
+	if persisted, err := store.GetPlatformAISettings(r.Context()); err == nil {
+		respSettings = persisted
+	} else {
+		slog.WarnContext(r.Context(), "admin: re-read platform AI settings after update failed", "error", err)
+	}
+	stats, err := store.GetAIUsageStats(r.Context())
+	if err != nil {
+		slog.WarnContext(r.Context(), "admin: AI usage stats fetch failed after settings update", "error", err)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	httputil.WriteJSON(w, http.StatusOK, adminAIProvidersResponse{
+		PlatformFallbackEnabled: respSettings.PlatformFallbackEnabled,
+		DisabledProviders:       respSettings.DisabledProviders,
+		UpdatedAt:               respSettings.UpdatedAt,
+		Catalog:                 aikit.AIProviderCatalog(),
+		Stats:                   stats,
+	})
 }
