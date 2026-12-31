@@ -58,20 +58,20 @@ export function PlanTemplateActionBar({
           {!creating && selected?.status === 'draft' ? (
             <>
               <button
-                tabIndex={!canPublish ? -1 : 0}
+                tabIndex={!canPublish || reordering ? -1 : 0}
                 type="button"
                 className={btnCls}
-                disabled={!canPublish}
+                disabled={!canPublish || reordering}
                 title={publishBlocked || 'Publish this template to learners'}
                 onClick={() => onPendingAction('publish')}
               >
                 <SendIcon className="h-3.5 w-3.5" /> Publish
               </button>
               <button
-                tabIndex={dirty || selected.isFreeSet ? -1 : 0}
+                tabIndex={dirty || selected.isFreeSet || reordering ? -1 : 0}
                 type="button"
                 className={btnCls}
-                disabled={dirty || selected.isFreeSet}
+                disabled={dirty || selected.isFreeSet || reordering}
                 onClick={() => onPendingAction('archive')}
               >
                 <ArchiveIcon className="h-3.5 w-3.5" /> Archive
@@ -80,10 +80,10 @@ export function PlanTemplateActionBar({
           ) : null}
           {!creating && selected?.status === 'published' ? (
             <button
-              tabIndex={dirty || selected.isFreeSet ? -1 : 0}
+              tabIndex={dirty || selected.isFreeSet || reordering ? -1 : 0}
               type="button"
               className={btnCls}
-              disabled={dirty || selected.isFreeSet}
+              disabled={dirty || selected.isFreeSet || reordering}
               onClick={() => onPendingAction('archive')}
             >
               <ArchiveIcon className="h-3.5 w-3.5" /> Archive
@@ -91,9 +91,10 @@ export function PlanTemplateActionBar({
           ) : null}
           {!creating && selected?.status === 'archived' ? (
             <button
-              tabIndex={0}
+              tabIndex={reordering ? -1 : 0}
               type="button"
               className={btnCls}
+              disabled={reordering}
               onClick={() => onPendingAction('restore')}
             >
               <ArchiveRestoreIcon className="h-3.5 w-3.5" /> Restore to draft
@@ -101,10 +102,10 @@ export function PlanTemplateActionBar({
           ) : null}
           {!creating && selected && selected.status !== 'published' && !selected.isFreeSet ? (
             <button
-              tabIndex={0}
+              tabIndex={dirty || selected.referencedPlanCount > 0 || reordering ? -1 : 0}
               type="button"
               className={dangerCls}
-              disabled={dirty || selected.referencedPlanCount > 0}
+              disabled={dirty || selected.referencedPlanCount > 0 || reordering}
               onClick={() => onPendingAction('delete')}
             >
               <Trash2Icon className="h-3.5 w-3.5" /> Delete

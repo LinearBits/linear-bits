@@ -392,6 +392,7 @@ func TestExportCarriesDeletedResumesMarkedDeleted(t *testing.T) {
 // reads them on the learner's side only.
 func TestExportCarriesCoachingNotesWrittenAboutTheLearner(t *testing.T) {
 	t.Parallel()
+	requireLearnPlan(t)
 	if _, exempt := plannedExportExemptForTest(t)["learn.learning_coaching_notes"]; exempt {
 		t.Error("coaching notes are still export-exempt")
 	}

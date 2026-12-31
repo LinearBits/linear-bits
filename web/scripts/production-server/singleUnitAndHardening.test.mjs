@@ -95,15 +95,15 @@ describe('Step 3 runtime and proxy hardening', () => {
     assert.equal(singleHeaders['Strict-Transport-Security'], undefined);
   });
 
-  it("serves /home, Learn's landing, to everyone without a redirect", () => {
-    assert.equal(pathRedirect({ method: 'GET', url: '/home', headers: {} }), null);
+  it('redirects /home to / regardless of casing or session cookie while keeping query and hash', () => {
+    assert.equal(pathRedirect({ method: 'GET', url: '/home', headers: {} }), '/');
     assert.equal(
       pathRedirect({
         method: 'GET',
-        url: '/home',
+        url: '/Home?tab=learn#hero',
         headers: { cookie: 'theme=dark; linear_pad_session=abc123' },
       }),
-      null,
+      '/?tab=learn#hero',
     );
   });
 
