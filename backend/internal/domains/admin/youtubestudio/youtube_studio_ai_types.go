@@ -219,14 +219,11 @@ func isStudioAIValidationError(err error) bool {
 	msg := strings.ToLower(err.Error())
 	for _, needle := range []string{
 		"invalid api key",
-		"api key",
 		"invalid ai model",
 		"unsupported ai provider",
 		"invalid base url",
 		"invalid provider label",
 		"must start with",
-		"too short",
-		"too long",
 	} {
 		if strings.Contains(msg, needle) {
 			return true

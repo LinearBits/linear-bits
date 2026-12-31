@@ -83,19 +83,37 @@ export function LeaveGuard({ children }: { readonly children: ReactNode }) {
 
   useEffect(() => {
     let token = 0;
-    const onPersonEvent = () => {
+    let clearTimer: number | null = null;
+    const cancelTimer = () => {
+      if (clearTimer !== null) {
+        window.clearTimeout(clearTimer);
+        clearTimer = null;
+      }
+    };
+    const onPersonStart = () => {
       const current = ++token;
+      cancelTimer();
       personActingRef.current = true;
-      queueMicrotask(() => {
+      // Fallback if a target listener stops propagation before bubble phase.
+      clearTimer = window.setTimeout(() => {
+        clearTimer = null;
         if (token === current) personActingRef.current = false;
-      });
+      }, 0);
+    };
+    const onPersonEnd = () => {
+      cancelTimer();
+      personActingRef.current = false;
     };
     for (const type of PERSON_EVENTS) {
-      window.addEventListener(type, onPersonEvent, true);
+      window.addEventListener(type, onPersonStart, true);
+      window.addEventListener(type, onPersonEnd, false);
     }
     return () => {
+      cancelTimer();
+      personActingRef.current = false;
       for (const type of PERSON_EVENTS) {
-        window.removeEventListener(type, onPersonEvent, true);
+        window.removeEventListener(type, onPersonStart, true);
+        window.removeEventListener(type, onPersonEnd, false);
       }
     };
   }, []);
