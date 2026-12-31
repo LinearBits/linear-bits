@@ -153,13 +153,14 @@ func TestActivationGateStaysOpenWhenMailCannotBeDelivered(t *testing.T) {
 // and could not use the product for the rest of the hour.
 func TestActivationRedeemBudgetCoversASignupCohort(t *testing.T) {
 	handler := &Handler{}
-	for i := 0; i < passwordSignupsPerHour; i++ {
+	perReplicaSignups := PerReplicaLimit(passwordSignupsPerHour)
+	for i := 0; i < perReplicaSignups; i++ {
 		request := httptest.NewRequest(http.MethodPost, "/api/auth/activate", strings.NewReader(`{"token":"t-`+strconv.Itoa(i)+`"}`))
 		request.RemoteAddr = "203.0.113.50:4000"
 		response := httptest.NewRecorder()
 		handler.handleActivateAccount(response, request)
 		if response.Code == http.StatusTooManyRequests {
-			t.Fatalf("redeem %d from one address was rate limited; sign-up admits %d an hour", i+1, passwordSignupsPerHour)
+			t.Fatalf("redeem %d from one address was rate limited; per-replica sign-up budget is %d an hour", i+1, perReplicaSignups)
 		}
 	}
 	_, resend := handler.ensureActivationLimiters()
