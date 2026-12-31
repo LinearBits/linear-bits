@@ -662,7 +662,7 @@ migration_approval_assignment() {
 
 run_pre_deploy_database_gate() {
   DATABASE_GATE_OUTCOME=""
-  verify_database_tree
+  verify_database_tree || return 1
   # A schema or seed release always takes its restore point first; the old
   # SKIP_PRE_DEPLOY_SNAPSHOT escape is refused rather than ignored, so a
   # caller still relying on it learns before anything ships.

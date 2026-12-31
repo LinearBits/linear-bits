@@ -1,3 +1,4 @@
+import { advanceFrame, playbackRange, resumeFrame } from './playbackRange';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 export interface Player {
@@ -120,7 +121,7 @@ export function usePlayer(total: number, sequenceKey?: unknown): Player {
 
   useEffect(() => {
     if (!isPlaying) return;
-    const safeSpeed = Number.isFinite(speed) ? Math.max(MIN_SPEED, Math.min(MAX_SPEED, speed)) : 1;
+    const safeSpeed = clampSpeed(speed);
     const ms = Math.max(MIN_MS, Math.round(BASE_MS / safeSpeed));
 
     let last = performance.now();
@@ -131,22 +132,12 @@ export function usePlayer(total: number, sequenceKey?: unknown): Player {
     let alive = true;
 
     const stepOnce = (): boolean => {
-      const { loopStart: ls, loopEnd: le, breakpoints: bps, reversed: rev } = latest.current;
-      const start = ls ?? 0;
-      const end = le ?? frameTotal - 1;
-      let candidate = cursor + (rev ? -1 : 1);
-      if ((ls !== null || le !== null) && (candidate < start || candidate > end)) {
-        candidate = rev ? end : start;
-      }
-      const nextI = clampFrameIndex(candidate, frameTotal);
-      if (nextI === cursor) {
+      const { loopStart, loopEnd, breakpoints, reversed } = latest.current;
+      const next = advanceFrame(cursor, playbackRange(frameTotal, loopStart, loopEnd), reversed);
+      cursor = next.index;
+      setIndex(cursor);
+      if (next.finished || breakpoints.has(cursor)) {
         setPlaying(false);
-        return false;
-      }
-      cursor = nextI;
-      setIndex(nextI);
-      if (bps.has(nextI)) {
-        setPlaying(false); // hit a breakpoint
         return false;
       }
       return true;
@@ -222,26 +213,14 @@ export function usePlayer(total: number, sequenceKey?: unknown): Player {
   }, []);
 
   const togglePlay = useCallback(() => {
-    const total = latest.current.frameTotal;
-    const { loopStart, loopEnd } = latest.current;
-    if (total <= 1 || (loopStart ?? 0) === (loopEnd ?? total - 1)) {
-      if (total > 1) setIndex(loopStart ?? 0);
+    const { frameTotal, loopStart, loopEnd, reversed, isPlaying } = latest.current;
+    const range = playbackRange(frameTotal, loopStart, loopEnd);
+    if (frameTotal <= 1 || range.start === range.end) {
+      if (frameTotal > 1) setIndex(range.start);
       setPlaying(false);
       return;
     }
-    // Resuming (not pausing): rewind into the loop segment, or from the boundary
-    // playback last stopped at — frame 0 when reversed, the last frame otherwise.
-    if (!latest.current.isPlaying) {
-      setIndex((i) => {
-        const { loopStart: ls, loopEnd: le, reversed: rev } = latest.current;
-        const start = ls ?? 0;
-        const end = le ?? total - 1;
-        if (rev) {
-          return i <= start || i > end ? end : i;
-        }
-        return i >= end || i < start ? start : i;
-      });
-    }
+    if (!isPlaying) setIndex((index) => resumeFrame(index, range, reversed));
     setPlaying((p) => !p);
   }, []);
 

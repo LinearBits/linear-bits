@@ -62,7 +62,7 @@ from platform.admin_feedback_digest_settings where singleton=true`).Scan(
 		return out, err
 	}
 	out.Recipients, out.SendTime, out.Timezone = platform.Recipients, platform.SendTime, platform.Timezone
-	out.MailAvailable = h.platformReportMail != nil && h.platformReportMail.Available() && h.automaticDeliveryEnabled() && feedbackDigestAppURL() != ""
+	out.MailAvailable = h.canDeliverFeedbackDigest()
 	out.LastStatus = "never"
 	err = h.db.Pool().QueryRow(ctx, `
 select status, sent_at from platform.admin_feedback_digest_deliveries
@@ -149,7 +149,7 @@ where period=$1 and period_start=$2 and recipient=any($3::text[]) and status <> 
 	if err != nil {
 		return err
 	}
-	subject, body := renderFeedbackDigest(period, analysis)
+	subject, body := renderFeedbackDigest(period, analysis, h.feedbackDigestURL)
 	_, err = h.db.Pool().Exec(ctx, `
 insert into platform.admin_feedback_digest_deliveries
   (period, period_start, period_end, recipient, subject, body)

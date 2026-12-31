@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
@@ -53,6 +54,7 @@ type engagementAdminBundle struct {
 }
 
 type engagementAdminDeps struct {
+	origins         config.Origins
 	db              *database.DB
 	authSvc         *auth.Handler
 	lateAuth        *lateAuthHooks
@@ -179,6 +181,8 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		engagement.WithIntegrations(platformHandler),
 		engagement.WithReportConfig(platformHandler),
 		engagement.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
+		engagement.WithFeedbackDigestOrigin(deps.origins.AppURL, deps.origins.PublicAppURL),
+		engagement.WithProductUpdateOrigins(deps.origins.AppURL, deps.origins.APIPublicURL),
 		engagement.WithProductUpdateDeliveryReady(progressSummaryWorker != nil && notificationEmailWorker != nil),
 		engagement.WithOwnershipPorts(newEngagementOwnershipPorts(deps.db)),
 	)

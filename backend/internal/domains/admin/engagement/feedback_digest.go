@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -137,7 +136,7 @@ func dueFeedbackDigestPeriods(now time.Time, timezone, sendTime string, weekly, 
 	return periods, nil
 }
 
-func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis) (string, string) {
+func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis, appURL string) (string, string) {
 	location := period.Location
 	if location == nil {
 		location = time.UTC
@@ -182,8 +181,8 @@ func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis) (strin
 				strings.TrimSpace(signal.Severity))
 			for _, reference := range signal.References {
 				fmt.Fprintf(&body, "  %s", reference.Reference)
-				if link := feedbackDigestRecordURL(reference.ID); link != "" {
-					fmt.Fprintf(&body, " — %s", link)
+				if appURL != "" {
+					fmt.Fprintf(&body, " — %s/admin/feedback?open=%s", appURL, url.QueryEscape(reference.ID))
 				}
 				body.WriteByte('\n')
 			}
@@ -205,11 +204,16 @@ func renderFeedbackDigest(period digestPeriod, analysis feedbackAnalysis) (strin
 	return subject, body.String()
 }
 
-func feedbackDigestAppURL() string {
-	base := config.LoadOrigins().AppURL
-	if base == "" {
-		base = config.String("PUBLIC_APP_URL")
+// WithFeedbackDigestOrigin configures the validated app link used in digest emails.
+func WithFeedbackDigestOrigin(appURL, fallbackURL string) HandlerOption {
+	appURL = strings.TrimSpace(appURL)
+	if appURL == "" {
+		appURL = strings.TrimSpace(fallbackURL)
 	}
+	return func(h *Handler) { h.feedbackDigestURL = feedbackDigestBaseURL(appURL) }
+}
+
+func feedbackDigestBaseURL(base string) string {
 	u, err := url.Parse(base)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" ||
 		(u.Scheme != "https" && !(u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1"))) {
@@ -218,12 +222,9 @@ func feedbackDigestAppURL() string {
 	return strings.TrimRight(base, "/")
 }
 
-func feedbackDigestRecordURL(id string) string {
-	base := feedbackDigestAppURL()
-	if base == "" {
-		return ""
-	}
-	return base + "/admin/feedback?open=" + url.QueryEscape(id)
+func (h *Handler) canDeliverFeedbackDigest() bool {
+	return h.automaticDeliveryEnabled() && h.platformReportMail != nil &&
+		h.platformReportMail.Available() && h.feedbackDigestURL != ""
 }
 
 func (h *Handler) deliverFeedbackDigest(ctx context.Context, d feedbackDigestDelivery) error {
@@ -252,7 +253,7 @@ func truncateDigestError(err error) string {
 }
 
 func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
-	if !h.automaticDeliveryEnabled() || h.platformReportMail == nil || !h.platformReportMail.Available() || feedbackDigestAppURL() == "" {
+	if !h.canDeliverFeedbackDigest() {
 		return
 	}
 	settings, err := h.feedbackDigestSettings(ctx)

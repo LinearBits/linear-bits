@@ -37,6 +37,25 @@ test('extractSpecifiers ignores URLs inside strings and skips type-only imports 
   assert.equal(packageBaseName('react/jsx-runtime'), 'react');
 });
 
+test('extractSpecifiers handles compact imports, import options and CommonJS without treating examples as code', () => {
+  const source = [
+    "import'./boot'; export{value}from'./shared';",
+    "const data = import(/* explanation longer than the module keyword and parentheses */ './data.json', { with: { type: 'json' } });",
+    "const plugin = require( /* local development plugin */ './plugin.cjs');",
+    "const example = \"import('./example')\"; // require('./comment')",
+    "loader.import('./method'); loader.require('./other-method');",
+    "const selected = import('./prefix-' + suffix);",
+    "import('./boot');",
+  ].join('\n');
+  assert.deepEqual(extractSpecifiers(source), ['./boot', './shared', './data.json']);
+  assert.deepEqual(extractSpecifiers(source, { includeRequire: true }), [
+    './boot',
+    './shared',
+    './data.json',
+    './plugin.cjs',
+  ]);
+});
+
 test('resolveLocalImport enforces root boundaries and resolves TypeScript extensions', () => {
   const dir = mkdtempSync(join(tmpdir(), 'arch-graph-'));
   try {

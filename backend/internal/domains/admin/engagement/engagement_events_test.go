@@ -123,6 +123,37 @@ func TestFeedbackDigestDSTBoundary(t *testing.T) {
 	}
 }
 
+func TestFeedbackDigestReferenceLinks(t *testing.T) {
+	t.Parallel()
+	analysis := feedbackAnalysis{Signals: []feedbackSignal{{
+		Kind: "Bug", References: []feedbackReference{{ID: "a&b", Reference: "#123"}},
+	}}}
+	for _, tc := range []struct {
+		name   string
+		appURL string
+		want   string
+	}{
+		{name: "primary", appURL: "https://learn.example.test/", want: "https://learn.example.test"},
+		{name: "legacy fallback", want: "https://old.example.test"},
+		{name: "loopback", appURL: "http://localhost:4321/", want: "http://localhost:4321"},
+		{name: "invalid primary disables links", appURL: "http://learn.example.test"},
+		{name: "credentials disable links", appURL: "https://user@learn.example.test"},
+		{name: "query disables links", appURL: "https://learn.example.test/?tenant=1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := NewHandler(nil, nil, WithFeedbackDigestOrigin(tc.appURL, "https://old.example.test"))
+			_, body := renderFeedbackDigest(digestPeriod{}, analysis, h.feedbackDigestURL)
+			want := "  #123"
+			if tc.want != "" {
+				want += " — " + tc.want + "/admin/feedback?open=a%26b"
+			}
+			if !strings.Contains(body, want+"\n") {
+				t.Fatalf("missing digest reference %q in %q", want, body)
+			}
+		})
+	}
+}
+
 func TestDigestErrorTruncationKeepsUTF8(t *testing.T) {
 	got := truncateDigestError(errors.New(strings.Repeat("é", 400)))
 	if !utf8.ValidString(got) || utf8.RuneCountInString(got) != 400 {
@@ -141,7 +172,7 @@ func TestFeedbackDigestSubjectNamesTheLastLocalDay(t *testing.T) {
 		t.Fatalf("periods=%+v error=%v", periods, err)
 	}
 	for i, want := range []string{"2026-11-01", "2026-10-31"} {
-		subject, _ := renderFeedbackDigest(periods[i], feedbackAnalysis{})
+		subject, _ := renderFeedbackDigest(periods[i], feedbackAnalysis{}, "")
 		if !strings.HasSuffix(subject, want) {
 			t.Fatalf("%s subject %q, want it to end with the last covered day %s", periods[i].Kind, subject, want)
 		}

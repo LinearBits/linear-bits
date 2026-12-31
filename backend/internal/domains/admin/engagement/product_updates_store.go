@@ -94,7 +94,7 @@ func (h *Handler) countEligibleProductRecipients(ctx context.Context) (int, erro
 }
 
 func (h *Handler) productUpdateView(ctx context.Context) (productUpdateView, error) {
-	out := productUpdateView{DeliveryAvailable: h.productUpdateDeliveryReady, Campaigns: []productUpdateCampaign{}}
+	out := productUpdateView{DeliveryAvailable: h.canDeliverProductUpdates(), Campaigns: []productUpdateCampaign{}}
 	if err := h.requirePort("reminders", h.ports.Reminders != nil); err != nil {
 		return out, err
 	}

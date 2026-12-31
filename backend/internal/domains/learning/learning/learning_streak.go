@@ -98,15 +98,6 @@ func (h *Handler) learnerZone(ctx context.Context, profileID string, r *http.Req
 	return time.UTC
 }
 
-// streakFromDays is the streak rule every surface shares: the current run
-// ending today or yesterday and the best run, frozen days bridging gaps
-// without counting. days and freezes are local dates as midnight UTC.
-func streakFromDays(days, freezes []time.Time, today time.Time) (current, best int) {
-	current = dailyStreakWithFreezes(days, freezes, today)
-	best = max(bestDailyStreakWithFreezes(days, freezes), current)
-	return current, best
-}
-
 // streakFreezeAllowance is the learner's monthly freeze allowance and the
 // source a freeze they spend is recorded under. Reads the DB-driven
 // `streak_freezes` meter when configured, falling back to 1 (Free/Starter) or

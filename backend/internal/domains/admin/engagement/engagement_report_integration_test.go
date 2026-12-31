@@ -175,7 +175,6 @@ func TestFeedbackAnalysisAgainstPostgres(t *testing.T) {
 	if url == "" {
 		t.Skip("set ENGAGEMENT_TEST_DATABASE_URL to an isolated migrated database")
 	}
-	t.Setenv("APP_URL", "https://learn.example.test")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	pool, err := pgxpool.New(ctx, url)
@@ -214,7 +213,7 @@ returning id::text`, severity).Scan(&id)
 		len(analysis.Actions) != 1 || analysis.Actions[0].Category != "Memory Rooms" {
 		t.Fatalf("unexpected feedback analysis: %+v", analysis)
 	}
-	_, body := renderFeedbackDigest(digestPeriod{Kind: "weekly", Start: window.From, End: window.To}, analysis)
+	_, body := renderFeedbackDigest(digestPeriod{Kind: "weekly", Start: window.From, End: window.To}, analysis, "https://learn.example.test")
 	if !strings.Contains(body, "Prioritized action plan") || !strings.Contains(body, "https://learn.example.test/admin/feedback?open=") {
 		t.Fatalf("digest omitted action details or record links: %s", body)
 	}
@@ -241,7 +240,6 @@ func TestProductUpdatePreparationAgainstPostgres(t *testing.T) {
 	if url == "" {
 		t.Skip("set ENGAGEMENT_TEST_DATABASE_URL to an isolated migrated database")
 	}
-	t.Setenv("API_PUBLIC_URL", "https://api.example.test")
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	ctx = notificationemail.ContextWithRecipientPort(ctx, mailrecipients.Port{})
@@ -264,7 +262,12 @@ values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 		defer done()
 		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
-	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true, ports: testOwnershipPorts(pool)}
+	h := NewHandler(
+		database.NewDB(pool), nil,
+		WithProductUpdateOrigins("", "https://api.example.test"),
+		WithProductUpdateDeliveryReady(true),
+		WithOwnershipPorts(testOwnershipPorts(pool)),
+	)
 	view, err := h.productUpdateView(ctx)
 	if err != nil || view.EligibleRecipients < 1 {
 		t.Fatalf("eligible recipients=%d error=%v", view.EligibleRecipients, err)

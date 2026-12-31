@@ -149,16 +149,31 @@ describe('profileIntegrationsApi', () => {
   });
 
   it('waits longer than server-side verification when connecting or changing a model', async () => {
-    const deadlines = vi.spyOn(AbortSignal, 'timeout');
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ openai: { configured: false } }));
-
-    await connectAIProvider({ provider: 'anthropic', apiKey: 'key', model: 'model' });
-    await updateAIProviderModel('anthropic', 'model-2');
-    await verifyAIProvider('anthropic');
-
-    expect(deadlines.mock.calls.map(([milliseconds]) => milliseconds)).toEqual([
-      30_000, 30_000, 30_000,
-    ]);
+    vi.useFakeTimers();
+    try {
+      const signals: AbortSignal[] = [];
+      vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+        const signal = init?.signal;
+        if (!signal) throw new Error('Missing request deadline');
+        signals.push(signal);
+        return new Promise<Response>((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        });
+      });
+      const pending = Promise.all([
+        connectAIProvider({ provider: 'anthropic', apiKey: 'key', model: 'model' }),
+        updateAIProviderModel('anthropic', 'model-2'),
+        verifyAIProvider('anthropic'),
+      ]);
+      expect(signals).toHaveLength(3);
+      await vi.advanceTimersByTimeAsync(29_999);
+      expect(signals.every((signal) => !signal.aborted)).toBe(true);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+      expect((await pending).every((result) => !result.ok && result.status === 0)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('refuses an empty key without a request', async () => {
@@ -231,6 +246,25 @@ describe('profileIntegrationsApi', () => {
       secretAccessKey: 'S',
       sessionToken: '',
     });
+  });
+
+  it('discards a response if the account changes while its body is being read', async () => {
+    try {
+      publishAccountSession({ id: 'first', anonymous: false });
+      const response = json({});
+      vi.spyOn(response, 'json').mockImplementation(async () => {
+        publishAccountSession({ id: 'second', anonymous: false });
+        return { openai: { configured: true, hint: '1234' } };
+      });
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(response);
+      await expect(getProfileIntegrations()).resolves.toEqual({
+        ok: false,
+        status: 0,
+        error: 'Request audience changed',
+      });
+    } finally {
+      resetAccountSessionForTests();
+    }
   });
 
   it('notifies session unauthorized on 401 and discards responses across account switches', async () => {

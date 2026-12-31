@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -307,10 +306,6 @@ func (h *Handler) registerProductUpdateStarterRoutes(mux httproute.Router) {
 	mux.HandleFunc("DELETE /api/admin/engagement/product-updates/starters/{id}", h.handleDeleteProductUpdateStarter)
 }
 
-func configuredStarterAppURL() string {
-	return strings.TrimRight(strings.TrimSpace(config.LoadOrigins().AppURL), "/")
-}
-
 func resolveStarterBody(template, appURL string) string {
 	if appURL == "" {
 		return template
@@ -370,7 +365,7 @@ func (h *Handler) handleListProductUpdateStarters(w http.ResponseWriter, r *http
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
-	appURL := configuredStarterAppURL()
+	appURL := h.productUpdateAppURL
 	starters, err := h.productUpdateStarters.list(r.Context())
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "campaign starters unavailable")
@@ -427,7 +422,7 @@ func (h *Handler) handleUpsertProductUpdateStarter(w http.ResponseWriter, r *htt
 		writeProductUpdateStarterError(w, err)
 		return
 	}
-	stored.Body = resolveStarterBody(stored.BodyTemplate, configuredStarterAppURL())
+	stored.Body = resolveStarterBody(stored.BodyTemplate, h.productUpdateAppURL)
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, stored)
 }

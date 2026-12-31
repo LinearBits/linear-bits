@@ -225,14 +225,14 @@ func TestDailyStreakWithFreezesMathAndMonthlyAllowance(t *testing.T) {
 	studied := []time.Time{day(19), day(17), day(16)}
 	freezes := []time.Time{day(18)}
 
-	if got := dailyStreakWithFreezes(studied, nil, today); got != 1 {
+	if got, _ := streakFromDays(studied, nil, today); got != 1 {
 		t.Fatalf("without freeze streak = %d, want 1", got)
 	}
-	if got := dailyStreakWithFreezes(studied, freezes, today); got != 3 {
+	if got, _ := streakFromDays(studied, freezes, today); got != 3 {
 		t.Fatalf("with freeze bridging day 18 streak = %d, want 3", got)
 	}
 	// Freeze alone with zero active days yields 0.
-	if got := dailyStreakWithFreezes(nil, freezes, today); got != 0 {
+	if got, _ := streakFromDays(nil, freezes, today); got != 0 {
 		t.Fatalf("freeze-only streak = %d, want 0", got)
 	}
 
@@ -351,7 +351,8 @@ func TestDailyStreakWithFreezesCoversTheWholeScan(t *testing.T) {
 	for i := 0; i < 380; i++ {
 		days = append(days, today.AddDate(0, 0, -i))
 	}
-	if plain, frozen := dailyStreak(days, today), dailyStreakWithFreezes(days, nil, today); plain != 380 || frozen != plain {
-		t.Fatalf("streak=%d streakWithFreezes=%d, want both 380", plain, frozen)
+	frozen, best := streakFromDays(days, nil, today)
+	if plain := dailyStreak(days, today); plain != 380 || frozen != plain || best != plain {
+		t.Fatalf("streak=%d currentWithFreezes=%d bestWithFreezes=%d, want 380", plain, frozen, best)
 	}
 }

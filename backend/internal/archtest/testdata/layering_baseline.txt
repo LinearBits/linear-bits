@@ -1,8 +1,5 @@
 # Shrink-only: see internal/archtest/layering_test.go. <kind> <file> <count>
 config-load internal/domains/admin/clienterror/backend.go 1
-config-load internal/domains/admin/engagement/feedback_digest.go 1
-config-load internal/domains/admin/engagement/product_update_starters.go 1
-config-load internal/domains/admin/engagement/product_updates.go 2
 config-load internal/domains/admin/youtubestudio/youtube_studio.go 1
 config-load internal/domains/admin/youtubestudio/youtube_studio_ai.go 1
 config-load internal/domains/career/calendly/calendar_api.go 1

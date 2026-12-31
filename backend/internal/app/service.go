@@ -328,6 +328,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	adminOpts = append(adminOpts, admin.WithAccountErasure(profile.NewOperatorErasure(identity.profileRepo, erpDetach)))
 	engageBundle := openEngagementAndAdmin(engagementAdminDeps{
+		origins:         cfg.Origins,
 		erpOperations:   erpHandler.OperationsPort(),
 		db:              db,
 		authSvc:         identity.authSvc,

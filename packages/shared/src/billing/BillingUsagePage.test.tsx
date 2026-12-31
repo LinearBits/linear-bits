@@ -19,8 +19,12 @@ const pending = vi.hoisted(() => {
     catalog,
     fetchBillingMe: vi.fn(() => new Promise<BillingMe | null>((r) => me.push(r))),
     fetchBillingCatalog: vi.fn(() => new Promise<BillingCatalog | null>((r) => catalog.push(r))),
-    fetchBillingPurchases: vi.fn(async (): Promise<Array<Record<string, unknown>>> => []),
-    fetchBillingUsage: vi.fn(async () => null),
+    fetchBillingPurchases: vi.fn(
+      async (_signal?: AbortSignal): Promise<Array<Record<string, unknown>>> => [],
+    ),
+    fetchBillingUsage: vi.fn(
+      async (_meter?: string, _surface?: string, _signal?: AbortSignal) => null,
+    ),
     removeBillingAddon: vi.fn(async (..._args: unknown[]) => ({ ok: true })),
   };
 });
@@ -400,6 +404,7 @@ describe('BillingUsagePage product filters', () => {
     );
     await loaded('u2');
     await waitFor(() => expect(pending.fetchBillingUsage).toHaveBeenCalledTimes(2));
+    expect(pending.fetchBillingUsage.mock.calls[0]?.[2]?.aborted).toBe(true);
     await act(async () => {});
     expect(screen.queryByText('u1-ledger-row')).toBeNull();
   });
@@ -427,6 +432,8 @@ describe('BillingUsagePage product filters', () => {
       </EntitlementsProvider>,
     );
     expect(await screen.findByText('offer-b')).toBeTruthy();
+    const previousRequest = pending.fetchBillingPurchases.mock.calls[0]?.[0];
+    expect(previousRequest?.aborted).toBe(true);
     await act(async () => finishFirst([{ id: 'purchase-a', offer_id: 'offer-a' }]));
     expect(screen.queryByText('offer-a')).toBeNull();
     expect(screen.getByText('offer-b')).toBeTruthy();
@@ -573,7 +580,11 @@ describe('BillingUsagePage product filters', () => {
     expect(await screen.findByText('AI Requests')).toBeTruthy();
     expect(screen.queryByText('Job Applies')).toBeNull();
     await waitFor(() =>
-      expect(pending.fetchBillingUsage).toHaveBeenLastCalledWith('ai_requests', undefined),
+      expect(pending.fetchBillingUsage).toHaveBeenLastCalledWith(
+        'ai_requests',
+        undefined,
+        expect.any(AbortSignal),
+      ),
     );
     expect(screen.queryByText('Resume Exports')).toBeNull();
     expect(screen.queryByText('Buy more applies')).toBeNull();
