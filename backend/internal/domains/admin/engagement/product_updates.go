@@ -28,6 +28,10 @@ func WithProductUpdateOrigins(appURL, apiURL string) HandlerOption {
 	}
 }
 
+func (h *Handler) canDeliverProductUpdates() bool {
+	return h != nil && h.productUpdateDeliveryWired && h.productUpdateAPIURL != ""
+}
+
 type productUpdateCampaign struct {
 	ID         string    `json:"id"`
 	Subject    string    `json:"subject"`
@@ -105,7 +109,7 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusForbidden, "same-origin request required")
 		return
 	}
-	if !h.productUpdateDeliveryReady || h.productUpdateAPIURL == "" {
+	if !h.canDeliverProductUpdates() {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "product update delivery unavailable")
 		return
 	}
@@ -211,7 +215,7 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 }
 
 func (h *Handler) RunProductUpdateWorker(ctx context.Context) {
-	if h == nil || !h.productUpdateDeliveryReady {
+	if !h.canDeliverProductUpdates() {
 		return
 	}
 	ticker := time.NewTicker(30 * time.Second)

@@ -57,7 +57,7 @@ type Handler struct {
 	feedbackDigestURL          string
 	productUpdateAppURL        string
 	productUpdateAPIURL        string
-	productUpdateDeliveryReady bool
+	productUpdateDeliveryWired bool
 	productUpdateStarters      productUpdateStarterStore
 	ports                      OwnershipPorts
 }
@@ -82,7 +82,7 @@ func WithPlatformReportMailer(mailer ReportMailer) HandlerOption {
 
 // WithProductUpdateDeliveryReady marks whether product-update email delivery is wired.
 func WithProductUpdateDeliveryReady(ready bool) HandlerOption {
-	return func(h *Handler) { h.productUpdateDeliveryReady = ready }
+	return func(h *Handler) { h.productUpdateDeliveryWired = ready }
 }
 
 // NewHandler creates an engagement HTTP & worker handler.
