@@ -22,9 +22,11 @@ import {
   SIDEBAR_BEHAVIOR_OPTIONS,
   type SidebarBehavior,
 } from '@linearbits/design/ui/SidebarControl';
+import { DialogShortcutHint, useDialogSubmitShortcut } from '@linearbits/design/ui/DialogStudio';
 import { InfoTooltip, LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { Toggle } from '@/components/shared/Toggle';
-import { Label, RADIUS_CTRL } from '@/components/shared/nodeui';
+import { RADIUS_CTRL } from '@/components/shared/nodeui';
+import { FieldGroup, Segmented } from './SettingsFormPrimitives';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText } from '@/shell/chromeUi';
@@ -53,61 +55,6 @@ import './settings-dialog.css';
 const TemplatesSection = lazy(async () => ({
   default: (await import('./TemplatesSection')).TemplatesSection,
 }));
-
-function FieldGroup({
-  label,
-  children,
-}: {
-  readonly label: string;
-  readonly children: React.ReactNode;
-}) {
-  const labelId = useId();
-  return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className="shared-field flex min-w-0 flex-col gap-1 wrap-anywhere"
-    >
-      <span id={labelId}>
-        <Label className="shared-field__label">{label}</Label>
-      </span>
-      {children}
-    </div>
-  );
-}
-
-function Segmented<T extends string>({
-  value,
-  options,
-  onChange,
-}: {
-  value: T;
-  options: { v: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="settings-segmented flex flex-wrap gap-1">
-      {options.map((o) => (
-        <button
-          tabIndex={0}
-          key={o.v}
-          type="button"
-          aria-pressed={value === o.v}
-          onClick={() => onChange(o.v)}
-          className={cn(
-            `settings-segmented__button ${RADIUS_CTRL} border px-2 py-0.5 font-medium transition-all active:scale-[0.98]`,
-            value === o.v
-              ? 'border-border-brand bg-brand-200/50 text-ink shadow-theme-xs'
-              : 'border-border-control bg-control text-foreground-light hover:border-border-control-hover hover:bg-surface-200 hover:text-ink',
-            value === o.v && 'is-active',
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function SettingsDialog() {
   const titleId = useId();
@@ -179,6 +126,13 @@ export function SettingsDialog() {
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [settingsOpen, selectedTab.id]);
 
+  const handleSaveShortcut = useDialogSubmitShortcut(
+    () => {
+      if (settingsOpen && selectedTab.group === 'Preferences' && !saving) void persist();
+    },
+    { disabled: !settingsOpen || saving },
+  );
+
   if (!settingsOpen) return null;
 
   const appearanceKey = JSON.stringify([
@@ -243,6 +197,7 @@ export function SettingsDialog() {
         ref={panelRef}
         className="settings-dialog flex min-w-0 max-h-[calc(100dvh-2rem)] w-[48rem] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-lg border border-border-overlay bg-surface-100 shadow-theme-xl animate-scale-in"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleSaveShortcut}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -567,6 +522,7 @@ export function SettingsDialog() {
                 )}
               </span>
             )}
+            <DialogShortcutHint keys={['mod', 's']} label="to save" />
             <button
               tabIndex={0}
               type="button"

@@ -58,12 +58,26 @@ export function SheetCancel({
 
 const SHEET_WIDE_KEY = 'lb:sheet-wide';
 
-function readSheetWide(): boolean {
+function readStorageFlag(key: string, fallback: boolean): boolean {
   try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(SHEET_WIDE_KEY) === '1';
+    const stored = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+    return stored === null ? fallback : stored === '1';
   } catch {
-    return false;
+    // Storage may be unavailable in private browsing or sandboxed iframes.
+    return fallback;
   }
+}
+
+function writeStorageFlag(key: string, value: boolean): void {
+  try {
+    window.localStorage.setItem(key, value ? '1' : '0');
+  } catch {
+    // The control also works without persistent storage.
+  }
+}
+
+function readSheetWide(): boolean {
+  return readStorageFlag(SHEET_WIDE_KEY, false);
 }
 
 /**
@@ -130,13 +144,7 @@ export function Sheet({
   const [wide, setWide] = useState<boolean>(readSheetWide);
   const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState<boolean>(() => {
     if (!sideRailPersistKey) return defaultSideRailOpen;
-    try {
-      const stored =
-        typeof window !== 'undefined' ? window.localStorage.getItem(sideRailPersistKey) : null;
-      return stored === null ? defaultSideRailOpen : stored === '1';
-    } catch {
-      return defaultSideRailOpen;
-    }
+    return readStorageFlag(sideRailPersistKey, defaultSideRailOpen);
   });
   const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
   const showRail = Boolean(sideRail) && railOpen;
@@ -155,23 +163,13 @@ export function Sheet({
   const toggleWide = () => {
     const next = !wide;
     setWide(next);
-    try {
-      window.localStorage.setItem(SHEET_WIDE_KEY, next ? '1' : '0');
-    } catch {
-      // The width control also works without storage.
-    }
+    writeStorageFlag(SHEET_WIDE_KEY, next);
   };
   const toggleRail = () => {
     const next = !railOpen;
     if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
     onSideRailOpenChange?.(next);
-    if (sideRailPersistKey) {
-      try {
-        window.localStorage.setItem(sideRailPersistKey, next ? '1' : '0');
-      } catch {
-        // The template toggle also works without storage.
-      }
-    }
+    if (sideRailPersistKey) writeStorageFlag(sideRailPersistKey, next);
   };
 
   return (

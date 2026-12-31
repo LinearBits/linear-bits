@@ -1,6 +1,12 @@
 import { useId, useRef, useState } from 'react';
 import { DownloadIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import {
+  DialogShortcutHint,
+  LivePreviewBlock,
+  QuickFillChips,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText } from '../../../../shell/chromeUi';
@@ -69,7 +75,7 @@ export function SaveProjectDialog({
       )}
       {open && (
         <div
-          className="project-dialog-backdrop fixed inset-0 z-50 flex items-center justify-center bg-bg/70 p-4 backdrop-blur-md"
+          className="project-dialog-backdrop fixed inset-0 z-[var(--z-modal,100)] flex items-center justify-center bg-bg/70 p-4 backdrop-blur-md motion-safe:animate-fade-in"
           onClick={() => setOpen(false)}
         >
           <div
@@ -105,19 +111,20 @@ export function SaveProjectDialog({
                 <XIcon className="h-3.5 w-3.5" />
               </button>
             </header>
-            <div className="p-4">
+            <div className="space-y-3 p-4">
               <div className="flex items-center justify-between">
                 <label
-                  className="project-dialog__label block text-foreground-light"
+                  className="project-dialog__label inline-flex items-center gap-1.5 text-foreground-light"
                   htmlFor={filenameId}
                 >
                   <span className={chromeText.sm}>Filename</span>
+                  <SyntaxClauseChip>.json</SyntaxClauseChip>
                 </label>
                 <span className={cn('text-foreground-lighter font-mono', chromeText['2xs'])}>
                   {filename.length}/80
                 </span>
               </div>
-              <div className="relative mt-1 flex items-center">
+              <div className="relative flex items-center">
                 <input
                   id={filenameId}
                   aria-label="Filename"
@@ -133,8 +140,24 @@ export function SaveProjectDialog({
                   .json
                 </span>
               </div>
+              <QuickFillChips
+                label="Suggested filenames"
+                activeValue={filename}
+                onPick={setFilename}
+                options={[
+                  { label: 'system-design', value: 'system-design' },
+                  { label: 'architecture-draft', value: 'architecture-draft' },
+                  { label: 'study-notes', value: 'study-notes' },
+                ]}
+              />
+              <LivePreviewBlock label="Export file">
+                <code className="font-mono text-xs text-ink">
+                  {filename.replace(/[/\\:*?"<>|]/g, '').trim() || 'linear-pad-project'}.json
+                </code>
+              </LivePreviewBlock>
             </div>
-            <div className="project-dialog__actions flex justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-3">
+            <div className="project-dialog__actions flex items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-3">
+              <DialogShortcutHint keys={['enter']} label="to download" className="me-auto" />
               <button
                 tabIndex={0}
                 type="button"

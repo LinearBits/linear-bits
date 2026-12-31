@@ -141,9 +141,21 @@
       "types": "./dist/ui/DataInput.d.ts",
       "import": "./dist/ui/DataInput.js"
     },
+    "./ui/DialogChrome": {
+      "types": "./dist/ui/DialogChrome.d.ts",
+      "import": "./dist/ui/DialogChrome.js"
+    },
     "./ui/DialogStudio": {
       "types": "./dist/ui/DialogStudio.d.ts",
       "import": "./dist/ui/DialogStudio.js"
+    },
+    "./ui/DialogStudioChoices": {
+      "types": "./dist/ui/DialogStudioChoices.d.ts",
+      "import": "./dist/ui/DialogStudioChoices.js"
+    },
+    "./ui/DialogStudioTemplates": {
+      "types": "./dist/ui/DialogStudioTemplates.d.ts",
+      "import": "./dist/ui/DialogStudioTemplates.js"
     },
     "./ui/DisableInteraction": {
       "types": "./dist/ui/DisableInteraction.d.ts",
@@ -252,6 +264,10 @@
     "./ui/ShortcutTooltip": {
       "types": "./dist/ui/ShortcutTooltip.d.ts",
       "import": "./dist/ui/ShortcutTooltip.js"
+    },
+    "./ui/SidePanel": {
+      "types": "./dist/ui/SidePanel.d.ts",
+      "import": "./dist/ui/SidePanel.js"
     },
     "./ui/SidebarControl": {
       "types": "./dist/ui/SidebarControl.d.ts",

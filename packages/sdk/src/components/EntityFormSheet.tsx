@@ -92,7 +92,41 @@ export function SdkFieldInput({
   'aria-invalid': invalid,
   'aria-required': ariaRequired,
   nested = false,
-}: SdkRowInputProps & { readonly host: PlatformHost | null; readonly nested?: boolean }) {
+}: SdkRowInputProps & {
+  readonly host: PlatformHost | null;
+  readonly nested?: boolean;
+}) {
+  return (
+    <SdkFieldInputInner
+      host={host}
+      field={field}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
+      aria-required={ariaRequired}
+      nested={nested}
+    />
+  );
+}
+
+function SdkFieldInputInner({
+  host,
+  field,
+  value,
+  onChange,
+  disabled = false,
+  id,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
+  'aria-required': ariaRequired,
+  nested = false,
+}: SdkRowInputProps & {
+  readonly host: PlatformHost | null;
+  readonly id?: string | undefined;
+  readonly nested?: boolean;
+}) {
   const NestedInput = useCallback(
     (props: SdkRowInputProps) => <SdkFieldInput {...props} host={host} nested />,
     [host],
@@ -102,6 +136,7 @@ export function SdkFieldInput({
     return (
       <label className="inline-flex items-center gap-2 text-sm text-ink">
         <input
+          id={id}
           type="checkbox"
           checked={Boolean(value)}
           disabled={disabled}
@@ -146,6 +181,7 @@ export function SdkFieldInput({
     ];
     return (
       <Select
+        id={id}
         options={options}
         disabled={disabled}
         aria-describedby={describedBy}
@@ -194,6 +230,7 @@ export function SdkFieldInput({
   if (field.type === 'longtext' || field.type === 'json') {
     return (
       <TextArea
+        id={id}
         disabled={disabled}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
@@ -226,6 +263,7 @@ export function SdkFieldInput({
 
   return (
     <TextInput
+      id={id}
       type={inputType}
       disabled={disabled}
       aria-describedby={describedBy}
@@ -539,7 +577,7 @@ export function EntityFormSheet<R extends EntityRecord>({
                 error={errors[field.key]}
                 quickFill={fieldQuickFill(field, val ?? '', setVal, false)}
               >
-                <SdkFieldInput
+                <SdkFieldInputInner
                   host={host}
                   field={field}
                   value={typeof val === 'string' ? val : ''}

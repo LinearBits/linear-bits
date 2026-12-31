@@ -150,7 +150,7 @@ describe('DialogStudio primitives', () => {
   it('jumps to next missing required field via FormProgressPill', () => {
     const onJump = vi.fn();
     render(<FormProgressPill completed={1} total={3} nextLabel="Email" onJumpNext={onJump} />);
-    fireEvent.click(screen.getByRole('button', { name: /2 required left · Email/i }));
+    fireEvent.click(screen.getByRole('button', { name: /2 required · Email/i }));
     expect(onJump).toHaveBeenCalledTimes(1);
   });
 

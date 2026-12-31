@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { GaugeIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
+import {
+  LivePreviewBlock,
+  QuickFillChips,
+  SyntaxClauseChip,
+} from '@linearbits/design/ui/DialogStudio';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
 import {
@@ -191,8 +196,13 @@ export function LearnTokenSheet({
         </div>
         {unlimited || !canAdjust ? null : (
           <>
-            <Field label="Amount">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-ink2">Amount</span>
+                <SyntaxClauseChip>tokens</SyntaxClauseChip>
+              </div>
               <input
+                aria-label="Amount"
                 className={inputCls}
                 type="number"
                 min={1}
@@ -200,7 +210,35 @@ export function LearnTokenSheet({
                 max={MAX_TOKEN_ADJUSTMENT}
                 onChange={(e) => setAmount(e.target.value)}
               />
-            </Field>
+              <QuickFillChips
+                label="Quick token amounts"
+                activeValue={amount}
+                onPick={setAmount}
+                options={[
+                  { label: '±50', value: '50' },
+                  { label: '±100', value: '100' },
+                  { label: '±250', value: '250' },
+                  { label: '±500', value: '500' },
+                  { label: '±1,000', value: '1000' },
+                ]}
+              />
+            </div>
+            {wallet && Number.isInteger(Number(amount)) && Number(amount) > 0 ? (
+              <LivePreviewBlock label="Balance impact">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
+                  <span className="text-good">
+                    Grant: {wallet.balance.toLocaleString()} →{' '}
+                    {(wallet.balance + Number(amount)).toLocaleString()}
+                  </span>
+                  <span className={Number(amount) > wallet.balance ? 'text-bad' : 'text-ink2'}>
+                    Deduct: {wallet.balance.toLocaleString()} →{' '}
+                    {Number(amount) > wallet.balance
+                      ? 'exceeds balance'
+                      : (wallet.balance - Number(amount)).toLocaleString()}
+                  </span>
+                </div>
+              </LivePreviewBlock>
+            ) : null}
             <Field label="Reason" required hint="Written to the token ledger">
               <input
                 className={inputCls}

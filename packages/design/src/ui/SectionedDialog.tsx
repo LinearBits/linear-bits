@@ -4,8 +4,9 @@
  *   `DialogSection` / `DialogSectionSeparator`, and tinted `DialogFooter`)
  * - `TextConfirmDialog` ("Type <token> to confirm" destructive safeguard with optional copy pill)
  * - `SheetSection` & `SheetSeparator` for structured side-panel forms.
+ * - `SidePanel` (re-exported from `./SidePanel`)
  */
-import { CheckIcon, CopyIcon, Maximize2Icon, Minimize2Icon, XIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -24,15 +25,26 @@ import { cn } from './cn';
 import { confirmPhrase, readableText } from './confirmPhrase';
 import { copyToClipboard } from './copyToClipboard';
 import {
-  DialogDiscardBar,
-  DialogShortcutHint,
-  DialogTemplateToggle,
-  useDialogSubmitShortcut,
-} from './DialogStudio';
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  type DialogHeaderProps,
+} from './DialogChrome';
+import { DialogDiscardBar, useDialogSubmitShortcut } from './DialogStudio';
 import { Btn, TextInput } from './formControls';
-import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from './typography';
+import { focusRing, RADIUS_SHELL } from './typography';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import { useFocusTrap } from './useFocusTrap';
+
+export {
+  DialogFooter,
+  DialogHeader,
+  DialogSection,
+  DialogSectionSeparator,
+  type DialogHeaderProps,
+};
+export { SidePanel, type SidePanelProps, type SidePanelSize } from './SidePanel';
 
 export type DialogSize = 'small' | 'medium' | 'large' | 'xlarge';
 
@@ -178,95 +190,6 @@ export function SectionedDialog({
   );
 }
 
-export interface DialogHeaderProps {
-  readonly id?: string | undefined;
-  readonly title: ReactNode;
-  readonly description?: ReactNode;
-  readonly descriptionId?: string | undefined;
-  readonly leading?: ReactNode;
-  readonly actions?: ReactNode;
-  readonly onClose?: (() => void) | undefined;
-  readonly closeLabel?: string | undefined;
-  readonly className?: string | undefined;
-}
-
-export function DialogHeader({
-  id,
-  title,
-  description,
-  descriptionId,
-  leading,
-  actions,
-  onClose,
-  closeLabel = 'Close dialog',
-  className,
-}: DialogHeaderProps) {
-  return (
-    <header
-      data-slot="dialog-header"
-      className={cn(
-        'flex shrink-0 items-start justify-between gap-3 border-b border-edge px-4 py-3',
-        className,
-      )}
-    >
-      {leading ? <div className="shrink-0 self-center">{leading}</div> : null}
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <h2 id={id} className="m-0 text-sm font-semibold leading-snug text-ink">
-          {title}
-        </h2>
-        {description ? (
-          <p id={descriptionId} className="m-0 text-xs leading-snug text-ink3">
-            {description}
-          </p>
-        ) : null}
-      </div>
-      {actions || onClose ? (
-        <div className="flex shrink-0 items-center gap-1 self-start">
-          {actions}
-          {onClose ? (
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={onClose}
-              aria-label={closeLabel}
-              className={cn(
-                focusRing,
-                RADIUS_CTRL,
-                '-me-1 -mt-0.5 grid size-7 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-[0.95] pointer-coarse:size-11',
-              )}
-            >
-              <XIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </header>
-  );
-}
-
-export function DialogSection({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div data-slot="dialog-section" className={cn('min-w-0 px-4 py-3.5', className)} {...props} />
-  );
-}
-
-export function DialogSectionSeparator({ className }: { readonly className?: string | undefined }) {
-  return <div role="separator" className={cn('h-px w-full shrink-0 bg-edge', className)} />;
-}
-
-export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <footer
-      data-slot="dialog-footer"
-      className={cn(
-        'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-edge bg-surface-75 px-4 py-2.5',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /* ── SheetSection / SheetSeparator for side-panel forms ── */
 
 export function SheetSection({
@@ -355,7 +278,6 @@ export function TextConfirmDialog({
   const [copied, setCopied] = useState(false);
 
   const phrase = confirmPhrase(confirmString);
-
   const about = typeof description === 'string' ? description : '';
 
   // Before paint, so text typed for one target can never confirm the next.
@@ -490,256 +412,5 @@ export function TextConfirmDialog({
         </form>
       </div>
     </SectionedDialog>
-  );
-}
-
-/* ── SidePanel: Supabase Studio slide-over Sheet drawer ── */
-
-export type SidePanelSize = 'small' | 'medium' | 'large' | 'xlarge';
-
-const SIDE_PANEL_SIZE: Record<SidePanelSize, string> = {
-  small: 'max-w-[24rem]',
-  medium: 'max-w-[32rem]',
-  large: 'max-w-[44rem]',
-  xlarge: 'max-w-[58rem]',
-};
-
-export interface SidePanelProps {
-  readonly open: boolean;
-  readonly onClose: () => void;
-  readonly title: ReactNode;
-  readonly description?: ReactNode;
-  readonly leading?: ReactNode;
-  readonly headerActions?: ReactNode;
-  readonly side?: 'right' | 'left' | undefined;
-  readonly size?: SidePanelSize | undefined;
-  readonly expandable?: boolean | undefined;
-  readonly defaultExpanded?: boolean | undefined;
-  /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
-  readonly sideRail?: ReactNode;
-  readonly sideRailOpen?: boolean | undefined;
-  readonly defaultSideRailOpen?: boolean | undefined;
-  readonly onSideRailOpenChange?: ((open: boolean) => void) | undefined;
-  readonly sideRailToggleLabel?: string | undefined;
-  readonly sideRailCount?: number | undefined;
-  readonly sideRailClassName?: string | undefined;
-  readonly footer?: ReactNode;
-  readonly shortcutHint?: ReactNode;
-  /** When true, dismiss attempts show an inline discard bar instead of closing immediately. */
-  readonly dirty?: boolean | undefined;
-  readonly busy?: boolean | undefined;
-  readonly discardMessage?: ReactNode;
-  readonly discardKeepLabel?: string | undefined;
-  readonly discardConfirmLabel?: string | undefined;
-  readonly onSubmitShortcut?: (() => void) | undefined;
-  readonly closeOnBackdrop?: boolean | undefined;
-  readonly closeOnEscape?: boolean | undefined;
-  readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
-  readonly className?: string | undefined;
-  readonly bodyClassName?: string | undefined;
-  readonly children: ReactNode;
-}
-
-/** Supabase Studio slide-over drawer with sticky header, optional template rail, expand toggle, inline dirty guard, and pinned footer. */
-export function SidePanel({
-  open,
-  onClose,
-  title,
-  description,
-  leading,
-  headerActions,
-  side = 'right',
-  size = 'medium',
-  expandable = false,
-  defaultExpanded = false,
-  sideRail,
-  sideRailOpen: controlledRailOpen,
-  defaultSideRailOpen = false,
-  onSideRailOpenChange,
-  sideRailToggleLabel = 'Templates',
-  sideRailCount,
-  sideRailClassName,
-  footer,
-  shortcutHint,
-  dirty = false,
-  busy = false,
-  discardMessage,
-  discardKeepLabel,
-  discardConfirmLabel,
-  onSubmitShortcut,
-  closeOnBackdrop = true,
-  closeOnEscape = true,
-  restoreFocusTo,
-  className,
-  bodyClassName,
-  children,
-}: SidePanelProps) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const railId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState(defaultExpanded);
-  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
-  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-
-  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
-  const showRail = Boolean(sideRail) && railOpen;
-  const toggleRail = () => {
-    const next = !railOpen;
-    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
-    onSideRailOpenChange?.(next);
-  };
-
-  useEffect(() => {
-    if (!open || !dirty) setConfirmingDiscard(false);
-  }, [open, dirty]);
-
-  const requestClose = useCallback(() => {
-    if (busy) return;
-    if (dirty) {
-      setConfirmingDiscard((showing) => !showing);
-      return;
-    }
-    onClose();
-  }, [busy, dirty, onClose]);
-
-  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut, { disabled: busy });
-
-  useFocusTrap(open, panelRef, {
-    ...(closeOnEscape ? { onEscape: requestClose } : {}),
-    ...(restoreFocusTo ? { fallbackFocusRef: restoreFocusTo } : {}),
-  });
-  useBodyScrollLock(open);
-
-  if (!open || typeof document === 'undefined') return null;
-
-  const widthClass = showRail
-    ? 'max-w-[min(64rem,100vw)]'
-    : expanded
-      ? 'max-w-[min(60rem,100vw)]'
-      : SIDE_PANEL_SIZE[size];
-
-  return createPortal(
-    <div
-      data-slot="side-panel-overlay"
-      className={cn(
-        'fixed inset-0 z-[var(--z-modal,100)] flex',
-        side === 'left' ? 'justify-start' : 'justify-end',
-      )}
-    >
-      <button
-        type="button"
-        aria-hidden="true"
-        tabIndex={-1}
-        onClick={closeOnBackdrop ? requestClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px] motion-safe:animate-fade-in"
-      />
-      <aside
-        ref={panelRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={description ? descriptionId : undefined}
-        data-slot="side-panel"
-        data-side={side}
-        onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
-        className={cn(
-          'relative flex h-full w-full flex-col bg-studio text-ink shadow-xl overscroll-contain transition-[max-width] duration-200 motion-reduce:transition-none md:flex-row',
-          side === 'left'
-            ? 'border-e border-border-default motion-safe:animate-sheet-in-left'
-            : 'border-s border-border-default motion-safe:animate-sheet-in-right',
-          widthClass,
-          className,
-        )}
-      >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <DialogHeader
-            id={titleId}
-            title={title}
-            description={description}
-            descriptionId={description ? descriptionId : undefined}
-            leading={leading}
-            actions={
-              <>
-                {headerActions}
-                {sideRail ? (
-                  <DialogTemplateToggle
-                    open={railOpen}
-                    onToggle={toggleRail}
-                    label={sideRailToggleLabel}
-                    controlsId={railId}
-                    count={sideRailCount}
-                  />
-                ) : null}
-                {expandable ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    onClick={() => setExpanded((v) => !v)}
-                    aria-pressed={expanded}
-                    aria-label={expanded ? 'Compact panel width' : 'Expand panel width'}
-                    title={expanded ? 'Compact panel width' : 'Expand panel width'}
-                    className={cn(
-                      focusRing,
-                      RADIUS_CTRL,
-                      'hidden size-7 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-[0.95] sm:grid pointer-coarse:size-11',
-                    )}
-                  >
-                    {expanded ? (
-                      <Minimize2Icon className="size-3.5" aria-hidden="true" />
-                    ) : (
-                      <Maximize2Icon className="size-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                ) : null}
-              </>
-            }
-            onClose={busy ? undefined : requestClose}
-            closeLabel="Close panel"
-            className="bg-surface-100"
-          />
-          <div
-            data-slot="side-panel-body"
-            className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4', bodyClassName)}
-          >
-            {children}
-          </div>
-          {confirmingDiscard ? (
-            <DialogDiscardBar
-              message={discardMessage}
-              keepLabel={discardKeepLabel}
-              discardLabel={discardConfirmLabel}
-              onKeepEditing={() => setConfirmingDiscard(false)}
-              onDiscard={() => {
-                setConfirmingDiscard(false);
-                onClose();
-              }}
-            />
-          ) : footer ? (
-            <DialogFooter className="pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-              {shortcutHint ? (
-                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
-              ) : onSubmitShortcut ? (
-                <DialogShortcutHint className="me-auto" />
-              ) : null}
-              {footer}
-            </DialogFooter>
-          ) : null}
-        </div>
-        {showRail ? (
-          <div
-            id={railId}
-            data-slot="side-panel-rail"
-            className={cn(
-              'flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-edge md:max-h-none md:w-[20rem] md:border-s md:border-t-0',
-              sideRailClassName,
-            )}
-          >
-            {sideRail}
-          </div>
-        ) : null}
-      </aside>
-    </div>,
-    document.body,
   );
 }

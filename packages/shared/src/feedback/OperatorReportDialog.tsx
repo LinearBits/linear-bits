@@ -653,23 +653,17 @@ export function OperatorReportDialog({
                   onChange={(next) => update({ severity: next })}
                 />
               ) : null}
-              <div className="lb-fb-field">
-                <label className="lb-fb-label" htmlFor={`${titleId}-app`}>
-                  Area
-                </label>
-                <select
-                  id={`${titleId}-app`}
-                  className="lb-fb-input lb-fb-input--sm"
-                  value={draft.app || context.app}
-                  onChange={(event) => update({ app: event.target.value as FeedbackApp })}
-                >
-                  {FEEDBACK_APPS.map((app) => (
-                    <option key={app} value={app}>
-                      {app}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Segment
+                label="Area"
+                labelId={`${titleId}-app`}
+                value={draft.app || context.app}
+                clearable={false}
+                options={FEEDBACK_APPS.map((app) => ({
+                  value: app,
+                  label: app,
+                }))}
+                onChange={(next) => next && update({ app: next })}
+              />
             </div>
 
             <div className="lb-fb-attach">

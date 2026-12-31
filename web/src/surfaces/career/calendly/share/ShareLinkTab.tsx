@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { ExternalLinkIcon, SlidersIcon } from 'lucide-react';
+import { LivePreviewBlock, SyntaxClauseChip } from '@linearbits/design/ui/DialogStudio';
 import { Btn, Field, INPUT_CLS, TextInput } from '@linearbits/design/ui/formControls';
 import { cn } from '@linearbits/design/ui/cn';
 import { Button } from '@linearbits/shared/ui/formControls';
@@ -37,16 +38,27 @@ export function ShareLinkTab({
             {prefill ? 'Hide prefill options' : 'Add prefill info'}
           </Btn>
         </div>
-        <div className="flex items-center gap-2">
-          <input
-            id={urlId}
-            type="text"
-            readOnly
-            value={bookingUrl}
-            className={cn(INPUT_CLS, 'flex-1 select-all font-mono')}
-          />
-          <ShareCopyButton primary text={bookingUrl} label="Copy link" />
-        </div>
+        <LivePreviewBlock
+          label="Booking link"
+          lockedHint={
+            guestName || guestEmail
+              ? 'Prefilled live link — edit fields below'
+              : 'Live booking link'
+          }
+          copyText={bookingUrl}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id={urlId}
+              aria-label="Booking link"
+              type="text"
+              readOnly
+              value={bookingUrl}
+              className={cn(INPUT_CLS, 'min-w-0 flex-1 select-all font-mono text-[12px]')}
+            />
+            <ShareCopyButton primary text={bookingUrl} label="Copy link" />
+          </div>
+        </LivePreviewBlock>
       </div>
 
       {prefill ? (
@@ -55,14 +67,17 @@ export function ShareLinkTab({
             Prefill the guest’s details
           </legend>
           <div className="clear-both grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Guest name">
+            <Field label="Guest name" afterLabel={<SyntaxClauseChip>?name=</SyntaxClauseChip>}>
               <TextInput
                 value={guestName}
                 onChange={(event) => onGuestName(event.target.value)}
                 placeholder="Alex Chen"
               />
             </Field>
-            <Field label="Guest email">
+            <Field
+              label="Guest email"
+              afterLabel={<SyntaxClauseChip>&amp;email=</SyntaxClauseChip>}
+            >
               <TextInput
                 type="email"
                 value={guestEmail}

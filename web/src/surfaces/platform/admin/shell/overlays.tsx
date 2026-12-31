@@ -17,215 +17,29 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
+import { Loader2Icon, Maximize2Icon, Minimize2Icon } from 'lucide-react';
+import {
+  DialogShortcutHint,
+  DialogTemplateToggle,
+  useDialogSubmitShortcut,
+} from '@linearbits/design/ui/DialogStudio';
 import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { TypedConfirmField } from '@admin/shell/TypedConfirmField';
 import { confirmPhrase, readableText } from '@linearbits/design/ui/confirmPhrase';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { AdminDetailSuppress } from '@admin/shell/detail/adminDetailContext';
-import { isAppQuestionOpen } from '@/lib/chrome/confirmDialogStore';
-import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
-import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
+import {
+  OverlayHeader,
+  useBodyScrollLock,
+  useEscape,
+  useFocusTrap,
+  useOverlayShell,
+  type OverlayProps,
+} from './overlayShell';
 
-/**
- * The console used to keep its own focus trap, with its own idea of which
- * elements are focusable — a fourth answer in a repo that only ever needed one,
- * and the only one that still counted a hidden input and an `[inert]` subtree as
- * focusable. It is now the app's `useFocusTrap`, re-exported here so the
- * console's overlay kit stays the single import for module authors.
- *
- * Escape stays with `useEscape` below, NOT with the trap: the shared trap fires
- * on a bubbling `document` listener, while `useEscape` is a capturing `window`
- * listener that calls `stopPropagation`, so the stack decides which overlay
- * closes and the trap never sees the key. That is why no admin overlay passes
- * `onEscape`.
- */
-export { useBodyScrollLock, useFocusTrap };
-
-/**
- * Open overlays, oldest first. Every `useEscape` listener sits on the same
- * window node in the same phase, so `stopPropagation` between them stops
- * nothing — one Escape used to dismiss the command palette, the sheet under it,
- * and the mobile drawer under that. Only the top of this stack reacts, so
- * Escape unwinds exactly one overlay per press.
- */
-const escapeStack: symbol[] = [];
-
-export function useEscape(
-  open: boolean,
-  onClose: () => void,
-  /** Return true to let this Escape through untouched (a field's own key). */
-  ignore?: (event: KeyboardEvent) => boolean,
-) {
-  const onCloseRef = useRef(onClose);
-  const ignoreRef = useRef(ignore);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-    ignoreRef.current = ignore;
-  }, [onClose, ignore]);
-  // Deliberately keyed on `open` alone: re-running this for a new `onClose`
-  // identity would re-push the token and hand an older overlay the top slot.
-  useEffect(() => {
-    if (!open) return;
-    const token = Symbol('admin-overlay');
-    escapeStack.push(token);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (escapeStack[escapeStack.length - 1] !== token || isAppQuestionOpen()) return;
-      if (ignoreRef.current?.(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onCloseRef.current();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      const index = escapeStack.lastIndexOf(token);
-      if (index >= 0) escapeStack.splice(index, 1);
-      window.removeEventListener('keydown', onKey, true);
-    };
-  }, [open]);
-}
-
-/**
- * Wraps an overlay's dismiss paths (scrim, Escape, the header X) in an optional
- * caller guard, so protecting an in-progress form is a prop rather than
- * something each module has to remember to re-implement around `onClose`.
- */
-function useDismiss(onClose: () => void, confirmDismiss?: () => boolean | Promise<boolean>) {
-  const pendingRef = useRef(false);
-  return useCallback(() => {
-    if (pendingRef.current) return;
-    if (!confirmDismiss) {
-      onClose();
-      return;
-    }
-    const allowed = confirmDismiss();
-    if (typeof allowed === 'boolean') {
-      if (allowed) onClose();
-      return;
-    }
-    pendingRef.current = true;
-    void allowed.then(
-      (ok) => {
-        pendingRef.current = false;
-        if (ok) onClose();
-      },
-      () => {
-        pendingRef.current = false;
-      },
-    );
-  }, [confirmDismiss, onClose]);
-}
-
-interface OverlayHeaderProps {
-  icon?: LucideIcon;
-  title: string;
-  description?: string;
-  titleId: string;
-  /** Named so the panel can point `aria-describedby` at it. */
-  descriptionId: string;
-  onClose: () => void;
-  accent?: string;
-  /**
-   * Clamp the header to one line. Sheets set this: they are wide, and their
-   * description is a record label (table name, user label) that reads better
-   * elided than wrapped. Dialogs must not — a confirm dialog's title names the
-   * record and its description names the consequence, and `max-w-md` clipped
-   * both mid-sentence.
-   */
-  oneLine?: boolean;
-}
-
-function OverlayHeader({
-  icon: Icon,
-  title,
-  description,
-  titleId,
-  descriptionId,
-  onClose,
-  accent,
-  oneLine = false,
-}: OverlayHeaderProps) {
-  return (
-    <header className="flex shrink-0 items-center gap-2.5 border-b border-border-default bg-surface-100 px-4 py-3">
-      {Icon ? (
-        <span
-          className="grid size-7 shrink-0 place-items-center rounded-[var(--radius)]"
-          style={{
-            background: accent ? `${accent}22` : 'var(--accent)',
-            color: accent ?? 'var(--accent-contrast)',
-          }}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-      ) : null}
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <h2
-          id={titleId}
-          className={cn(
-            'text-sm font-semibold leading-snug text-ink',
-            oneLine ? 'truncate' : 'break-words',
-          )}
-        >
-          {title}
-        </h2>
-        {description ? (
-          <p
-            id={descriptionId}
-            className={cn(
-              'text-xs leading-snug text-foreground-light',
-              oneLine ? 'truncate' : 'break-words',
-            )}
-          >
-            {description}
-          </p>
-        ) : null}
-      </div>
-      <button
-        tabIndex={0}
-        type="button"
-        onClick={onClose}
-        aria-label={`Close ${title}`}
-        className="admin-overlay__close grid size-7 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink"
-      >
-        <XIcon className="h-3.5 w-3.5" />
-      </button>
-    </header>
-  );
-}
-
-/** Props shared by the Sheet and Dialog overlays. */
-type OverlayProps = {
-  open: boolean;
-  onClose: () => void;
-  icon?: LucideIcon;
-  title: string;
-  description?: string | undefined;
-  accent?: string;
-  children?: ReactNode;
-  footer?: ReactNode;
-  width?: string;
-  /** Return false (or resolve false) to keep the overlay open — e.g. an unsaved form. */
-  confirmDismiss?: () => boolean | Promise<boolean>;
-};
-
-/** Ids, panel ref and guarded dismiss, plus Escape, scroll lock and focus trap while open. */
-function useOverlayShell(
-  open: boolean,
-  onClose: () => void,
-  confirmDismiss?: () => boolean | Promise<boolean>,
-) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const dismiss = useDismiss(onClose, confirmDismiss);
-  useEscape(open, dismiss);
-  useBodyScrollLock(open);
-  useFocusTrap(open, panelRef);
-  return { titleId, descriptionId, panelRef, dismiss };
-}
+export { useBodyScrollLock, useEscape, useFocusTrap };
 
 /**
  * Right-side slide-over sheet — the primary surface for create/edit forms and
@@ -238,9 +52,18 @@ export function Sheet({
   title,
   description,
   accent,
+  headerActions,
   children,
   footer,
+  shortcutHint,
   width = 'w-[min(96vw,34rem)]',
+  sideRail,
+  sideRailOpen: controlledRailOpen,
+  defaultSideRailOpen = false,
+  onSideRailOpenChange,
+  sideRailToggleLabel = 'Templates',
+  sideRailCount,
+  onSubmitShortcut,
   confirmDismiss,
 }: OverlayProps & { children: ReactNode }) {
   const { titleId, descriptionId, panelRef, dismiss } = useOverlayShell(
@@ -248,10 +71,22 @@ export function Sheet({
     onClose,
     confirmDismiss,
   );
+  const railId = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
+  const showRail = Boolean(sideRail) && railOpen;
+  const toggleRail = () => {
+    const next = !railOpen;
+    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
+    onSideRailOpenChange?.(next);
+  };
+  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut);
+
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div
-      className="admin-sheet-scrim fixed inset-0 z-[80] bg-[color:color-mix(in_srgb,var(--bg)_60%,transparent)] backdrop-blur-[2px]"
+      className="admin-sheet-scrim fixed inset-0 z-[80] bg-[color:color-mix(in_srgb,var(--bg)_60%,transparent)] backdrop-blur-[2px] motion-safe:animate-fade-in"
       onPointerDown={dismiss}
     >
       <div
@@ -262,27 +97,73 @@ export function Sheet({
         aria-labelledby={titleId}
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
         className={cn(
-          'admin-sheet absolute inset-y-0 right-0 flex flex-col border-l border-border-overlay bg-overlay text-ink shadow-xl outline-none',
-          width,
+          'admin-sheet absolute inset-y-0 end-0 flex flex-col border-s border-border-overlay bg-overlay text-ink shadow-xl outline-none transition-[width] duration-200 motion-safe:animate-sheet-in-right motion-reduce:transition-none md:flex-row',
+          showRail ? 'w-[min(96vw,64rem)]' : expanded ? 'w-[min(96vw,58rem)]' : width,
         )}
       >
-        <OverlayHeader
-          {...(icon ? { icon } : {})}
-          title={title}
-          {...(description ? { description } : {})}
-          {...(accent ? { accent } : {})}
-          titleId={titleId}
-          descriptionId={descriptionId}
-          onClose={dismiss}
-          oneLine
-        />
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          <AdminDetailSuppress>{children}</AdminDetailSuppress>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <OverlayHeader
+            {...(icon ? { icon } : {})}
+            title={title}
+            {...(description ? { description } : {})}
+            {...(accent ? { accent } : {})}
+            titleId={titleId}
+            descriptionId={descriptionId}
+            onClose={dismiss}
+            oneLine
+            actions={
+              <>
+                {headerActions}
+                {sideRail ? (
+                  <DialogTemplateToggle
+                    open={railOpen}
+                    onToggle={toggleRail}
+                    label={sideRailToggleLabel}
+                    controlsId={railId}
+                    count={sideRailCount}
+                  />
+                ) : null}
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => setExpanded((v) => !v)}
+                  aria-pressed={expanded}
+                  aria-label={expanded ? 'Compact panel width' : 'Expand panel width'}
+                  title={expanded ? 'Compact panel width' : 'Expand panel width'}
+                  className="hidden size-7 shrink-0 place-items-center rounded-[var(--radius)] text-foreground-lighter transition-colors hover:bg-surface-200 hover:text-ink active:scale-[0.95] sm:grid"
+                >
+                  {expanded ? (
+                    <Minimize2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Maximize2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </>
+            }
+          />
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <AdminDetailSuppress>{children}</AdminDetailSuppress>
+          </div>
+          {footer ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+              {shortcutHint ? (
+                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              ) : onSubmitShortcut ? (
+                <DialogShortcutHint className="me-auto" />
+              ) : null}
+              {footer}
+            </div>
+          ) : null}
         </div>
-        {footer ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-2.5">
-            {footer}
+        {showRail ? (
+          <div
+            id={railId}
+            data-slot="admin-sheet-rail"
+            className="flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-border-default md:max-h-none md:w-[20rem] md:border-s md:border-t-0"
+          >
+            {sideRail}
           </div>
         ) : null}
       </div>
@@ -299,9 +180,18 @@ export function Dialog({
   title,
   description,
   accent,
+  headerActions,
   children,
   footer,
+  shortcutHint,
   width = 'max-w-md',
+  sideRail,
+  sideRailOpen: controlledRailOpen,
+  defaultSideRailOpen = false,
+  onSideRailOpenChange,
+  sideRailToggleLabel = 'Templates',
+  sideRailCount,
+  onSubmitShortcut,
   confirmDismiss,
 }: OverlayProps) {
   const { titleId, descriptionId, panelRef, dismiss } = useOverlayShell(
@@ -309,10 +199,21 @@ export function Dialog({
     onClose,
     confirmDismiss,
   );
+  const railId = useId();
+  const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
+  const showRail = Boolean(sideRail) && railOpen;
+  const toggleRail = () => {
+    const next = !railOpen;
+    if (controlledRailOpen === undefined) setUncontrolledRailOpen(next);
+    onSideRailOpenChange?.(next);
+  };
+  const handleSubmitKey = useDialogSubmitShortcut(onSubmitShortcut);
+
   if (!open || typeof document === 'undefined') return null;
   return createPortal(
     <div
-      className="admin-dialog-scrim fixed inset-0 z-[85] flex items-center justify-center bg-[color:color-mix(in_srgb,var(--bg)_70%,transparent)] p-2 backdrop-blur-sm sm:p-4"
+      className="admin-dialog-scrim fixed inset-0 z-[85] flex items-center justify-center bg-[color:color-mix(in_srgb,var(--bg)_70%,transparent)] p-2 backdrop-blur-sm motion-safe:animate-fade-in sm:p-4"
       onPointerDown={dismiss}
     >
       {/* `aria-labelledby` alone names WHICH action is being confirmed; without
@@ -326,28 +227,59 @@ export function Dialog({
         aria-labelledby={titleId}
         {...(description ? { 'aria-describedby': descriptionId } : {})}
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
         className={cn(
-          'admin-dialog flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[var(--radius)] border border-border-overlay bg-overlay text-ink shadow-xl outline-none',
-          width,
+          'admin-dialog flex max-h-[90vh] w-full flex-col overflow-hidden rounded-[var(--radius)] border border-border-overlay bg-overlay text-ink shadow-xl outline-none motion-safe:animate-dialog-in md:flex-row',
+          showRail ? 'max-w-[64rem]' : width,
         )}
       >
-        <OverlayHeader
-          {...(icon ? { icon } : {})}
-          title={title}
-          {...(description ? { description } : {})}
-          {...(accent ? { accent } : {})}
-          titleId={titleId}
-          descriptionId={descriptionId}
-          onClose={dismiss}
-        />
-        {children ? (
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <AdminDetailSuppress>{children}</AdminDetailSuppress>
-          </div>
-        ) : null}
-        {footer ? (
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 py-2.5">
-            {footer}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          <OverlayHeader
+            {...(icon ? { icon } : {})}
+            title={title}
+            {...(description ? { description } : {})}
+            {...(accent ? { accent } : {})}
+            titleId={titleId}
+            descriptionId={descriptionId}
+            onClose={dismiss}
+            actions={
+              <>
+                {headerActions}
+                {sideRail ? (
+                  <DialogTemplateToggle
+                    open={railOpen}
+                    onToggle={toggleRail}
+                    label={sideRailToggleLabel}
+                    controlsId={railId}
+                    count={sideRailCount}
+                  />
+                ) : null}
+              </>
+            }
+          />
+          {children ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <AdminDetailSuppress>{children}</AdminDetailSuppress>
+            </div>
+          ) : null}
+          {footer ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+              {shortcutHint ? (
+                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              ) : onSubmitShortcut ? (
+                <DialogShortcutHint className="me-auto" />
+              ) : null}
+              {footer}
+            </div>
+          ) : null}
+        </div>
+        {showRail ? (
+          <div
+            id={railId}
+            data-slot="admin-dialog-rail"
+            className="flex min-h-0 max-h-[38dvh] w-full shrink-0 flex-col border-t border-border-default md:max-h-none md:w-[20rem] md:border-s md:border-t-0"
+          >
+            {sideRail}
           </div>
         ) : null}
       </div>
