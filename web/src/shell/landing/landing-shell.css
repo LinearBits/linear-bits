@@ -225,6 +225,11 @@
   font-weight: 600;
 }
 
+.lb-landing[data-pillar='erp'] .lb-header__pill--featured:not([aria-current='page']) {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
 .lb-header__pill--featured svg {
   color: var(--lp-accent);
 }

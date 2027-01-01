@@ -356,13 +356,19 @@ export function LandingHeader({
             {navEntries.map((item) => {
               const Icon = item.icon;
               const href = landingHref(item.href);
+              const isCurrent =
+                item.id === 'erp-modules'
+                  ? cleanPath === '/erp/product' || cleanPath.startsWith('/erp/product/')
+                  : item.id === 'erp-solutions'
+                    ? cleanPath.startsWith('/erp/solutions')
+                    : href === cleanPath;
               return (
                 <a
                   key={item.id}
                   href={href}
                   onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
                   className={cn('lb-header__pill', item.featured && 'lb-header__pill--featured')}
-                  aria-current={href === cleanPath ? 'page' : undefined}
+                  aria-current={isCurrent ? 'page' : undefined}
                   data-nav-link={item.id}
                 >
                   <Icon className="size-3.5 shrink-0" aria-hidden="true" />
