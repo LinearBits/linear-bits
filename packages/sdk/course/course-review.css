@@ -1,16 +1,16 @@
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#171717, #f2f2f2);
-  --paper: light-dark(#fcfcfc, #171717);
-  --card: light-dark(#ffffff, #1f1f1f);
-  --line: light-dark(#e6e6e6, #2e2e2e);
-  --control-line: light-dark(#898989, #777777);
-  --quiet: light-dark(#525252, #b4b4b4);
-  --link: light-dark(#06734d, #3ecf8e);
-  --on-link: light-dark(#ffffff, #09271a);
-  --link-hover: light-dark(#066746, #6cdda8);
-  --selected: light-dark(#e9f8f0, #173328);
-  --success: light-dark(#06734d, #66d2a0);
+  --ink: light-dark(#030303, #edefee);
+  --paper: light-dark(#fdfdfd, #131413);
+  --card: light-dark(#ffffff, #181a19);
+  --line: light-dark(oklch(0.1 0 0 / 8.1%), oklch(0.95 0.0015 157.5 / 7.5%));
+  --control-line: light-dark(oklch(0.1 0 0 / 14.6%), oklch(0.95 0.0015 157.5 / 13.5%));
+  --quiet: light-dark(#4b4b4b, #bcbdbc);
+  --link: light-dark(#0e7e4e, #4acd8b);
+  --on-link: light-dark(#ffffff, #0a2417);
+  --link-hover: light-dark(#0a663f, #68dca0);
+  --selected: light-dark(#e5f5ed, #162d22);
+  --success: light-dark(#0e7e4e, #4acd8b);
   --warning: light-dark(#944707, #ffc083);
   --danger: light-dark(#b03551, #ff91a2);
   --info: light-dark(#285fa1, #91c5ff);
