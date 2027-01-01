@@ -429,13 +429,14 @@ export function DialogStepFooter({
 
         {!isLast ? (
           <>
-            {allowEarlySubmit && !submitDisabled ? (
+            {allowEarlySubmit ? (
               <Btn
                 variant="ghost"
                 size="sm"
                 type={formId ? 'submit' : 'button'}
                 form={formId}
                 onClick={formId ? undefined : onSubmit}
+                disabled={submitDisabled}
                 loading={submitting}
                 icon={submitIcon}
               >

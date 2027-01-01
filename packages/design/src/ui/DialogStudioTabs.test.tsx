@@ -146,4 +146,38 @@ describe('DialogStepTabs & DialogStepFooter', () => {
     rerender(<Guarded openKey={2} />);
     expect(screen.getByTestId('tab').textContent).toBe('a');
   });
+
+  it('respects submitDisabled on early submit and preserves focus while submitting', () => {
+    const onSubmit = vi.fn();
+    const { rerender } = render(
+      <DialogStepFooter
+        stepIndex={0}
+        stepCount={2}
+        nextStepLabel="Details"
+        onNext={vi.fn()}
+        onSubmit={onSubmit}
+        submitLabel="Save"
+        allowEarlySubmit
+        submitDisabled
+      />,
+    );
+    const earlyBtn = screen.getByRole<HTMLButtonElement>('button', { name: 'Save' });
+    expect(earlyBtn.disabled).toBe(true);
+
+    rerender(
+      <DialogStepFooter
+        stepIndex={1}
+        stepCount={2}
+        onBack={vi.fn()}
+        onSubmit={onSubmit}
+        submitLabel="Save"
+        submittingLabel="Saving…"
+        submitting
+      />,
+    );
+    const finalBtn = screen.getByRole<HTMLButtonElement>('button', { name: 'Saving…' });
+    finalBtn.focus();
+    expect(finalBtn.getAttribute('aria-busy')).toBe('true');
+    expect(document.activeElement).toBe(finalBtn);
+  });
 });

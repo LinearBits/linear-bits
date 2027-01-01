@@ -108,6 +108,11 @@ export function RowsTemplateDialog({
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const selectTab = (next: 'details' | 'items') => {
+    tabs.setActiveTab(next);
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
   const tabIds = useMemo(() => ['details', 'items'] as const, []);
   const tabs = useDialogTabs(tabIds, { resetKey: heading });
   useLayeredEscape(true, onClose);
@@ -208,7 +213,7 @@ export function RowsTemplateDialog({
         aria-label="Template sections"
         items={stepTabItems}
         value={tabs.activeTab}
-        onChange={tabs.setActiveTab}
+        onChange={selectTab}
       />
       <form
         ref={formRef}
@@ -217,7 +222,10 @@ export function RowsTemplateDialog({
         onKeyDown={onSubmitShortcut}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4">
+        <div
+          ref={bodyRef}
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-4"
+        >
           {tabs.activeTab === 'details' ? (
             <div className="flex flex-col gap-3" {...dialogTabPanelProps(titleId, 'details')}>
               <div
@@ -390,8 +398,8 @@ export function RowsTemplateDialog({
             stepIndex={tabs.stepIndex}
             stepCount={tabs.stepCount}
             nextStepLabel={tabs.nextTabId === 'items' ? itemsTabLabel : undefined}
-            onBack={tabs.goBack}
-            onNext={tabs.goNext}
+            onBack={() => selectTab('details')}
+            onNext={() => selectTab('items')}
             onCancel={onClose}
             leading={<DialogShortcutHint />}
             formId={`${titleId}-form`}

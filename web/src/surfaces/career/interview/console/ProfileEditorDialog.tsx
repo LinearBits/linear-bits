@@ -50,6 +50,11 @@ export function ProfileEditorDialog({
 }) {
   const titleId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const selectTab = (next: 'details' | 'config') => {
+    tabs.setActiveTab(next);
+    if (bodyRef.current) bodyRef.current.scrollTop = 0;
+  };
   const [draft, setDraft] = useState(profile);
   const [parts, setParts] = useState<readonly ProfilePart[]>(profile.parts ?? PROFILE_PARTS);
   const [nameError, setNameError] = useState(false);
@@ -154,7 +159,7 @@ export function ProfileEditorDialog({
         aria-label="Profile sections"
         items={stepTabItems}
         value={tabs.activeTab}
-        onChange={tabs.setActiveTab}
+        onChange={selectTab}
       />
       <form
         ref={formRef}
@@ -162,7 +167,7 @@ export function ProfileEditorDialog({
         onSubmit={submit}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+        <div ref={bodyRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
           {tabs.activeTab === 'details' ? (
             <div className="flex flex-col gap-3" {...dialogTabPanelProps(titleId, 'details')}>
               <Field label="Name" required {...(nameError ? { error: 'Name the profile' } : {})}>
@@ -277,8 +282,8 @@ export function ProfileEditorDialog({
             stepIndex={tabs.stepIndex}
             stepCount={tabs.stepCount}
             nextStepLabel={tabs.nextTabId === 'config' ? 'Configuration' : undefined}
-            onBack={tabs.goBack}
-            onNext={tabs.goNext}
+            onBack={() => selectTab('details')}
+            onNext={() => selectTab('config')}
             onCancel={onClose}
             leading={<DialogShortcutHint />}
             formId={`${titleId}-form`}
