@@ -58,6 +58,8 @@ export function resolveAiKeyNudgeSurface(pathname: string, search = ''): AiKeyNu
   if (path.startsWith('/jobs/apply/ai')) return null;
   if (/^\/jobs\/pipeline\/?$/.test(path)) return null;
   if (path.startsWith('/learn/map')) return null;
+  if (/^\/learn\/?$/.test(path)) return null;
+  if (/^\/interview\/?$/.test(path)) return null;
   if (AI_FREE_JOBS_PATHS.test(path) || jobsPublicSubpath(path) !== null) return null;
   if (
     path === '/' ||

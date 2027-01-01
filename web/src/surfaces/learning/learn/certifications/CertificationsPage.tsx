@@ -306,6 +306,8 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
             </div>
             <div className="cert-track-controls">
               <input
+                id="certifications-search"
+                name="certifications-search"
                 type="search"
                 aria-label="Search tracks and requirements"
                 placeholder="Search tracks and requirements"
@@ -313,6 +315,8 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
                 onChange={(event) => setQuery(event.target.value)}
               />
               <select
+                id="certifications-sort"
+                name="certifications-sort"
                 aria-label="Sort tracks"
                 value={sort}
                 onChange={(event) => setSort(event.target.value as typeof sort)}

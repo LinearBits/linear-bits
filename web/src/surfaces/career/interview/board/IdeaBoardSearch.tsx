@@ -37,6 +37,8 @@ export function IdeaBoardSearch({
       <label className="idea-board__search">
         <SearchIcon size={14} />
         <input
+          id="idea-board-find-card"
+          name="find-card"
           ref={inputRef}
           value={query}
           onChange={(event) => {

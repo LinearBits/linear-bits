@@ -49,6 +49,8 @@ export function LessonJumpControls({
     <div className="lesson-jump" role="group" aria-label="Lesson shortcuts">
       {outline.length > 0 && (
         <select
+          id="lesson-jump-section"
+          name="section"
           aria-label="Jump to section"
           value=""
           onChange={(event) => {

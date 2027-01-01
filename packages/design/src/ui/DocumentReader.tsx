@@ -105,6 +105,8 @@ export function DocumentReader({
               <ListIcon aria-hidden="true" className="size-4 shrink-0 text-ink2" />
               <span className="sr-only">Jump to section</span>
               <select
+                id="document-jump-section"
+                name="section"
                 className="min-h-11 min-w-0 flex-1 truncate rounded-md bg-panel px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
                 value={active}
                 onChange={(event) => {
