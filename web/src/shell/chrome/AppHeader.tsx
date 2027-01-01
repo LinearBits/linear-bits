@@ -379,7 +379,7 @@ export function AppHeader({
                 </button>
               )}
 
-              {showDesktopTools && !workspaceHeader && (
+              {showDesktopTools && !workspaceHeader && !inErpRoute && (
                 <GitHubStarsButton compact iconOnly={isNarrowControls} />
               )}
 

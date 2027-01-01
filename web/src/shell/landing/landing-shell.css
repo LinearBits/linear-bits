@@ -242,7 +242,8 @@
 }
 
 @media (min-width: 1180px) {
-  .lb-header__pill:not(.lb-header__pill--featured) svg {
+  .lb-header__pill:not(.lb-header__pill--featured) svg,
+  .lb-landing[data-pillar='erp'] .lb-header__pill svg {
     display: none;
   }
 }

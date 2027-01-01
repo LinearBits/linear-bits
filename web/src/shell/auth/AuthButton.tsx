@@ -186,7 +186,7 @@ export function AuthButton({
             'auth-button auth-button--user inline-flex items-center gap-2 border border-edge/80 bg-[var(--surface-glass,var(--panel2))] px-2 text-ink3 shadow-theme-xs backdrop-blur-sm [-webkit-backdrop-filter:blur(8px)] transition-[color,background-color,border-color,box-shadow,transform] hover:border-accent/40 hover:bg-panel hover:text-ink hover:shadow-theme-sm active:scale-95 touch-manipulation',
             isHeader ? 'auth-button--header h-8 min-h-0 rounded-full py-0' : 'min-h-9 rounded-xl',
             menuOpen && 'auth-button--open border-accent/40 ring-2 ring-accent/15',
-            compact || isHeader ? 'max-w-[8rem]' : 'max-w-[10rem]',
+            compact ? 'max-w-[8rem]' : isHeader ? 'max-w-[8rem] sm:max-w-[13rem]' : 'max-w-[10rem]',
           )}
           aria-label={profile.display_name.trim() || 'Account menu'}
           title={profile.display_name.trim() || 'Account menu'}

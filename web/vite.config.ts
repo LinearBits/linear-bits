@@ -366,28 +366,31 @@ export default defineConfig(({ command, mode }): UserConfig => {
       deploymentSeoAssets(path.join(here, 'public'), publicAppUrl, env.VITE_PUBLIC_OPERATOR),
       {
         name: 'linear-learn-public-url',
-        transformIndexHtml(html: string) {
-          // The site-wide JSON-LD is built from src/lib/seo rather than written
-          // out in index.html, so the first-paint graph and the per-route graph
-          // the SPA swaps in describe the same entities with the same @ids.
-          let next = renderDeploymentHead(html, publicAppUrl, env).replace(
-            '__LINEAR_LEARN_SITE_JSONLD__',
-            () => JSON.stringify(seoGraph(publicAppUrl, [], operator)).replace(/</g, '\\u003C'),
-          );
-          if (sameOriginCatalog) {
-            next = next
-              .replace(
-                /\s*<link rel="preconnect" href="__LINEAR_LEARN_ASSETS_URL__" crossorigin \/>\n?/,
-                '\n',
-              )
-              .replace(
-                /\s*<link rel="dns-prefetch" href="__LINEAR_LEARN_ASSETS_URL__" \/>\n?/,
-                '\n',
-              );
-          } else {
-            next = next.replaceAll('__LINEAR_LEARN_ASSETS_URL__', assetsUrl);
-          }
-          return next;
+        transformIndexHtml: {
+          order: 'pre',
+          handler(html: string) {
+            // The site-wide JSON-LD is built from src/lib/seo rather than written
+            // out in index.html, so the first-paint graph and the per-route graph
+            // the SPA swaps in describe the same entities with the same @ids.
+            let next = renderDeploymentHead(html, publicAppUrl, env).replace(
+              '__LINEAR_LEARN_SITE_JSONLD__',
+              () => JSON.stringify(seoGraph(publicAppUrl, [], operator)).replace(/</g, '\\u003C'),
+            );
+            if (sameOriginCatalog) {
+              next = next
+                .replace(
+                  /\s*<link rel="preconnect" href="__LINEAR_LEARN_ASSETS_URL__" crossorigin \/>\n?/,
+                  '\n',
+                )
+                .replace(
+                  /\s*<link rel="dns-prefetch" href="__LINEAR_LEARN_ASSETS_URL__" \/>\n?/,
+                  '\n',
+                );
+            } else {
+              next = next.replaceAll('__LINEAR_LEARN_ASSETS_URL__', assetsUrl);
+            }
+            return next;
+          },
         },
       },
       {

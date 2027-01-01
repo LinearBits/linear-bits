@@ -139,6 +139,13 @@ function navEntriesFor(
         visible: true,
       },
       {
+        id: 'erp-solutions',
+        label: 'Solutions',
+        href: '/erp/solutions/retail',
+        icon: BriefcaseBusinessIcon,
+        visible: true,
+      },
+      {
         id: 'erp-pricing',
         label: 'Pricing',
         href: '/erp/pricing',
