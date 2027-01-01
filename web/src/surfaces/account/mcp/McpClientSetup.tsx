@@ -43,39 +43,51 @@ export function McpClientSetup({
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="text-xs font-medium text-foreground-lighter">Server URL</div>
-          <code className="mt-1 block overflow-x-auto whitespace-nowrap rounded-md border border-border-control bg-field px-3 py-2 font-mono text-xs text-ink">
-            {mcpUrl}
-          </code>
+          <div className="relative mt-1">
+            <code className="block overflow-x-auto whitespace-nowrap rounded-md border border-border-control bg-field px-3 py-2 pe-7 font-mono text-xs text-ink sm:pe-3">
+              {mcpUrl}
+            </code>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-px end-px w-6 rounded-e-md bg-gradient-to-l from-field to-transparent sm:hidden"
+            />
+          </div>
         </div>
         <CopyButton value={mcpUrl} label="Copy URL" />
         {aside}
       </div>
 
-      <div
-        className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
-        role="tablist"
-        aria-label="Your assistant"
-        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
-      >
-        {setups.map((s) => (
-          <button
-            tabIndex={s.id === active.id ? 0 : -1}
-            key={s.id}
-            id={`${panelId}-${s.id}`}
-            type="button"
-            role="tab"
-            aria-selected={s.id === active.id}
-            aria-controls={panelId}
-            onClick={() => setClientId(s.id)}
-            className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors sm:min-h-8 ${
-              s.id === active.id
-                ? 'border-border-default bg-surface-200 text-ink shadow-xs'
-                : 'border-transparent text-foreground-light hover:text-ink'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
+      <div className="relative">
+        <div
+          className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 pe-6 sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pe-0"
+          role="tablist"
+          aria-label="Your assistant"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+        >
+          {setups.map((s) => (
+            <button
+              tabIndex={s.id === active.id ? 0 : -1}
+              key={s.id}
+              id={`${panelId}-${s.id}`}
+              type="button"
+              role="tab"
+              aria-selected={s.id === active.id}
+              aria-controls={panelId}
+              onClick={() => setClientId(s.id)}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors sm:min-h-8 ${
+                s.id === active.id
+                  ? 'border-border-default bg-surface-200 text-ink shadow-xs'
+                  : 'border-transparent text-foreground-light hover:text-ink'
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 end-0 w-7 bg-gradient-to-l from-panel to-transparent sm:hidden"
+        />
       </div>
 
       <div

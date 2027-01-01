@@ -362,11 +362,11 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                       : 'border-transparent text-foreground-light hover:bg-surface-200/60 hover:text-ink'
                   }`}
                 >
-                  <span className="font-mono text-[11px]">{tool.name}</span>
+                  <span className="font-mono text-xs">{tool.name}</span>
                   {tool.annotations?.readOnlyHint ? (
-                    <span className="text-[10px] text-good">read-only</span>
+                    <span className="text-xs text-good">read-only</span>
                   ) : (
-                    <span className="text-[10px] text-warn">write</span>
+                    <span className="text-xs text-warn">write</span>
                   )}
                 </button>
               ))
@@ -418,7 +418,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
 
                 {toolResult ? (
                   <div className="rounded-md border border-border-default bg-surface-75 p-3">
-                    <div className="mb-2 flex items-center justify-between text-[11px] text-foreground-light">
+                    <div className="mb-2 flex items-center justify-between text-xs text-foreground-light">
                       <span className="flex items-center gap-1 font-medium">
                         <TerminalSquareIcon className="size-3.5" aria-hidden />
                         {toolResult.isError ? 'Tool error' : 'Result'}
@@ -451,7 +451,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 key={r.uri}
                 type="button"
                 onClick={() => setResourceUri(r.uri)}
-                className="rounded-full border border-border-control bg-control px-2.5 py-1 font-mono text-[11px] text-ink hover:border-border-control-hover hover:bg-surface-200"
+                className="rounded-full border border-border-control bg-control px-2.5 py-1 font-mono text-xs text-ink hover:border-border-control-hover hover:bg-surface-200"
               >
                 {r.uri}
               </button>
@@ -462,7 +462,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 key={tpl.uriTemplate}
                 type="button"
                 onClick={() => setResourceUri(tpl.uriTemplate)}
-                className="rounded-full border border-dashed border-border-control bg-surface-75 px-2.5 py-1 font-mono text-[11px] text-foreground-light hover:text-ink"
+                className="rounded-full border border-dashed border-border-control bg-surface-75 px-2.5 py-1 font-mono text-xs text-foreground-light hover:text-ink"
               >
                 {tpl.uriTemplate}
               </button>
@@ -488,13 +488,13 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           ) : null}
           {resourceResult ? (
             <div className="rounded-md border border-border-default bg-surface-75 p-3">
-              <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-foreground-light">
+              <div className="mb-1 flex items-center justify-end gap-2 text-xs text-foreground-light">
                 <span className="tabular-nums">{resourceResult.durationMs} ms</span>
                 <ResultCopyButton
                   text={resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
                 />
               </div>
-              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-[11px] text-ink">
+              <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-xs text-ink">
                 {resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
               </pre>
             </div>
@@ -560,7 +560,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               ) : null}
               {promptResult ? (
                 <div className="rounded-md border border-border-default bg-surface-75 p-3">
-                  <div className="mb-1 flex items-center justify-end gap-2 text-[11px] text-foreground-light">
+                  <div className="mb-1 flex items-center justify-end gap-2 text-xs text-foreground-light">
                     <span className="tabular-nums">{promptResult.durationMs} ms</span>
                     <ResultCopyButton text={promptResult.text} />
                   </div>

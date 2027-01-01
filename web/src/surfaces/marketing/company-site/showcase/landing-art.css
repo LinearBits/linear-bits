@@ -611,7 +611,7 @@
 .lb-curve-label {
   fill: var(--text-3);
   font-family: var(--mono, ui-monospace, monospace);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 /* ── Bento & Progressive Scroll Entry ───────────────────────────────────── */

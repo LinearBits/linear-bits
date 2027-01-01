@@ -352,7 +352,7 @@ export function StudioGalleryChrome({
           className="studio-gallery-chips flex flex-wrap items-center gap-1"
           aria-label="Active filters"
         >
-          <span className="rounded-full border border-edge/70 bg-panel2/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-ink3">
+          <span className="rounded-full border border-edge/70 bg-panel2/60 px-1.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-ink3">
             {chips.length} active
           </span>
           {chips.map((chip, index) => (
@@ -385,7 +385,7 @@ export function StudioGalleryChrome({
                 }
                 inputRef.current?.focus();
               }}
-              className="rounded-full px-2 py-0.5 text-[11px] font-medium text-accent transition-colors hover:bg-panel2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+              className="rounded-full px-2 py-0.5 text-xs font-medium text-accent transition-colors hover:bg-panel2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
             >
               Clear all
             </button>

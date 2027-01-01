@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ArrowLeftIcon,
   ArrowRightIcon,
   BriefcaseIcon,
   Building2Icon,
@@ -27,6 +28,7 @@ import { mergeUserSettingsResult } from '@/platform/api/userSettingsApi';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { learningProfileWithEdit } from '@/surfaces/learning/learn/dashboard/learningInsights';
+import { BrandLogo } from '@/shell/BrandLogo';
 import { FREE_ROOM_HREF, requestWelcomeDock } from './freeRoom';
 
 type GoalChoice = 'student' | 'interview';
@@ -305,244 +307,277 @@ export function OnboardingPage() {
       aria-labelledby="onboarding-goal-title"
       className="page-status-scroll flex min-h-full w-full items-center justify-center bg-studio px-4 py-10 text-ink"
     >
-      <div className="w-full max-w-2xl space-y-5 rounded-lg border border-edge bg-panel p-6 sm:p-8">
-        {invitations.length > 0 && (
-          <div
-            aria-label="Pending workspace invitations"
-            className="space-y-3 rounded-md border border-accent/40 bg-accent-bg p-4"
+      <div className="w-full max-w-2xl space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToAppUrl('/');
+            }}
+            className="inline-flex min-h-11 items-center gap-2 rounded-md text-ink transition-opacity hover:opacity-80 sm:min-h-0"
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <MailOpenIcon className="size-4 text-accent" aria-hidden="true" />
-              <span>
-                You&apos;ve been invited to {invitations.length}{' '}
-                {invitations.length === 1 ? 'workspace' : 'workspaces'}
-              </span>
-            </div>
-            <p className="text-xs text-ink2">
-              Accept an invitation below to join your team right away with your assigned role and
-              modules — no plan signup needed.
-            </p>
-            {inviteError && (
-              <p role="alert" className="text-xs font-medium text-bad">
-                {inviteError}
-              </p>
-            )}
-            <div className="space-y-2">
-              {invitations.map((inv) => (
-                <div
-                  key={inv.invitationId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge bg-panel px-3 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold text-ink">{inv.tenantName}</div>
-                    <div className="truncate text-xs text-ink2">
-                      {[inv.companyName, humanizeRole(inv.role)].filter(Boolean).join(' · ')}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={acceptingId !== null}
-                    onClick={() => void acceptInvite(inv)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-60"
-                  >
-                    {acceptingId === inv.invitationId ? (
-                      <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-                    )}
-                    <span>{acceptingId === inv.invitationId ? 'Joining…' : 'Accept & open'}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div>
-          <h1
-            id="onboarding-goal-title"
-            className="text-balance text-2xl font-semibold tracking-tight text-ink"
+            <BrandLogo size="sm" />
+            <span className="text-sm font-semibold tracking-tight">LinearBits</span>
+          </a>
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToAppUrl('/');
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-ink2 transition-colors hover:text-ink sm:min-h-0"
           >
-            What are you preparing for?
-          </h1>
-          <p className="mt-1.5 text-sm text-ink2">
-            Pick your starting workspace and focus so we configure the right apps and pacing. You
-            can switch products anytime.
-          </p>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+            <span>Back to home</span>
+          </a>
         </div>
-
-        {isSignedInMember && (
-          <div>
-            <span className="block text-xs font-medium text-ink2">Starting workspace</span>
+        <div className="w-full space-y-5 rounded-lg border border-edge bg-panel p-6 sm:p-8">
+          {invitations.length > 0 && (
             <div
-              className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
-              role="radiogroup"
-              aria-label="Starting workspace"
+              aria-label="Pending workspace invitations"
+              className="space-y-3 rounded-md border border-accent/40 bg-accent-bg p-4"
             >
-              {(
-                [
-                  { id: 'learn', label: 'Learn & Prep', icon: GraduationCapIcon },
-                  { id: 'erp', label: 'Business ERP', icon: Building2Icon },
-                  { id: 'jobs', label: 'Jobs & Career', icon: BriefcaseIcon },
-                  { id: 'suite', label: 'Full Suite', icon: LayersIcon },
-                ] as const
-              ).map(({ id, label, icon: Icon }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={focus === id}
-                  onClick={() => setFocus(id)}
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
-                    focus === id
-                      ? 'border-accent bg-accent-bg text-ink'
-                      : 'border-edge bg-bg text-ink2 hover:border-border-control-hover hover:text-ink'
-                  }`}
-                >
-                  <Icon className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
-                  <span className="truncate">{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {focus === 'erp' ? (
-          <div className="space-y-4 rounded-md border border-edge bg-bg p-4">
-            <div className="text-sm font-semibold text-ink">Set up your company ERP workspace</div>
-            <p className="text-xs leading-relaxed text-ink2">
-              Pick an industry preset, choose starter modules (POS, Inventory, Finance, HR, Payroll,
-              Loyalty, Bookings, B2B, and more), and invite your team with role-scoped permissions.
-            </p>
-            <button
-              type="button"
-              onClick={() => persistAndContinue('erp')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
-            >
-              <span>Open ERP Workspaces</span>
-              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : focus === 'jobs' ? (
-          <div className="space-y-4 rounded-md border border-edge bg-bg p-4">
-            <div className="text-sm font-semibold text-ink">Launch Jobs &amp; Resume Studio</div>
-            <p className="text-xs leading-relaxed text-ink2">
-              Build tailored resumes, track applications, and match open roles across your career
-              goals.
-            </p>
-            <button
-              type="button"
-              onClick={() => persistAndContinue('jobs')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
-            >
-              <span>Open Jobs</span>
-              <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <>
-            <div
-              className="grid grid-cols-1 gap-3 sm:grid-cols-2"
-              role="radiogroup"
-              aria-label="Learning goal"
-            >
-              <button
-                tabIndex={0}
-                type="button"
-                role="radio"
-                aria-checked={goal === 'student'}
-                onClick={() => setGoal('student')}
-                className={`flex flex-col items-start gap-2 rounded-md border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  goal === 'student'
-                    ? 'border-accent bg-accent-bg ring-1 ring-accent'
-                    : 'border-edge bg-bg hover:border-border-control-hover'
-                }`}
-              >
-                <GraduationCapIcon className="size-5 text-accent" aria-hidden="true" />
-                <span className="text-sm font-semibold text-ink">
-                  CS fundamentals &amp; coursework
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <MailOpenIcon className="size-4 text-accent" aria-hidden="true" />
+                <span>
+                  You&apos;ve been invited to {invitations.length}{' '}
+                  {invitations.length === 1 ? 'workspace' : 'workspaces'}
                 </span>
-                <span className="text-xs leading-relaxed text-ink2">
-                  Build lasting intuition for arrays, trees, graphs, DP, and core CS systems.
-                </span>
-              </button>
-
-              <button
-                tabIndex={0}
-                type="button"
-                role="radio"
-                aria-checked={goal === 'interview'}
-                onClick={() => setGoal('interview')}
-                className={`flex flex-col items-start gap-2 rounded-md border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  goal === 'interview'
-                    ? 'border-accent bg-accent-bg ring-1 ring-accent'
-                    : 'border-edge bg-bg hover:border-border-control-hover'
-                }`}
-              >
-                <BriefcaseIcon className="size-5 text-accent" aria-hidden="true" />
-                <span className="text-sm font-semibold text-ink">Technical interview prep</span>
-                <span className="text-xs leading-relaxed text-ink2">
-                  Drill high-signal patterns, company loops, timed mocks, and full-stack Q&amp;A.
-                </span>
-              </button>
-            </div>
-
-            {goal === 'interview' ? (
-              <div>
-                <span className="block text-xs font-medium text-ink2">Target timeline</span>
-                <div
-                  className="mt-2 flex flex-wrap gap-2"
-                  role="group"
-                  aria-label="Target timeline"
-                >
-                  {(
-                    [
-                      { id: '2w', label: '2 weeks (sprint)' },
-                      { id: '1m', label: '1 month (focused)' },
-                      { id: '3m', label: '3 months (steady)' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      tabIndex={0}
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={timeline === opt.id}
-                      onClick={() => setTimeline(opt.id)}
-                      className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        timeline === opt.id
-                          ? 'border-accent bg-accent-bg text-ink'
-                          : 'border-edge bg-bg text-ink2 hover:border-border-control-hover hover:text-ink'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
               </div>
-            ) : null}
+              <p className="text-xs text-ink2">
+                Accept an invitation below to join your team right away with your assigned role and
+                modules — no plan signup needed.
+              </p>
+              {inviteError && (
+                <p role="alert" className="text-xs font-medium text-bad">
+                  {inviteError}
+                </p>
+              )}
+              <div className="space-y-2">
+                {invitations.map((inv) => (
+                  <div
+                    key={inv.invitationId}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-edge bg-panel px-3 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-semibold text-ink">
+                        {inv.tenantName}
+                      </div>
+                      <div className="truncate text-xs text-ink2">
+                        {[inv.companyName, humanizeRole(inv.role)].filter(Boolean).join(' · ')}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={acceptingId !== null}
+                      onClick={() => void acceptInvite(inv)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-60"
+                    >
+                      {acceptingId === inv.invitationId ? (
+                        <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                      )}
+                      <span>{acceptingId === inv.invitationId ? 'Joining…' : 'Accept & open'}</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-            <div className="flex flex-col gap-2.5 border-t border-edge pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => persistAndContinue(goal === 'student' ? 'courses' : 'practice')}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:w-auto"
+          <div>
+            <h1
+              id="onboarding-goal-title"
+              className="text-balance text-2xl font-semibold tracking-tight text-ink"
+            >
+              What are you preparing for?
+            </h1>
+            <p className="mt-1.5 text-sm text-ink2">
+              Pick your starting workspace and focus so we configure the right apps and pacing. You
+              can switch products anytime.
+            </p>
+          </div>
+
+          {isSignedInMember && (
+            <div>
+              <span className="block text-xs font-medium text-ink2">Starting workspace</span>
+              <div
+                className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+                role="radiogroup"
+                aria-label="Starting workspace"
               >
-                <span>{goal === 'student' ? 'Open Courses' : 'Open Practice & Company Loops'}</span>
+                {(
+                  [
+                    { id: 'learn', label: 'Learn & Prep', icon: GraduationCapIcon },
+                    { id: 'erp', label: 'Business ERP', icon: Building2Icon },
+                    { id: 'jobs', label: 'Jobs & Career', icon: BriefcaseIcon },
+                    { id: 'suite', label: 'Full Suite', icon: LayersIcon },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={focus === id}
+                    onClick={() => setFocus(id)}
+                    className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
+                      focus === id
+                        ? 'border-accent bg-accent-bg text-ink'
+                        : 'border-edge bg-bg text-ink2 hover:border-border-control-hover hover:text-ink'
+                    }`}
+                  >
+                    <Icon className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {focus === 'erp' ? (
+            <div className="space-y-4 rounded-md border border-edge bg-bg p-4">
+              <div className="text-sm font-semibold text-ink">
+                Set up your company ERP workspace
+              </div>
+              <p className="text-xs leading-relaxed text-ink2">
+                Pick an industry preset, choose starter modules (POS, Inventory, Finance, HR,
+                Payroll, Loyalty, Bookings, B2B, and more), and invite your team with role-scoped
+                permissions.
+              </p>
+              <button
+                type="button"
+                onClick={() => persistAndContinue('erp')}
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
+              >
+                <span>Open ERP Workspaces</span>
                 <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </button>
+            </div>
+          ) : focus === 'jobs' ? (
+            <div className="space-y-4 rounded-md border border-edge bg-bg p-4">
+              <div className="text-sm font-semibold text-ink">Launch Jobs &amp; Resume Studio</div>
+              <p className="text-xs leading-relaxed text-ink2">
+                Build tailored resumes, track applications, and match open roles across your career
+                goals.
+              </p>
               <button
-                tabIndex={0}
                 type="button"
-                onClick={() => persistAndContinue('room')}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-edge bg-bg px-4 py-2 text-xs font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink sm:w-auto"
+                onClick={() => persistAndContinue('jobs')}
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
               >
-                <PlayIcon className="size-3.5" aria-hidden="true" />
-                <span>Skip straight to Two Sum</span>
+                <span>Open Jobs</span>
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </button>
             </div>
-          </>
-        )}
+          ) : (
+            <>
+              <div
+                className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+                role="radiogroup"
+                aria-label="Learning goal"
+              >
+                <button
+                  tabIndex={0}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal === 'student'}
+                  onClick={() => setGoal('student')}
+                  className={`flex flex-col items-start gap-2 rounded-md border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                    goal === 'student'
+                      ? 'border-accent bg-accent-bg ring-1 ring-accent'
+                      : 'border-edge bg-bg hover:border-border-control-hover'
+                  }`}
+                >
+                  <GraduationCapIcon className="size-5 text-accent" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-ink">
+                    CS fundamentals &amp; coursework
+                  </span>
+                  <span className="text-xs leading-relaxed text-ink2">
+                    Build lasting intuition for arrays, trees, graphs, DP, and core CS systems.
+                  </span>
+                </button>
+
+                <button
+                  tabIndex={0}
+                  type="button"
+                  role="radio"
+                  aria-checked={goal === 'interview'}
+                  onClick={() => setGoal('interview')}
+                  className={`flex flex-col items-start gap-2 rounded-md border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+                    goal === 'interview'
+                      ? 'border-accent bg-accent-bg ring-1 ring-accent'
+                      : 'border-edge bg-bg hover:border-border-control-hover'
+                  }`}
+                >
+                  <BriefcaseIcon className="size-5 text-accent" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-ink">Technical interview prep</span>
+                  <span className="text-xs leading-relaxed text-ink2">
+                    Drill high-signal patterns, company loops, timed mocks, and full-stack Q&amp;A.
+                  </span>
+                </button>
+              </div>
+
+              {goal === 'interview' ? (
+                <div>
+                  <span className="block text-xs font-medium text-ink2">Target timeline</span>
+                  <div
+                    className="mt-2 flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Target timeline"
+                  >
+                    {(
+                      [
+                        { id: '2w', label: '2 weeks (sprint)' },
+                        { id: '1m', label: '1 month (focused)' },
+                        { id: '3m', label: '3 months (steady)' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        tabIndex={0}
+                        key={opt.id}
+                        type="button"
+                        aria-pressed={timeline === opt.id}
+                        onClick={() => setTimeline(opt.id)}
+                        className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          timeline === opt.id
+                            ? 'border-accent bg-accent-bg text-ink'
+                            : 'border-edge bg-bg text-ink2 hover:border-border-control-hover hover:text-ink'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-2.5 border-t border-edge pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => persistAndContinue(goal === 'student' ? 'courses' : 'practice')}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:w-auto"
+                >
+                  <span>
+                    {goal === 'student' ? 'Open Courses' : 'Open Practice & Company Loops'}
+                  </span>
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => persistAndContinue('room')}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-edge bg-bg px-4 py-2 text-xs font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink sm:w-auto"
+                >
+                  <PlayIcon className="size-3.5" aria-hidden="true" />
+                  <span>Skip straight to Two Sum</span>
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

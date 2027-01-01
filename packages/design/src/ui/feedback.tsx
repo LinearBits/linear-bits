@@ -578,7 +578,7 @@ export function Notice({
                 data-badge-tone={badgeTone}
                 className={cx(
                   'inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide',
-                  compact ? '-ml-0.5' : '-ml-0.5 mb-1',
+                  compact ? '-ms-0.5' : '-ms-0.5 mb-1',
                   BADGE_TONE[badgeTone],
                 )}
               >

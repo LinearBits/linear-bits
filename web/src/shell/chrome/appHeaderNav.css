@@ -268,7 +268,7 @@
   }
 }
 
-@container header-nav (max-width: 40rem) {
+@container header-nav (max-width: 34rem) {
   .app-header-nav__pill[data-tier='secondary'] .app-header-nav__label {
     display: none;
   }

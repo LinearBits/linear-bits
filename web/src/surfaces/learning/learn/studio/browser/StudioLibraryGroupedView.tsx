@@ -317,7 +317,7 @@ export function StudioLibraryGroupedView({
 
               <div className="flex shrink-0 items-center gap-3">
                 {!blindMode ? (
-                  <div className="hidden items-center gap-2 font-mono text-[11px] tabular-nums sm:flex">
+                  <div className="hidden items-center gap-2 font-mono text-xs tabular-nums sm:flex">
                     {group.difficulty.Easy.total > 0 ? (
                       <span className="text-good">
                         E {group.difficulty.Easy.solved}/{group.difficulty.Easy.total}
@@ -354,7 +354,7 @@ export function StudioLibraryGroupedView({
                     tabIndex={0}
                     type="button"
                     onClick={() => onOpen(firstAvailable.item.id)}
-                    className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-[11px] font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
+                    className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel px-2 py-1 text-xs font-medium text-ink2 transition hover:border-accent/50 hover:text-ink"
                   >
                     <PlayIcon className="h-3 w-3" aria-hidden="true" />
                     {firstAvailable.solved ? 'Revisit' : 'Practice'}

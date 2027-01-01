@@ -52,11 +52,13 @@ const AI_FREE_JOBS_PATHS =
  * Jobs pages a key changes nothing on, and those anyone may open, such as a
  * résumé someone shared.
  */
-export function resolveAiKeyNudgeSurface(pathname: string, search = ''): AiKeyNudgeSurface | null {
+export function resolveAiKeyNudgeSurface(pathname: string, _search = ''): AiKeyNudgeSurface | null {
   const path = pathname.toLowerCase();
-  if (path.startsWith('/jobs/resumes') && /[?&]view=editor\b/.test(search)) return null;
+  if (path.startsWith('/jobs/resumes')) return null;
   if (path.startsWith('/jobs/apply/ai')) return null;
   if (/^\/jobs\/pipeline\/?$/.test(path)) return null;
+  if (path.startsWith('/learn/animation-hub')) return null;
+  if (path.startsWith('/learn/studio')) return null;
   if (path.startsWith('/learn/map')) return null;
   if (path.startsWith('/learn/articles')) return null;
   if (path.startsWith('/learn/analytics')) return null;

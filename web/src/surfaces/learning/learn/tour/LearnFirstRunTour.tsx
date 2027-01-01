@@ -19,7 +19,10 @@ import { useProgressStats } from '@/store/persistence/progress';
 import { useReadings } from '@/store/persistence/reading';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { isFirstRunLearner } from '@/store/learn/firstRunLearner';
-import { learnInterviewSetupActive } from '@/store/learn/firstVisitDialogs';
+import {
+  learnFirstRunTourPending,
+  learnInterviewSetupActive,
+} from '@/store/learn/firstVisitDialogs';
 import { TourOverlay } from './TourOverlay';
 import { isTourRoute, LEARN_FIRST_RUN_TOUR } from './tourScript';
 import { hasSeenLearnTour, markLearnTourSeen } from './tourState';
@@ -67,7 +70,13 @@ export function LearnFirstRunTour() {
   useEffect(() => {
     setFirstRunTourActive(running);
   }, [running]);
-  useEffect(() => () => setFirstRunTourActive(false), []);
+  useEffect(
+    () => () => {
+      setFirstRunTourActive(false);
+      learnFirstRunTourPending.set(false);
+    },
+    [],
+  );
 
   /**
    * The same predicate `LearnDashboard` uses to decide whether it is showing the
@@ -97,17 +106,22 @@ export function LearnFirstRunTour() {
 
   const begin = useCallback(() => {
     autoStarted.current = true;
+    learnFirstRunTourPending.set(false);
     setFirstRunTourActive(true);
     start();
   }, [start]);
 
   useEffect(() => {
-    if (running || autoStarted.current || interviewSetupActive || learnInterviewSetupActive.get())
+    if (running || autoStarted.current || interviewSetupActive || learnInterviewSetupActive.get()) {
+      learnFirstRunTourPending.set(false);
       return;
+    }
     // Always opens on My Learning, never mid-way through the second screen.
     if (route !== 'learn' || !dashboardReady || !historyReady) return;
-    if (hasSeenLearnTour()) return;
-    if (!isFirstRunLearner({ stats }, activity.days, readings)) return;
+    if (hasSeenLearnTour() || !isFirstRunLearner({ stats }, activity.days, readings)) {
+      learnFirstRunTourPending.set(false);
+      return;
+    }
     begin();
   }, [
     running,

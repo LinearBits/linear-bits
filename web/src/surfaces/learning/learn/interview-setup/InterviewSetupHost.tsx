@@ -3,7 +3,7 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { normalizeLearningProfile } from '@/surfaces/learning/learn/dashboard/learningInsights';
-import { learnFirstRunTourActive } from '@/store/learn/firstVisitDialogs';
+import { learnFirstRunTourActive, learnFirstRunTourPending } from '@/store/learn/firstVisitDialogs';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import {
   useDeviceLearnProfile,
@@ -25,6 +25,7 @@ export function InterviewSetupHost() {
   const runtime = useAppRuntime();
   const request = useInterviewSetupRequest();
   const firstRunTourActive = learnFirstRunTourActive.use();
+  const firstRunTourPending = learnFirstRunTourPending.use();
   const auth = useAuthOptional();
   const { route } = useWorkspaceNavigation();
   const { canMark, pending, planUnresolved } = usePersonalizationAccess();
@@ -39,7 +40,15 @@ export function InterviewSetupHost() {
   const openedFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (request || firstRunTourActive || learnFirstRunTourActive.get()) return;
+    if (
+      request ||
+      firstRunTourActive ||
+      learnFirstRunTourActive.get() ||
+      firstRunTourPending ||
+      learnFirstRunTourPending.get()
+    ) {
+      return;
+    }
     if (!signedIn || pending || planUnresolved || !canMark || !profileSynced) return;
     if (!shouldAutoPrompt(route)) return;
     if (!setupNeeded) return;
@@ -52,6 +61,7 @@ export function InterviewSetupHost() {
     runtime,
     request,
     firstRunTourActive,
+    firstRunTourPending,
     signedIn,
     pending,
     planUnresolved,

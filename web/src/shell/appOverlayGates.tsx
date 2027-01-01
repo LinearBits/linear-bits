@@ -32,6 +32,10 @@ import { subscribeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeR
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { useDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
 import { useDojoDialogUrlSync } from '@/store/dojo/useDojoDialogUrlSync';
+import {
+  learnFirstRunTourPending,
+  learnInterviewSetupActive,
+} from '@/store/learn/firstVisitDialogs';
 
 const CatalogSyncHost = lazyOf(prefetchCatalogProvider, (m) => m.CatalogProvider);
 const WarmLinks = lazyOf(
@@ -152,19 +156,21 @@ export function LearnTourGate({ ready }: { ready: boolean }) {
   const surface = tourSurfaceOf({ route, hubPage, problemFocused });
   const replayRequests = useLearnTourReplayRequests();
   const pageTourRequests = usePageTourRequests();
+  const interviewSetupActive = learnInterviewSetupActive.use();
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     if (mounted || !ready) return;
-    // Never race a blocking tour overlay against InterviewSetupDialog on first entry.
-    if (typeof document !== 'undefined' && document.body.dataset.interviewSetupOpen === 'true') {
-      return;
-    }
     const walkthrough = isTourRoute(route) && (replayRequests > 0 || !hasSeenLearnTour());
+    // Never race a blocking tour overlay against an already-open InterviewSetupDialog.
+    if (interviewSetupActive || learnInterviewSetupActive.get()) return;
     // Per-page tours stay opt-in (Help / Tour button) unless explicitly requested so
     // workspace routes never auto-dim on first visit.
     const pageTour = hasPageTour(surface) && pageTourRequests > 0;
-    if (walkthrough || pageTour) setMounted(true);
-  }, [mounted, ready, route, surface, replayRequests, pageTourRequests]);
+    if (walkthrough || pageTour) {
+      if (walkthrough) learnFirstRunTourPending.set(true);
+      setMounted(true);
+    }
+  }, [mounted, ready, route, surface, replayRequests, pageTourRequests, interviewSetupActive]);
   if (!mounted) return null;
   return (
     <ErrorBoundary label="learn-tour" fallback={null}>

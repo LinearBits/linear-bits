@@ -60,7 +60,7 @@ export function DialogHeader({
               className={cn(
                 focusRing,
                 RADIUS_CTRL,
-                '-me-1 -mt-0.5 grid size-7 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-[0.95] pointer-coarse:size-11',
+                '-me-1 -mt-0.5 grid size-11 shrink-0 place-items-center text-ink3 transition-colors hover:bg-panel2 hover:text-ink active:scale-[0.95] sm:size-7 pointer-coarse:size-11',
               )}
             >
               <XIcon className="size-3.5" aria-hidden="true" />

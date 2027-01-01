@@ -75,9 +75,10 @@
 }
 
 .tour__card:focus-visible {
+  outline: none;
   box-shadow:
     var(--shadow-xl),
-    0 0 0 1px var(--border-strong);
+    0 0 0 1px var(--border);
 }
 
 /*
@@ -107,31 +108,39 @@
   width: 0.6875rem;
   height: 0.6875rem;
   background: var(--surface);
-  border-left: 1px solid var(--border);
-  border-top: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
+  border-block-start: 1px solid var(--border);
 }
 
 .tour__card--bottom .tour__arrow {
-  top: -0.40625rem;
-  left: var(--tour-arrow);
+  inset-block-start: -0.40625rem;
+  inset-inline-start: var(--tour-arrow);
   transform: translateX(-50%) rotate(45deg);
 }
 
+.tour__card--bottom:dir(rtl) .tour__arrow {
+  transform: translateX(50%) rotate(45deg);
+}
+
 .tour__card--top .tour__arrow {
-  bottom: -0.40625rem;
-  left: var(--tour-arrow);
+  inset-block-end: -0.40625rem;
+  inset-inline-start: var(--tour-arrow);
   transform: translateX(-50%) rotate(225deg);
 }
 
+.tour__card--top:dir(rtl) .tour__arrow {
+  transform: translateX(50%) rotate(225deg);
+}
+
 .tour__card--right .tour__arrow {
-  left: -0.40625rem;
-  top: var(--tour-arrow);
+  inset-inline-start: -0.40625rem;
+  inset-block-start: var(--tour-arrow);
   transform: translateY(-50%) rotate(-45deg);
 }
 
 .tour__card--left .tour__arrow {
-  right: -0.40625rem;
-  top: var(--tour-arrow);
+  inset-inline-end: -0.40625rem;
+  inset-block-start: var(--tour-arrow);
   transform: translateY(-50%) rotate(135deg);
 }
 
@@ -148,6 +157,15 @@
   background: none;
   border: none;
   cursor: pointer;
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .tour__close {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    top: 0.25rem;
+    inset-inline-end: 0.25rem;
+  }
 }
 
 .tour__close:hover {

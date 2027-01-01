@@ -264,7 +264,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
             value={query}
             onChange={setQuery}
             onClear={() => setQuery('')}
-            placeholder="Search maps and examples"
+            placeholder="Search mind maps"
             label="Search mind maps"
             className="min-w-0 flex-1 sm:w-60 sm:flex-none"
           />
@@ -300,7 +300,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
         </div>
       ) : (
         <ul
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3.5"
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           aria-label="Mind maps atlas"
         >
           {filteredTabs.map((tab) => {

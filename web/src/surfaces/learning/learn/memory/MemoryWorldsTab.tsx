@@ -235,7 +235,10 @@ function WorldsBody({
         />
         {filter !== '3d' && palaceCards.length > 0 && (
           <select
-            className={cn(INPUT_CLS, 'w-auto')}
+            className={cn(
+              INPUT_CLS,
+              'min-w-[10rem] flex-1 sm:w-auto sm:flex-none pointer-coarse:min-h-11',
+            )}
             aria-label="Palace progress"
             value={progress}
             onChange={(event) => setProgress(event.target.value)}

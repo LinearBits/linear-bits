@@ -120,7 +120,7 @@ export function SwipeDeckCard({
               className={cn(
                 focusRing,
                 'grid h-9 w-9 shrink-0 touch-manipulation place-items-center rounded-full bg-black/30 backdrop-blur transition active:scale-90 motion-reduce:transition-none motion-reduce:active:scale-100',
-                favorite ? 'text-amber-300' : 'text-white/80',
+                favorite ? 'text-warn' : 'text-white/80',
               )}
             >
               <StarIcon aria-hidden="true" className={cn('h-5 w-5', favorite && 'fill-current')} />

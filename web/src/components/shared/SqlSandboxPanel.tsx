@@ -148,10 +148,10 @@ export function SqlSandboxPanel({
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
-        {/* Schema Sidebar */}
+        {/* Schema Sidebar — order-2 on mobile so editor & Run SQL stay above the fold */}
         <aside
           aria-label="Loaded tables"
-          className="flex flex-col gap-2 rounded-lg border border-edge bg-panel p-3"
+          className="order-2 flex flex-col gap-2 rounded-lg border border-edge bg-panel p-3 lg:order-1"
         >
           <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wide text-ink3">
             <Columns3Icon size={13} aria-hidden="true" />
@@ -180,12 +180,28 @@ export function SqlSandboxPanel({
         </aside>
 
         {/* Editor & Results Split Pane */}
-        <div className="flex min-h-0 flex-col gap-3">
+        <div className="order-1 flex min-h-0 flex-col gap-3 lg:order-2">
           <div className="overflow-hidden rounded-lg border border-edge bg-panel">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge bg-panel2 px-3 py-2">
               <label htmlFor="duckdb-sql-input" className="text-[12px] font-medium text-ink2">
                 SQL Query
               </label>
+              <div className="flex items-center gap-2 lg:hidden">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => void handleRun()}
+                  disabled={status === 'booting' || status === 'running'}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-60 sm:min-h-8"
+                >
+                  <PlayIcon size={13} aria-hidden="true" />
+                  {status === 'booting'
+                    ? 'Loading…'
+                    : status === 'running'
+                      ? 'Running…'
+                      : 'Run SQL'}
+                </button>
+              </div>
               <span className="hidden text-[12px] text-ink3 sm:inline">
                 Press{' '}
                 <kbd className="rounded border border-edge bg-panel px-1.5 py-0.5 font-mono text-[12px]">
@@ -228,7 +244,7 @@ export function SqlSandboxPanel({
                 type="button"
                 onClick={() => void handleRun()}
                 disabled={status === 'booting' || status === 'running'}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-60 pointer-coarse:min-h-11"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-60 sm:min-h-8 pointer-coarse:min-h-11"
               >
                 <PlayIcon size={13} aria-hidden="true" />
                 {status === 'booting'

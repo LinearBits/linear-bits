@@ -157,7 +157,7 @@ function RecallInvariantChecklist() {
             aria-pressed={done}
             onClick={() => toggle(label)}
             className={cn(
-              'rounded px-1 text-2xs font-medium transition-colors',
+              'rounded px-1 text-xs font-medium transition-colors',
               done ? 'bg-good/15 text-good' : 'text-ink3 hover:text-ink',
             )}
           >

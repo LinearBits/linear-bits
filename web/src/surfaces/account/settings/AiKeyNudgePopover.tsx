@@ -310,7 +310,7 @@ export function AiKeyNudgePopover({
       className={cn(
         // Above the feedback launcher (bottom-right), never over it.
         // Phones get no floating card: it would cover the page; Settings keeps the key setup.
-        'ai-key-nudge fixed bottom-[calc(4.25rem+var(--plan-tray-dock,0px)+env(safe-area-inset-bottom))] right-4 z-40 hidden w-[min(22rem,calc(100vw-2rem))] sm:block',
+        'ai-key-nudge fixed bottom-[calc(4.25rem+var(--toast-stack-offset,0px)+var(--plan-tray-dock,0px)+env(safe-area-inset-bottom))] end-4 z-[var(--z-chrome,40)] hidden w-[min(22rem,calc(100vw-2rem))] sm:block',
         'max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain',
         'rounded-lg border border-border-overlay bg-panel p-3 text-ink shadow-theme-lg',
       )}
@@ -341,14 +341,14 @@ export function AiKeyNudgePopover({
               onClick={handleDismiss}
               aria-label="Dismiss AI key prompt"
               title="Don’t show again"
-              className="-mr-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="-me-1 -mt-1 inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <XIcon className="size-4" aria-hidden />
             </button>
           </div>
 
           {view === 'prompt' ? (
-            <div className="mt-2.5 flex items-center gap-1.5 pl-[2.375rem]">
+            <div className="mt-2.5 flex items-center gap-1.5 ps-[2.375rem]">
               <button
                 tabIndex={0}
                 type="button"
@@ -367,7 +367,7 @@ export function AiKeyNudgePopover({
                 Remind me later
               </button>
               <span
-                className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[length:var(--fs-tight,11px)] text-ink3"
+                className="ms-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[length:var(--fs-tight,12px)] text-ink3"
                 title="Encrypted at rest · used only for your account · switch or revoke anytime"
               >
                 <ShieldCheckIcon className="size-3.5 text-good" aria-hidden />
@@ -379,7 +379,7 @@ export function AiKeyNudgePopover({
               <div>
                 <label
                   htmlFor={`${ids}-provider`}
-                  className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                  className="block text-[length:var(--fs-tight,12px)] font-medium text-ink2"
                 >
                   AI Provider
                 </label>
@@ -423,7 +423,7 @@ export function AiKeyNudgePopover({
                             setLabel(preset.label);
                             setError(null);
                           }}
-                          className="rounded border border-border-control bg-control px-1.5 py-0.5 text-[10px] font-medium text-ink2 hover:text-ink"
+                          className="rounded border border-border-control bg-control px-1.5 py-0.5 text-xs font-medium text-ink2 hover:text-ink"
                         >
                           {preset.label}
                         </button>
@@ -457,7 +457,7 @@ export function AiKeyNudgePopover({
                 <div>
                   <label
                     htmlFor={`${ids}-key`}
-                    className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                    className="block text-[length:var(--fs-tight,12px)] font-medium text-ink2"
                   >
                     API Key{isKeyOptionalProvider(provider.id) ? ' (optional)' : ''}
                   </label>
@@ -471,14 +471,14 @@ export function AiKeyNudgePopover({
                       placeholder={provider.keyPlaceholder}
                       value={apiKey}
                       onChange={(e) => handleKeyChange(e.target.value)}
-                      className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
+                      className="h-8 w-full rounded-md border border-border-control bg-field ps-2.5 pe-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                     />
                     <button
                       tabIndex={0}
                       type="button"
                       onClick={() => setShowKey((s) => !s)}
                       aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
+                      className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                     >
                       {showKey ? (
                         <EyeOffIcon className="size-3.5" aria-hidden />
@@ -500,7 +500,7 @@ export function AiKeyNudgePopover({
                   <div>
                     <label
                       htmlFor={`${ids}-key`}
-                      className="block text-[length:var(--fs-tight,11px)] font-medium text-ink2"
+                      className="block text-[length:var(--fs-tight,12px)] font-medium text-ink2"
                     >
                       API Key
                     </label>
@@ -519,14 +519,14 @@ export function AiKeyNudgePopover({
                             e.preventDefault();
                           }
                         }}
-                        className="h-8 w-full rounded-md border border-border-control bg-field pl-2.5 pr-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
+                        className="h-8 w-full rounded-md border border-border-control bg-field ps-2.5 pe-8 font-mono text-xs text-ink placeholder:text-foreground-lighter focus:border-border-brand focus:outline-none"
                       />
                       <button
                         tabIndex={0}
                         type="button"
                         onClick={() => setShowKey((s) => !s)}
                         aria-label={showKey ? 'Hide API key' : 'Show API key'}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
+                        className="absolute end-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-ink3 hover:text-ink"
                       >
                         {showKey ? (
                           <EyeOffIcon className="size-3.5" aria-hidden />
@@ -536,11 +536,11 @@ export function AiKeyNudgePopover({
                       </button>
                     </div>
                     {switchNote ? (
-                      <p className="mt-1 text-[length:var(--fs-tight,11px)] text-accent">
+                      <p className="mt-1 text-[length:var(--fs-tight,12px)] text-accent">
                         {switchNote}
                       </p>
                     ) : formatHint ? (
-                      <p className="mt-1 text-[length:var(--fs-tight,11px)] text-warn">
+                      <p className="mt-1 text-[length:var(--fs-tight,12px)] text-warn">
                         {formatHint}
                       </p>
                     ) : null}
@@ -549,7 +549,7 @@ export function AiKeyNudgePopover({
               )}
 
               {error ? (
-                <p role="alert" className="text-[length:var(--fs-tight,11px)] text-bad">
+                <p role="alert" className="text-[length:var(--fs-tight,12px)] text-bad">
                   {error}
                 </p>
               ) : null}

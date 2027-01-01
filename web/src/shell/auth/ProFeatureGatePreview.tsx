@@ -9,7 +9,7 @@ export function ProFeatureGatePreview({ feature }: { feature: ProFeature }) {
   const facts = useMemo(() => proFacts(plans), [plans]);
   const Icon = feature.icon;
   return (
-    <div className="space-y-4 text-left">
+    <div className="space-y-4 text-start">
       <p className="flex items-start gap-2 text-sm font-medium text-ink">
         <Icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <span className="text-pretty">{proCopy(feature.pro, facts)}</span>

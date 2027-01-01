@@ -83,6 +83,13 @@ body:has(.wdock) .ai-key-nudge {
   display: none;
 }
 
+@media (max-width: 640px) {
+  .learn-feedback-host:is([data-route='pricing'], [data-route='pro'], [data-route='articles'])
+    > .lb-fb-launcher {
+    display: none;
+  }
+}
+
 @media (40rem <= width < 72rem) {
   body:has(.ai-key-nudge, .wdock) :is(.app-toast-stack, .connection-notice-frame) {
     inset-inline-end: calc(24rem + env(safe-area-inset-right));

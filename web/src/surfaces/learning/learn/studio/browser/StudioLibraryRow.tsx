@@ -382,7 +382,7 @@ export const LibraryRow = memo(function LibraryRow({
       {isMobile ? null : (
         <td className="studio-library-table__diff">
           {blindMode ? (
-            <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-[10px] text-ink3">
+            <span className="rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-xs text-ink3">
               Hidden
             </span>
           ) : item.difficulty ? (

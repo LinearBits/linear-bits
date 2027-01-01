@@ -162,7 +162,7 @@ function ToastItem({
             toast.action?.onClick();
             onDismiss(toast.id);
           }}
-          className="ml-1 shrink-0 rounded px-2 py-0.5 text-xs font-bold underline transition hover:bg-ink/10 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current"
+          className="ms-1 shrink-0 rounded px-2 py-0.5 text-xs font-bold underline transition hover:bg-ink/10 active:scale-95 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-current"
         >
           {toast.action.label}
         </button>
