@@ -212,6 +212,9 @@ start_supervisor() {
   # New session, so closing this terminal does not deliver SIGHUP/SIGTERM here.
   perl -MPOSIX -e 'fork() and exit 0; POSIX::setsid(); fork() and exit 0; exec @ARGV or die $!' -- /bin/bash "$0" run
   if wait_health; then
+    if [[ -z "${PAD_API_SUPERVISE_COMMAND:-}" && -x "$ROOT/scripts/seed-owner-erp.sh" ]]; then
+      "$ROOT/scripts/seed-owner-erp.sh" || true
+    fi
     printf 'Pad API → http://localhost:%s  (keeps running)\n' "$PORT"
     printf 'Log: %s\nStop: make backend-stop\n' "$LOG"
     warn_if_api_unmounted

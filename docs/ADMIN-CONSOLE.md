@@ -168,10 +168,11 @@ Boundaries in that table that are easy to get wrong, written down:
 - **ERP Platform Ops is the one ERP platform admin.** `/admin/erp` opens for the platform owner and
   delegated admins with the `erp-platform` grant (`view` read-only, `manage` read-write); platform
   admins are granted only there, in **Admin Access**. Both the platform owner and delegated
-  `erp-platform` staff also receive automatic access to the internal **LinearBits Platform** ERP
-  workspace (`00000000-0000-4000-8000-000000000001`) at `/erp` with role permissions matching their
-  grant (`tenant_admin` for owner / `erp-platform:manage`, `viewer` for `erp-platform:view`) and zero
-  plan or trial limits. A delegate gets operator claims only on platform routes and the console's own
+  `erp-platform` staff also receive automatic access to the platform owner's ERP workspace (the
+  seeded `LINEARBITS` workspace with its companies when present, or the internal **LinearBits
+  Platform** system workspace `00000000-0000-4000-8000-000000000001` otherwise) at `/erp` with role
+  permissions matching their grant (`tenant_admin` for owner / `erp-platform:manage`, `viewer` for
+  `erp-platform:view`) and zero plan or trial limits. A delegate gets operator claims only on platform routes and the console's own
   operator calls; saving plans, granting tenant admin, editing SystemSetting, deleting a workspace,
   and browsing or exporting a workspace's records across tenants stay with the owner
   ([details](../web/src/surfaces/platform/admin/modules/erp/README.md)).
