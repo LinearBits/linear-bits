@@ -150,7 +150,7 @@ function navEntriesFor(
         label: 'Pricing',
         href: '/erp/pricing',
         icon: SparklesIcon,
-        visible: !viewer.isPaidOrStaff,
+        visible: true,
       },
     ].filter((entry) => entry.visible);
   }
