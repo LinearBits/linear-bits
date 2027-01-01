@@ -4,11 +4,8 @@ import {
   requireWriteDocument,
 } from '@linearbits/shared/api/client';
 import { type Profile } from '@linearbits/shared/api/types';
-import {
-  adminModuleDescriptor,
-  normalizeAdminModuleGrants,
-  type AdminModuleGrants,
-} from '@linearbits/shared/permissions';
+import { adminModuleDescriptor } from '@linearbits/shared/adminModuleCatalog';
+import { normalizeAdminModuleGrants, type AdminModuleGrants } from '@linearbits/shared/permissions';
 
 /** One staff member as the access grid sees them. */
 export type AdminAccessRow = {

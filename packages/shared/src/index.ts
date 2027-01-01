@@ -264,11 +264,15 @@ export {
 export type { CatalogEntry, CatalogListEntry, CatalogLogicalPath } from './assets';
 export {
   ADMIN_MODULE_CATALOG,
+  ADMIN_ROLE_PRESETS,
+  adminModuleDescriptor,
+} from './adminModuleCatalog';
+export type { AdminRolePreset } from './adminModuleCatalog';
+export {
   ADMIN_MODULE_IDS,
   ADMIN_PERMISSIONS,
   adminEmailAllowed,
   adminEmailAllowedForProfile,
-  adminModuleDescriptor,
   adminModuleGrantsOf,
   canAccessModule,
   canAccessResource,
