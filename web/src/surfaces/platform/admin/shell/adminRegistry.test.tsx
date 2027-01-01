@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type Profile } from '@linearbits/shared/api/types';
-import { ADMIN_MODULE_CATALOG, type AdminModuleId } from '@linearbits/shared/permissions';
+import { ADMIN_MODULE_CATALOG } from '@linearbits/shared/adminModuleCatalog';
+import { type AdminModuleId } from '@linearbits/shared/permissions';
 import {
   ADMIN_MODULE_GROUPS,
   adminModules,

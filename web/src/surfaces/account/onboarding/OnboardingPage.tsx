@@ -13,8 +13,8 @@ import {
   ServerCogIcon,
   ShieldCheckIcon,
 } from 'lucide-react';
+import { ADMIN_MODULE_CATALOG } from '@linearbits/shared/adminModuleCatalog';
 import {
-  ADMIN_MODULE_CATALOG,
   hasStaffEntitlements,
   isPlatformOwner,
   profileCanAccessModule,

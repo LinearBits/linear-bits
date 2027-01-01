@@ -6,12 +6,8 @@ import {
   ShieldAlertIcon,
   UserCogIcon,
 } from 'lucide-react';
-import {
-  ADMIN_MODULE_CATALOG,
-  ADMIN_ROLE_PRESETS,
-  isPlatformOwner,
-  type AdminModuleId,
-} from '@linearbits/shared/permissions';
+import { ADMIN_MODULE_CATALOG, ADMIN_ROLE_PRESETS } from '@linearbits/shared/adminModuleCatalog';
+import { isPlatformOwner, type AdminModuleId } from '@linearbits/shared/permissions';
 import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';

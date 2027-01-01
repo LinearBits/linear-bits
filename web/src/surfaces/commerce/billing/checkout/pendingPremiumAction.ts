@@ -69,6 +69,13 @@ export function clearPendingPremiumAction(): void {
   safeSession.removeItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);
 }
 
+export function hasPendingPremiumAction(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(safeSession.getItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION))
+  );
+}
+
 export function readPendingPremiumAction(): PendingPremiumAction | null {
   if (typeof window === 'undefined') return null;
   const raw = safeSession.getItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);

@@ -12,10 +12,8 @@ import {
 } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { useAppSearch } from '@/lib/navigation/useAppLocation';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
-import { refreshTokens } from '@/store/billing/tokensStore';
 import { useToast } from '@/shell/ToastProvider';
 import { STAFF_VIEW_UPGRADE_NOTICE, useStaffAccess } from '@/store/billing/staffAccess';
 import {
@@ -30,10 +28,9 @@ import {
 import {
   clearPendingPremiumAction,
   currentPremiumReturnPath,
-  readPendingPremiumAction,
+  hasPendingPremiumAction,
   storePendingPremiumAction,
 } from './pendingPremiumAction';
-import { premiumActionIntentDestination, queuePremiumActionIntent } from './premiumActionResume';
 
 // Checkout opens from a click; mounting it statically put @stripe/stripe-js +
 // react-stripe-js in the entry chunk for every visitor. Mount on first open
@@ -44,6 +41,13 @@ const EmbeddedCheckoutDialog = lazy(() =>
 
 const PremiumUpgradeDialog = lazy(() =>
   import('./PremiumUpgradeDialog').then((m) => ({ default: m.PremiumUpgradeDialog })),
+);
+
+// Legacy `?billing=success|cancel` return polling only runs on redirect returns
+// with a pending action; keeping it lazy removes tokensStore and
+// premiumActionResume from the initial boot bundle.
+const BillingReturnWatcher = lazy(() =>
+  import('./BillingReturnWatcher').then((m) => ({ default: m.BillingReturnWatcher })),
 );
 
 type UpgradeDialogState = {
@@ -89,17 +93,10 @@ function carriesGuestUpgrade(dialog: NonNullable<BillingDialogState>, ownerKey: 
 }
 
 /** Mount once near the app root so any Learn surface can open Embedded Checkout. */
-/** Refreshes of profile, billing and wallet tried before a `?billing=success` return is given up on. */
-const PREMIUM_RETURN_POLL_LIMIT = 5;
-
 export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) {
-  const runtime = useAppRuntime();
   const auth = useAuthOptional();
   const entitlements = useOptionalEntitlements();
-  const refreshEntitlementsRef = useRef(entitlements?.refresh);
-  refreshEntitlementsRef.current = entitlements?.refresh;
-  const billingPlan = entitlements?.effectivePlanId;
-  const hasEntitlements = entitlements != null;
+  const search = useAppSearch();
   const isStaff = useStaffAccess();
   // While staff view as a learner, the profile (and so `isStaff`) is the
   // learner's. Their locks stay visible, but they must never open a sale.
@@ -108,10 +105,11 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
   const ownerKey = billingOwnerKey(auth);
   const [dialog, setDialog] = useState<BillingDialogState>(null);
   const [checkoutEverOpened, setCheckoutEverOpened] = useState(false);
-  const [premiumReturnAttempt, setPremiumReturnAttempt] = useState(0);
   const upgradeSequence = useRef(0);
   const liveOwnerKeyRef = useRef(ownerKey);
   liveOwnerKeyRef.current = ownerKey;
+  const watchBillingReturn =
+    /[?&]billing=(?:success|cancel)(?:&|$)/.test(search) && hasPendingPremiumAction();
   const open = useCallback(
     (secret: string, presentation?: CheckoutPresentation): boolean => {
       if (liveOwnerKeyRef.current !== ownerKey) return false;
@@ -198,102 +196,6 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     if (held.ownerKey !== ownerKey) return;
     openUpgrade(held.request);
   }, [openUpgrade, ownerKey, planStillUnread]);
-
-  useEffect(() => {
-    const pending = readPendingPremiumAction();
-    if (!pending || typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    const billing = url.searchParams.get('billing');
-    if (billing === 'cancel') {
-      clearPendingPremiumAction();
-      url.searchParams.delete('billing');
-      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-      return;
-    }
-    if (isStaff || impersonating) {
-      clearPendingPremiumAction();
-      if (billing) {
-        url.searchParams.delete('billing');
-        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-      }
-      return;
-    }
-    if (billing !== 'success') return;
-    // Plan checkout now lands on `/subscribed`. That page confirms the purchase
-    // and replays this action when the learner continues — consuming it here
-    // would skip the thank-you page and drop in-page intents, because the
-    // success URL is no longer the locked route.
-    // Literal path, not `appRoute`: this provider sits on the app root, and
-    // pulling the navigation module in pushes WorkspaceRoot over its deferred-file budget.
-    if (url.pathname === '/subscribed' || url.pathname === '/subscribed/') return;
-    // Locks and the token wallet read `/api/billing/me`, and that cache wins
-    // over a fresher plan on the auth profile. Confirming from the profile
-    // alone resumed a paid action while every gate still said Free.
-    // A failed billing read is the exception: the gates already follow the
-    // profile then, so the saved action has to as well.
-    const profilePlan = effectivePlanId(
-      auth?.profile?.plan_id,
-      auth?.profile?.subscription_status,
-      auth?.profile?.current_period_end,
-    );
-    const currentPlan = planHeldDuringOutage(
-      hasEntitlements ? entitlements?.meError : undefined,
-      hasEntitlements ? billingPlan : undefined,
-      profilePlan,
-    );
-    const confirmed =
-      pending.planId === 'pro' ? currentPlan === 'pro' : currentPlan !== 'free' && !!currentPlan;
-    if (confirmed) {
-      const destination = pending.intent ? premiumActionIntentDestination(pending.intent) : null;
-      clearPendingPremiumAction();
-      if (destination) {
-        window.location.replace(destination);
-        return;
-      }
-      if (pending.intent && currentPremiumReturnPath() === pending.returnPath) {
-        window.history.replaceState(null, '', pending.returnPath);
-        const intent = pending.intent;
-        const returnPath = pending.returnPath;
-        // The saved action can spend or run in this same page. A full reload
-        // would re-read the wallet on boot; staying here has to do it first.
-        void refreshTokens(undefined, runtime).finally(() => {
-          queuePremiumActionIntent(intent, returnPath, runtime);
-        });
-        return;
-      }
-      window.location.replace(pending.returnPath);
-      return;
-    }
-    if (!auth || auth.loading) return;
-    if (premiumReturnAttempt >= PREMIUM_RETURN_POLL_LIMIT) {
-      // Billing never confirmed the plan. Leaving `?billing=success` and the
-      // saved action behind would re-run this poll on every load from here on.
-      clearPendingPremiumAction();
-      url.searchParams.delete('billing');
-      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-      return;
-    }
-    const timer = window.setTimeout(
-      () => {
-        void Promise.allSettled([
-          auth.refreshProfile(),
-          refreshEntitlementsRef.current?.(),
-          refreshTokens(undefined, runtime),
-        ]).then(() => setPremiumReturnAttempt((attempt) => attempt + 1));
-      },
-      premiumReturnAttempt === 0 ? 0 : 2000,
-    );
-    return () => window.clearTimeout(timer);
-  }, [
-    auth,
-    billingPlan,
-    entitlements?.meError,
-    hasEntitlements,
-    impersonating,
-    isStaff,
-    premiumReturnAttempt,
-    runtime,
-  ]);
   const backToUpgrade = useCallback(() => {
     setDialog((current) =>
       current?.ownerKey === ownerKey && current.kind === 'checkout' && current.returnTo
@@ -389,6 +291,11 @@ export function EmbeddedCheckoutProvider({ children }: { children: ReactNode }) 
     <EmbeddedCheckoutContext.Provider value={checkoutApi}>
       <PremiumUpgradeContext.Provider value={upgradeApi}>
         {children}
+        {watchBillingReturn ? (
+          <Suspense fallback={null}>
+            <BillingReturnWatcher isStaff={isStaff} impersonating={impersonating} />
+          </Suspense>
+        ) : null}
         {upgrade ? (
           <Suspense fallback={<DialogChunkFallback label="Opening Pro options…" />}>
             <EmbeddedCheckoutContext.Provider value={upgradeCheckoutApi}>

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { type Profile } from '@linearbits/shared/api/types';
+import { ADMIN_MODULE_CATALOG, ADMIN_ROLE_PRESETS } from '@linearbits/shared/adminModuleCatalog';
 import {
-  ADMIN_MODULE_CATALOG,
   ADMIN_MODULE_IDS,
-  ADMIN_ROLE_PRESETS,
   adminEmailAllowed,
   hasStaffEntitlements,
   isPlatformOwner,
