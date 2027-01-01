@@ -90,13 +90,20 @@ export function TourOverlay({
       return;
     }
     const viewport = tourViewport();
-    setPlacement(
-      placeTourPopover({
-        target: clampSpotlightRect(rect, viewport),
-        card: { width: card.offsetWidth, height: card.offsetHeight },
-        viewport,
-        prefer: step.side,
-      }),
+    const nextPlacement = placeTourPopover({
+      target: clampSpotlightRect(rect, viewport),
+      card: { width: card.offsetWidth, height: card.offsetHeight },
+      viewport,
+      prefer: step.side,
+    });
+    setPlacement((prev) =>
+      prev &&
+      prev.x === nextPlacement.x &&
+      prev.y === nextPlacement.y &&
+      prev.side === nextPlacement.side &&
+      prev.arrow === nextPlacement.arrow
+        ? prev
+        : nextPlacement,
     );
   }, [rect, step.side, step.id]);
 

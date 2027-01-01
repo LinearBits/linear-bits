@@ -27,7 +27,7 @@ import { platformFetchResult } from '@/platform/api/platformClient';
 import { mergeUserSettingsResult } from '@/platform/api/userSettingsApi';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
-import { learningProfileWithEdit } from '@/surfaces/learning/learn/dashboard/learningInsights';
+import { learningProfileWithEdit } from '@/domain/learn/learnProfile';
 import { BrandLogo } from '@/shell/BrandLogo';
 import { FREE_ROOM_HREF, requestWelcomeDock } from './freeRoom';
 

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { memo, useCallback, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { InfoIcon, MoreHorizontalIcon, RotateCcwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
@@ -93,8 +93,8 @@ export function FlagSwitchboardTable({
                 row={row}
                 lockReason={lockReason}
                 open={openKey === row.key}
-                onDraft={(draft) => onDraft(row, draft)}
-                onOpenDetail={() => onOpenDetail(row)}
+                onDraft={onDraft}
+                onOpenDetail={onOpenDetail}
               />
             ))}
           </tbody>
@@ -107,7 +107,7 @@ export function FlagSwitchboardTable({
 /** Clicks on these keep their own behaviour instead of opening the flag. */
 const ROW_CONTROLS = 'a,button,input,select,textarea,label,[role="menuitem"]';
 
-function SwitchboardRow({
+const SwitchboardRow = memo(function SwitchboardRow({
   row,
   lockReason,
   open,
@@ -117,25 +117,27 @@ function SwitchboardRow({
   row: FlagRow;
   lockReason: string | undefined;
   open: boolean;
-  onDraft: (draft: FlagDraft | null) => void;
-  onOpenDetail: () => void;
+  onDraft: (row: FlagRow, draft: FlagDraft | null) => void;
+  onOpenDetail: (row: FlagRow) => void;
 }) {
   const changedAt = overrideChangedAt(row.server);
   const disabled = lockReason !== undefined;
   const derivedNote = flagDerivedNote(row);
+  const handleOpenDetail = useCallback(() => onOpenDetail(row), [onOpenDetail, row]);
+  const handleReset = useCallback(() => onDraft(row, flagResetDraft(row)), [onDraft, row]);
   // The whole row opens the flag's detail sheet; the switch and the actions
   // menu (whose popover portals out but still bubbles here) keep their clicks.
   const onRowClick = (event: MouseEvent<HTMLTableRowElement>) => {
     const target = event.target as HTMLElement;
     if (!event.currentTarget.contains(target)) return;
     if (target !== event.currentTarget && target.closest(ROW_CONTROLS)) return;
-    onOpenDetail();
+    handleOpenDetail();
   };
   const onRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
-    onOpenDetail();
+    handleOpenDetail();
   };
   return (
     <tr
@@ -207,7 +209,7 @@ function SwitchboardRow({
                 checked={row.desired}
                 disabled={disabled || flagInoperable(row)}
                 title={flagSwitchTitle(row, lockReason)}
-                onChange={(event) => onDraft(flagSwitchDraft(row, event.target.checked))}
+                onChange={(event) => onDraft(row, flagSwitchDraft(row, event.target.checked))}
               />
               <span
                 aria-hidden="true"
@@ -222,14 +224,14 @@ function SwitchboardRow({
           <FlagActionsMenu
             row={row}
             resetDisabled={disabled || (!row.overridden && !row.staged)}
-            onOpenDetail={onOpenDetail}
-            onReset={() => onDraft(flagResetDraft(row))}
+            onOpenDetail={handleOpenDetail}
+            onReset={handleReset}
           />
         </div>
       </td>
     </tr>
   );
-}
+});
 
 const menuItemCls =
   'flex min-h-9 w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-xs text-ink2 outline-none transition hover:bg-panel2 focus-visible:bg-panel2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
@@ -266,47 +268,49 @@ function FlagActionsMenu({
       >
         <MoreHorizontalIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
-      <Popover
-        open={open}
-        onClose={() => setOpen(false)}
-        anchorRef={triggerRef}
-        role="menu"
-        label={`Actions for ${row.entry.label}`}
-        className="w-[min(17rem,calc(100vw-1rem))] p-1"
-      >
-        <button
-          tabIndex={0}
-          type="button"
-          role="menuitem"
-          className={menuItemCls}
-          aria-label={`Open ${row.entry.label} details`}
-          onClick={() => select(onOpenDetail)}
+      {open ? (
+        <Popover
+          open={open}
+          onClose={() => setOpen(false)}
+          anchorRef={triggerRef}
+          role="menu"
+          label={`Actions for ${row.entry.label}`}
+          className="w-[min(17rem,calc(100vw-1rem))] p-1"
         >
-          <InfoIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span>
-            <span className="block font-semibold text-ink">View impact and dependencies</span>
-            <span className="block text-[12px] text-ink3">Open the operational detail sheet</span>
-          </span>
-        </button>
-        <button
-          tabIndex={0}
-          type="button"
-          role="menuitem"
-          className={menuItemCls}
-          aria-disabled={resetDisabled}
-          aria-label={`Reset ${row.entry.label} to default`}
-          title={flagResetTitle(row)}
-          onClick={() => {
-            if (!resetDisabled) select(onReset);
-          }}
-        >
-          <RotateCcwIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
-          <span>
-            <span className="block font-semibold text-ink">Reset to shipped default</span>
-            <span className="block text-[12px] text-ink3">Remove the stored override</span>
-          </span>
-        </button>
-      </Popover>
+          <button
+            tabIndex={0}
+            type="button"
+            role="menuitem"
+            className={menuItemCls}
+            aria-label={`Open ${row.entry.label} details`}
+            onClick={() => select(onOpenDetail)}
+          >
+            <InfoIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold text-ink">View impact and dependencies</span>
+              <span className="block text-[12px] text-ink3">Open the operational detail sheet</span>
+            </span>
+          </button>
+          <button
+            tabIndex={0}
+            type="button"
+            role="menuitem"
+            className={menuItemCls}
+            aria-disabled={resetDisabled}
+            aria-label={`Reset ${row.entry.label} to default`}
+            title={flagResetTitle(row)}
+            onClick={() => {
+              if (!resetDisabled) select(onReset);
+            }}
+          >
+            <RotateCcwIcon className="h-3.5 w-3.5 shrink-0 text-warn" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold text-ink">Reset to shipped default</span>
+              <span className="block text-[12px] text-ink3">Remove the stored override</span>
+            </span>
+          </button>
+        </Popover>
+      ) : null}
     </>
   );
 }

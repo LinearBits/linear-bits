@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftIcon,
   Columns3Icon,
@@ -52,6 +52,52 @@ ORDER BY department, dept_rank;`,
   },
 ];
 
+const SqlResultTable = memo(function SqlResultTable({
+  result,
+}: {
+  readonly result: SqlQueryResult | null;
+}) {
+  if (!result) {
+    return (
+      <div className="flex h-full min-h-[10rem] flex-col items-center justify-center gap-1.5 p-6 text-center">
+        <TableIcon size={18} className="text-ink3" aria-hidden="true" />
+        <p className="text-[13px] font-medium text-ink2">No results yet</p>
+        <p className="text-[12px] text-ink3">
+          Click <strong>Run SQL</strong> to execute your query against{' '}
+          <code className="font-mono text-ink2">department_salaries</code>.
+        </p>
+      </div>
+    );
+  }
+  if (result.columns.length === 0) {
+    return <p className="p-4 text-[12px] text-ink3">Query completed with no result columns.</p>;
+  }
+  return (
+    <table className="w-full border-collapse text-start text-[12px]">
+      <thead className="sticky top-0 border-b border-edge bg-panel2">
+        <tr>
+          {result.columns.map((col) => (
+            <th key={col} scope="col" className="px-3 py-2 font-semibold text-ink">
+              {col}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-edge/60">
+        {result.rows.map((row, rIdx) => (
+          <tr key={rIdx} className={cn(rIdx % 2 === 1 && 'bg-panel2/30')}>
+            {row.map((cell, cIdx) => (
+              <td key={cIdx} className="px-3 py-1.5 font-mono text-ink2 tabular-nums">
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+});
+
 export function SqlSandboxPanel({
   onBack,
   backLabel = 'All Experiments',
@@ -62,24 +108,39 @@ export function SqlSandboxPanel({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SqlQueryResult | null>(null);
   const sessionRef = useRef<SqlEngineSession | null>(null);
+  const sessionPromiseRef = useRef<Promise<SqlEngineSession> | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     return () => {
       void sessionRef.current?.close();
       sessionRef.current = null;
+      sessionPromiseRef.current = null;
     };
   }, []);
 
   const ensureSession = useCallback(async () => {
     if (sessionRef.current) return sessionRef.current;
+    if (sessionPromiseRef.current) return sessionPromiseRef.current;
     setStatus('booting');
-    const created = await sessionFactory();
-    sessionRef.current = created;
-    setStatus('ready');
-    return created;
+    const pending = sessionFactory()
+      .then((created) => {
+        sessionRef.current = created;
+        sessionPromiseRef.current = null;
+        setStatus('ready');
+        return created;
+      })
+      .catch((err) => {
+        sessionPromiseRef.current = null;
+        throw err;
+      });
+    sessionPromiseRef.current = pending;
+    return pending;
   }, [sessionFactory]);
 
   const handleRun = useCallback(async () => {
+    if (busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     try {
       const session = await ensureSession();
@@ -90,6 +151,8 @@ export function SqlSandboxPanel({
     } catch (err) {
       setError(err instanceof Error ? err.message : 'SQL execution failed');
       setStatus('error');
+    } finally {
+      busyRef.current = false;
     }
   }, [ensureSession, sql]);
 
@@ -280,41 +343,7 @@ export function SqlSandboxPanel({
           )}
 
           <div className="min-h-[10rem] flex-1 overflow-auto rounded-lg border border-edge bg-panel">
-            {!result ? (
-              <div className="flex h-full min-h-[10rem] flex-col items-center justify-center gap-1.5 p-6 text-center">
-                <TableIcon size={18} className="text-ink3" aria-hidden="true" />
-                <p className="text-[13px] font-medium text-ink2">No results yet</p>
-                <p className="text-[12px] text-ink3">
-                  Click <strong>Run SQL</strong> to execute your query against{' '}
-                  <code className="font-mono text-ink2">department_salaries</code>.
-                </p>
-              </div>
-            ) : result.columns.length === 0 ? (
-              <p className="p-4 text-[12px] text-ink3">Query completed with no result columns.</p>
-            ) : (
-              <table className="w-full border-collapse text-start text-[12px]">
-                <thead className="sticky top-0 border-b border-edge bg-panel2">
-                  <tr>
-                    {result.columns.map((col) => (
-                      <th key={col} scope="col" className="px-3 py-2 font-semibold text-ink">
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-edge/60">
-                  {result.rows.map((row, rIdx) => (
-                    <tr key={rIdx} className={cn(rIdx % 2 === 1 && 'bg-panel2/30')}>
-                      {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="px-3 py-1.5 font-mono text-ink2 tabular-nums">
-                          {cell}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+            <SqlResultTable result={result} />
           </div>
         </div>
       </div>

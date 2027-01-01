@@ -106,7 +106,21 @@ export function useAnchorRect(
 
     const scheduler = createAnimationFrameScheduler(() => {
       if (!element || !element.isConnected) return;
-      setTracking({ anchor, status: 'ready', rect: toRect(element) });
+      const nextRect = toRect(element);
+      setTracking((prev) => {
+        if (
+          prev.anchor === anchor &&
+          prev.status === 'ready' &&
+          prev.rect !== null &&
+          Math.round(prev.rect.x) === Math.round(nextRect.x) &&
+          Math.round(prev.rect.y) === Math.round(nextRect.y) &&
+          Math.round(prev.rect.width) === Math.round(nextRect.width) &&
+          Math.round(prev.rect.height) === Math.round(nextRect.height)
+        ) {
+          return prev;
+        }
+        return { anchor, status: 'ready', rect: nextRect };
+      });
     });
 
     const stopPolling = () => {

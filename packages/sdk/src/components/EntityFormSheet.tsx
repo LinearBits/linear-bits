@@ -72,7 +72,7 @@ function fieldQuickFill(
   );
 }
 
-function usePillEnumOptions(field: EntityField, value: string | boolean) {
+function pillEnumOptions(field: EntityField, value: string | boolean) {
   if (field.type !== 'enum' || !field.options) return null;
   const selectable = field.options.filter((opt) => opt.selectable !== false || opt.value === value);
   if (selectable.length < 2 || selectable.length > 5) return null;
@@ -150,7 +150,7 @@ function SdkFieldInputInner({
   }
 
   if (field.type === 'enum') {
-    const pillOptions = usePillEnumOptions(field, value);
+    const pillOptions = pillEnumOptions(field, value);
     if (pillOptions && !nested) {
       return (
         <PillChoiceGroup
@@ -506,7 +506,7 @@ export function EntityFormSheet<R extends EntityRecord>({
             );
           }
 
-          if (usePillEnumOptions(field, val ?? '')) {
+          if (pillEnumOptions(field, val ?? '')) {
             const labelId = `entity-form-${surface.id}-${field.key}-label`;
             const msgId = `entity-form-${surface.id}-${field.key}-msg`;
             const err = errors[field.key];

@@ -42,6 +42,10 @@ function moduleInfo(mod: AdminModule): AdminInfo {
   };
 }
 
+const MODULE_INFO_BY_ID: ReadonlyMap<string, AdminInfo> = new Map(
+  adminModules.map((mod) => [mod.id, moduleInfo(mod)]),
+);
+
 function ModuleFallback() {
   return (
     <div
@@ -117,13 +121,14 @@ function AdminRoutes() {
         />
         {adminModules.map((mod) => {
           const Module = mod.component;
+          const info = MODULE_INFO_BY_ID.get(mod.id) ?? null;
           return (
             <Route
               key={mod.id}
               path={mod.path}
               element={
                 <AdminRouteGuard>
-                  <AdminModuleInfoContext.Provider value={moduleInfo(mod)}>
+                  <AdminModuleInfoContext.Provider value={info}>
                     <Suspense fallback={<ModuleFallback />}>
                       <Module />
                     </Suspense>

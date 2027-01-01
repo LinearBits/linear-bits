@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 
+	"golang.org/x/sync/errgroup"
+
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -66,30 +68,88 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	workspaces, err := h.runtime.ListWorkspacesForProfile(r.Context(), p.ID, p.Email)
-	if err != nil {
-		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load ERP workspaces")
-		return
-	}
-
 	impersonating := h.sessions != nil && h.sessions.IsImpersonating(r.Context())
 	padID := padIdentity(p, impersonating)
-	if !impersonating && canLaunchPlatformAdmin(p) {
-		if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
-			platformWS, pwErr := port.EnsurePlatformWorkspace(r.Context(), padID)
-			if pwErr != nil {
-				slog.WarnContext(r.Context(), "erpbridge: ensure platform workspace failed", "profile_id", p.ID, "error", pwErr)
-			} else if platformWS != nil {
-				filtered := make([]erp.WorkspaceSummary, 0, len(workspaces)+1)
-				filtered = append(filtered, *platformWS)
-				for _, ws := range workspaces {
-					if ws.TenantID != platformWS.TenantID {
-						filtered = append(filtered, ws)
+
+	var (
+		workspaces []erp.WorkspaceSummary
+		pending    []erp.WorkspaceInvitation
+		deleted    []erp.DeletedWorkspace
+		quota      erp.WorkspaceCreationQuota
+		canCreate  bool
+	)
+
+	g, gctx := errgroup.WithContext(r.Context())
+
+	g.Go(func() error {
+		ws, err := h.runtime.ListWorkspacesForProfile(gctx, p.ID, p.Email)
+		if err != nil {
+			return err
+		}
+		if !impersonating && canLaunchPlatformAdmin(p) {
+			if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
+				platformWS, pwErr := port.EnsurePlatformWorkspace(gctx, padID)
+				if pwErr != nil {
+					slog.WarnContext(gctx, "erpbridge: ensure platform workspace failed", "profile_id", p.ID, "error", pwErr)
+				} else if platformWS != nil {
+					filtered := make([]erp.WorkspaceSummary, 0, len(ws)+1)
+					filtered = append(filtered, *platformWS)
+					for _, item := range ws {
+						if item.TenantID != platformWS.TenantID {
+							filtered = append(filtered, item)
+						}
 					}
+					ws = filtered
 				}
-				workspaces = filtered
 			}
 		}
+		workspaces = ws
+		return nil
+	})
+
+	g.Go(func() error {
+		list, err := h.runtime.ListInvitationsForEmail(gctx, p.Email)
+		if err != nil {
+			slog.WarnContext(gctx, "erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
+			return nil
+		}
+		pending = list
+		return nil
+	})
+
+	if recovery := h.recoveryPort(); recovery != nil && !impersonating {
+		g.Go(func() error {
+			list, err := recovery.DeletedWorkspacesForProfile(gctx, p.ID, p.Email)
+			if err != nil {
+				slog.WarnContext(gctx, "erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
+				return nil
+			}
+			deleted = list
+			return nil
+		})
+	}
+
+	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
+		g.Go(func() error {
+			var q erp.WorkspaceCreationQuota
+			var err error
+			if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
+				q, err = port.WorkspaceCreationQuotaForIdentity(gctx, padID)
+			} else {
+				q, err = h.runtime.WorkspaceCreationQuotaForProfile(gctx, p.ID, p.Email)
+			}
+			if err != nil {
+				return err
+			}
+			quota = q
+			canCreate = q.CanCreate
+			return nil
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load ERP workspaces")
+		return
 	}
 
 	out := make([]workspaceDTO, 0, len(workspaces))
@@ -100,34 +160,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	invitations := []erp.WorkspaceInvitation{}
-	if pending, err := h.runtime.ListInvitationsForEmail(r.Context(), p.Email); err != nil {
-		slog.WarnContext(r.Context(), "erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
-	} else {
-		invitations = invitationsForUnjoinedCompanies(workspaces, pending)
-	}
-
-	var deleted []erp.DeletedWorkspace
-	if recovery := h.recoveryPort(); recovery != nil && !impersonating {
-		if deleted, err = recovery.DeletedWorkspacesForProfile(r.Context(), p.ID, p.Email); err != nil {
-			slog.WarnContext(r.Context(), "erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
-		}
-	}
-
-	canCreate := false
-	var quota erp.WorkspaceCreationQuota
-	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
-		if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
-			quota, err = port.WorkspaceCreationQuotaForIdentity(r.Context(), padID)
-		} else {
-			quota, err = h.runtime.WorkspaceCreationQuotaForProfile(r.Context(), p.ID, p.Email)
-		}
-		if err != nil {
-			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
-			return
-		}
-		canCreate = quota.CanCreate
-	}
+	invitations := invitationsForUnjoinedCompanies(workspaces, pending)
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, workspaceDirectoryDTO{
 		Workspaces:             out,

@@ -9,6 +9,11 @@ interface BlockComment {
   timestamp: number;
 }
 
+const COMMENT_TIME_FMT = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
 function makeCommentId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
@@ -133,10 +138,7 @@ export default function CommentPopover({
               <div className="mb-1 flex items-center gap-2">
                 <span className="text-xs font-bold text-ink2">{c.user}</span>
                 <span className="ms-auto text-[12px] text-ink3">
-                  {new Date(c.timestamp).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+                  {COMMENT_TIME_FMT.format(c.timestamp)}
                 </span>
                 {!readOnly && (
                   <button

@@ -50,7 +50,7 @@ const ToolbarBtn = ({
       event.stopPropagation();
       onClick();
     }}
-    className="toolbar-btn rounded-md p-1.5 text-ink2 transition-all duration-100 hover:bg-panel2 hover:text-ink"
+    className="toolbar-btn rounded-md p-1.5 text-ink2 transition-colors duration-100 hover:bg-panel2 hover:text-ink"
   >
     <Icon className="h-3.5 w-3.5" />
   </button>

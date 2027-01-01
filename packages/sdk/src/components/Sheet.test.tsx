@@ -259,6 +259,8 @@ describe('Sheet with a form inside', () => {
         <input aria-label="Policy name" />
       </Sheet>,
     );
+    expect(getByText('Template catalog')).toBeTruthy();
+    fireEvent.click(getByRole('button', { name: 'Hide templates' }));
     expect(queryByText('Template catalog')).toBeNull();
     fireEvent.click(getByRole('button', { name: 'Show templates' }));
     expect(getByText('Template catalog')).toBeTruthy();

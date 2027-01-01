@@ -89,7 +89,7 @@
   min-width: 24px;
   min-height: 24px;
   margin: 0;
-  transition: all 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .block-editor-root .group\/block > div.absolute button svg {

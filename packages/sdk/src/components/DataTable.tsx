@@ -49,7 +49,10 @@ function SelectAll({
   readonly keys: readonly string[];
 }) {
   const ref = useRef<HTMLInputElement>(null);
-  const ticked = keys.filter((key) => selected.has(key)).length;
+  let ticked = 0;
+  for (const key of keys) {
+    if (selected.has(key)) ticked += 1;
+  }
   const all = rows > 0 && ticked === rows;
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = ticked > 0 && !all;
@@ -111,10 +114,21 @@ function useNeedsScrollStop(
     const scroller = scrollerRef.current;
     const table = tableRef.current;
     if (!scroller || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
+    let rafId = 0;
+    const schedule = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        measure();
+      });
+    };
+    const observer = new ResizeObserver(schedule);
     observer.observe(scroller);
     if (table) observer.observe(table);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
   }, [scrollerRef, tableRef, hasRows, measure]);
   return needs;
 }
@@ -259,7 +273,7 @@ export function DataTable<Row>({
     writeHiddenColumnKeys(persistKey, next);
   };
 
-  const keys = rows.map((row, index) => rowKey(row, index));
+  const keys = useMemo(() => rows.map((row, index) => rowKey(row, index)), [rows, rowKey]);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const shiftKeyRef = useRef(false);
   useEffect(() => {
@@ -326,7 +340,7 @@ export function DataTable<Row>({
                     align,
                     'whitespace-nowrap border-b border-edge px-[var(--erp-cell-x,0.625rem)] py-1.5 text-xs font-medium text-ink2',
                     column.sticky === 'right' &&
-                      'sticky end-0 z-[3] border-s border-edge/70 bg-panel2 shadow-[-8px_0_12px_-10px_color-mix(in_srgb,var(--ink)_24%,transparent)]',
+                      'sticky end-0 z-[3] border-s border-edge2 bg-panel2',
                   )}
                 >
                   {column.sortable && onSort ? (
@@ -398,7 +412,7 @@ export function DataTable<Row>({
                     </div>
                     <div className="max-h-48 space-y-0.5 overflow-y-auto">
                       {toggleableColumns.map((col) => {
-                        const visible = !hiddenCols.includes(col.key);
+                        const visible = !hiddenSet.has(col.key);
                         return (
                           <label
                             key={col.key}
@@ -522,7 +536,7 @@ export function DataTable<Row>({
                             : 'max-w-[22rem] truncate whitespace-nowrap',
                         column.align === 'right' && 'text-end tabular-nums',
                         column.sticky === 'right' &&
-                          'sticky end-0 z-[1] border-s border-edge/60 bg-panel shadow-[-8px_0_12px_-10px_color-mix(in_srgb,var(--ink)_24%,transparent)] group-hover/row:bg-panel2',
+                          'sticky end-0 z-[1] border-s border-edge2 bg-panel group-hover/row:bg-panel2',
                       )}
                     >
                       {column.render(row)}
