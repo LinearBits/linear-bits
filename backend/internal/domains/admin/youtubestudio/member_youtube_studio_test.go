@@ -126,9 +126,9 @@ func TestMemberYouTubeStudioRequiresPro(t *testing.T) {
 		t.Fatalf("PUT returned %d, want Pro gate", got.Code)
 	}
 	for _, role := range []string{identitykit.RoleSupport, identitykit.RoleEditor} {
-		staffWithoutPro := bookAuth{profile: &identitykit.Profile{ID: "staff-" + role, PlanID: "free", AdminRole: role}}
-		if got := memberStudioRequest(t, store, staffWithoutPro, http.MethodPut, "/api/studio/youtube/scripts/draft-one", ""); got.Code != http.StatusPaymentRequired {
-			t.Fatalf("role %s on free plan returned %d, want 402", role, got.Code)
+		staffOnFree := bookAuth{profile: &identitykit.Profile{ID: "staff-" + role, PlanID: "free", AdminRole: role}}
+		if got := memberStudioRequest(t, store, staffOnFree, http.MethodGet, "/api/studio/youtube/scripts", ""); got.Code != http.StatusOK {
+			t.Fatalf("role %s on free plan returned %d, want 200 (staff entitlements)", role, got.Code)
 		}
 	}
 	fullAdmin := bookAuth{profile: &identitykit.Profile{ID: "admin-1", PlanID: "free", AdminRole: identitykit.RoleAdmin}}

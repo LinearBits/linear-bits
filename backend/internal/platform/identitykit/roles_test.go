@@ -319,10 +319,13 @@ func TestAdminEmailAllowed(t *testing.T) {
 }
 
 func sharedPermissionsPath() string {
+	candidates := []string{"adminModuleCatalog.ts", "permissions.ts"}
 	if root := strings.TrimSpace(os.Getenv("LINEAR_PAD_ROOT")); root != "" {
-		p := filepath.Join(root, "packages", "shared", "src", "permissions.ts")
-		if fileExists(p) {
-			return p
+		for _, name := range candidates {
+			p := filepath.Join(root, "packages", "shared", "src", name)
+			if fileExists(p) {
+				return p
+			}
 		}
 	}
 	_, file, _, ok := runtime.Caller(0)
@@ -331,13 +334,15 @@ func sharedPermissionsPath() string {
 	}
 	dir := filepath.Dir(file)
 	for i := 0; i < 10; i++ {
-		here := filepath.Join(dir, "packages", "shared", "src", "permissions.ts")
-		if fileExists(here) {
-			return here
-		}
-		sib := filepath.Join(dir, "linear-pad", "packages", "shared", "src", "permissions.ts")
-		if fileExists(sib) {
-			return sib
+		for _, name := range candidates {
+			here := filepath.Join(dir, "packages", "shared", "src", name)
+			if fileExists(here) {
+				return here
+			}
+			sib := filepath.Join(dir, "linear-pad", "packages", "shared", "src", name)
+			if fileExists(sib) {
+				return sib
+			}
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
