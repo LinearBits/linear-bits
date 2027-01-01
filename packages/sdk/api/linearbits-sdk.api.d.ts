@@ -287,6 +287,20 @@ export declare function RecordInspector({ docked, trigger, record, title, subtit
 }): import("react").JSX.Element;
 //# sourceMappingURL=RecordReview.d.ts.map
 
+// --- components/SdkFieldInput.d.ts ---
+import type { PlatformHost } from '../host';
+import type { EntityField } from '../module';
+import { type SdkRowInputProps } from './EntityRowsField';
+export declare function fieldClauseChip(field: EntityField): import("react").JSX.Element | undefined;
+export declare function fieldQuickFill(field: EntityField, value: string | boolean, onChange: (next: string | boolean) => void, disabled: boolean): import("react").JSX.Element | undefined;
+export declare function pillEnumOptions(field: EntityField, value: string | boolean): import("..").EntityFieldOption[] | null;
+export declare function SdkFieldInputInner({ host, field, value, onChange, disabled, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, 'aria-required': ariaRequired, nested, }: SdkRowInputProps & {
+    readonly host: PlatformHost | null;
+    readonly id?: string | undefined;
+    readonly nested?: boolean;
+}): import("react").JSX.Element;
+//# sourceMappingURL=SdkFieldInput.d.ts.map
+
 // --- components/Sheet.d.ts ---
 import { type ReactNode, type RefObject } from 'react';
 import { type BtnSize } from '@linearbits/design/ui/formControls';
@@ -306,13 +320,17 @@ export declare function SheetCancel({ size, onLeave, children, }: {
  * close icon and `SheetCancel` then ask before the edits are dropped. `busy`
  * keeps it open while a save runs.
  */
-export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, footer, shortcutHint, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
+export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, tabs, scrollResetKey, footer, shortcutHint, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
     readonly open: boolean;
     readonly onClose: () => void;
     readonly title: string;
     readonly subtitle?: string | undefined;
     readonly leading?: ReactNode;
     readonly headerActions?: ReactNode;
+    /** Optional flush tab bar rendered sticky directly below the header (e.g. `DialogStepTabs`). */
+    readonly tabs?: ReactNode;
+    /** Changing this value scrolls the sheet body back to the top (e.g. active tab id). */
+    readonly scrollResetKey?: unknown;
     readonly footer?: ReactNode;
     readonly shortcutHint?: ReactNode;
     /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
@@ -338,6 +356,19 @@ export declare function Sheet({ open, onClose, title, subtitle, leading, headerA
     readonly children: ReactNode;
 }): import("react").JSX.Element;
 //# sourceMappingURL=Sheet.d.ts.map
+
+// --- components/entityFormSections.d.ts ---
+import type { DialogStepTabItem } from '@linearbits/design/ui/DialogStudioTabs';
+import type { EntityField } from '../module';
+export interface SdkFormSection {
+    readonly id: string;
+    readonly label: string;
+    readonly fields: readonly EntityField[];
+}
+export declare function isSdkFieldFilled(field: EntityField, value: string | boolean | undefined): boolean;
+export declare function buildSdkFormSections(editableFields: readonly EntityField[]): readonly SdkFormSection[];
+export declare function summarizeSdkFormSections(sections: readonly SdkFormSection[], draft: Readonly<Record<string, string | boolean>>, errors: Readonly<Record<string, string>>): readonly DialogStepTabItem<string>[];
+//# sourceMappingURL=entityFormSections.d.ts.map
 
 // --- components/entityRows.d.ts ---
 import type { EntityField, EntityRecord, EntityRowField, EntityRows } from '../module';
@@ -4437,6 +4468,7 @@ export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilt
 export { Admonition, AdmonitionTypeIcon, type AdmonitionLayout, type AdmonitionProps, type AdmonitionType, } from '@linearbits/design/ui/Admonition';
 export { FormCard, FormCardContent, FormCardFooter, FormCardHeader, FormItemLayout, RadioGroupCard, RadioGroupCardItem, RadioGroupStacked, RadioGroupStackedItem, type FormCardContentProps, type FormCardFooterProps, type FormCardProps, type FormItemLayoutMode, type FormItemLayoutProps, type RadioGroupCardItemProps, type RadioGroupProps, type RadioGroupStackedItemProps, } from '@linearbits/design/ui/FormCard';
 export { DialogDiscardBar, DialogShortcutHint, DialogTemplateRail, DialogTemplateToggle, FormProgressPill, LivePreviewBlock, MultiPillChoiceGroup, PillChoiceGroup, QuickFillChips, SyntaxClauseChip, useDialogSubmitShortcut, type DialogDiscardBarProps, type DialogShortcutHintProps, type DialogTemplateItem, type DialogTemplateRailProps, type DialogTemplateToggleProps, type FormProgressPillProps, type LivePreviewBlockProps, type MultiPillChoiceGroupProps, type PillChoiceGroupProps, type PillChoiceOption, type QuickFillChipsProps, type QuickFillOption, type SyntaxClauseChipProps, } from '@linearbits/design/ui/DialogStudio';
+export { DialogStepFooter, DialogStepTabs, dialogTabPanelProps, useDialogTabs, type DialogStepFooterProps, type DialogStepTabItem, type DialogStepTabsProps, type DialogStepTabsSurface, type DialogStepTabStatus, type UseDialogTabsOptions, type UseDialogTabsResult, } from '@linearbits/design/ui/DialogStudioTabs';
 export { DialogFooter, DialogHeader, DialogSection, DialogSectionSeparator, SectionedDialog, SheetSection, SheetSeparator, TextConfirmDialog, type DialogHeaderProps, type DialogSize, type SectionedDialogProps, type TextConfirmDialogProps, } from '@linearbits/design/ui/SectionedDialog';
 export { SidePanel, type SidePanelProps, type SidePanelSize, } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';

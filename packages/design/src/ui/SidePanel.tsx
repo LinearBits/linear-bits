@@ -40,6 +40,10 @@ export interface SidePanelProps {
   readonly description?: ReactNode;
   readonly leading?: ReactNode;
   readonly headerActions?: ReactNode;
+  /** Optional flush tab bar rendered sticky directly below the header (e.g. `DialogStepTabs`). */
+  readonly tabs?: ReactNode;
+  /** Changing this value scrolls the panel body back to the top (e.g. active tab id). */
+  readonly scrollResetKey?: unknown;
   readonly side?: 'right' | 'left' | undefined;
   readonly size?: SidePanelSize | undefined;
   readonly expandable?: boolean | undefined;
@@ -77,6 +81,8 @@ export function SidePanel({
   description,
   leading,
   headerActions,
+  tabs,
+  scrollResetKey,
   side = 'right',
   size = 'medium',
   expandable = false,
@@ -107,6 +113,7 @@ export function SidePanel({
   const descriptionId = useId();
   const railId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
@@ -122,6 +129,12 @@ export function SidePanel({
   useEffect(() => {
     if (!open || !dirty) setConfirmingDiscard(false);
   }, [open, dirty]);
+
+  useEffect(() => {
+    if (scrollResetKey !== undefined && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [scrollResetKey]);
 
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -227,7 +240,9 @@ export function SidePanel({
             closeLabel="Close panel"
             className="bg-surface-100"
           />
+          {tabs}
           <div
+            ref={bodyRef}
             data-slot="side-panel-body"
             className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4', bodyClassName)}
           >
@@ -246,8 +261,10 @@ export function SidePanel({
             />
           ) : footer ? (
             <DialogFooter className="pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-              {shortcutHint ? (
-                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              {shortcutHint !== undefined ? (
+                shortcutHint ? (
+                  <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+                ) : null
               ) : onSubmitShortcut ? (
                 <DialogShortcutHint className="me-auto" />
               ) : null}

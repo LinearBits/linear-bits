@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -93,6 +94,8 @@ export function Sheet({
   subtitle,
   leading,
   headerActions,
+  tabs,
+  scrollResetKey,
   footer,
   shortcutHint,
   sideRail,
@@ -116,6 +119,10 @@ export function Sheet({
   readonly subtitle?: string | undefined;
   readonly leading?: ReactNode;
   readonly headerActions?: ReactNode;
+  /** Optional flush tab bar rendered sticky directly below the header (e.g. `DialogStepTabs`). */
+  readonly tabs?: ReactNode;
+  /** Changing this value scrolls the sheet body back to the top (e.g. active tab id). */
+  readonly scrollResetKey?: unknown;
   readonly footer?: ReactNode;
   readonly shortcutHint?: ReactNode;
   /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
@@ -161,6 +168,12 @@ export function Sheet({
   );
   const closing = useMemo(() => ({ close, busy }), [close, busy]);
   const contentRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scrollResetKey !== undefined && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [scrollResetKey]);
   const autoSubmit = useCallback(() => {
     if (onSubmitShortcut) {
       onSubmitShortcut();
@@ -270,13 +283,19 @@ export function Sheet({
             </div>
           </header>
           <LoadingLine loading={loading} label="Loading panel" className="-mt-px" />
-          <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+          {tabs}
+          <div
+            ref={bodyRef}
+            className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5"
+          >
             {children}
           </div>
           {footer && (
             <footer className="flex max-h-[40dvh] shrink-0 flex-wrap items-center justify-end gap-2 overflow-auto border-t border-edge bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-              {shortcutHint ? (
-                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              {shortcutHint !== undefined ? (
+                shortcutHint ? (
+                  <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+                ) : null
               ) : onSubmitShortcut ? (
                 <DialogShortcutHint className="me-auto" />
               ) : null}

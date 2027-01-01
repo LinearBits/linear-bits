@@ -41,6 +41,19 @@ export {
   type QuickFillChipsProps,
   type QuickFillOption,
 } from './DialogStudioChoices';
+export {
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
+  useDialogTabs,
+  type DialogStepFooterProps,
+  type DialogStepTabItem,
+  type DialogStepTabsProps,
+  type DialogStepTabsSurface,
+  type DialogStepTabStatus,
+  type UseDialogTabsOptions,
+  type UseDialogTabsResult,
+} from './DialogStudioTabs';
 
 /* ── LivePreviewBlock (read-only generated preview + optional inline editor slot) ── */
 

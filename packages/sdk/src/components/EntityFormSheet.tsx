@@ -3,82 +3,33 @@ import {
   DialogTemplateRail,
   FormProgressPill,
   PillChoiceGroup,
-  QuickFillChips,
-  SyntaxClauseChip,
   type DialogTemplateItem,
-  type QuickFillOption,
 } from '@linearbits/design/ui/DialogStudio';
-import { Btn, Field, Hint, Label, TextArea, TextInput } from '@linearbits/design/ui/formControls';
+import {
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
+  useDialogTabs,
+} from '@linearbits/design/ui/DialogStudioTabs';
+import { Btn, Field, Hint, Label } from '@linearbits/design/ui/formControls';
 import { normalizeUiTone } from '@linearbits/design/ui/tone';
 import type { EntityApi, PlatformHost } from '../host';
-import type { EntityField, EntityRecord, EntitySurface } from '../module';
-import { EntityRefPicker } from './EntityRefPicker';
+import type { EntityRecord, EntitySurface } from '../module';
+import {
+  buildSdkFormSections,
+  isSdkFieldFilled,
+  summarizeSdkFormSections,
+} from './entityFormSections';
 import { rowsSpec } from './entityRows';
 import { EntityRowsField, type SdkRowInputProps } from './EntityRowsField';
 import { buildInitialDraft, parseFieldPayload } from './entityTableHelpers';
-import { Select } from './primitives';
+import {
+  fieldClauseChip,
+  fieldQuickFill,
+  pillEnumOptions,
+  SdkFieldInputInner,
+} from './SdkFieldInput';
 import { Sheet, SheetCancel } from './Sheet';
-
-function isoOffsetDay(days: number): string {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function fieldClauseChip(field: EntityField) {
-  if (field.type === 'percent') return <SyntaxClauseChip>%</SyntaxClauseChip>;
-  if (field.type === 'money') return <SyntaxClauseChip>amount</SyntaxClauseChip>;
-  if (field.type === 'json' && !rowsSpec(field)) return <SyntaxClauseChip>json</SyntaxClauseChip>;
-  if (field.type === 'ref' && field.refEntity) {
-    return <SyntaxClauseChip>{field.refEntity}</SyntaxClauseChip>;
-  }
-  return undefined;
-}
-
-function fieldQuickFill(
-  field: EntityField,
-  value: string | boolean,
-  onChange: (next: string | boolean) => void,
-  disabled: boolean,
-) {
-  if (disabled) return undefined;
-  let options: readonly QuickFillOption[] | null = null;
-  if (field.type === 'date') {
-    options = [
-      { label: 'Today', value: isoOffsetDay(0) },
-      { label: '+7d', value: isoOffsetDay(7) },
-      { label: '+30d', value: isoOffsetDay(30) },
-    ];
-  } else if (field.type === 'percent') {
-    options = [
-      { label: '0%', value: '0' },
-      { label: '5%', value: '5' },
-      { label: '10%', value: '10' },
-      { label: '15%', value: '15' },
-      { label: '20%', value: '20' },
-    ];
-  }
-  if (!options) return undefined;
-  return (
-    <QuickFillChips
-      label={`Quick fill ${field.label}`}
-      options={options}
-      activeValue={typeof value === 'string' ? value : undefined}
-      onPick={onChange}
-    />
-  );
-}
-
-function pillEnumOptions(field: EntityField, value: string | boolean) {
-  if (field.type !== 'enum' || !field.options) return null;
-  const selectable = field.options.filter((opt) => opt.selectable !== false || opt.value === value);
-  if (selectable.length < 2 || selectable.length > 5) return null;
-  if (selectable.some((opt) => opt.label.length > 18)) return null;
-  return selectable;
-}
 
 export function SdkFieldInput({
   host,
@@ -105,172 +56,6 @@ export function SdkFieldInput({
       aria-invalid={invalid}
       aria-required={ariaRequired}
       nested={nested}
-    />
-  );
-}
-
-function SdkFieldInputInner({
-  host,
-  field,
-  value,
-  onChange,
-  disabled = false,
-  id,
-  'aria-describedby': describedBy,
-  'aria-invalid': invalid,
-  'aria-required': ariaRequired,
-  nested = false,
-}: SdkRowInputProps & {
-  readonly host: PlatformHost | null;
-  readonly id?: string | undefined;
-  readonly nested?: boolean;
-}) {
-  const NestedInput = useCallback(
-    (props: SdkRowInputProps) => <SdkFieldInput {...props} host={host} nested />,
-    [host],
-  );
-
-  if (field.type === 'boolean') {
-    return (
-      <label className="inline-flex items-center gap-2 text-sm text-ink">
-        <input
-          id={id}
-          type="checkbox"
-          checked={Boolean(value)}
-          disabled={disabled}
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-          aria-required={ariaRequired}
-          onChange={(e) => onChange(e.target.checked)}
-          className="accent-[var(--accent)]"
-        />
-        <span>{field.label}</span>
-      </label>
-    );
-  }
-
-  if (field.type === 'enum') {
-    const pillOptions = pillEnumOptions(field, value);
-    if (pillOptions && !nested) {
-      return (
-        <PillChoiceGroup
-          name={field.key}
-          value={typeof value === 'string' ? value : ''}
-          options={pillOptions.map((opt) => ({
-            value: opt.value,
-            label: opt.label,
-            tone: opt.tone ? normalizeUiTone(opt.tone) : undefined,
-          }))}
-          disabled={disabled}
-          allowEmpty={!field.required}
-          aria-label={field.label}
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-          aria-required={ariaRequired}
-          onChange={onChange}
-        />
-      );
-    }
-    const options = [
-      ...(field.required ? [] : [{ value: '', label: 'Select…' }]),
-      ...(field.options ?? [])
-        .filter((opt) => opt.selectable !== false || opt.value === value)
-        .map((opt) => ({ value: opt.value, label: opt.label })),
-    ];
-    return (
-      <Select
-        id={id}
-        options={options}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        aria-required={ariaRequired}
-        value={typeof value === 'string' ? value : ''}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  }
-
-  // Rows inside a row are edited as their JSON, which saves exactly what was
-  // typed; the structured editor would hand its untyped drafts to the outer row.
-  if (rowsSpec(field) && !nested) {
-    return (
-      <EntityRowsField
-        field={field}
-        value={typeof value === 'string' ? value : '[]'}
-        disabled={disabled}
-        Input={NestedInput}
-        onChange={onChange}
-      />
-    );
-  }
-
-  if (field.type === 'ref' && field.refEntity && host) {
-    return (
-      <EntityRefPicker
-        host={host}
-        entity={field.refEntity}
-        filter={field.refFilter}
-        name={field.key}
-        label={field.label}
-        value={typeof value === 'string' ? value : ''}
-        required={field.required === true}
-        disabled={disabled}
-        placeholder={field.placeholder}
-        onChange={onChange}
-        aria-describedby={describedBy}
-        aria-invalid={invalid}
-        aria-required={ariaRequired}
-      />
-    );
-  }
-
-  if (field.type === 'longtext' || field.type === 'json') {
-    return (
-      <TextArea
-        id={id}
-        disabled={disabled}
-        aria-describedby={describedBy}
-        aria-invalid={invalid || undefined}
-        aria-required={ariaRequired}
-        value={typeof value === 'string' ? value : ''}
-        placeholder={field.placeholder}
-        rows={field.type === 'json' ? 5 : 3}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    );
-  }
-
-  const inputType =
-    field.type === 'number' ||
-    field.type === 'integer' ||
-    field.type === 'money' ||
-    field.type === 'percent'
-      ? 'number'
-      : field.type === 'date'
-        ? 'date'
-        : field.type === 'datetime'
-          ? 'datetime-local'
-          : field.type === 'email'
-            ? 'email'
-            : field.type === 'phone'
-              ? 'tel'
-              : field.type === 'url'
-                ? 'url'
-                : 'text';
-
-  return (
-    <TextInput
-      id={id}
-      type={inputType}
-      disabled={disabled}
-      aria-describedby={describedBy}
-      aria-invalid={invalid || undefined}
-      aria-required={ariaRequired}
-      step={field.type === 'integer' ? '1' : inputType === 'number' ? 'any' : undefined}
-      value={typeof value === 'string' ? value : ''}
-      placeholder={field.placeholder}
-      onChange={(e) => onChange(e.target.value)}
     />
   );
 }
@@ -332,13 +117,27 @@ export function EntityFormSheet<R extends EntityRecord>({
     [editableFields],
   );
   const missingRequired = useMemo(
-    () =>
-      requiredFields.filter((field) => {
-        const val = draft[field.key];
-        const str = typeof val === 'string' ? val.trim() : val ? '1' : '';
-        return !str || (Boolean(rowsSpec(field)) && str === '[]');
-      }),
+    () => requiredFields.filter((field) => !isSdkFieldFilled(field, draft[field.key])),
     [draft, requiredFields],
+  );
+
+  const formSections = useMemo(() => buildSdkFormSections(editableFields), [editableFields]);
+  const tabbed = formSections.length >= 2;
+  const sectionIds = useMemo(
+    () => (tabbed ? formSections.map((section) => section.id) : ['all']),
+    [formSections, tabbed],
+  );
+  const tabs = useDialogTabs(sectionIds, {
+    resetKey: `${surface.id}:${mode}:${record?.id ?? 'new'}`,
+  });
+  const activeSection = tabbed
+    ? (formSections.find((section) => section.id === tabs.activeTab) ?? formSections[0]!)
+    : null;
+  const visibleFields = activeSection ? activeSection.fields : editableFields;
+
+  const stepTabItems = useMemo(
+    () => (tabbed ? summarizeSdkFormSections(formSections, draft, errors) : []),
+    [draft, errors, formSections, tabbed],
   );
 
   const templatePresets = useMemo<readonly DialogTemplateItem[]>(() => {
@@ -370,15 +169,29 @@ export function EntityFormSheet<R extends EntityRecord>({
     setErrors({});
   };
 
-  const handleJumpMissing = () => {
-    const next = missingRequired[0];
-    if (!next) return;
-    const container = formRef.current?.querySelector<HTMLElement>(`[data-sdk-field="${next.key}"]`);
+  const focusFieldKey = (key: string) => {
+    const container = formRef.current?.querySelector<HTMLElement>(`[data-sdk-field="${key}"]`);
     const target = container?.querySelector<HTMLElement>(
       'input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [role="combobox"]',
     );
     target?.focus();
     target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  };
+
+  const handleJumpMissing = () => {
+    const next = missingRequired[0];
+    if (!next) return;
+    if (tabbed) {
+      const targetSection = formSections.find((section) =>
+        section.fields.some((field) => field.key === next.key),
+      );
+      if (targetSection && targetSection.id !== tabs.activeTab) {
+        tabs.setActiveTab(targetSection.id);
+        window.requestAnimationFrame(() => focusFieldKey(next.key));
+        return;
+      }
+    }
+    focusFieldKey(next.key);
   };
 
   const submitForm = async () => {
@@ -390,6 +203,16 @@ export function EntityFormSheet<R extends EntityRecord>({
     );
     if (Object.keys(fieldErrors).length > 0) {
       setErrors(fieldErrors);
+      const firstErrKey = Object.keys(fieldErrors)[0];
+      if (tabbed && firstErrKey) {
+        const errSection = formSections.find((section) =>
+          section.fields.some((field) => field.key === firstErrKey),
+        );
+        if (errSection && errSection.id !== tabs.activeTab) {
+          tabs.setActiveTab(errSection.id);
+        }
+        window.requestAnimationFrame(() => focusFieldKey(firstErrKey));
+      }
       return;
     }
     setSubmitting(true);
@@ -415,6 +238,12 @@ export function EntityFormSheet<R extends EntityRecord>({
     void submitForm();
   };
 
+  const formId = `entity-form-${surface.id}`;
+  const nextSection = tabs.nextTabId
+    ? formSections.find((section) => section.id === tabs.nextTabId)
+    : undefined;
+  const submitText = mode === 'create' ? `Create ${surface.noun}` : 'Save changes';
+
   return (
     <Sheet
       open
@@ -423,9 +252,22 @@ export function EntityFormSheet<R extends EntityRecord>({
       busy={submitting}
       restoreFocusTo={restoreFocusTo}
       title={mode === 'create' ? `New ${surface.noun}` : `Edit ${surface.noun}`}
+      scrollResetKey={tabbed ? tabs.activeTab : undefined}
+      tabs={
+        tabbed ? (
+          <DialogStepTabs
+            idPrefix={formId}
+            aria-label={`${surface.noun} form sections`}
+            items={stepTabItems}
+            value={tabs.activeTab}
+            onChange={tabs.setActiveTab}
+          />
+        ) : undefined
+      }
       onSubmitShortcut={() => {
         if (!submitting) formRef.current?.requestSubmit();
       }}
+      shortcutHint={tabbed ? null : undefined}
       sideRail={
         templatePresets.length > 0 ? (
           <DialogTemplateRail
@@ -438,23 +280,32 @@ export function EntityFormSheet<R extends EntityRecord>({
       }
       sideRailCount={templatePresets.length}
       footer={
-        <>
-          <SheetCancel size="sm" />
-          <Btn
-            variant="primary"
-            size="sm"
-            type="submit"
-            form={`entity-form-${surface.id}`}
-            loading={submitting}
-          >
-            {mode === 'create' ? `Create ${surface.noun}` : 'Save changes'}
-          </Btn>
-        </>
+        tabbed ? (
+          <DialogStepFooter
+            stepIndex={tabs.stepIndex}
+            stepCount={tabs.stepCount}
+            nextStepLabel={nextSection?.label}
+            onBack={tabs.goBack}
+            onNext={tabs.goNext}
+            cancel={<SheetCancel size="sm" />}
+            formId={formId}
+            submitLabel={submitText}
+            submitting={submitting}
+            allowEarlySubmit={missingRequired.length === 0}
+          />
+        ) : (
+          <>
+            <SheetCancel size="sm" />
+            <Btn variant="primary" size="sm" type="submit" form={formId} loading={submitting}>
+              {submitText}
+            </Btn>
+          </>
+        )
       }
     >
       <form
         ref={formRef}
-        id={`entity-form-${surface.id}`}
+        id={formId}
         noValidate
         onSubmit={handleSubmit}
         className="flex flex-col gap-3"
@@ -469,120 +320,133 @@ export function EntityFormSheet<R extends EntityRecord>({
             />
           </div>
         ) : null}
-        {editableFields.map((field) => {
-          const val = draft[field.key];
-          const setVal = (next: string | boolean) => {
-            setDraft((prev) => ({ ...prev, [field.key]: next }));
-            setErrors((prev) => {
-              if (!prev[field.key]) return prev;
-              const copy = { ...prev };
-              delete copy[field.key];
-              return copy;
-            });
-          };
+        <div
+          className="flex flex-col gap-3"
+          {...(tabbed && activeSection ? dialogTabPanelProps(formId, activeSection.id) : {})}
+        >
+          {visibleFields.map((field) => {
+            const val = draft[field.key];
+            const setVal = (next: string | boolean) => {
+              setDraft((prev) => ({ ...prev, [field.key]: next }));
+              setErrors((prev) => {
+                if (!prev[field.key]) return prev;
+                const copy = { ...prev };
+                delete copy[field.key];
+                return copy;
+              });
+            };
 
-          if (rowsSpec(field)) {
+            if (rowsSpec(field)) {
+              return (
+                <div key={field.key} data-sdk-field={field.key}>
+                  <EntityRowsField
+                    field={field}
+                    value={typeof val === 'string' ? val : '[]'}
+                    Input={RowInput}
+                    hint={field.hint}
+                    error={errors[field.key]}
+                    onChange={setVal}
+                  />
+                </div>
+              );
+            }
+
+            if (field.type === 'boolean') {
+              return (
+                <div key={field.key} data-sdk-field={field.key}>
+                  <Field hint={field.hint} error={errors[field.key]}>
+                    <SdkFieldInput
+                      host={host}
+                      field={field}
+                      value={Boolean(val)}
+                      onChange={setVal}
+                    />
+                  </Field>
+                </div>
+              );
+            }
+
+            if (pillEnumOptions(field, val ?? '')) {
+              const labelId = `entity-form-${surface.id}-${field.key}-label`;
+              const msgId = `entity-form-${surface.id}-${field.key}-msg`;
+              const err = errors[field.key];
+              return (
+                <div
+                  key={field.key}
+                  data-sdk-field={field.key}
+                  className="shared-field flex min-w-0 flex-col gap-1 wrap-anywhere"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span id={labelId}>
+                      <Label className="shared-field__label">
+                        {field.label}
+                        {field.required ? (
+                          <span
+                            aria-hidden="true"
+                            className="shared-field__required ms-0.5 text-bad"
+                          >
+                            *
+                          </span>
+                        ) : null}
+                      </Label>
+                    </span>
+                    {fieldClauseChip(field)}
+                  </div>
+                  <PillChoiceGroup
+                    name={field.key}
+                    value={typeof val === 'string' ? val : ''}
+                    options={(field.options ?? [])
+                      .filter((opt) => opt.selectable !== false || opt.value === val)
+                      .map((opt) => ({
+                        value: opt.value,
+                        label: opt.label,
+                        tone: opt.tone ? normalizeUiTone(opt.tone) : undefined,
+                      }))}
+                    allowEmpty={!field.required}
+                    aria-labelledby={labelId}
+                    aria-describedby={err || field.hint ? msgId : undefined}
+                    aria-invalid={err ? true : undefined}
+                    aria-required={field.required ? true : undefined}
+                    onChange={setVal}
+                  />
+                  {err ? (
+                    <span
+                      id={msgId}
+                      role="alert"
+                      className="shared-field__error text-[length:var(--node-fs-xs,12px)] font-medium text-bad"
+                    >
+                      {err}
+                    </span>
+                  ) : field.hint ? (
+                    <Hint id={msgId} className="shared-field__hint">
+                      {field.hint}
+                    </Hint>
+                  ) : null}
+                </div>
+              );
+            }
+
             return (
               <div key={field.key} data-sdk-field={field.key}>
-                <EntityRowsField
-                  field={field}
-                  value={typeof val === 'string' ? val : '[]'}
-                  Input={RowInput}
+                <Field
+                  label={field.label}
+                  afterLabel={fieldClauseChip(field)}
+                  required={field.required}
                   hint={field.hint}
                   error={errors[field.key]}
-                  onChange={setVal}
-                />
-              </div>
-            );
-          }
-
-          if (field.type === 'boolean') {
-            return (
-              <div key={field.key} data-sdk-field={field.key}>
-                <Field hint={field.hint} error={errors[field.key]}>
-                  <SdkFieldInput host={host} field={field} value={Boolean(val)} onChange={setVal} />
+                  quickFill={fieldQuickFill(field, val ?? '', setVal, false)}
+                >
+                  <SdkFieldInputInner
+                    host={host}
+                    field={field}
+                    value={typeof val === 'string' ? val : ''}
+                    onChange={setVal}
+                  />
                 </Field>
               </div>
             );
-          }
-
-          if (pillEnumOptions(field, val ?? '')) {
-            const labelId = `entity-form-${surface.id}-${field.key}-label`;
-            const msgId = `entity-form-${surface.id}-${field.key}-msg`;
-            const err = errors[field.key];
-            return (
-              <div
-                key={field.key}
-                data-sdk-field={field.key}
-                className="shared-field flex min-w-0 flex-col gap-1 wrap-anywhere"
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span id={labelId}>
-                    <Label className="shared-field__label">
-                      {field.label}
-                      {field.required ? (
-                        <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
-                          *
-                        </span>
-                      ) : null}
-                    </Label>
-                  </span>
-                  {fieldClauseChip(field)}
-                </div>
-                <PillChoiceGroup
-                  name={field.key}
-                  value={typeof val === 'string' ? val : ''}
-                  options={(field.options ?? [])
-                    .filter((opt) => opt.selectable !== false || opt.value === val)
-                    .map((opt) => ({
-                      value: opt.value,
-                      label: opt.label,
-                      tone: opt.tone ? normalizeUiTone(opt.tone) : undefined,
-                    }))}
-                  allowEmpty={!field.required}
-                  aria-labelledby={labelId}
-                  aria-describedby={err || field.hint ? msgId : undefined}
-                  aria-invalid={err ? true : undefined}
-                  aria-required={field.required ? true : undefined}
-                  onChange={setVal}
-                />
-                {err ? (
-                  <span
-                    id={msgId}
-                    role="alert"
-                    className="shared-field__error text-[length:var(--node-fs-xs,12px)] font-medium text-bad"
-                  >
-                    {err}
-                  </span>
-                ) : field.hint ? (
-                  <Hint id={msgId} className="shared-field__hint">
-                    {field.hint}
-                  </Hint>
-                ) : null}
-              </div>
-            );
-          }
-
-          return (
-            <div key={field.key} data-sdk-field={field.key}>
-              <Field
-                label={field.label}
-                afterLabel={fieldClauseChip(field)}
-                required={field.required}
-                hint={field.hint}
-                error={errors[field.key]}
-                quickFill={fieldQuickFill(field, val ?? '', setVal, false)}
-              >
-                <SdkFieldInputInner
-                  host={host}
-                  field={field}
-                  value={typeof val === 'string' ? val : ''}
-                  onChange={setVal}
-                />
-              </Field>
-            </div>
-          );
-        })}
+          })}
+        </div>
       </form>
     </Sheet>
   );

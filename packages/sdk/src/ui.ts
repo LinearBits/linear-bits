@@ -185,6 +185,19 @@ export {
   type SyntaxClauseChipProps,
 } from '@linearbits/design/ui/DialogStudio';
 export {
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
+  useDialogTabs,
+  type DialogStepFooterProps,
+  type DialogStepTabItem,
+  type DialogStepTabsProps,
+  type DialogStepTabsSurface,
+  type DialogStepTabStatus,
+  type UseDialogTabsOptions,
+  type UseDialogTabsResult,
+} from '@linearbits/design/ui/DialogStudioTabs';
+export {
   DialogFooter,
   DialogHeader,
   DialogSection,

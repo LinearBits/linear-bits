@@ -153,6 +153,10 @@
       "types": "./dist/ui/DialogStudioChoices.d.ts",
       "import": "./dist/ui/DialogStudioChoices.js"
     },
+    "./ui/DialogStudioTabs": {
+      "types": "./dist/ui/DialogStudioTabs.d.ts",
+      "import": "./dist/ui/DialogStudioTabs.js"
+    },
     "./ui/DialogStudioTemplates": {
       "types": "./dist/ui/DialogStudioTemplates.d.ts",
       "import": "./dist/ui/DialogStudioTemplates.js"
