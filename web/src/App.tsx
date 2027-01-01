@@ -253,7 +253,7 @@ export function AppFrame() {
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
   const railPlaceholder = <UnifiedRailPlaceholder collapsed={railStartsCollapsed} />;
   const learnWorkspaceRail = showUnifiedErpRail && productMode === 'learn' && !isAdminRoute;
-  const hideHeaderNavPills = showUnifiedErpRail && !learnWorkspaceRail;
+  const hideHeaderNavPills = showUnifiedErpRail;
   useAppDrawerBehavior({
     pathname,
     problemFocused,
@@ -323,7 +323,7 @@ export function AppFrame() {
                       : undefined
                 }
                 appLauncher={
-                  (showUnifiedErpRail && productMode !== 'learn') ||
+                  (showUnifiedErpRail && !mobile) ||
                   (!showUnifiedErpRail &&
                     !erpPublicPage &&
                     !jobsPublicPage &&
@@ -370,9 +370,7 @@ export function AppFrame() {
         <div className="flex min-h-0 w-full flex-1 overflow-clip">
           {showLearnFinder ? <LearnPageHistory /> : null}
           {showUnifiedErpRail && (!drawerOnlyRail || menuOpen) ? (
-            <LearnHeaderDestinationsProvider
-              visible={learnWorkspaceRail && showHeader && headerVariant !== 'none' && !mobile}
-            >
+            <LearnHeaderDestinationsProvider visible={false}>
               <Suspense fallback={drawerOnlyRail ? <SidebarDrawerSkeleton /> : railPlaceholder}>
                 <ErrorBoundary label="erp-rail" fallback={railPlaceholder}>
                   <ErpSidebarHost
@@ -380,7 +378,7 @@ export function AppFrame() {
                     mobileOpen={drawerOnlyRail && menuOpen}
                     onCloseMobile={() => setMenuOpen(false)}
                     mobileFooter={
-                      mobile ? (
+                      mobile && (!auth || auth.isAnonymous) ? (
                         <Suspense fallback={null}>
                           <WorkspaceThemeAction />
                         </Suspense>

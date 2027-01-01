@@ -5,22 +5,27 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 
 ## App chrome
 
-Internal Learn, Jobs and ERP pages share `AppHeader` and the persistent `ErpSidebarHost` rail.
-The header identifies the workspace and provides global search, notifications, account access
-and actions from the current product. The Learn and Jobs rail's product switcher moves between
-products, while the Jobs and ERP header launcher switches products and opens apps. Theme and GitHub
-are in the rail's Help menu.
+Internal Learn, Jobs, ERP, and Admin pages share one single-place chrome split: **Header** owns
+identity, the 9-dots Product & App Launcher (on desktop; inside the mobile drawer on phones),
+slash-separated context breadcrumbs (`[Workspace ▾] / [Company ▾] / Module` on ERP, `Tech Prep /
+Page` on Learn, `Linear Jobs / Area` on Jobs, `Admin · Env / Module` on Admin), global `⌘K`
+search, product context actions, a guest-only Theme toggle, notifications, and the Account menu
+(owning Theme and Sign out). **Sidemenu** owns navigation and discovery: inline local filter,
+`Home`, `Pinned`, product groups/categories/screens, and a footer with `SidebarControlMenu` and
+Help (`?`, owning Keyboard shortcuts, Feedback, Tours, About/Company/GitHub — never Theme).
 
-On desktop and tablet, the Learn header carries My Learning, Courses, Memory, Practice and
-Mastery where the viewer has access. The rail shows additional study destinations, the course
-tree, and personal shortcuts. A destination offered in a visible header control or its menu
-is omitted from the resting rail. On phones the primary header navigation moves into the drawer.
-The global search shortcut still works inside the drawer. Pages with the rail hidden keep
-the desktop drawer toggle and breadcrumb.
+Learn places its primary destinations in the sidemenu (`TechPrepRail` + `AppSidebarLearnSections`)
+and keeps `Start`, `CollabHeaderCapsule`, `AI Coach` (`⌘J`), and the focus timer Learn-only in the
+header. Non-rail Learn pages retain `AppHeaderNav` pills.
 
-Jobs puts common tasks such as tracking a job in the header and keeps the work areas in the
-rail. ERP publishes permission-aware actions through `AppHeaderActions`; the rail provides
-the workspace selector, a local screen filter, pinned screens and module navigation.
+Jobs puts `Track a job`, `Mock interview`, credits, and its streamlined settings/right-dock menu in
+the header (`JobsAreaTabs` sits in the workspace body) and keeps work areas plus an inline filter
+in the rail. ERP publishes `[Workspace ▾] / [Company ▾ (>1)] / Module` through
+`AppHeaderContextPortal` and `+ New` / `<N> waiting` through `AppHeaderActions`, keeping `/erp/workspaces`
+calm; the ERP rail keeps the screen filter, collapse-all toggle, `Home`, `Platform Admin` (when
+authorized), pinned screens, and full module tree. Admin moves Account (with Theme & Sign out) to
+the header, removes recent-module pills and the focus timer, adds an inline module filter to the
+rail, and keeps Shortcuts and `Back to LinearBits` in the footer Help (`?`) popover.
 `HeaderQuickActions` uses ranked actions so labels can collapse on narrow desktop layouts.
 
 Public landing pages, shared résumés, customer pages and ERP guest flows use their existing

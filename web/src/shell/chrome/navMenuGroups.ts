@@ -10,12 +10,10 @@ import {
   HelpCircleIcon,
   InfoIcon,
   MessageSquarePlusIcon,
-  MoonIcon,
   NewspaperIcon,
   SignpostIcon,
   SparklesIcon,
   StarIcon,
-  SunIcon,
   TagsIcon,
   UserIcon,
 } from 'lucide-react';
@@ -64,8 +62,6 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     feedbackOperator,
     tourSurface,
     pathname,
-    theme,
-    toggleTheme,
     navActive,
     navSelect,
   } = ctx;
@@ -217,25 +213,23 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       label: 'Keyboard shortcuts',
       icon: HelpCircleIcon,
       active: false,
-      onSelect: openShortcutsHelp,
+      onSelect: () => {
+        if (mode === 'jobs' && typeof window !== 'undefined') {
+          const event = new CustomEvent('lb:jobs:open-shortcuts', { cancelable: true });
+          window.dispatchEvent(event);
+          if (event.defaultPrevented) return;
+        }
+        openShortcutsHelp();
+      },
     });
   }
-  supportItems.push(
-    {
-      id: 'theme',
-      label: theme === 'dark' ? 'Light theme' : 'Dark theme',
-      icon: theme === 'dark' ? SunIcon : MoonIcon,
-      active: false,
-      onSelect: toggleTheme,
-    },
-    {
-      id: 'github',
-      label: 'Star on GitHub',
-      icon: StarIcon,
-      active: false,
-      onSelect: () => window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer'),
-    },
-  );
+  supportItems.push({
+    id: 'github',
+    label: 'Star on GitHub',
+    icon: StarIcon,
+    active: false,
+    onSelect: () => window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer'),
+  });
   supportItems.push(
     {
       id: 'about',

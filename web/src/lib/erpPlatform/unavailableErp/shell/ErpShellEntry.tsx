@@ -190,25 +190,6 @@ export function PlatformPaletteEntry() {
   return null;
 }
 
-/** Without the suite there is no app registry: the header keeps its plain page label. */
-export function AppContextIdentityEntry({
-  fallbackLabel,
-}: {
-  fallbackLabel?: string | null | undefined;
-  pageTitle?: string | null | undefined;
-  sectionsInline?: boolean | undefined;
-}) {
-  return fallbackLabel ? (
-    <span className="app-header__location" title={fallbackLabel}>
-      {fallbackLabel}
-    </span>
-  ) : null;
-}
-
-export function AppContextSectionsEntry() {
-  return null;
-}
-
 const CORE_LAUNCHER_APPS: ReadonlyArray<{
   id: string;
   label: string;

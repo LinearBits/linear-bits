@@ -48,6 +48,8 @@ export interface AppHeaderState {
 interface AppHeaderApi {
   setState: (patch: Partial<AppHeaderState>) => void;
   setActionsHost: (node: HTMLDivElement | null) => void;
+  setContextHost: (node: HTMLDivElement | null) => void;
+  setContextMounted: (mounted: boolean) => void;
   setExtraNotificationsHost: (node: HTMLDivElement | null) => void;
   setExtraNotificationCount: (count: number) => void;
   registerExtraNotificationsClose: (fn: (() => void) | null) => void;
@@ -77,6 +79,9 @@ const AppHeaderApiContext = createContext<AppHeaderApi | null>(null);
 const AppHeaderStateContext = createContext<AppHeaderState>(DEFAULT_STATE);
 /** Trailing-row host for page-specific action buttons. */
 const AppHeaderHostContext = createContext<HTMLDivElement | null>(null);
+/** Leading-row host for workspace/product context breadcrumbs & pickers. */
+const AppHeaderContextHostContext = createContext<HTMLDivElement | null>(null);
+const AppHeaderContextMountedContext = createContext<boolean>(false);
 const AppHeaderExtraNotificationsContext = createContext<ExtraNotificationsState>(
   DEFAULT_EXTRA_NOTIFICATIONS,
 );
@@ -85,6 +90,8 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
   const [state, setStateRaw] = useState<AppHeaderState>(DEFAULT_STATE);
   // Host lives in state, not a ref: portal consumers re-render when it mounts.
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const [contextHost, setContextHost] = useState<HTMLDivElement | null>(null);
+  const [contextMountCount, setContextMountCount] = useState(0);
   const [extraHost, setExtraHost] = useState<HTMLDivElement | null>(null);
   const [extraCount, setExtraCount] = useState(0);
   const [extraClose, setExtraClose] = useState<(() => void) | null>(null);
@@ -115,16 +122,28 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
     extraClose?.();
   }, [extraClose]);
 
+  const setContextMounted = useCallback((mounted: boolean) => {
+    setContextMountCount((count) => Math.max(0, count + (mounted ? 1 : -1)));
+  }, []);
+
   const api = useMemo<AppHeaderApi>(
     () => ({
       setState,
       setActionsHost,
+      setContextHost,
+      setContextMounted,
       setExtraNotificationsHost: setExtraHost,
       setExtraNotificationCount,
       registerExtraNotificationsClose,
       closeExtraNotifications,
     }),
-    [setState, setExtraNotificationCount, registerExtraNotificationsClose, closeExtraNotifications],
+    [
+      setState,
+      setContextMounted,
+      setExtraNotificationCount,
+      registerExtraNotificationsClose,
+      closeExtraNotifications,
+    ],
   );
 
   const extra = useMemo<ExtraNotificationsState>(
@@ -136,9 +155,13 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
     <AppHeaderApiContext.Provider value={api}>
       <AppHeaderStateContext.Provider value={state}>
         <AppHeaderHostContext.Provider value={actionsHost}>
-          <AppHeaderExtraNotificationsContext.Provider value={extra}>
-            {children}
-          </AppHeaderExtraNotificationsContext.Provider>
+          <AppHeaderContextHostContext.Provider value={contextHost}>
+            <AppHeaderContextMountedContext.Provider value={contextMountCount > 0}>
+              <AppHeaderExtraNotificationsContext.Provider value={extra}>
+                {children}
+              </AppHeaderExtraNotificationsContext.Provider>
+            </AppHeaderContextMountedContext.Provider>
+          </AppHeaderContextHostContext.Provider>
         </AppHeaderHostContext.Provider>
       </AppHeaderStateContext.Provider>
     </AppHeaderApiContext.Provider>
@@ -157,15 +180,23 @@ export function useAppHeaderState(): AppHeaderState {
   return useContext(AppHeaderStateContext);
 }
 
-/** Internal: AppHeader's trailing actions host callback. */
-export function useAppHeaderActionHostRefs(): Pick<AppHeaderApi, 'setActionsHost'> {
-  const { setActionsHost } = useAppHeaderApi();
-  return { setActionsHost };
+/** Internal: AppHeader's trailing actions and leading context host callbacks. */
+export function useAppHeaderActionHostRefs(): Pick<
+  AppHeaderApi,
+  'setActionsHost' | 'setContextHost'
+> {
+  const { setActionsHost, setContextHost } = useAppHeaderApi();
+  return { setActionsHost, setContextHost };
 }
 
 /** True when the global AppHeader is mounted and hosting trailing actions. */
 export function useAppHeaderActionsAvailable(): boolean {
   return useContext(AppHeaderHostContext) != null;
+}
+
+/** True when a workspace has mounted context content inside AppHeader's context slot. */
+export function useAppHeaderContextMounted(): boolean {
+  return useContext(AppHeaderContextMountedContext);
 }
 
 /** Internal: used by NotificationCenter to merge mode-specific alert counts and mount their portal. */
@@ -237,4 +268,17 @@ export function AppHeaderActions({ children }: AppHeaderActionsProps) {
   const actionsHost = useContext(AppHeaderHostContext);
   if (!api || !actionsHost) return null;
   return createPortal(children, actionsHost);
+}
+
+/** Portals workspace/product context breadcrumbs and pickers into the header's leading slot. */
+export function AppHeaderContextPortal({ children }: AppHeaderActionsProps) {
+  const api = useContext(AppHeaderApiContext);
+  const contextHost = useContext(AppHeaderContextHostContext);
+  useEffect(() => {
+    if (!api || !contextHost) return undefined;
+    api.setContextMounted(true);
+    return () => api.setContextMounted(false);
+  }, [api, contextHost]);
+  if (!api || !contextHost) return null;
+  return createPortal(children, contextHost);
 }

@@ -344,7 +344,7 @@ describe('AppHeader', () => {
 
     expect(container.querySelector('.app-header__subbar')).toBeNull();
     expect(screen.getByRole('button', { name: 'Search trigger' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
   });
 
   it('renders unified primary nav and Try a free room CTA for guests on Landing and SEO routes', () => {
@@ -558,7 +558,7 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('link', { name: 'LinearBits home' })).toBeNull();
   });
 
-  it('renders a static workspace label beside the brand and launcher with zero center tabs', () => {
+  it('renders a static workspace label beside the brand and launcher with guest-only theme toggle', () => {
     window.history.replaceState(null, '', '/jobs');
     const { container } = render(
       <AppHeaderProvider>
@@ -575,25 +575,26 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByText('Two Sum')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
   });
 
-  it('names the Learn workspace beside its centered primary navigation', () => {
+  it('renders the Learn breadcrumb beside quick actions without duplicate header nav pills', () => {
     window.history.replaceState(null, '', '/learn/map');
+    authState.profile = { id: 'u-1' };
+    authState.userId = 'u-1';
+    authState.isAnonymous = false;
     const { container } = render(
       <AppHeaderProvider>
-        <AppHeader unifiedRail="learn" workspaceLabel="Tech Prep" />
+        <AppHeader desktopNavHidden unifiedRail="learn" workspaceLabel="Tech Prep" />
         <PageWithHeader title="Courses" />
       </AppHeaderProvider>,
     );
-    expect(container.querySelector('.app-header__product-name')?.textContent).toBe('Tech Prep');
-    expect(container.querySelector('.app-header__quick')).toBeNull();
-    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Courses' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'BigO City' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Practice' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'More Tools' })).toBeTruthy();
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link', { name: 'Tech Prep' })).toBeTruthy();
+    expect(within(crumbs).getByText('Courses').getAttribute('aria-current')).toBe('page');
+    expect(container.querySelector('.app-header__quick')).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
     expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
   });

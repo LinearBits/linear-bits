@@ -216,7 +216,7 @@ describe('AppFrame sidebar gate', () => {
     resetAppSidebarPrefsForTests();
   });
 
-  it("keeps Learn's own section inside the workspace rail and keeps header nav pills visible on desktop", async () => {
+  it("keeps Learn's own section inside the workspace rail and moves header nav pills out of the header on desktop", async () => {
     for (const auth of [SIGNED_IN, GUEST, { ...GUEST, loading: true }]) {
       authState.value = auth;
       const view = await renderFrame();
@@ -224,7 +224,7 @@ describe('AppFrame sidebar gate', () => {
       expect(learnSectionMounted()).toBe(true);
       expect(railStartsCollapsed()).toBe(false);
       expect(isUnifiedRailVisible()).toBe(true);
-      expect(isHeaderNavHidden()).toBe(false);
+      expect(isHeaderNavHidden()).toBe(true);
       expect(isHeaderThemeHidden()).toBe(true);
       view.unmount();
     }
@@ -345,7 +345,7 @@ describe('AppFrame sidebar gate', () => {
       </AppHeaderProvider>,
     );
     expect(erpRailMounted()).toBe(true);
-    expect(isHeaderNavHidden()).toBe(false);
+    expect(isHeaderNavHidden()).toBe(true);
     expect(isHeaderThemeHidden()).toBe(true);
   });
 
@@ -581,7 +581,7 @@ describe('AppFrame sidebar gate', () => {
       window.history.replaceState(null, '', path);
       const view = await renderFrame();
       const header = screen.getByTestId('app-header');
-      expect(header.getAttribute('data-desktop-nav-hidden'), path).toBe('false');
+      expect(header.getAttribute('data-desktop-nav-hidden'), path).toBe('true');
       expect(header.getAttribute('data-unified-rail'), path).toBe(expectedRail);
       view.unmount();
     }

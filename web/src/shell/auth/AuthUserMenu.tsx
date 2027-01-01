@@ -463,7 +463,10 @@ export function AuthUserMenu({
             open={isOpen('appearance')}
             onToggle={() => toggle('appearance')}
             compactHeader={
-              compactHeader || headerThemeHidden || (productMode === 'learn' && headerNavHidden)
+              signedIn ||
+              compactHeader ||
+              headerThemeHidden ||
+              (productMode === 'learn' && headerNavHidden)
             }
             theme={theme}
             setTheme={setTheme}

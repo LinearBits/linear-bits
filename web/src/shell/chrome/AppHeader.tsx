@@ -44,7 +44,11 @@ import {
   useWorkspaceAppearance,
   useWorkspaceNavigation,
 } from '@/store/workspace';
-import { useAppHeaderActionHostRefs, useAppHeaderState } from '@/shell/AppHeaderContext';
+import {
+  useAppHeaderActionHostRefs,
+  useAppHeaderContextMounted,
+  useAppHeaderState,
+} from '@/shell/AppHeaderContext';
 import { toggleAiCoachDrawer, useAiCoachDrawerState } from '@/store/study/aiCoachDrawerStore';
 import { HeaderNavigationMark } from './HeaderWayfindingIcons';
 const AppHeaderMobileDrawer = preloadableLazy(() =>
@@ -114,7 +118,8 @@ export function AppHeader({
   appLauncher?: ReactNode;
 }) {
   const { title, onBack, backLabel, variant = 'full' } = useAppHeaderState();
-  const { setActionsHost } = useAppHeaderActionHostRefs();
+  const { setActionsHost, setContextHost } = useAppHeaderActionHostRefs();
+  const contextMounted = useAppHeaderContextMounted();
   const coachDrawer = useAiCoachDrawerState();
   const nav = useNavRegistry();
   const chrome = useOptionalWorkspaceChrome();
@@ -263,10 +268,12 @@ export function AppHeader({
                 </span>
                 <BrandWordmark suffix="Bits" className="shrink-0" />
               </a>
-              {appLauncher}
+              {!isPhone && appLauncher}
             </div>
 
-            {!onBack && learnWorkspace && sidebarHidden && !isPhone && (
+            <div ref={setContextHost} className="app-header__context" />
+
+            {!onBack && !contextMounted && learnWorkspace && !isPhone && (
               <nav aria-label="Breadcrumb" className="app-header__crumbs">
                 <a
                   href={learnHomeHref}
@@ -290,9 +297,11 @@ export function AppHeader({
               </nav>
             )}
 
-            {!onBack && staticWorkspaceLabel && (!learnWorkspace || !sidebarHidden || isPhone) && (
+            {!onBack && !contextMounted && staticWorkspaceLabel && (!learnWorkspace || isPhone) && (
               <>
-                {appLauncher ? <span className="studio-path-divider" aria-hidden="true" /> : null}
+                {!isPhone && appLauncher ? (
+                  <span className="studio-path-divider" aria-hidden="true" />
+                ) : null}
                 <span
                   className="app-header__location app-header__product-name"
                   title={staticWorkspaceLabel}
@@ -362,7 +371,7 @@ export function AppHeader({
                   <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
                 ))}
 
-              {showDesktopTools && !workspaceHeader && (
+              {showDesktopTools && !signedIn && (
                 <button
                   tabIndex={0}
                   type="button"
@@ -384,7 +393,7 @@ export function AppHeader({
               )}
 
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
-              {!inErpRoute && !inJobsRoute && route !== 'admin' && (
+              {isLearnMode && route !== 'admin' && (
                 <Suspense
                   fallback={<span className="app-header__icon-btn shrink-0" aria-hidden="true" />}
                 >
@@ -395,7 +404,7 @@ export function AppHeader({
                 </Suspense>
               )}
 
-              {signedIn && route !== 'admin' && (
+              {signedIn && isLearnMode && route !== 'admin' && (
                 <button
                   tabIndex={0}
                   type="button"

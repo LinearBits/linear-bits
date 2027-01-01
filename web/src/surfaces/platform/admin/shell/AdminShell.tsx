@@ -4,6 +4,7 @@ import { useAdminSidebarBehavior } from './useAdminSidebarBehavior';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
+import { EagleMark } from '@/shell/EagleMark';
 import { useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import {
@@ -30,7 +31,7 @@ import {
 } from '@admin/lib/launcherPreferences';
 import { currentAdminEnvironment } from './adminEnvironment';
 import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
-import { AdminAppLauncher, AdminModeSwitcher, AdminQuickActions } from './AdminHeaderNavigation';
+import { AdminAppLauncher, AdminHeaderAccountMenu } from './AdminHeaderNavigation';
 
 export function AdminShell() {
   const { profile, signOut } = useAuth();
@@ -119,16 +120,19 @@ export function AdminShell() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, navigate, notice, toast]);
 
+  const headerEmail = profile?.email ?? profile?.display_name ?? 'Signed in';
+  const headerRole = role ?? 'operator';
   const navigationProps = {
-    email: profile?.email ?? profile?.display_name ?? 'Signed in',
-    role: role ?? 'operator',
+    role: headerRole,
     visibleModules,
     pinnedModules,
     environment,
-    dark,
-    onToggleTheme: toggle,
-    onSignOut: () => void signOut(),
   };
+  const activeBreadcrumb = activeModule
+    ? activeModule.title
+    : isOverview
+      ? ADMIN_OVERVIEW_TITLE
+      : 'Home';
 
   return (
     <AdminNavigationGuard>
@@ -158,13 +162,50 @@ export function AdminShell() {
             <MenuIcon className="size-5" aria-hidden="true" />
           </button>
           <div className="admin-shell-identity">
-            <AdminModeSwitcher />
-            <AdminAppLauncher />
+            <a
+              href="/admin"
+              className="admin-shell-icon-button"
+              aria-label="LinearBits Admin home"
+              onClick={(event) => {
+                if (
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey &&
+                  event.button === 0
+                ) {
+                  event.preventDefault();
+                  void navigate('/admin');
+                }
+              }}
+            >
+              <EagleMark className="size-[1.0625rem]" />
+            </a>
+            <span className="hidden lg:inline-flex">
+              <AdminAppLauncher />
+            </span>
             <span aria-hidden className="studio-path-divider hidden sm:block" />
+            <span className="hidden text-xs font-semibold text-ink sm:inline">Admin</span>
             <EnvironmentChip environment={environment} />
+            <span aria-hidden className="studio-path-divider hidden sm:block" />
+            <span
+              className="hidden min-w-0 truncate text-xs font-medium text-ink2 sm:inline"
+              aria-current="page"
+              title={activeBreadcrumb}
+            >
+              {activeBreadcrumb}
+            </span>
           </div>
-          <AdminQuickActions modules={visibleModules} recent={launcherPreferences.recent} />
-          <AdminSearchButton />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <AdminSearchButton />
+            <AdminHeaderAccountMenu
+              email={headerEmail}
+              role={headerRole}
+              dark={dark}
+              onToggleTheme={toggle}
+              onSignOut={() => void signOut()}
+            />
+          </div>
         </header>
 
         {navigationOpen ? (
@@ -195,9 +236,9 @@ export function AdminShell() {
               <AdminNavigation
                 {...navigationProps}
                 idPrefix="nav-drawer"
+                headerSlot={<AdminAppLauncher />}
                 onNavigate={closeNavigation}
                 onClose={closeNavigation}
-                onSearch={() => openFromDrawer(openAdminCommandPalette)}
                 onOpenShortcuts={() => openFromDrawer(openAdminKeyboardShortcuts)}
               />
             </aside>

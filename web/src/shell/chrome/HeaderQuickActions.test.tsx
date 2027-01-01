@@ -175,15 +175,12 @@ describe('HeaderQuickActions', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
-  it('keeps idle focus timer hidden outside Learn and shows an active timer chip', () => {
+  it('keeps the focus timer hidden outside Learn even when a timer is active', () => {
     render(<HeaderQuickActions mode="erp" signedIn />);
     expect(screen.queryByRole('button', { name: /focus/i })).toBeNull();
 
     act(() => startFocusTimer(25, Date.now() - 1000));
-    fireEvent.click(screen.getByRole('button', { name: 'Pause focus timer' }));
-    expect(screen.getByRole('button', { name: 'Resume focus timer' })).toBeTruthy();
-
-    act(() => startFocusTimer(45));
-    expect(screen.getByText('45:00')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pause focus timer' })).toBeNull();
+    expect(screen.queryByText(/24:5/)).toBeNull();
   });
 });
