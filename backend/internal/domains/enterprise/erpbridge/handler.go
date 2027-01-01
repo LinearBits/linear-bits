@@ -358,7 +358,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	user.HandleFunc("POST /api/erp/invitations/accept-token", h.handleAcceptInvitationToken)
 	httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("ERP platform console access required")).
 		HandleFunc("GET /api/erp/admin/overview", h.handleAdminOverview)
-	httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("user or ERP platform console access required")).
+	httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("ERP platform console access required")).
 		HandleFunc("GET /api/erp/admin/users/{profileId}/workspaces", h.handleAdminUserWorkspaces)
 	user.HandleFunc("POST /api/erp/training/learn-courses", h.handleImportLearnCourses)
 	guest.HandleFunc("GET /api/erp/certifications", h.handleListCertifications)

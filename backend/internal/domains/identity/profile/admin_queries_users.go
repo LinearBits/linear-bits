@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -175,7 +176,7 @@ where u.id = $1 for update of u`, uid).Scan(
 }
 
 // UpdateProfilePatchTx updates display_name, role, modules, and optionally bumps session_epoch.
-func UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool) error {
+func UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool, grantedByID string) error {
 	if _, err := tx.Exec(ctx, `
 update identity.users set
   display_name = $2,
@@ -193,13 +194,18 @@ where id = $1`, uid, displayName, bumpEpoch); err != nil {
 		_, err := tx.Exec(ctx, `delete from identity.user_roles where user_id = $1`, uid)
 		return err
 	}
+	var grantedBy any
+	if parsedActor, err := database.ParseUUID(strings.TrimSpace(grantedByID)); err == nil {
+		grantedBy = parsedActor
+	}
 	_, err := tx.Exec(ctx, `
-insert into identity.user_roles (user_id, role, granted_modules, updated_at)
-values ($1, $2, $3::jsonb, now())
+insert into identity.user_roles (user_id, role, granted_modules, granted_by_user_id, granted_at, updated_at)
+values ($1, $2, $3::jsonb, $4, now(), now())
 on conflict (user_id) do update set
   role = excluded.role,
   granted_modules = excluded.granted_modules,
-  updated_at = now()`, uid, role, string(grantsRaw))
+  granted_by_user_id = coalesce(excluded.granted_by_user_id, identity.user_roles.granted_by_user_id),
+  updated_at = now()`, uid, role, string(grantsRaw), grantedBy)
 	return err
 }
 

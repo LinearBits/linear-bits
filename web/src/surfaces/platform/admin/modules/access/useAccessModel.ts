@@ -34,6 +34,7 @@ export type AccessModel = {
   saving: boolean;
   setRole: (role: string) => void;
   setGrant: (moduleId: AdminModuleId, level: AdminGrantLevel | null) => void;
+  applyPreset: (grants: AdminModuleGrants) => void;
   clearGrants: () => void;
   save: () => Promise<{ ok: boolean; error?: string }>;
   reset: () => void;
@@ -150,6 +151,14 @@ export function useAccessModel(): AccessModel {
       else grants[moduleId] = level;
       return { ...previous, grants };
     });
+  }, []);
+
+  const applyPreset = useCallback((grants: AdminModuleGrants) => {
+    setDraft((previous) =>
+      previous
+        ? { ...previous, role: 'admin', grants: normalizeAdminModuleGrants(grants) }
+        : previous,
+    );
   }, []);
 
   const clearGrants = useCallback(() => {
@@ -321,6 +330,7 @@ export function useAccessModel(): AccessModel {
     saving,
     setRole,
     setGrant,
+    applyPreset,
     clearGrants,
     save,
     reset,

@@ -229,7 +229,7 @@ func auditListPerm(resources []string) func(*identitykit.Profile) bool {
 // permAuditAny admits anyone who can read at least one audit resource; the
 // detail route then checks the loaded row's own resource.
 func permAuditAny(p *identitykit.Profile) bool {
-	if permAdmin(p) {
+	if p.CanViewAudit() {
 		return true
 	}
 	for _, owner := range auditResourcePerm {
@@ -353,7 +353,7 @@ type auditFacet struct {
 // handleAuditFacets lists the distinct actions, resources, and source domains of
 // the last year with their counts, feeding the audit browser's filter selects.
 func (h *Handler) handleAuditFacets(w http.ResponseWriter, r *http.Request) {
-	actor, ok := h.adminProfileWith(w, r, permAdmin)
+	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewAudit)
 	if !ok {
 		return
 	}

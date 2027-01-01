@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import {
   ADMIN_MODULE_CATALOG,
+  ADMIN_ROLE_PRESETS,
   isPlatformOwner,
   type AdminModuleId,
 } from '@linearbits/shared/permissions';
@@ -124,7 +125,8 @@ export function AccessPermissionsWorkspace({
               <legend className={consoleChrome.metaLabel}>Console role</legend>
               {isOwner ? (
                 <p className="rounded-lg border border-edge bg-panel2 px-2.5 py-2 text-xs text-ink2">
-                  Platform admin · Full access. This is the only platform admin account.
+                  Platform owner · Unrestricted full access across every module, workspace, and
+                  billing control.
                 </p>
               ) : (
                 <>
@@ -181,15 +183,40 @@ export function AccessPermissionsWorkspace({
               {!scoped ? (
                 <div className={cn(consoleChrome.empty, 'min-h-24')}>
                   {draft.role === 'owner'
-                    ? 'The platform admin reaches every module.'
+                    ? 'The platform owner reaches every module.'
                     : draft.role === ''
                       ? 'No console access, so there is nothing to scope.'
                       : `${accessRoleLabel(draft.role)} is a legacy role with a fixed permission set. Switch to Admin to pick modules.`}
                 </div>
               ) : (
                 <div>
+                  <div className="mb-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink3">
+                        Quick role presets
+                      </span>
+                      <span className="text-[10px] text-ink3">
+                        Applies starter grants you can customize below
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Role presets">
+                      {ADMIN_ROLE_PRESETS.map((preset) => (
+                        <button
+                          key={preset.id}
+                          tabIndex={0}
+                          type="button"
+                          title={preset.description}
+                          className={btnCls}
+                          onClick={() => model.applyPreset(preset.grants)}
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <p className="mb-1.5 text-[11px] text-ink3">
-                    Revenue and billing settings are reserved for the platform admin.
+                    Revenue, billing catalog, database explorer, system, modules, and access
+                    controls stay reserved for the platform owner.
                   </p>
                   <div
                     role="region"
@@ -263,17 +290,21 @@ export function AccessPermissionsWorkspace({
                                   />
                                 </td>
                                 <td className="px-2.5 py-1 text-center">
-                                  <GrantCheckbox
-                                    checked={manage}
-                                    label="Manage"
-                                    moduleLabel={module.label}
-                                    onChange={(next) =>
-                                      model.setGrant(
-                                        module.id as AdminModuleId,
-                                        next ? 'manage' : 'view',
-                                      )
-                                    }
-                                  />
+                                  {module.viewOnly ? (
+                                    <span className="text-[10px] text-ink3">Read-only</span>
+                                  ) : (
+                                    <GrantCheckbox
+                                      checked={manage}
+                                      label="Manage"
+                                      moduleLabel={module.label}
+                                      onChange={(next) =>
+                                        model.setGrant(
+                                          module.id as AdminModuleId,
+                                          next ? 'manage' : 'view',
+                                        )
+                                      }
+                                    />
+                                  )}
                                 </td>
                               </tr>
                             );

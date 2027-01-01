@@ -46,7 +46,7 @@ export function ProAllowanceHud({
   className?: string;
   onNavigatePricing?: () => void;
 }) {
-  const { loading, isPro, meters } = useAllAllowances();
+  const { loading, isPro, isStaff, meters } = useAllAllowances();
   const upgrade = useOptionalPremiumUpgrade();
 
   const held = meters.filter((m) => m.limit !== 0);
@@ -70,14 +70,20 @@ export function ProAllowanceHud({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-[length:var(--fs-sm)] font-semibold text-ink">
-            {isPro ? 'Pro allowance status' : 'Your free allowances'}
+            {isStaff
+              ? 'Staff access status'
+              : isPro
+                ? 'Pro allowance status'
+                : 'Your free allowances'}
           </h3>
           <p className="text-[length:var(--fs-xs)] text-ink3">
-            {isPro && !elevated
-              ? 'All Pro meters are comfortably within limits.'
-              : isPro
-                ? 'One or more meters are above 80% for this cycle.'
-                : 'What you have left, and what Pro adds.'}
+            {isStaff
+              ? 'All platform staff meters are unlimited on this account.'
+              : isPro && !elevated
+                ? 'All Pro meters are comfortably within limits.'
+                : isPro
+                  ? 'One or more meters are above 80% for this cycle.'
+                  : 'What you have left, and what Pro adds.'}
           </p>
         </div>
         {!isPro && (upgrade || onNavigatePricing) ? (

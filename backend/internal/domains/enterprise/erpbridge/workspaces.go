@@ -73,6 +73,25 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	impersonating := h.sessions != nil && h.sessions.IsImpersonating(r.Context())
+	padID := padIdentity(p, impersonating)
+	if !impersonating && canLaunchPlatformAdmin(p) {
+		if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
+			platformWS, pwErr := port.EnsurePlatformWorkspace(r.Context(), padID)
+			if pwErr != nil {
+				slog.WarnContext(r.Context(), "erpbridge: ensure platform workspace failed", "profile_id", p.ID, "error", pwErr)
+			} else if platformWS != nil {
+				filtered := make([]erp.WorkspaceSummary, 0, len(workspaces)+1)
+				filtered = append(filtered, *platformWS)
+				for _, ws := range workspaces {
+					if ws.TenantID != platformWS.TenantID {
+						filtered = append(filtered, ws)
+					}
+				}
+				workspaces = filtered
+			}
+		}
+	}
+
 	out := make([]workspaceDTO, 0, len(workspaces))
 	for _, ws := range workspaces {
 		out = append(out, workspaceDTO{
@@ -98,7 +117,11 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	canCreate := false
 	var quota erp.WorkspaceCreationQuota
 	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
-		quota, err = h.runtime.WorkspaceCreationQuotaForProfile(r.Context(), p.ID, p.Email)
+		if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
+			quota, err = port.WorkspaceCreationQuotaForIdentity(r.Context(), padID)
+		} else {
+			quota, err = h.runtime.WorkspaceCreationQuotaForProfile(r.Context(), p.ID, p.Email)
+		}
 		if err != nil {
 			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
 			return
@@ -158,6 +181,7 @@ type provisionWorkspaceInput struct {
 	SalesTaxRate     *float64 `json:"salesTaxRate"`
 	PricesIncludeTax *bool    `json:"pricesIncludeTax"`
 	OwnerPOSPIN      string   `json:"ownerPosPin"`
+	EnabledModules   []string `json:"enabledModules,omitempty"`
 }
 
 func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Request) {
@@ -189,6 +213,7 @@ func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Reques
 		ProfileID:        p.ID,
 		Email:            p.Email,
 		DisplayName:      p.DisplayName,
+		IsPlatformOwner:  owner,
 		StoreName:        input.StoreName,
 		Host:             input.Host,
 		Currency:         input.Currency,
@@ -199,6 +224,7 @@ func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Reques
 		SalesTaxRate:     input.SalesTaxRate,
 		PricesIncludeTax: input.PricesIncludeTax,
 		OwnerPOSPIN:      input.OwnerPOSPIN,
+		EnabledModules:   input.EnabledModules,
 	})
 	if err != nil {
 		var clientErr *erp.ClientError

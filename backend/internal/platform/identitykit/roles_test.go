@@ -33,8 +33,9 @@ func TestResolvedAdminRole(t *testing.T) {
 	}
 }
 
-// Admins are Pro by default: migration 335 cleared `is_admin` on every admin
-// but the owner, and entitlement checks used to read only that flag.
+// Every active platform staff role (owner, admin, support, editor) receives
+// full product entitlements without being prompted for a paid plan, while
+// admin/operator routes remain strictly gated by their role and module grants.
 func TestHasStaffEntitlements(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -46,8 +47,9 @@ func TestHasStaffEntitlements(t *testing.T) {
 		{"admin after migration 335", &Profile{AdminRole: "admin"}, true},
 		{"admin with no grants", &Profile{AdminRole: "admin", AdminModules: map[string]string{}}, true},
 		{"legacy is_admin", &Profile{IsAdmin: true}, true},
-		{"support", &Profile{AdminRole: "support"}, false},
-		{"editor", &Profile{AdminRole: "editor"}, false},
+		{"support", &Profile{AdminRole: "support"}, true},
+		{"editor", &Profile{AdminRole: "editor"}, true},
+		{"suspended staff", &Profile{AdminRole: "admin", AccountStatus: "suspended"}, false},
 		{"learner", &Profile{}, false},
 		{"nil", nil, false},
 	}
@@ -260,6 +262,27 @@ func TestERPPlatformModuleGrantIsDelegableAndSeparated(t *testing.T) {
 	manager := &Profile{AdminRole: RoleAdmin, AdminModules: map[string]string{ModuleERPPlatform: GrantManage}}
 	if !manager.CanViewERPPlatform() || !manager.CanManageERPPlatform() {
 		t.Fatal("erp-platform manage grant must allow both viewing and managing")
+	}
+}
+
+func TestViewOnlyDelegableModulesStayReadOnlyForAdmins(t *testing.T) {
+	t.Parallel()
+	for _, id := range []string{ModuleAudit, ModuleDocs, ModuleML} {
+		if !IsDelegableAdminModuleID(id) || !IsViewOnlyAdminModuleID(id) {
+			t.Fatalf("%s must be delegable and view-only", id)
+		}
+		// Even a stale manage grant in DB never elevates a view-only module.
+		staff := &Profile{AdminRole: RoleAdmin, AdminModules: map[string]string{id: GrantManage}}
+		if !staff.CanViewModule(id) {
+			t.Fatalf("admin granted %s should view it", id)
+		}
+		if staff.CanManageModule(id) {
+			t.Fatalf("admin must not manage view-only module %s", id)
+		}
+		owner := &Profile{AdminRole: RoleOwner}
+		if !owner.CanViewModule(id) || !owner.CanManageModule(id) {
+			t.Fatalf("owner should still reach %s", id)
+		}
 	}
 }
 

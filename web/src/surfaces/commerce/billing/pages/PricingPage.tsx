@@ -510,7 +510,9 @@ export function PricingPage() {
                 ))}
               </ul>
             ) : null}
-            <BillingValueRoiCard signedIn={checkout.signedIn} className="mt-5" />
+            {!isStaff && !companySeatLive(billingMe, auth?.profile) ? (
+              <BillingValueRoiCard signedIn={checkout.signedIn} className="mt-5" />
+            ) : null}
           </section>
 
           <EnterpriseBand />

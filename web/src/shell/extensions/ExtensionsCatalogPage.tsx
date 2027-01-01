@@ -286,7 +286,7 @@ export default function ExtensionsCatalogView({
               <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
-          {services.viewer.staff ? (
+          {services.viewer.owner ? (
             <button
               tabIndex={0}
               type="button"

@@ -271,8 +271,8 @@ func (a adminProfileAdapter) LockProfileForPatch(ctx context.Context, tx pgx.Tx,
 	return toH1AccountTarget(r), ok, err
 }
 
-func (a adminProfileAdapter) UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool) error {
-	return profile.UpdateProfilePatchTx(ctx, tx, uid, displayName, isAdmin, adminRole, grantsRaw, bumpEpoch)
+func (a adminProfileAdapter) UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool, grantedByID string) error {
+	return profile.UpdateProfilePatchTx(ctx, tx, uid, displayName, isAdmin, adminRole, grantsRaw, bumpEpoch, grantedByID)
 }
 
 func (a adminProfileAdapter) ProfileExists(ctx context.Context, uid pgtype.UUID) (bool, error) {

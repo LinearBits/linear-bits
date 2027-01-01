@@ -57,10 +57,11 @@ describe('YouTube Studio access', () => {
     ).toBe(false);
   });
 
-  it('opens Jobs to the admin tier until the customer flag opens it to everyone', () => {
+  it('opens Jobs to all platform staff roles until the customer flag opens it to everyone', () => {
     expect(canOpenJobs(profile({ admin_role: 'owner' }), false)).toBe(true);
     expect(canOpenJobs(profile({ admin_role: 'admin' }), false)).toBe(true);
-    expect(canOpenJobs(profile({ admin_role: 'editor' }), false)).toBe(false);
+    expect(canOpenJobs(profile({ admin_role: 'editor' }), false)).toBe(true);
+    expect(canOpenJobs(profile({ admin_role: 'support' }), false)).toBe(true);
     expect(canOpenJobs(profile({}), false)).toBe(false);
     expect(canOpenJobs(null, false)).toBe(false);
     expect(canOpenJobs(profile({}), true)).toBe(true);

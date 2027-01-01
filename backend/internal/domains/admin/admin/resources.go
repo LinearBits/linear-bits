@@ -174,9 +174,9 @@ var auditResourcePerm = map[string]func(*identitykit.Profile) bool{
 func permAuditRead(resource string) func(*identitykit.Profile) bool {
 	owner, ok := auditResourcePerm[resource]
 	if !ok {
-		return permAdmin
+		return (*identitykit.Profile).CanViewAudit
 	}
-	return func(p *identitykit.Profile) bool { return owner(p) || permAdmin(p) }
+	return func(p *identitykit.Profile) bool { return owner(p) || p.CanViewAudit() }
 }
 
 // adminResourceList is the full registry, ordered for the sidebar. It is built

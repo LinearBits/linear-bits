@@ -42,6 +42,10 @@ export interface UserSettings {
   learnProfile?: unknown;
   /** Weekly problem target for the learn dashboard. */
   weeklyGoal?: number;
+  /** Unified onboarding choices (focus, role, completedAt). */
+  onboarding?: unknown;
+  /** Preferred top-level platform module focus/enablement choices. */
+  modulePrefs?: unknown;
   memoryAlphabet?: unknown;
   memoryAlphabetStories?: unknown;
   memoryAlphabetRoom?: unknown;
@@ -66,6 +70,8 @@ export type AppearanceSettings = Omit<
   | 'jobs'
   | 'learnProfile'
   | 'weeklyGoal'
+  | 'onboarding'
+  | 'modulePrefs'
   | 'memoryAlphabet'
   | 'memoryAlphabetStories'
   | 'memoryAlphabetRoom'

@@ -926,14 +926,14 @@
       "key": "erp_self_serve_workspaces",
       "label": "ERP self-service workspaces",
       "description": "Allow verified signed-in members to provision a new ERP tenant workspace directly from Linear Learn.",
-      "defaultOn": false,
+      "defaultOn": true,
       "dependencies": [
         "erp"
       ],
       "group": "platform",
       "app": "learn",
       "enforcement": "client_server",
-      "lifecycle": "preview",
+      "lifecycle": "ga",
       "buildAvailability": "all",
       "failureMode": "closed",
       "derived": false

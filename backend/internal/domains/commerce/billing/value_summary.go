@@ -135,8 +135,12 @@ func (h *Handler) handleBillingValueSummary(w http.ResponseWriter, r *http.Reque
 	}
 
 	planID := PlanFree
-	if state, err := h.repo.GetByProfileID(ctx, p.ID); err == nil && state != nil {
-		planID = EffectivePlanIDAt(state.PlanID, state.SubscriptionStatus, state.CurrentPeriodEnd, time.Now().UTC())
+	now := time.Now().UTC()
+	if p.HasStaffEntitlements() {
+		planID = PlanPro
+	} else if state, err := h.repo.GetByProfileID(ctx, p.ID); err == nil && state != nil {
+		effPlan, effStatus, effEnd := state.AccessPlan(now)
+		planID = EffectivePlanIDAt(effPlan, effStatus, effEnd, now)
 	}
 
 	monthlyCents, annualCents, currency := 1700, 0, "usd"

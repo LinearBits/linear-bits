@@ -192,7 +192,7 @@ func (f *fakeMLStore) MLDailyMetrics(_ context.Context, from, to time.Time) ([]m
 
 var (
 	mlLearner = &identitykit.Profile{ID: "learner-1"}
-	mlAdmin   = &identitykit.Profile{ID: "admin-1", AdminRole: identitykit.RoleAdmin}
+	mlAdmin   = &identitykit.Profile{ID: "admin-1", AdminRole: identitykit.RoleAdmin, AdminModules: map[string]string{"ml": "view"}}
 	mlOwner   = &identitykit.Profile{ID: "owner-1", AdminRole: identitykit.RoleOwner}
 )
 
@@ -460,7 +460,8 @@ func TestMLStaffRoutesRefuseNonStaff(t *testing.T) {
 		{http.MethodGet, "/api/learning/ml/staff/anomalies"},
 	}
 	editor := &identitykit.Profile{ID: "editor-1", AdminRole: identitykit.RoleEditor}
-	for _, who := range []*identitykit.Profile{mlLearner, editor} {
+	adminContent := &identitykit.Profile{ID: "admin-content", AdminRole: identitykit.RoleAdmin, AdminModules: map[string]string{"content": "manage"}}
+	for _, who := range []*identitykit.Profile{mlLearner, editor, adminContent} {
 		pad := newStubPadMLRaw()
 		_, mux := mlGatewayMux(pad, &fakeMLStore{}, who)
 		for _, route := range append(adminRoutes, ownerRoutes...) {
@@ -473,9 +474,8 @@ func TestMLStaffRoutesRefuseNonStaff(t *testing.T) {
 		}
 	}
 
-	// A granted admin reaches the model console but not account rankings.
-	adminContent := &identitykit.Profile{ID: "admin-1", AdminRole: identitykit.RoleAdmin, AdminModules: map[string]string{"content": "manage"}}
-	_, mux := mlGatewayMux(newStubPadMLRaw(), &fakeMLStore{}, adminContent)
+	// An admin granted `ml:view` reaches the model console but not owner-only anomaly trends.
+	_, mux := mlGatewayMux(newStubPadMLRaw(), &fakeMLStore{}, mlAdmin)
 	for _, route := range adminRoutes {
 		if rec, _ := serveML(t, mux, route.method, route.path, `{"text":"x"}`); rec.Code != http.StatusOK {
 			t.Errorf("admin %s %s status = %d, want 200", route.method, route.path, rec.Code)

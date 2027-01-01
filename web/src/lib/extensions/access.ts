@@ -4,6 +4,7 @@ import type { ModuleAccess } from '@linearbits/sdk';
 export interface ExtensionViewerAccess {
   readonly signedIn: boolean;
   readonly staff: boolean;
+  readonly owner?: boolean | undefined;
   readonly adminTier?: boolean | undefined;
   readonly jobs?: boolean | undefined;
 }

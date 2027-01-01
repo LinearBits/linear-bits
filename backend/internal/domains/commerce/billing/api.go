@@ -364,7 +364,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 				httputil.WriteErr(w, http.StatusServiceUnavailable, ErrCreditsMovedToJobs.Error())
 			case errors.Is(err, ErrInvalidPlan), errors.Is(err, ErrInvalidCreditPack), errors.Is(err, ErrInvalidReturnURL):
 				httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid request")
-			case errors.Is(err, ErrAlreadySubscribed):
+			case errors.Is(err, ErrAlreadySubscribed), errors.Is(err, ErrStaffAccessIncluded):
 				httputil.WriteClientErr(w, err, http.StatusConflict, "already subscribed")
 			default:
 				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not start checkout")
@@ -435,7 +435,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			errors.Is(err, ErrCycleNotConfigured), errors.Is(err, ErrInvalidInterval),
 			errors.Is(err, ErrInvalidCheckoutUIMode):
 			httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid request")
-		case errors.Is(err, ErrAlreadySubscribed), errors.Is(err, ErrCoveredByCompany):
+		case errors.Is(err, ErrAlreadySubscribed), errors.Is(err, ErrCoveredByCompany), errors.Is(err, ErrStaffAccessIncluded):
 			httputil.WriteClientErr(w, err, http.StatusConflict, "already subscribed")
 		case errors.Is(err, ErrCheckoutPriceChanged):
 			httputil.WriteErr(w, http.StatusConflict, ErrCheckoutPriceChanged.Error())

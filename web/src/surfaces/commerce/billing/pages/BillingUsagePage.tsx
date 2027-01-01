@@ -9,6 +9,8 @@ import { effectivePlanId } from '@/platform';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { minorToMajor } from '@linearbits/shared/billing/money';
 import { useAuthOptional } from '@/platform/session/authContext';
+import { useStaffAccess } from '@/store/billing/staffAccess';
+import { companySeatLive } from '../section/billingStatus';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
 import { ProPerksCard } from '@/surfaces/commerce/billing/usage/ProPerksCard';
 import { ProPerksShowcase } from '@/surfaces/commerce/billing/usage/ProPerksShowcase';
@@ -39,6 +41,8 @@ function includeLearnAddonOffer(offer?: BillingOffer): boolean {
 export function BillingUsagePage({ onBack }: Props) {
   const profile = useAuthOptional()?.profile;
   const entitlements = useOptionalEntitlements();
+  const isStaff = useStaffAccess();
+  const companyCovered = companySeatLive(entitlements?.me, profile);
   const meError = entitlements?.meError === true;
   const planStillUnread = planPayloadUnread(entitlements);
   const billedHeld =
@@ -61,8 +65,10 @@ export function BillingUsagePage({ onBack }: Props) {
         }
       : undefined;
   const proActive =
-    entitlements?.meHidden !== true &&
-    (fallbackPlan?.planId ?? entitlements?.effectivePlanId) === 'pro';
+    isStaff ||
+    companyCovered ||
+    (entitlements?.meHidden !== true &&
+      (fallbackPlan?.planId ?? entitlements?.effectivePlanId) === 'pro');
   return (
     <div className="min-w-0 [overflow-wrap:anywhere]">
       <SharedBillingUsagePage
@@ -99,8 +105,12 @@ export function BillingUsagePage({ onBack }: Props) {
         }}
       />
 
-      <BillingValueRoiCard className="mt-3.5" />
-      {proActive ? <ProPerksCard className="mt-3.5" /> : <ProPerksShowcase className="mt-3.5" />}
+      {!isStaff && !companyCovered ? <BillingValueRoiCard className="mt-3.5" /> : null}
+      {isStaff ? null : proActive ? (
+        <ProPerksCard className="mt-3.5" />
+      ) : (
+        <ProPerksShowcase className="mt-3.5" />
+      )}
     </div>
   );
 }

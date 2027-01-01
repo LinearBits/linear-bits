@@ -3,7 +3,9 @@ import { type Profile } from '@linearbits/shared/api/types';
 import {
   ADMIN_MODULE_CATALOG,
   ADMIN_MODULE_IDS,
+  ADMIN_ROLE_PRESETS,
   adminEmailAllowed,
+  hasStaffEntitlements,
   isPlatformOwner,
   normalizeAdminEmailDomains,
   normalizeAdminModuleGrants,
@@ -185,7 +187,29 @@ describe('admin module grants', () => {
       'community',
       'analytics',
       'erp-platform',
+      'audit',
     ]);
+  });
+
+  it('grants staff entitlements to all platform staff roles and keeps view-only modules read-only', () => {
+    for (const role of ['owner', 'admin', 'support', 'editor'] as const) {
+      expect(hasStaffEntitlements(profile({ admin_role: role }))).toBe(true);
+    }
+    expect(hasStaffEntitlements(profile({ admin_role: '' }))).toBe(false);
+
+    for (const viewOnlyId of ['audit', 'docs', 'ml'] as const) {
+      const staff = profile({ admin_role: 'admin', admin_modules: { [viewOnlyId]: 'manage' } });
+      expect(profileCanAccessModule(staff, viewOnlyId, 'view')).toBe(true);
+      expect(profileCanAccessModule(staff, viewOnlyId, 'manage')).toBe(false);
+    }
+
+    for (const preset of ADMIN_ROLE_PRESETS) {
+      for (const [id, level] of Object.entries(preset.grants)) {
+        const desc = ADMIN_MODULE_CATALOG.find((m) => m.id === id);
+        expect(desc?.ownerOnly).not.toBe(true);
+        if (desc?.viewOnly) expect(level).toBe('view');
+      }
+    }
   });
 });
 

@@ -183,7 +183,7 @@ type H1ProfilePort interface {
 	ListAdminAccessRows(ctx context.Context) ([]H1AdminAccessRow, error)
 	AdminAccessForProfile(ctx context.Context, id string) (role string, modulesRaw []byte, err error)
 	LockProfileForPatch(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (H1AccountTarget, bool, error)
-	UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool) error
+	UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool, grantedByID string) error
 	ProfileExists(ctx context.Context, uid pgtype.UUID) (bool, error)
 	CountActiveFullAdmins(ctx context.Context, q interface {
 		QueryRow(context.Context, string, ...any) pgx.Row

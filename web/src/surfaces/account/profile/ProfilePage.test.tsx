@@ -825,7 +825,7 @@ describe('ProfilePage section navigation', () => {
     siteConfig.config = { featureFlags: {} };
   });
 
-  it('isolates /profile?mode=erp to account, billing, support, and integrations without Learn or Jobs sections', () => {
+  it('isolates /profile?mode=erp to account, support, and integrations without personal Learn billing or Jobs sections', () => {
     window.history.replaceState(null, '', '/profile?mode=erp');
     siteConfig.config = {
       featureFlags: { jobs: true, jobs_customers: true, jobs_connectors: true },
@@ -834,7 +834,7 @@ describe('ProfilePage section navigation', () => {
 
     const tabs = screen.getByRole('tablist', { name: 'Profile sections' });
     expect(within(tabs).getByRole('tab', { name: /^Account\b/ })).toBeTruthy();
-    expect(within(tabs).getByRole('tab', { name: /^Plans & billing\b/ })).toBeTruthy();
+    expect(within(tabs).queryByRole('tab', { name: /^Plans & billing\b/ })).toBeNull();
     expect(within(tabs).getByRole('tab', { name: /^Support\b/ })).toBeTruthy();
     expect(within(tabs).getByRole('tab', { name: /^Integrations\b/ })).toBeTruthy();
 

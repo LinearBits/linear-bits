@@ -167,7 +167,7 @@ export const PROFILE_SECTIONS: readonly {
 export function isProfileSectionInMode(id: ProfileSectionId, mode: ActiveProductMode): boolean {
   switch (mode) {
     case 'erp':
-      return id === 'account' || id === 'billing' || id === 'support' || id === 'integrations';
+      return id === 'account' || id === 'support' || id === 'integrations';
     case 'jobs':
       return (
         id === 'account' ||

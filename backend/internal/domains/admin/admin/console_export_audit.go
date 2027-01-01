@@ -30,7 +30,7 @@ var consoleExportSurfaces = map[string]consoleExportSurface{
 	"revenue_refunds":     {"refunds", (*identitykit.Profile).CanViewBilling},
 	"comps":               {"free-access gifts", (*identitykit.Profile).IsPlatformOwner},
 	"interview_bookings":  {"bookings", (*identitykit.Profile).CanManageInterviewOps},
-	"audit_log":           {"audit log entries", (*identitykit.Profile).CanBrowseDatabase},
+	"audit_log":           {"audit log entries", (*identitykit.Profile).CanViewAudit},
 	// Each surface below is gated exactly as the list it exports.
 	"revenue_events":         {"subscription events", (*identitykit.Profile).CanViewBilling},
 	"revenue_past_due":       {"past-due subscriptions", (*identitykit.Profile).CanViewBilling},

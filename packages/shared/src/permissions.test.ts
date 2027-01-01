@@ -95,7 +95,7 @@ describe('permissions', () => {
     expect(profileCanPerformAdminAction({ admin_role: 'editor' }, 'pages', 'delete')).toBe(false);
   });
 
-  it('makes the owner and every admin Pro by default, never a legacy role', () => {
+  it('grants staff entitlements to all platform staff roles while keeping admin tier scoped', () => {
     const owner = { admin_role: 'owner', email: 'admin@linearbits.com' };
     const admin = { admin_role: 'admin', admin_modules: {} };
     for (const profile of [owner, admin]) {
@@ -105,7 +105,7 @@ describe('permissions', () => {
     expect(hasStaffEntitlements({ is_admin: true })).toBe(true);
     for (const role of ['support', 'editor']) {
       expect(isAdminTier({ admin_role: role })).toBe(false);
-      expect(hasStaffEntitlements({ admin_role: role })).toBe(false);
+      expect(hasStaffEntitlements({ admin_role: role })).toBe(true);
     }
     expect(hasStaffEntitlements({})).toBe(false);
     expect(hasStaffEntitlements(null)).toBe(false);

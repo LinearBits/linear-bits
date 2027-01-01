@@ -5,6 +5,7 @@ import { ActivityIcon, FlaskConicalIcon, RefreshCwIcon, TestTubeDiagonalIcon } f
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
+import { useIsPlatformOwner } from '@admin/shell/useAdminPermission';
 import { MlAnomaliesPanel, parseSpan } from './MlAnomaliesPanel';
 import { MlPlaygroundPanel, parsePlaygroundModule } from './MlPlaygroundPanel';
 
@@ -48,8 +49,11 @@ const ML_LAB_TABS: readonly AdminTabOption<MlLabTab>[] = [
 const PANEL_PARAMS = ['module', 'limit', 'days'];
 
 export function MlLabWorkbench() {
+  const isOwner = useIsPlatformOwner();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = parseTab(searchParams.get('tab'));
+  const visibleTabs = isOwner ? ML_LAB_TABS : ML_LAB_TABS.filter((item) => item.id !== 'anomalies');
+  const requestedTab = parseTab(searchParams.get('tab'));
+  const tab: MlLabTab = !isOwner && requestedTab === 'anomalies' ? 'playground' : requestedTab;
   const [reload, setReload] = useState(0);
 
   const update = useCallback(
@@ -91,7 +95,7 @@ export function MlLabWorkbench() {
           <AdminTabs
             id="ml-view"
             label="ML Lab views"
-            tabs={ML_LAB_TABS}
+            tabs={visibleTabs}
             value={tab}
             onValueChange={(next) => setTab(next)}
           />

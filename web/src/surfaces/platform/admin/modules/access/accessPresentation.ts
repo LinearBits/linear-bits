@@ -6,7 +6,7 @@ export const ACCESS_ROLES: { id: string; label: string; hint: string }[] = [
 ];
 
 export function accessRoleLabel(role: string): string {
-  if (role === 'owner') return 'Platform admin';
+  if (role === 'owner') return 'Platform owner';
   if (role === 'support') return 'Support (legacy)';
   if (role === 'editor') return 'Editor (legacy)';
   return ACCESS_ROLES.find((entry) => entry.id === role)?.label ?? (role || 'No access');

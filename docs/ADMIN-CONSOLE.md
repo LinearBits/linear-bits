@@ -33,18 +33,18 @@ session-expired retry, the not-an-admin refusal and the viewing-as-user exit are
 The backend grants the sole `owner` role to the exact address in `PLATFORM_ADMIN_EMAIL`. The staff
 domain defaults to `linearbits.com` and a fork can set its own with `PLATFORM_ADMIN_DOMAIN`. The
 client reads the verified staff domain from the authenticated profile. The owner reaches every
-module and manages scoped `admin` grants in **Admin Access** (`/admin/access`). Only verified
+module and manages scoped `admin` grants (including 1-click role presets) in **Admin Access** (`/admin/access`). Only verified
 accounts on the configured staff domain can receive grants, and new admins start without module
 access. Existing `support` and `editor` roles on that domain retain fixed nonfinancial scopes. A
-bare legacy `is_admin=true` flag resolves to scoped `admin`. Revenue, Pricing, Database and the
-Audit log (which opens through the Database grant) are owner-only. Go handlers enforce module and
+bare legacy `is_admin=true` flag resolves to scoped `admin`. Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Modules, Admin Access, and Database remain owner-only; Audit log, Docs, and ML Lab may be delegated as **view-only** (`view`, never `manage`). Go handlers enforce module and
 action boundaries on every request.
 
-The owner and every `admin` are Pro by default, whatever their plan: entitlement checks ask
+Every active platform staff account (`owner`, `admin`, `support`, and `editor`) receives zero-paywall
+platform entitlements by default, whatever their stored plan: entitlement checks ask
 `Profile.HasStaffEntitlements` (`hasStaffEntitlements` in `@linearbits/shared/permissions` on the
-client), so paywalls, meters and the Pro catalog open for them without a subscription, and
-`/api/billing/me` reports `is_admin: true`. The stored plan stays as it is. `support` and `editor`
-are not covered and stay on their own plan.
+client), so paywalls, meters, checkout prompts, and the Pro catalog open for them without a
+subscription, and `/api/billing/me` reports `is_admin: true`. Admin/operator UI and APIs remain
+strictly gated by exact role and module grants.
 
 A non-admin account is refused. A session currently _viewing as_ another user is refused until the
 operator restores their own session.
@@ -79,8 +79,8 @@ as the sidebar groups them (`ADMIN_MODULE_GROUPS` in `src/surfaces/platform/admi
 | Settings   | Site Config, Feature Flags, Templates, Admin Access                              |
 | Platform   | System, Modules, Database, Audit log, Error reporting, Docs, ERP Platform Ops    |
 
-Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Modules, Admin Access, ML Lab, and Docs
-are platform-owner only. Jobs opens with a Site Config **manage** grant (see
+Revenue, Billing Catalog, Company Plans, Free Access, Growth, System, Modules, Admin Access, and Database
+are platform-owner only; Audit log, Docs, and ML Lab can be delegated read-only (`view`). Jobs opens with a Site Config **manage** grant (see
 [Jobs operations](../web/src/surfaces/platform/admin/modules/jobs/README.md)). People rides the
 Users grant and shows ERP accounts only to the owner or an `erp-platform` grant (see
 [People and hiring](ARCHITECTURE.md#people-and-hiring-across-learn-jobs-and-the-erp)).
@@ -167,9 +167,13 @@ Boundaries in that table that are easy to get wrong, written down:
   lists such a comment as deleted and refuses to restore it.
 - **ERP Platform Ops is the one ERP platform admin.** `/admin/erp` opens for the platform owner and
   delegated admins with the `erp-platform` grant (`view` read-only, `manage` read-write); platform
-  admins are granted only there, in **Admin Access**. A delegate gets operator claims only on
-  platform routes and the console's own operator calls; saving plans, deleting a workspace, and browsing or exporting a workspace's
-  records across tenants stay with the owner
+  admins are granted only there, in **Admin Access**. Both the platform owner and delegated
+  `erp-platform` staff also receive automatic access to the internal **LinearBits Platform** ERP
+  workspace (`00000000-0000-4000-8000-000000000001`) at `/erp` with role permissions matching their
+  grant (`tenant_admin` for owner / `erp-platform:manage`, `viewer` for `erp-platform:view`) and zero
+  plan or trial limits. A delegate gets operator claims only on platform routes and the console's own
+  operator calls; saving plans, granting tenant admin, editing SystemSetting, deleting a workspace,
+  and browsing or exporting a workspace's records across tenants stay with the owner
   ([details](../web/src/surfaces/platform/admin/modules/erp/README.md)).
 - **Staff controls on learner pages ride Content Studio.** Record details and the **Staff
   controls** button (verification, room status and defaults) appear only to the owner and admins

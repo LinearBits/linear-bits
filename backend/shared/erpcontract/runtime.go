@@ -24,6 +24,15 @@ type RevenuePort interface {
 	PlatformRevenueReady(ctx context.Context, tenantCode, companyCode string) error
 }
 
+// PlatformWorkspacePort is an optional extension implemented by runtimes that
+// surface the internal LinearBits Platform workspace for platform staff and
+// apply identity-aware workspace creation quotas (e.g. unlimited for Platform
+// Owners).
+type PlatformWorkspacePort interface {
+	EnsurePlatformWorkspace(ctx context.Context, identity *PadIdentity) (*WorkspaceSummary, error)
+	WorkspaceCreationQuotaForIdentity(ctx context.Context, identity *PadIdentity) (WorkspaceCreationQuota, error)
+}
+
 // Runtime is the full in-process contract implemented by an embedded ERP
 // runtime injected into Linear Pad.
 type Runtime interface {

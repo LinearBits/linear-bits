@@ -82,6 +82,7 @@ export function useAllAllowances(): {
   loading: boolean;
   planId: string;
   isPro: boolean;
+  isStaff: boolean;
   meters: AllowanceRow[];
   nearCapMeters: AllowanceRow[];
   standingLimits: StandingLimitRow[];
@@ -197,10 +198,11 @@ export function useAllAllowances(): {
       loading,
       planId,
       isPro,
+      isStaff,
       meters,
       nearCapMeters: meters.filter((m) => m.nearCap),
       standingLimits,
       refresh,
     };
-  }, [catalog, isPro, loading, planId, refresh, shared?.fullCatalog, shared?.me, usage]);
+  }, [catalog, isPro, isStaff, loading, planId, refresh, shared?.fullCatalog, shared?.me, usage]);
 }
