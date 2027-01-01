@@ -164,9 +164,7 @@ describe('ContentWorkbench', () => {
 
     renderWorkbench();
 
-    await waitFor(() =>
-      expect(screen.getByText('403 problem items · 17 courses (incl. archived)')).toBeTruthy(),
-    );
+    await waitFor(() => expect(screen.getByText('403 items · 17 courses')).toBeTruthy());
   });
 
   it('opens on a cohesive catalog-and-editor page with semantic tabs', async () => {
@@ -388,11 +386,11 @@ describe('ContentWorkbench', () => {
     await screen.findByText('Catalog editor panel');
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-    await screen.findByText('404 problem items · 18 courses (incl. archived)');
+    await screen.findByText('404 items · 18 courses');
     resolveFirst({ courses: 17, problems: 403 });
 
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(screen.getByText('404 problem items · 18 courses (incl. archived)')).toBeTruthy();
-    expect(screen.queryByText('403 problem items · 17 courses (incl. archived)')).toBeNull();
+    expect(screen.getByText('404 items · 18 courses')).toBeTruthy();
+    expect(screen.queryByText('403 items · 17 courses')).toBeNull();
   });
 });
