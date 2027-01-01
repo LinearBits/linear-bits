@@ -28,7 +28,7 @@ describe('page kit host', () => {
     const { rerender } = render(<ToggleSwitch label="Show archived" checked onChange={change} />);
     const toggle = screen.getByRole('switch', { name: 'Show archived' });
     expect(toggle.className).toContain('var(--eh,var(--accent))');
-    expect(toggle.firstElementChild?.className).toContain('var(--accent-contrast,');
+    expect(toggle.firstElementChild?.className).toContain('from-white');
     toggle.focus();
     fireEvent.click(toggle);
     expect(change).toHaveBeenCalledWith(false);

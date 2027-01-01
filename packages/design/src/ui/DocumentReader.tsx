@@ -140,7 +140,7 @@ export function DocumentReader({
                     <a
                       href={'#' + encodeURIComponent(section.id)}
                       aria-current={active === section.id ? 'location' : undefined}
-                      className="block rounded-md px-2 py-1.5 text-sm leading-snug text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=location]:bg-accent/10 aria-[current=location]:font-medium aria-[current=location]:text-ink"
+                      className="block rounded-md px-2 py-1.5 text-sm leading-snug text-ink2 transition-colors hover:bg-surface-200/65 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent aria-[current=location]:bg-surface-200 aria-[current=location]:font-medium aria-[current=location]:text-ink"
                     >
                       {section.title}
                     </a>

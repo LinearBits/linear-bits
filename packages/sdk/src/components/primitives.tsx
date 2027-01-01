@@ -197,8 +197,8 @@ const CALLOUT_TONES: Record<ModuleTone, string> = {
 };
 
 const CALLOUT_ICON_TILES: Record<ModuleTone, string> = {
-  neutral: 'border border-edge bg-panel2 text-ink2',
-  accent: 'bg-accent text-[var(--accent-contrast)]',
+  neutral: 'border border-border-default bg-surface-200 text-ink2',
+  accent: 'bg-primary-solid text-primary-solid-foreground',
   good: 'bg-good text-[var(--good-contrast)]',
   warn: 'bg-warn text-[var(--warn-contrast)]',
   bad: 'bg-bad text-[var(--bad-contrast)]',

@@ -294,7 +294,7 @@ export function DailyChallengeStrip({
             'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
             daily.completedToday
               ? 'border border-edge bg-panel2 text-ink2 hover:text-ink'
-              : 'bg-accent text-accent-contrast hover:opacity-90',
+              : 'border-0 bg-primary-solid text-primary-solid-foreground shadow-[var(--button-shadow-raised)] hover:bg-primary-solid-hover',
           )}
         >
           <PlayIcon className="h-3 w-3" aria-hidden="true" />

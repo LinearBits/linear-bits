@@ -257,6 +257,7 @@ export function EntityFormSheet<R extends EntityRecord>({
         tabbed ? (
           <DialogStepTabs
             idPrefix={formId}
+            surface="overlay"
             aria-label={`${surface.noun} form sections`}
             items={stepTabItems}
             value={tabs.activeTab}

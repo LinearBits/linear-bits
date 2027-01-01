@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -113,6 +114,10 @@ func wsHandlerWithSession(
 			if api != nil {
 				allowedJoin, interview, interviewOwner, err := api.InterviewRoomAdmission(admissionCtx, code, profileID)
 				if err != nil {
+					if errors.Is(err, context.DeadlineExceeded) {
+						httputil.LogAndWriteErrForRequest(w, r, err, http.StatusGatewayTimeout, "admission timed out")
+						return
+					}
 					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admission unavailable")
 					return
 				}
@@ -150,6 +155,10 @@ func wsHandlerWithSession(
 					boardOwner, refused, err = api.CollabRoomAdmission(admissionCtx, code, profileID, claim)
 				}
 				if err != nil {
+					if errors.Is(err, context.DeadlineExceeded) {
+						httputil.LogAndWriteErrForRequest(w, r, err, http.StatusGatewayTimeout, "admission timed out")
+						return
+					}
 					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admission unavailable")
 					return
 				}

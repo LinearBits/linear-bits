@@ -40,17 +40,12 @@
   --tree-guide-x: 0.875rem;
   --tree-twisty: 1.25rem;
 
-  /* Surfaces */
-  --sb-guide: color-mix(in srgb, var(--border) 62%, transparent);
-  --sb-guide-active: color-mix(in srgb, var(--accent) 55%, transparent);
-  --sb-hover: color-mix(in srgb, var(--surface-2) 82%, transparent);
-  --sb-active-bg: color-mix(in srgb, var(--accent) 13%, transparent);
-  /*
-   * Selected ink keeps the accent hue but leans on --text. Mixing in oklch (not
-   * srgb) so a light pastel accent stays dark on a light theme, and a dark
-   * accent stays light on a dark theme.
-   */
-  --sb-active-ink: color-mix(in oklch, var(--accent) 32%, var(--text));
+  /* Surfaces — Supabase Studio flat sidebar with neutral active pill */
+  --sb-guide: color-mix(in srgb, var(--border) 80%, transparent);
+  --sb-guide-active: var(--border-stronger, var(--border-strong));
+  --sb-hover: color-mix(in srgb, var(--surface-2) 68%, transparent);
+  --sb-active-bg: var(--surface-2);
+  --sb-active-ink: var(--text);
 
   background: var(--dash-sidebar, var(--studio, var(--bg)));
   border-inline-end: 1px solid var(--border-default, var(--border));
@@ -226,15 +221,7 @@
 
 .app-sidebar__row[aria-current='page']::before,
 .app-sidebar__topic[aria-current='page']::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0.125rem;
-  top: 50%;
-  width: 0.1875rem;
-  height: 0.875rem;
-  border-radius: 999px;
-  background: var(--sb-active-ink);
-  transform: translateY(-50%);
+  display: none;
 }
 
 /* ── twisty + leaf bullet ────────────────────────────────────────────────── */

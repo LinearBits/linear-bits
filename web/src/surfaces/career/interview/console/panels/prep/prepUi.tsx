@@ -235,7 +235,7 @@ export function DerivedBadge({
         className={cn(
           'rounded-full border px-1.5 py-0.5 font-semibold uppercase tracking-wide',
           detached
-            ? 'border-edge2 bg-accentbg studio-accent-ink'
+            ? 'border-border-brand bg-accentbg studio-accent-ink'
             : 'border-border bg-muted text-muted-foreground',
           chromeText['2xs'],
         )}

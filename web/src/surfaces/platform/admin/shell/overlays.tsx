@@ -55,6 +55,7 @@ export function Sheet({
   headerActions,
   tabs,
   scrollResetKey,
+  bodyClassName,
   children,
   footer,
   shortcutHint,
@@ -152,7 +153,7 @@ export function Sheet({
             }
           />
           {tabs}
-          <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div ref={bodyRef} className={cn('min-h-0 flex-1 overflow-y-auto p-4', bodyClassName)}>
             <AdminDetailSuppress>{children}</AdminDetailSuppress>
           </div>
           {footer ? (

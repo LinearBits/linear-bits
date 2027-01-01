@@ -10,6 +10,7 @@ const srcRoot = path.join(learnRoot, 'src');
 const config = readFileSync(path.join(learnRoot, 'vite.config.ts'), 'utf8');
 const requireFromLearn = createRequire(path.join(learnRoot, 'package.json'));
 const includeBlock = config.match(/optimizeDeps:\s*\{[\s\S]*?include:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+const excludeBlock = config.match(/optimizeDeps:\s*\{[\s\S]*?exclude:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
 
 /** Packages first imported from a lazy studio/admin/billing surface. */
 const LAZY_SURFACE_DEPS = [
@@ -113,6 +114,9 @@ describe('vite optimizeDeps pins deferred npm imports', () => {
     const specs = dynamicNpmSpecifiers();
     expect(specs.length).toBeGreaterThan(0);
     for (const spec of specs) {
+      // Excluded workspace entries (e.g. `@linearbits/sdk/ui`) resolve from live
+      // source in dev so newly added exports never stall behind a dep prebundle.
+      if (spec.startsWith('@linearbits/') && excludeBlock.includes(`'${spec}'`)) continue;
       expect(includeBlock, `missing optimizeDeps.include for import('${spec}')`).toContain(
         `'${spec}'`,
       );

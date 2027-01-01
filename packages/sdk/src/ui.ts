@@ -66,6 +66,7 @@ export {
   type SortValue,
 } from './components/DataTable';
 export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
+export type { SheetSize } from './components/Sheet';
 export {
   ModuleScreenScope,
   useModuleScreen,

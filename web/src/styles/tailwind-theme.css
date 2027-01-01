@@ -57,6 +57,9 @@
   --color-primary-solid-hover: var(--primary-solid-hover);
   --color-primary-solid-foreground: var(--primary-solid-foreground);
   --color-primary-bright: var(--primary-bright);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
+  --color-destructive-solid-foreground: var(--destructive-solid-foreground);
   --color-brand: var(--brand-default);
   --color-brand-200: var(--brand-200);
   --color-brand-300: var(--brand-300);
@@ -393,4 +396,32 @@
   transition:
     color 100ms ease,
     text-decoration-color 100ms ease;
+}
+
+/* Supabase raised-control-surface button/chooser craft (packages/config/css/utilities.css) */
+@utility raised-control-surface {
+  color: var(--text);
+  background-color: var(--surface);
+  box-shadow: var(--button-shadow-default);
+
+  &:hover {
+    background-color: var(--surface-2);
+  }
+
+  &[data-state='open'] {
+    background-color: var(--surface-2);
+  }
+
+  @variant dark {
+    background-color: var(--surface-2);
+    background-image: linear-gradient(to bottom, hsl(0deg 0% 100% / 0.015), hsl(0deg 0% 0% / 0.01));
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+    }
+
+    &[data-state='open'] {
+      background-color: color-mix(in srgb, var(--text) 6%, var(--surface-2));
+    }
+  }
 }

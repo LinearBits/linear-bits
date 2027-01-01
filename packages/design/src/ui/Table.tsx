@@ -53,7 +53,7 @@ export const TableHeader = forwardRef<
     <thead
       ref={ref}
       data-slot="table-header"
-      className={cn('bg-surface-75 [&_tr]:border-b [&_tr]:border-border-muted', className)}
+      className={cn('bg-surface-75 [&_tr]:border-b [&_tr]:border-border-default', className)}
       {...props}
     />
   );
@@ -70,7 +70,7 @@ export const TableBody = forwardRef<
       className={cn(
         '[&_tr:last-child]:border-0',
         // :where() keeps specificity below a row's own hover:* class so rows can opt out.
-        '[:where(&)>tr]:hover:bg-surface-100',
+        '[:where(&)>tr]:hover:bg-surface-200/60',
         className,
       )}
       {...props}
@@ -99,7 +99,7 @@ export const TableRow = forwardRef<HTMLTableRowElement, HTMLAttributes<HTMLTable
         ref={ref}
         data-slot="table-row"
         className={cn(
-          'group border-b border-border-muted transition-colors data-[state=selected]:bg-surface-200',
+          'group border-b border-border-default transition-colors duration-100 data-[state=selected]:bg-surface-200',
           className,
         )}
         {...props}
@@ -116,7 +116,7 @@ export const TableHead = forwardRef<HTMLTableCellElement, ThHTMLAttributes<HTMLT
         data-slot="table-head"
         scope={scope ?? 'col'}
         className={cn(
-          'h-10 whitespace-nowrap px-4 text-start align-middle text-xs font-medium text-ink3 [&:has([role=checkbox])]:pe-0',
+          'h-9 whitespace-nowrap px-3.5 text-start align-middle font-mono text-[12px] font-medium uppercase tracking-[0.04em] text-ink3 [&:has([role=checkbox])]:pe-0',
           className,
         )}
         {...props}
@@ -131,7 +131,7 @@ export const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLT
       <td
         ref={ref}
         data-slot="table-cell"
-        className={cn('px-4 py-3 align-middle [&:has([role=checkbox])]:pe-0', className)}
+        className={cn('px-3.5 py-2.5 align-middle [&:has([role=checkbox])]:pe-0', className)}
         {...props}
       />
     );

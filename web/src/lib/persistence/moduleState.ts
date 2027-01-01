@@ -9,6 +9,7 @@ import {
   hydrateFromAccountCloud,
   listAccountCloudKeys,
   readAccountLocalItem,
+  sanitizeCloudKey,
   scheduleAccountCloudWrite,
   writeAccountCloudValue,
 } from './accountCloudStorage';
@@ -139,7 +140,9 @@ export function createModuleStateStore(
         let res: Response;
         try {
           res = await customFetch(
-            apiUrl(`/api/extension-storage/${encodeURIComponent(moduleId)}/${key}`),
+            apiUrl(
+              `/api/extension-storage/${encodeURIComponent(moduleId)}/${encodeURIComponent(sanitizeCloudKey(key))}`,
+            ),
             {
               method: 'GET',
               credentials: 'include',
@@ -168,7 +171,9 @@ export function createModuleStateStore(
         }
         if (!isAvailable()) return false;
         const res = await customFetch(
-          apiUrl(`/api/extension-storage/${encodeURIComponent(moduleId)}/${key}`),
+          apiUrl(
+            `/api/extension-storage/${encodeURIComponent(moduleId)}/${encodeURIComponent(sanitizeCloudKey(key))}`,
+          ),
           {
             method: 'PUT',
             credentials: 'include',

@@ -157,7 +157,7 @@ export function StreakFreezeShieldCard({
               tabIndex={0}
               type="button"
               onClick={() => upgrade.open({ source: 'streak-shield', planId: 'pro' })}
-              className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1 font-semibold text-[var(--accent-contrast)] hover:opacity-90"
+              className="inline-flex items-center gap-1 rounded-lg border-0 bg-primary-solid px-2.5 py-1 font-semibold text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-colors hover:bg-primary-solid-hover"
             >
               <SparklesIcon className="h-3 w-3" aria-hidden />
               Get 4/mo with Pro

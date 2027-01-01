@@ -127,8 +127,8 @@ export function PillChoiceGroup<V extends string = string>({
               'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/60 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
               size === 'md' ? 'px-3 py-1.5 text-[13px]' : 'px-2.5 py-1 text-[12px]',
               checked
-                ? 'border-accent/60 bg-accent/12 text-ink shadow-xs'
-                : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:bg-panel2/70 hover:text-ink',
+                ? 'border-border-brand bg-accent/8 text-ink'
+                : 'border-border-default bg-panel text-ink2 hover:border-border-control-hover hover:bg-surface-200/50 hover:text-ink',
               isDisabled && 'cursor-not-allowed opacity-50',
             )}
           >
@@ -229,8 +229,8 @@ export function MultiPillChoiceGroup<V extends string = string>({
               RADIUS_CTRL,
               'inline-flex items-center gap-1.5 border px-2.5 py-1 text-[12px] font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] pointer-coarse:min-h-11 pointer-coarse:px-3',
               selected
-                ? 'border-accent/60 bg-accent/12 text-ink shadow-xs'
-                : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:bg-panel2/70 hover:text-ink',
+                ? 'border-border-brand bg-accent/8 text-ink'
+                : 'border-border-default bg-panel text-ink2 hover:border-border-control-hover hover:bg-surface-200/50 hover:text-ink',
               isDisabled && 'cursor-not-allowed opacity-50',
             )}
           >

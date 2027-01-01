@@ -86,6 +86,11 @@ export function createModuleStateStore(
   const fetchFn = options.fetchImpl ?? customStorageFetch ?? fetch;
   const scope = options.accountSession;
   const pendingWrites = new Map<string, ReturnType<typeof setTimeout>>();
+  let pendingEpoch: number | null = null;
+  const clearPendingWrites = () => {
+    for (const timer of pendingWrites.values()) clearTimeout(timer);
+    pendingWrites.clear();
+  };
   const isCurrent = () =>
     !scope ||
     (!scope.signal.aborted && currentAccountSession().identityEpoch === scope.identityEpoch);
@@ -97,14 +102,7 @@ export function createModuleStateStore(
   const baseKey = (key: string) => `${prefix}${key}`;
 
   if (scope) {
-    scope.signal.addEventListener(
-      'abort',
-      () => {
-        for (const timer of pendingWrites.values()) clearTimeout(timer);
-        pendingWrites.clear();
-      },
-      { once: true },
-    );
+    scope.signal.addEventListener('abort', clearPendingWrites, { once: true });
   }
 
   const store: ModuleStateStore = {
@@ -148,10 +146,11 @@ export function createModuleStateStore(
     },
     async readCloud<T = unknown>(key: string, signal?: AbortSignal): Promise<T | null> {
       if (!isAvailable()) return null;
+      const effectiveSignal = signal ?? scope?.signal;
       const res = await fetchFn(endpointUrl(moduleId, key), {
         method: 'GET',
         credentials: 'include',
-        ...(signal ? { signal } : {}),
+        ...(effectiveSignal ? { signal: effectiveSignal } : {}),
       });
       if (res.status === 404) return null;
       if (!res.ok)
@@ -189,13 +188,19 @@ export function createModuleStateStore(
     },
     scheduleWrite(key: string, value: unknown, debounceMs = DEFAULT_CLOUD_WRITE_DEBOUNCE_MS): void {
       if (!isAvailable()) return;
+      const session = currentAccountSession();
+      const expectedEpoch = session.identityEpoch;
+      if (pendingEpoch !== null && pendingEpoch !== expectedEpoch) {
+        clearPendingWrites();
+      }
+      pendingEpoch = expectedEpoch;
       const existing = pendingWrites.get(key);
       if (existing !== undefined) clearTimeout(existing);
       const timer = setTimeout(
         () => {
           pendingWrites.delete(key);
-          if (!isAvailable()) return;
-          void store.writeCloud(key, value, scope?.signal);
+          if (!isAvailable() || currentAccountSession().identityEpoch !== expectedEpoch) return;
+          void store.writeCloud(key, value, scope?.signal ?? session.signal);
         },
         Math.max(0, debounceMs),
       );
@@ -205,21 +210,34 @@ export function createModuleStateStore(
       if (!isCurrent()) return () => undefined;
       let disposed = false;
       let hydratedEpoch: number | null = null;
+      let inFlightEpoch: number | null = null;
 
       const attempt = () => {
         if (disposed || !isAvailable()) return;
         const session = currentAccountSession();
-        if (hydratedEpoch === session.identityEpoch) return;
-        hydratedEpoch = session.identityEpoch;
+        if (pendingEpoch !== null && pendingEpoch !== session.identityEpoch) {
+          clearPendingWrites();
+          pendingEpoch = session.identityEpoch;
+        }
+        if (
+          hydratedEpoch === session.identityEpoch ||
+          inFlightEpoch === session.identityEpoch
+        ) {
+          return;
+        }
+        inFlightEpoch = session.identityEpoch;
         const accountId = session.accountId ?? '';
         void store
           .readCloud<T>(key, scope?.signal ?? session.signal)
           .then((remote) => {
-            if (disposed || !isCurrent() || remote === null) return;
+            if (inFlightEpoch === session.identityEpoch) inFlightEpoch = null;
+            if (disposed || !isCurrent()) return;
             if (currentAccountSession().identityEpoch !== session.identityEpoch) return;
-            applyRemote(remote, accountId);
+            hydratedEpoch = session.identityEpoch;
+            if (remote !== null) applyRemote(remote, accountId);
           })
           .catch((error) => {
+            if (inFlightEpoch === session.identityEpoch) inFlightEpoch = null;
             options.onError?.(error);
           });
       };

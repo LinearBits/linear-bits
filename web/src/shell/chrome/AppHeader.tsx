@@ -462,7 +462,7 @@ export function AppHeader({
               <button
                 tabIndex={0}
                 type="button"
-                className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg border-0 bg-primary-solid px-3 py-1.5 text-xs font-semibold text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 onClick={() => startFreeRoom(runtime, navigateToAppUrl)}
               >
                 <SparklesIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

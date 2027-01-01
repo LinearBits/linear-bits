@@ -345,20 +345,20 @@ function tertiaryText(bg, secondary, surfaces, sidebar) {
 
 const SEMANTIC_TONES = Object.freeze({
   light: Object.freeze({
-    good: '#18794e',
+    good: '#0e7e4e',
     'good-contrast': '#ffffff',
-    warn: '#875d00',
+    warn: '#ac5800',
     'warn-contrast': '#ffffff',
-    bad: '#b42318',
+    bad: '#ab413e',
     'bad-contrast': '#ffffff',
   }),
   dark: Object.freeze({
-    good: '#6ce9a6',
-    'good-contrast': '#063321',
-    warn: '#fec84b',
-    'warn-contrast': '#2b1d00',
-    bad: '#f97066',
-    'bad-contrast': '#3b0a07',
+    good: '#4acd8b',
+    'good-contrast': '#0a2417',
+    warn: '#f2af48',
+    'warn-contrast': '#1f1400',
+    bad: '#ea6a64',
+    'bad-contrast': '#2a0806',
   }),
 });
 
@@ -382,6 +382,9 @@ function mapSourceToAlgo(src, mode) {
   const ring = readableOnSurfaces(pick(src, '--ring', primary), foreground, surfaces, 3.1);
   const semantic = SEMANTIC_TONES[mode];
   const isBrutal = border === 'oklch(0 0 0)' || border === 'oklch(1 0 0)';
+  const borderStrong =
+    pick(src, '--border-strong') ||
+    (isBrutal ? border : `color-mix(in oklab, ${foreground} 14%, ${border})`);
   const accentContrast = accessibleForeground(
     primary,
     pick(src, '--primary-foreground', '#ffffff'),
@@ -397,7 +400,7 @@ function mapSourceToAlgo(src, mode) {
     surface,
     'surface-2': muted,
     border,
-    'border-strong': ring || border,
+    'border-strong': borderStrong,
     text: foreground,
     'text-2': mutedFg,
     'text-3': tertiaryText(bg, mutedFg, surfaces, pick(src, '--sidebar', bg)),

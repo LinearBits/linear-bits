@@ -89,7 +89,7 @@ export function PrepLoopFields() {
                   className={cn(
                     'flex h-7 items-center gap-1.5 rounded-full border px-2.5 transition-colors',
                     selected
-                      ? 'border-edge2 bg-accentbg text-ink'
+                      ? 'border-border-brand bg-accentbg text-ink'
                       : 'border-border bg-secondary text-muted-foreground hover:border-edge2 hover:text-ink',
                   )}
                 >

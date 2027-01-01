@@ -9,7 +9,7 @@ import { cn } from '@linearbits/shared/ui/cn';
 import { fieldLabel } from './dataUi';
 import type { ResourceField, ResourceMeta } from './resourceApi';
 
-export const MULTILINE_TEXT_FIELDS = new Set([
+const MULTILINE_TEXT_FIELDS = new Set([
   'summary',
   'description',
   'notes',
@@ -30,7 +30,7 @@ export interface ResourceFormSection {
   readonly fields: readonly ResourceField[];
 }
 
-export function isHeavyResourceField(field: ResourceField): boolean {
+function isHeavyResourceField(field: ResourceField): boolean {
   return (
     field.type === 'jsonb' ||
     field.type === 'text[]' ||

@@ -409,7 +409,7 @@
 .scratch-ws__toast-body svg {
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--good, #18794e);
+  color: var(--good, #0e7e4e);
 }
 
 @keyframes scratchToastIn {

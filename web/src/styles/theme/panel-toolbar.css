@@ -5,14 +5,12 @@
 
 /* Guest header: one pill — account-menu dropdown | Sign in. */
 .auth-button-combo {
-  color: var(--accent-contrast);
-  box-shadow:
-    0 12px 28px color-mix(in srgb, var(--accent) 18%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: var(--primary-solid-foreground, var(--accent-contrast));
+  box-shadow: var(--button-shadow-raised);
 }
 
 .auth-button-combo--header {
-  box-shadow: none;
+  box-shadow: var(--button-shadow-raised);
 }
 
 .auth-button-combo__menu,
@@ -28,19 +26,27 @@
   width: 1px;
   align-self: stretch;
   margin-block: 0.35rem;
-  background: color-mix(in srgb, var(--accent-contrast) 35%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--primary-solid-foreground, var(--accent-contrast)) 28%,
+    transparent
+  );
 }
 
 .auth-button-combo__menu:hover,
 .auth-button-combo__signin:hover,
 .auth-button-combo__menu--open,
 .auth-button-combo:has(.auth-button--open) .auth-button-combo__signin {
-  background: color-mix(in srgb, var(--accent-contrast) 12%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--primary-solid-foreground, var(--accent-contrast)) 10%,
+    transparent
+  );
 }
 
 .auth-button-combo__menu:focus-visible,
 .auth-button-combo__signin:focus-visible {
-  outline: 2px solid var(--accent-contrast);
+  outline: 2px solid var(--primary-solid-foreground, var(--accent-contrast));
   outline-offset: -2px;
 }
 

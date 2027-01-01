@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
@@ -83,5 +84,46 @@ func TestRequireHelpersAnswer503WhenResolveFails(t *testing.T) {
 		if status != http.StatusServiceUnavailable {
 			t.Errorf("%s status=%d, want 503 on a failed lookup", name, status)
 		}
+	}
+}
+
+func TestRequireHelpersPropagateContextCancellationAndDeadline(t *testing.T) {
+	broken := &Engine{}
+	opts := entitlementkit.ResolveOptions{ProfileID: "p", PlanID: "pro", SubscriptionStatus: "active"}
+	for _, tc := range []struct {
+		name       string
+		makeCtx    func() (context.Context, context.CancelFunc)
+		wantStatus int
+	}{
+		{
+			name: "canceled",
+			makeCtx: func() (context.Context, context.CancelFunc) {
+				ctx, cancel := context.WithCancel(context.Background())
+				cancel()
+				return ctx, cancel
+			},
+			wantStatus: http.StatusRequestTimeout,
+		},
+		{
+			name: "deadline",
+			makeCtx: func() (context.Context, context.CancelFunc) {
+				return context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+			},
+			wantStatus: http.StatusGatewayTimeout,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := tc.makeCtx()
+			defer cancel()
+			if status, _ := Require(ctx, broken, opts, entitlementkit.FlagTimedAssessments); status != tc.wantStatus {
+				t.Errorf("Require status=%d, want %d", status, tc.wantStatus)
+			}
+			if status, _ := RequireFlagOrUnlock(ctx, broken, opts, entitlementkit.FlagTimedAssessments, entitlementkit.TokenTargetAssessment, "plan-1"); status != tc.wantStatus {
+				t.Errorf("RequireFlagOrUnlock status=%d, want %d", status, tc.wantStatus)
+			}
+			if status, _ := RequirePaidPlan(ctx, broken, opts); status != tc.wantStatus {
+				t.Errorf("RequirePaidPlan status=%d, want %d", status, tc.wantStatus)
+			}
+		})
 	}
 }

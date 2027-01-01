@@ -56,6 +56,42 @@ func TestWSAdmissionLookupsAreBounded(t *testing.T) {
 	}
 }
 
+type deadlineRoomAdmission struct {
+	interviewErr error
+	collabErr    error
+}
+
+func (deadlineRoomAdmission) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return &identitykit.Profile{ID: "u1"}, 0, ""
+}
+
+func (a deadlineRoomAdmission) InterviewRoomAdmission(context.Context, string, string) (bool, bool, string, error) {
+	return true, false, "", a.interviewErr
+}
+
+func (a deadlineRoomAdmission) CollabRoomAdmission(context.Context, string, string, bool) (string, string, error) {
+	return "", "", a.collabErr
+}
+
+func TestWSAdmissionDeadlineExceededReturns504(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		api  wsAdmission
+	}{
+		{name: "interview_deadline", api: deadlineRoomAdmission{interviewErr: context.DeadlineExceeded}},
+		{name: "collab_deadline", api: deadlineRoomAdmission{collabErr: context.DeadlineExceeded}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			handler := wsHandler(hub.New(), nil, tc.api)
+			rec := httptest.NewRecorder()
+			handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ws?room=ABCDEFGHJK23", nil))
+			if rec.Code != http.StatusGatewayTimeout {
+				t.Fatalf("status = %d, want 504 (body=%s)", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
 type forbiddenProfileAdmission struct {
 	status int
 	msg    string

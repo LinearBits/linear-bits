@@ -315,12 +315,13 @@ export declare function SheetCancel({ size, onLeave, children, }: {
     readonly onLeave?: (() => void) | undefined;
     readonly children?: ReactNode;
 }): import("react").JSX.Element;
+export type SheetSize = 'md' | 'lg' | 'xl';
 /**
  * A side panel. Give it `dirty` when it holds a form: Escape, the backdrop, the
  * close icon and `SheetCancel` then ask before the edits are dropped. `busy`
  * keeps it open while a save runs.
  */
-export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, tabs, scrollResetKey, footer, shortcutHint, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
+export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, tabs, scrollResetKey, footer, shortcutHint, size, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
     readonly open: boolean;
     readonly onClose: () => void;
     readonly title: string;
@@ -333,6 +334,8 @@ export declare function Sheet({ open, onClose, title, subtitle, leading, headerA
     readonly scrollResetKey?: unknown;
     readonly footer?: ReactNode;
     readonly shortcutHint?: ReactNode;
+    /** Base panel width preset (`md` = 34rem, `lg` = 52rem, `xl` = 62rem). */
+    readonly size?: SheetSize | undefined;
     /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
     readonly sideRail?: ReactNode;
     readonly sideRailOpen?: boolean | undefined;
@@ -4455,6 +4458,7 @@ export { announce } from '@linearbits/design/ui/announce';
 export { FOCUSABLE_SELECTOR } from '@linearbits/design/ui/focusable';
 export { DataTable, type DataTableColumn, type DataTableSelection, type SortValue, } from './components/DataTable';
 export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
+export type { SheetSize } from './components/Sheet';
 export { ModuleScreenScope, useModuleScreen, type ModuleScreenInfo, } from './components/screen';
 export { Badge, Callout, Card, Select, StatCard, Tabs, type BadgeProps, type CalloutProps, type CardProps, type SelectOption, type SelectProps, type StatCardProps, type TabItem, type TabsProps, } from './components/primitives';
 export { tabPanelProps } from './components/primitives';

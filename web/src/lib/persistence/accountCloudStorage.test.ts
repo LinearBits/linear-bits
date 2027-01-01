@@ -716,4 +716,58 @@ describe('accountCloudStorage', () => {
       unsubscribeAgain();
     },
   );
+
+  it.each([401, 403])(
+    'does not mark epoch hydrated when hydration receives HTTP %i',
+    async (status) => {
+      setAccountCloudSyncTestMode(true);
+      const accountId = '66666666-6666-6666-6666-666666666666';
+      publishAccountSession({ id: accountId, anonymous: false });
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status }))
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ value: ['recovered'] }), { status: 200 }),
+        );
+      const applied: string[][] = [];
+
+      const unsub1 = hydrateFromAccountCloud<string[]>({
+        extensionId: 'erp-palaces',
+        key: 'progress.auth-recovery',
+        applyRemote: (remote) => applied.push(remote),
+      });
+      await flushAccountCloudHydrationsForTests();
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(applied).toEqual([]);
+      unsub1();
+
+      // Re-mounting / re-subscribing in the same epoch after auth recovery must retry.
+      const unsub2 = hydrateFromAccountCloud<string[]>({
+        extensionId: 'erp-palaces',
+        key: 'progress.auth-recovery',
+        applyRemote: (remote) => applied.push(remote),
+      });
+      await flushAccountCloudHydrationsForTests();
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(applied).toEqual([['recovered']]);
+      unsub2();
+    },
+  );
+
+  it('clears pending debounced writes on account switch', async () => {
+    setAccountCloudSyncTestMode(true);
+    publishAccountSession({ id: 'account-switch-a', anonymous: false });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(null, { status: 204 }));
+    const settled = vi.fn();
+
+    scheduleAccountCloudWrite('erp-prefs', 'theme', { mode: 'dark' }, 200, settled);
+    publishAccountSession({ id: 'account-switch-b', anonymous: false });
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(settled).not.toHaveBeenCalled();
+  });
 });

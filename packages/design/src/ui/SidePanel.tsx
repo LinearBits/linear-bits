@@ -156,7 +156,9 @@ export function SidePanel({
   if (!open || typeof document === 'undefined') return null;
 
   const widthClass = showRail
-    ? 'max-w-[min(64rem,100vw)]'
+    ? size === 'large' || size === 'xlarge'
+      ? 'max-w-[min(72rem,100vw)]'
+      : 'max-w-[min(68rem,100vw)]'
     : expanded
       ? 'max-w-[min(60rem,100vw)]'
       : SIDE_PANEL_SIZE[size];

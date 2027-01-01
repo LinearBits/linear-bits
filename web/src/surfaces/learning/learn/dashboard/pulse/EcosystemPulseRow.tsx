@@ -164,7 +164,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
                   tabIndex={0}
                   type="button"
                   onClick={handleCreateBoard}
-                  className="h-7 shrink-0 rounded-md bg-accent px-2.5 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+                  className="h-7 shrink-0 rounded-md border-0 bg-primary-solid px-2.5 text-xs font-semibold text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-colors hover:bg-primary-solid-hover"
                 >
                   Create
                 </button>

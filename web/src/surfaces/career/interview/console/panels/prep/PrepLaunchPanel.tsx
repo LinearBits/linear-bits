@@ -133,7 +133,7 @@ export function PrepLaunchBody() {
             'grid size-9 shrink-0 place-items-center rounded-full border-2 font-bold',
             readyCount === readiness.length
               ? 'border-good bg-goodbg text-good'
-              : 'border-edge2 bg-accentbg studio-accent-ink',
+              : 'border-border-brand bg-accentbg studio-accent-ink',
             chromeText.xs,
           )}
         >

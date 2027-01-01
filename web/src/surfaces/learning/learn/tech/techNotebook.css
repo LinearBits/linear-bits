@@ -478,8 +478,8 @@
 }
 
 .tech-mastery-pills button.is-mastered {
-  background: color-mix(in srgb, var(--good, #18794e) 22%, var(--surface, var(--bg)));
-  border-color: color-mix(in srgb, var(--good, #18794e) 58%, var(--border));
+  background: color-mix(in srgb, var(--good, #0e7e4e) 22%, var(--surface, var(--bg)));
+  border-color: color-mix(in srgb, var(--good, #0e7e4e) 58%, var(--border));
   color: var(--ink, var(--text));
   font-weight: 600;
 }

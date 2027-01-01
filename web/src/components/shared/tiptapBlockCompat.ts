@@ -4,7 +4,6 @@
  * documents using MIT Tiptap without importing `@linearbits/block-editor`.
  */
 import type { JSONContent } from '@tiptap/core';
-import DOMPurify from 'dompurify';
 import { escapeHtml } from '@/lib/utils/escapeHtml';
 
 export const BLOCK_TYPES = {
@@ -62,7 +61,7 @@ export interface Block {
   [k: string]: unknown;
 }
 
-export function generateBlockId(): string {
+function generateBlockId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return `blk-${crypto.randomUUID()}`;
   }
@@ -75,16 +74,6 @@ export function createBlock(
   props: Record<string, unknown> = {},
 ): Block {
   return { id: generateBlockId(), type, content, props };
-}
-
-export function sanitizeInlineHtml(raw: string): string {
-  if (!raw) return '';
-  return String(
-    DOMPurify.sanitize(raw, {
-      ALLOWED_TAGS: [...INLINE_TAGS],
-      ALLOWED_ATTR: ['href'],
-    }),
-  );
 }
 
 function stripInlineToPlain(raw: string): string {

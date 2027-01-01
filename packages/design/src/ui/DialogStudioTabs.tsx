@@ -8,7 +8,7 @@
  * - `useDialogTabs` (zero-boilerplate step/tab controller with resetKey support)
  * - `dialogTabPanelProps` (WAI-ARIA tabpanel linkage helper)
  */
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, InfoIcon } from 'lucide-react';
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, FlagIcon, InfoIcon } from 'lucide-react';
 import {
   useCallback,
   useMemo,
@@ -226,13 +226,13 @@ export function DialogStepTabs<Id extends string = string>({
               if (!item.disabled && item.id !== value) onChange(item.id);
             }}
             className={cn(
-              'group relative flex min-w-[8rem] flex-1 shrink-0 flex-col items-start justify-center gap-0.5 border-e border-edge px-3.5 py-2.5 text-start outline-none transition-[background-color,color] duration-150 last:border-e-0 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-[3.25rem]',
+              'group relative flex min-w-[7.5rem] shrink-0 flex-col items-start justify-center gap-0.5 border-e border-edge px-4 py-2.5 text-start outline-none transition-[background-color,color] duration-150 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-[3.25rem]',
               active
                 ? cn(
                     ACTIVE_SURFACE[surface],
                     'text-ink after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:z-10 after:h-px',
                   )
-                : 'bg-surface-75/80 text-ink2 hover:bg-panel2/55 hover:text-ink',
+                : 'bg-surface-75 text-ink2 hover:bg-panel2/55 hover:text-ink active:bg-panel2/80',
             )}
           >
             <span
@@ -253,25 +253,31 @@ export function DialogStepTabs<Id extends string = string>({
                 >
                   {item.icon}
                 </span>
+              ) : item.status === 'error' || item.status === 'warning' ? (
+                <FlagIcon
+                  aria-hidden="true"
+                  className={cn('size-3 shrink-0 fill-current', ICON_TONE[tone])}
+                />
               ) : item.status === 'complete' ? (
                 <span
                   aria-hidden="true"
-                  className="grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-good/16 text-good"
+                  className="grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-good/18 text-good"
                 >
                   <CheckIcon className="size-2.5 stroke-[3]" />
                 </span>
               ) : (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'size-2.5 shrink-0 rounded-[2px] transition-colors duration-150',
-                    active && tone === 'default' ? 'bg-ink' : SQUARE_TONE[tone],
-                  )}
-                />
+                <span aria-hidden="true" className="grid size-3.5 shrink-0 place-items-center">
+                  <span
+                    className={cn(
+                      'size-2.5 rounded-[2px] transition-colors duration-150',
+                      active && tone === 'default' ? 'bg-ink' : SQUARE_TONE[tone],
+                    )}
+                  />
+                </span>
               )}
               <span
                 className={cn(
-                  'truncate text-[12.5px] font-medium leading-tight',
+                  'whitespace-nowrap text-[12.5px] font-semibold leading-tight',
                   active ? 'text-ink' : 'text-ink2 group-hover:text-ink',
                 )}
               >
@@ -280,13 +286,13 @@ export function DialogStepTabs<Id extends string = string>({
               {item.info ? (
                 <InfoIcon
                   aria-hidden="true"
-                  className="size-3 shrink-0 text-ink3 opacity-75 group-hover:opacity-100"
+                  className="size-3 shrink-0 text-ink3 opacity-70 transition-opacity duration-150 group-hover:opacity-100"
                 />
               ) : null}
               {item.badge !== undefined && item.badge !== null ? (
                 <span
                   className={cn(
-                    'ms-auto shrink-0 rounded-full px-1.5 py-px text-[12px] font-medium leading-tight tabular-nums',
+                    'ms-1.5 shrink-0 rounded-full px-1.5 py-px text-[12px] font-medium leading-tight tabular-nums',
                     BADGE_TONE[tone],
                   )}
                 >
@@ -297,7 +303,7 @@ export function DialogStepTabs<Id extends string = string>({
             {item.description !== undefined && item.description !== null ? (
               <span
                 className={cn(
-                  'w-full truncate text-[12px] leading-tight tabular-nums',
+                  'w-full whitespace-nowrap text-[12px] leading-tight tabular-nums',
                   tone === 'bad' ? 'text-bad' : active ? 'text-ink2' : 'text-ink3',
                 )}
               >
@@ -397,6 +403,9 @@ export function DialogStepFooter({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2.5">
         {leading}
+        {leading && showStepCounter && safeCount > 1 ? (
+          <span aria-hidden="true" className="hidden h-3.5 w-px bg-edge sm:inline-block" />
+        ) : null}
         {showStepCounter && safeCount > 1 ? (
           <span
             data-slot="dialog-step-counter"

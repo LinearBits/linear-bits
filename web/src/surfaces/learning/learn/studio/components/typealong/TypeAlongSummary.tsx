@@ -230,7 +230,7 @@ export function TypeAlongSummary({
             tabIndex={0}
             type="button"
             onClick={onNext}
-            className="rounded-md bg-accent px-3 py-1.5 text-accent-contrast hover:opacity-90"
+            className="rounded-md border-0 bg-primary-solid px-3 py-1.5 font-medium text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-colors hover:bg-primary-solid-hover"
           >
             {nextLabel ? `Continue to ${nextLabel}` : 'Continue'} →
           </button>

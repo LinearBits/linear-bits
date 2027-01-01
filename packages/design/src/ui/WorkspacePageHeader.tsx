@@ -318,7 +318,7 @@ export function WorkspacePageHeader({
     <div
       className={cn(
         'flex w-full min-w-0 flex-wrap items-center gap-x-4 gap-y-2',
-        variant === 'page' ? 'min-h-12' : 'min-h-9',
+        variant === 'page' ? 'min-h-11' : 'min-h-9',
         innerClassName,
       )}
     >
@@ -428,8 +428,8 @@ export function WorkspacePageHeader({
       {...rest}
       data-slot="workspace-page-header"
       className={cn(
-        'w-full min-w-0 shrink-0 border-b border-edge',
-        variant === 'page' ? 'bg-panel px-4 py-1.5 sm:px-6' : 'pb-2.5',
+        'w-full min-w-0 shrink-0 border-b border-border-default',
+        variant === 'page' ? 'bg-studio px-4 py-1.5 sm:px-6' : 'pb-2.5',
         className,
       )}
     >

@@ -72,6 +72,12 @@ type stopImpersonationResponse struct {
 func (s *Handler) validateImpersonator(ctx context.Context, impID string) (*identitykit.Profile, int, string) {
 	imp, impEpoch, err := s.profileAndEpoch(ctx, impID)
 	if err != nil {
+		if errors.Is(ctx.Err(), context.Canceled) && errors.Is(err, context.Canceled) {
+			return nil, http.StatusRequestTimeout, "request canceled"
+		}
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, http.StatusGatewayTimeout, "request timed out"
+		}
 		slog.ErrorContext(ctx, "auth: impersonator lookup failed", "error", err, "profile", impID)
 		return nil, http.StatusInternalServerError, "database error"
 	}

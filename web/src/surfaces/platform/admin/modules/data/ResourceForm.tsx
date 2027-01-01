@@ -312,7 +312,7 @@ export function ResourceForm({
     <div ref={saveScopeRef} className="contents">
       <form
         id={formId}
-        className="flex flex-col gap-2.5"
+        className="flex min-h-0 flex-1 flex-col"
         aria-label={formLabel}
         aria-busy={saving}
         onSubmit={(event) => {
@@ -328,81 +328,80 @@ export function ResourceForm({
             items={stepTabItems}
             value={tabs.activeTab}
             onChange={tabs.setActiveTab}
-            className="-mx-4 -mt-4 mb-1 w-auto"
           />
         ) : null}
 
-        {readOnlyContext.length > 0 && (!tabbed || tabs.isFirst) ? (
-          <dl
-            className="grid gap-2 rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3"
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))' }}
-          >
-            {readOnlyContext.map((f) => (
-              <div key={f.name} className="min-w-0">
-                <dt className="text-[12px] font-semibold uppercase tracking-wider text-ink3">
-                  {fieldLabel(f.name)}
-                </dt>
-                {f.sensitive ? (
-                  revealed[f.name] !== undefined ? (
-                    <dd className="truncate font-mono text-xs text-ink2" title={revealed[f.name]}>
-                      {revealed[f.name]}
-                    </dd>
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto p-4">
+          {readOnlyContext.length > 0 && (!tabbed || tabs.isFirst) ? (
+            <dl
+              className="grid gap-2 rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] p-3"
+              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 10rem), 1fr))' }}
+            >
+              {readOnlyContext.map((f) => (
+                <div key={f.name} className="min-w-0">
+                  <dt className="text-[12px] font-semibold uppercase tracking-wider text-ink3">
+                    {fieldLabel(f.name)}
+                  </dt>
+                  {f.sensitive ? (
+                    revealed[f.name] !== undefined ? (
+                      <dd className="truncate font-mono text-xs text-ink2" title={revealed[f.name]}>
+                        {revealed[f.name]}
+                      </dd>
+                    ) : (
+                      <dd className="text-xs text-ink2">
+                        ••••••{' '}
+                        {editing ? (
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            className="text-[12px] text-accent hover:underline"
+                            onClick={() => doReveal(f.name)}
+                            disabled={revealing.has(f.name)}
+                          >
+                            {revealing.has(f.name) ? 'revealing…' : 'reveal'}
+                          </button>
+                        ) : null}
+                      </dd>
+                    )
                   ) : (
-                    <dd className="text-xs text-ink2">
-                      ••••••{' '}
-                      {editing ? (
-                        <button
-                          tabIndex={0}
-                          type="button"
-                          className="text-[12px] text-accent hover:underline"
-                          onClick={() => doReveal(f.name)}
-                          disabled={revealing.has(f.name)}
-                        >
-                          {revealing.has(f.name) ? 'revealing…' : 'reveal'}
-                        </button>
-                      ) : null}
+                    <dd className="truncate text-xs text-ink2" title={fmtRO(initial?.[f.name])}>
+                      {fmtRO(initial?.[f.name])}
                     </dd>
-                  )
-                ) : (
-                  <dd className="truncate text-xs text-ink2" title={fmtRO(initial?.[f.name])}>
-                    {fmtRO(initial?.[f.name])}
-                  </dd>
-                )}
-              </div>
-            ))}
-          </dl>
-        ) : null}
+                  )}
+                </div>
+              ))}
+            </dl>
+          ) : null}
 
-        {viewOnly ? null : (
-          <div
-            className="flex flex-col gap-2.5"
-            {...(tabbed && activeSection ? dialogTabPanelProps(formId, activeSection.id) : {})}
-          >
-            {visibleFields.map((f) => {
-              const isPk = editing && f.name === meta.pk;
-              return (
-                <ResourceFieldInput
-                  key={f.name}
-                  field={f}
-                  value={state[f.name] ?? ''}
-                  onChange={(v) => set(f.name, v)}
-                  disabled={saving || isPk}
-                  isPk={isPk}
-                />
-              );
-            })}
-          </div>
-        )}
+          {viewOnly ? null : (
+            <div
+              className="flex flex-col gap-2.5"
+              {...(tabbed && activeSection ? dialogTabPanelProps(formId, activeSection.id) : {})}
+            >
+              {visibleFields.map((f) => {
+                const isPk = editing && f.name === meta.pk;
+                return (
+                  <ResourceFieldInput
+                    key={f.name}
+                    field={f}
+                    value={state[f.name] ?? ''}
+                    onChange={(v) => set(f.name, v)}
+                    disabled={saving || isPk}
+                    isPk={isPk}
+                  />
+                );
+              })}
+            </div>
+          )}
 
-        {error ? (
-          <p role="alert" className="text-xs text-bad">
-            {error}
-          </p>
-        ) : null}
+          {error ? (
+            <p role="alert" className="text-xs text-bad">
+              {error}
+            </p>
+          ) : null}
+        </div>
 
-        {/* Bleeds exactly the Sheet body's p-3. A wider bleed (-mx-4) overflowed
-            the scroller and gave every record form a sideways scrollbar. */}
-        <div className="sticky bottom-0 -mx-3 -mb-3 flex flex-wrap items-center gap-1.5 border-t border-edge bg-panel px-3 py-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-t border-edge bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
           {viewOnly ? (
             <button tabIndex={0} type="button" className={btnCls} onClick={onCancel}>
               Close

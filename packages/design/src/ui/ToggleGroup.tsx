@@ -246,7 +246,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
         data-type={props.type}
         onKeyDown={onKeyDown}
         className={cn(
-          'relative inline-flex items-center gap-0.5 border border-border-control bg-surface-75 p-0.5',
+          'relative inline-flex items-center gap-0.5 border border-border-default bg-field p-0.5',
           RADIUS_CTRL,
           className,
         )}
@@ -258,9 +258,9 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             style={indicator.style}
             className={cn(
               // Physical `left-0` pairs with `el.offsetLeft` inside `useTabIndicator` for both LTR and RTL.
-              'pointer-events-none absolute inset-y-0.5 left-0 rounded-[calc(var(--radius)-4px)] border border-border-strong bg-surface-200 shadow-xs',
+              'pointer-events-none absolute inset-y-0.5 left-0 rounded-[calc(var(--radius)-4px)] border border-border-strong bg-surface-200 shadow-[var(--button-shadow-drop)]',
               indicator.animate &&
-                'motion-safe:transition-[transform,width] motion-safe:duration-200 motion-safe:ease-out',
+                'motion-safe:transition-[transform,width] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]',
             )}
           />
         ) : null}
@@ -283,8 +283,8 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
 );
 
 const ITEM_SIZE: Readonly<Record<ToggleGroupSize, string>> = {
-  sm: 'h-7 px-2 text-xs',
-  md: 'h-8 px-3 text-sm',
+  sm: 'h-[26px] px-2 text-[12px]',
+  md: 'h-[30px] px-2.5 text-[13px]',
 };
 
 export interface ToggleGroupItemProps extends Omit<

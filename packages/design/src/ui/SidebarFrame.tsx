@@ -110,13 +110,11 @@ export interface SidebarRowStyle {
 export function sidebarRowClass({ collapsed = false, nested = false }: SidebarRowStyle = {}) {
   return cn(
     focusRing,
-    'relative flex min-w-0 items-center gap-2 rounded-[var(--radius)] px-2 text-[length:var(--studio-nav-font,0.8125rem)] font-[450] text-foreground-light no-underline transition-colors hover:bg-surface-200 hover:text-ink motion-reduce:transition-none',
+    'relative flex min-w-0 items-center gap-2 rounded-[var(--radius)] px-2 text-[length:var(--studio-nav-font,0.8125rem)] font-[450] text-foreground-light no-underline transition-colors hover:bg-surface-200/70 hover:text-ink motion-reduce:transition-none',
     'data-context:bg-surface-100 data-context:text-ink',
     'aria-[current=page]:bg-surface-200 aria-[current=page]:font-medium aria-[current=page]:text-ink',
-    'before:pointer-events-none before:absolute before:inset-y-[0.45rem] before:start-0 before:w-0.5 before:rounded-full aria-[current=page]:before:bg-accent',
     nested ? 'min-h-[var(--studio-subrow-h,1.75rem)]' : 'min-h-[var(--studio-row-h,1.875rem)]',
-    collapsed &&
-      'mx-auto w-[var(--studio-control-h,2rem)] justify-center px-0 data-context:before:bg-accent',
+    collapsed && 'mx-auto w-[var(--studio-control-h,2rem)] justify-center px-0',
   );
 }
 
