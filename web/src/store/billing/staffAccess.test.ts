@@ -19,9 +19,9 @@ describe('staffIdentity', () => {
     expect(staffIdentity(null)).toBe(false);
   });
 
-  it('leaves legacy support and editor roles on their plan, as the API does', () => {
-    expect(staffIdentity({ admin_role: 'support' })).toBe(false);
-    expect(staffIdentity({ admin_role: 'editor' })).toBe(false);
+  it('includes support and editor staff roles, matching Profile.HasStaffEntitlements in Go', () => {
+    expect(staffIdentity({ admin_role: 'support' })).toBe(true);
+    expect(staffIdentity({ admin_role: 'editor' })).toBe(true);
   });
 });
 
