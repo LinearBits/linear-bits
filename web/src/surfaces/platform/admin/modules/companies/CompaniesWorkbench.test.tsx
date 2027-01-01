@@ -148,7 +148,7 @@ describe('CompaniesWorkbench', () => {
     fireEvent.change(form.getByLabelText('Price stops rising at (people)'), {
       target: { value: '50' },
     });
-    fireEvent.click(form.getByRole('checkbox', { name: 'Companies can buy this' }));
+    fireEvent.click(form.getByRole('switch', { name: 'Companies can buy this' }));
     fireEvent.click(form.getByRole('button', { name: 'Save monthly price' }));
     expect(saveSeatPrice).not.toHaveBeenCalled();
     expect(await screen.findByText(/never more than \$850/)).toBeTruthy();

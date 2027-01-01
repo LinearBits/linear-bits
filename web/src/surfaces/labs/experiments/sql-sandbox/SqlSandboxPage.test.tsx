@@ -22,7 +22,7 @@ describe('SqlSandboxPage (DuckDB-Wasm workbench)', () => {
     const sessionFactory = vi.fn(async () => ({ runQuery, close }));
 
     render(<SqlSandboxPage onBack={vi.fn()} sessionFactory={sessionFactory} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Run SQL' })[0]!);
 
     await waitFor(() => expect(screen.getByText('Engineering')).toBeTruthy());
     expect(screen.getByText('2 rows in 4 ms')).toBeTruthy();
@@ -38,7 +38,7 @@ describe('SqlSandboxPage (DuckDB-Wasm workbench)', () => {
     }));
 
     render(<SqlSandboxPage onBack={vi.fn()} sessionFactory={sessionFactory} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Run SQL' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Run SQL' })[0]!);
 
     await waitFor(() =>
       expect(screen.getByRole('alert').textContent).toContain('Parser Error: syntax error'),
