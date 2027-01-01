@@ -316,6 +316,16 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   }
   const { choices, unavailable } = permissions;
   const granted = choices.filter((p) => selected.has(p.scope)).map((p) => p.scope);
+  const hasWriteChoices = choices.some((p) => p.isWrite);
+  const allChoicesSelected = choices.length > 0 && choices.every((p) => selected.has(p.scope));
+
+  const toggleAllScopes = () => {
+    if (allChoicesSelected) {
+      setSelected(new Set(choices.filter((p) => !p.isWrite).map((p) => p.scope)));
+    } else {
+      setSelected(new Set(choices.map((p) => p.scope)));
+    }
+  };
 
   const toggle = (scope: string, checked: boolean, impliesRead?: string) => {
     const next = new Set(selected);
@@ -411,7 +421,18 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       ) : null}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 heading-meta text-foreground-lighter">Permissions</legend>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <legend className="heading-meta text-foreground-lighter">Permissions</legend>
+          {hasWriteChoices ? (
+            <button
+              type="button"
+              onClick={toggleAllScopes}
+              className="text-xs font-medium text-brand-500 hover:underline"
+            >
+              {allChoicesSelected ? 'Read-only only' : 'Select all (read & write)'}
+            </button>
+          ) : null}
+        </div>
         {choices.map((perm) => {
           const checked = selected.has(perm.scope);
           return (

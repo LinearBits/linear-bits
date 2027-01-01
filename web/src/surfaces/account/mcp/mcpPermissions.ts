@@ -205,7 +205,7 @@ export function buildClientSetups(mcpUrl: string, token?: string): ClientSetup[]
         'Open ChatGPT Plugins on the web, select +, then Add custom MCP server.',
         'Enter LinearBits as the name and paste the server URL above.',
         'Set authentication to OAuth, accept the risk warning and select Create as a plugin.',
-        'Install the plugin, sign in to LinearBits and choose what it can access.',
+        'Install the plugin, sign in to LinearBits and choose what it can access (select write scopes if you want ChatGPT to create or update records).',
         'In a chat, type @ and pick LinearBits.',
       ],
       note: 'In a managed workspace, an admin may need to allow custom MCP servers first.',
@@ -328,7 +328,7 @@ export function buildClientSetups(mcpUrl: string, token?: string): ClientSetup[]
           label: '~/.config/zed/settings.json',
           code: json({
             context_servers: {
-              linearbits: { command: { path: 'npx', args: ['-y', '@linearbits/mcp'], ...env } },
+              linearbits: { command: 'npx', args: ['-y', '@linearbits/mcp'], ...env },
             },
           }),
         },
