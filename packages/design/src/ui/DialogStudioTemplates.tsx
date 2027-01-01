@@ -369,7 +369,10 @@ export function DialogTemplateRail({
                               aria-hidden="true"
                             />
                           ) : item.meta ? (
-                            <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink3">
+                            <span
+                              title={item.meta}
+                              className="min-w-0 truncate font-mono text-[12px] tabular-nums text-ink3"
+                            >
                               {item.meta}
                             </span>
                           ) : null}

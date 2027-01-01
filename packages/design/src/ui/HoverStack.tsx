@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from './cn';
 import { TONE_CHIP, type UiTone } from './tone';
 import { focusRing } from './typography';
@@ -92,11 +93,18 @@ function StackChip({
   return <span className={cls}>{inner}</span>;
 }
 
+interface TrayPos {
+  readonly top: number;
+  readonly left?: number;
+  readonly right?: number;
+  readonly above: boolean;
+}
+
 /**
  * Compact stacked pill group for similar items (roles, variants, colors, tags,
  * related shortcuts). Stays dense by default and fans out smoothly on hover,
- * keyboard focus-within, or tap—revealing overflow items in a hover-bridged tray
- * without shifting surrounding table rows.
+ * keyboard focus-within, or tap—revealing overflow items in a portaled
+ * hover-bridged tray that never clips inside table cells or scroll containers.
  */
 export function HoverStack({
   items,
@@ -108,7 +116,47 @@ export function HoverStack({
   className,
 }: HoverStackProps) {
   const trayId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [hovered, setHovered] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [pos, setPos] = useState<TrayPos | null>(null);
+
+  const open = hovered || pinnedOpen;
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimer.current !== null) {
+      clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+    }
+  }, []);
+
+  const updatePosition = useCallback(() => {
+    const el = rootRef.current;
+    if (!el || typeof window === 'undefined') return;
+    const rect = el.getBoundingClientRect();
+    const above = window.innerHeight - rect.bottom < 160 && rect.top > 160;
+    const top = above ? rect.top - 6 : rect.bottom + 6;
+    if (align === 'end') {
+      setPos({ top, right: Math.max(8, window.innerWidth - rect.right), above });
+    } else {
+      setPos({ top, left: Math.max(8, Math.min(rect.left, window.innerWidth - 220)), above });
+    }
+  }, [align]);
+
+  useEffect(() => clearCloseTimer, [clearCloseTimer]);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+    const onMove = () => updatePosition();
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
+  }, [open, updatePosition]);
 
   if (items.length === 0) return empty;
 
@@ -116,14 +164,76 @@ export function HoverStack({
   const overflowCount = Math.max(0, items.length - visible.length);
   const hasTray = overflowCount > 0 || items.some((i) => Boolean(i.meta || i.shortLabel));
 
+  const openHover = () => {
+    clearCloseTimer();
+    if (hasTray) {
+      updatePosition();
+      setHovered(true);
+    }
+  };
+
+  const scheduleClose = () => {
+    clearCloseTimer();
+    closeTimer.current = setTimeout(() => {
+      setHovered(false);
+      setPinnedOpen(false);
+    }, 110);
+  };
+
+  const trayContent = hasTray && open && pos && typeof document !== 'undefined' ? (
+    createPortal(
+      <div
+        id={trayId}
+        role="region"
+        aria-label={trayTitle ?? label}
+        onMouseEnter={openHover}
+        onMouseLeave={scheduleClose}
+        style={{
+          position: 'fixed',
+          top: pos.top,
+          ...(pos.left !== undefined ? { left: pos.left } : {}),
+          ...(pos.right !== undefined ? { right: pos.right } : {}),
+          transform: pos.above ? 'translateY(-100%)' : undefined,
+        }}
+        className="z-[90] animate-in fade-in-0 zoom-in-95 duration-150 motion-reduce:animate-none"
+      >
+        <div className="min-w-[13rem] max-w-[22rem] rounded-[var(--radius)] border border-edge bg-panel p-2 shadow-lg">
+          <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-edge/60 pb-1">
+            <span className="text-[12px] font-semibold text-ink">{trayTitle ?? label}</span>
+            <span className="font-mono text-[12px] text-ink3 tabular-nums">{items.length}</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {items.map((item) => (
+              <StackChip
+                key={item.id}
+                item={item}
+                compact={false}
+                stacked={false}
+                interactive={Boolean(item.onClick)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  ) : null;
+
   return (
     <div
+      ref={rootRef}
       role="group"
       aria-label={label}
       data-slot="hover-stack"
-      data-expanded={pinnedOpen ? 'true' : undefined}
-      onMouseLeave={() => {
-        if (pinnedOpen) setPinnedOpen(false);
+      data-expanded={open ? 'true' : undefined}
+      onMouseEnter={openHover}
+      onMouseLeave={scheduleClose}
+      onFocus={openHover}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setHovered(false);
+          setPinnedOpen(false);
+        }
       }}
       className={cn(
         'group/hstack relative inline-flex max-w-full items-center align-middle',
@@ -144,11 +254,12 @@ export function HoverStack({
           <button
             tabIndex={0}
             type="button"
-            aria-expanded={pinnedOpen}
+            aria-expanded={open}
             aria-controls={trayId}
             aria-label={`Show all ${items.length} ${label.toLowerCase()}`}
             onClick={(event) => {
               event.stopPropagation();
+              updatePosition();
               setPinnedOpen((prev) => !prev);
             }}
             className={cn(
@@ -162,40 +273,7 @@ export function HoverStack({
           </button>
         ) : null}
       </div>
-
-      {hasTray ? (
-        <div
-          id={trayId}
-          role="region"
-          aria-label={trayTitle ?? label}
-          className={cn(
-            'pointer-events-none absolute top-full z-40 pt-1.5 opacity-0',
-            align === 'end' ? 'end-0 origin-top-right' : 'start-0 origin-top-left',
-            'scale-[0.97] transition-[opacity,transform] duration-[150ms] ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-            'group-hover/hstack:pointer-events-auto group-hover/hstack:scale-100 group-hover/hstack:opacity-100',
-            'group-focus-within/hstack:pointer-events-auto group-focus-within/hstack:scale-100 group-focus-within/hstack:opacity-100',
-            pinnedOpen && 'pointer-events-auto scale-100 opacity-100',
-          )}
-        >
-          <div className="min-w-[13rem] max-w-[22rem] rounded-[var(--radius)] border border-edge bg-panel p-2 shadow-lg">
-            <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-edge/60 pb-1">
-              <span className="text-[12px] font-semibold text-ink">{trayTitle ?? label}</span>
-              <span className="font-mono text-[12px] text-ink3 tabular-nums">{items.length}</span>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {items.map((item) => (
-                <StackChip
-                  key={item.id}
-                  item={item}
-                  compact={false}
-                  stacked={false}
-                  interactive={Boolean(item.onClick)}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {trayContent}
     </div>
   );
 }
