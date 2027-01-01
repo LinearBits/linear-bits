@@ -25,6 +25,8 @@ export interface DataTableColumn<Row> {
   readonly headerHidden?: boolean | undefined;
   /** Let long cell text wrap instead of staying on one line. */
   readonly wrap?: boolean | undefined;
+  /** Pin this column floating at the trailing right edge while scrolling horizontally. */
+  readonly sticky?: 'right' | undefined;
 }
 
 /** Row ticks for bulk actions; keys come from `rowKey`. */
@@ -323,6 +325,8 @@ export function DataTable<Row>({
                     chromeText.xs,
                     align,
                     'whitespace-nowrap border-b border-edge px-[var(--erp-cell-x,0.625rem)] py-1.5 text-xs font-medium text-ink2',
+                    column.sticky === 'right' &&
+                      'sticky end-0 z-[3] border-s border-edge/70 bg-panel2 shadow-[-8px_0_12px_-10px_color-mix(in_srgb,var(--ink)_24%,transparent)]',
                   )}
                 >
                   {column.sortable && onSort ? (
@@ -470,7 +474,7 @@ export function DataTable<Row>({
                       : undefined
                   }
                   className={cn(
-                    'border-b border-edge/70 transition-colors last:border-b-0 hover:bg-panel2/45',
+                    'group/row border-b border-edge/70 transition-colors last:border-b-0 hover:bg-panel2/45',
                     onRowActivate &&
                       'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-inset',
                     loading && 'opacity-60',
@@ -513,10 +517,12 @@ export function DataTable<Row>({
                         'px-[var(--erp-cell-x,0.625rem)] py-1.5 text-ink2',
                         column.wrap
                           ? 'whitespace-normal break-words'
-                          : column.headerHidden
+                          : column.headerHidden || column.sticky === 'right'
                             ? 'whitespace-nowrap'
                             : 'max-w-[22rem] truncate whitespace-nowrap',
                         column.align === 'right' && 'text-end tabular-nums',
+                        column.sticky === 'right' &&
+                          'sticky end-0 z-[1] border-s border-edge/60 bg-panel shadow-[-8px_0_12px_-10px_color-mix(in_srgb,var(--ink)_24%,transparent)] group-hover/row:bg-panel2',
                       )}
                     >
                       {column.render(row)}
