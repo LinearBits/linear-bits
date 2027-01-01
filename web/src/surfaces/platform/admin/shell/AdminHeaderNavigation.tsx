@@ -68,7 +68,7 @@ export function AdminHeaderAccountMenu({
         aria-label={`Account and settings — ${email}`}
         onClick={() => setMenuOpen((current) => !current)}
         className={cn(
-          'inline-flex h-(--studio-control-h) shrink-0 items-center gap-1.5 rounded-[var(--studio-control)] px-1.5 text-start transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+          'inline-flex h-(--studio-control-h) shrink-0 items-center gap-1.5 rounded-[var(--studio-control)] px-1.5 text-start transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:justify-center',
         )}
       >
         <span

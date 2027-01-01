@@ -121,8 +121,8 @@ function AdminHelpPopover({
             setMenuOpen((current) => !current);
           }}
           className={cn(
-            'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] text-ink3 transition hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
-            rail ? 'w-8 px-0' : 'px-2',
+            'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[var(--radius)] text-ink3 transition hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:h-11',
+            rail ? 'w-8 px-0 pointer-coarse:w-11' : 'px-2',
             open && 'bg-surface-200 text-ink',
           )}
         >
@@ -200,6 +200,7 @@ export function AdminNavigation({
     !needle || module.title.toLowerCase().includes(needle);
   const filteredPinned = pinnedModules.filter(matchesFilter);
   const filteredRecent = needle ? [] : recentModules.filter(matchesFilter);
+  const matchCount = visibleModules.filter(matchesFilter).length;
   const roleLabel =
     role === 'owner' ? 'Platform owner' : role.charAt(0).toUpperCase() + role.slice(1);
   // Only intercepts when there is something to lose: a clean click keeps
@@ -289,18 +290,37 @@ export function AdminNavigation({
               type="search"
               value={filterQuery}
               onChange={(event) => setFilterQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && filterQuery) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setFilterQuery('');
+                }
+              }}
               placeholder="Filter modules…"
               aria-label="Filter admin modules"
-              className="h-8 w-full rounded-[var(--radius)] border border-border-control bg-field ps-8 pe-2 text-xs text-ink outline-none placeholder:text-foreground-lighter focus-visible:border-border-control-hover focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
+              className="h-8 w-full rounded-[var(--radius)] border border-border-control bg-field ps-8 pe-9 text-xs text-ink outline-none placeholder:text-foreground-lighter focus-visible:border-border-control-hover focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:h-11 [&::-webkit-search-cancel-button]:hidden"
             />
+            {needle ? (
+              <span
+                role="status"
+                aria-label={`${matchCount} matching ${matchCount === 1 ? 'module' : 'modules'}`}
+                className="pointer-events-none absolute end-2 rounded bg-surface-200 px-1 font-mono text-xs tabular-nums text-foreground-light"
+              >
+                {matchCount}
+              </span>
+            ) : null}
           </label>
         ) : null
       }
       belowNav={
         !rail && !needle ? (
           <div className="flex items-center justify-between gap-2 text-xs text-ink3">
-            <span className="min-w-0 truncate font-medium text-foreground-light">
-              {roleLabel} · {environment.label}
+            <span
+              className="min-w-0 truncate font-medium text-foreground-light"
+              title={`${roleLabel} · ${environment.label} · ${visibleModules.length}`}
+            >
+              {roleLabel} · {environment.label} · {visibleModules.length}
             </span>
             <button
               type="button"
@@ -308,7 +328,7 @@ export function AdminNavigation({
               onClick={onOpenShortcuts ?? openAdminKeyboardShortcuts}
               aria-label="Open keyboard shortcuts"
               title="Keyboard shortcuts (?)"
-              className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink pointer-coarse:hidden"
             >
               <KeyboardIcon aria-hidden="true" className="size-3 shrink-0" />
               <kbd className="font-mono text-xs leading-none">?</kbd>

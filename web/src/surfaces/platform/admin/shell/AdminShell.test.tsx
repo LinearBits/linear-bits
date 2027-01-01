@@ -164,6 +164,45 @@ describe('AdminShell', () => {
     );
   });
 
+  it('pins the active module from the breadcrumb and shows filter match count with Escape clear', () => {
+    localStorage.clear();
+    try {
+      renderShell('/content');
+      const pin = within(screen.getByRole('banner')).getByRole('button', {
+        name: 'Pin Content Studio to sidebar',
+      });
+      expect(pin.getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(pin);
+      expect(
+        within(screen.getByRole('banner'))
+          .getByRole('button', { name: 'Unpin Content Studio from sidebar' })
+          .getAttribute('aria-pressed'),
+      ).toBe('true');
+
+      const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
+      const pinned = within(navigation).getByRole('region', { name: 'Pinned' });
+      expect(within(pinned).getByRole('link', { name: 'Content Studio' })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sidebar control' }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: /Expanded/ }));
+
+      const filter = screen.getByRole<HTMLInputElement>('searchbox', {
+        name: 'Filter admin modules',
+      });
+      fireEvent.change(filter, { target: { value: 'content' } });
+      expect(screen.getByRole('status', { name: '1 matching module' }).textContent).toBe('1');
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(filter.value).toBe('');
+      fireEvent.click(
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Unpin Content Studio from sidebar',
+        }),
+      );
+    } finally {
+      localStorage.clear();
+    }
+  });
+
   it('shows launcher and overview destinations on a module route for admins', () => {
     renderShell('/content');
 

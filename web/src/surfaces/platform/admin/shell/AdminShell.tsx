@@ -3,7 +3,7 @@ import { AdminNavigation } from './AdminNavigation';
 import { useAdminSidebarBehavior } from './useAdminSidebarBehavior';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { MenuIcon } from 'lucide-react';
+import { MenuIcon, PinIcon } from 'lucide-react';
 import { EagleMark } from '@/shell/EagleMark';
 import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
@@ -28,6 +28,7 @@ import {
   loadLauncherPreferences,
   recordRecent,
   saveLauncherPreferences,
+  toggleFavorite,
   useLauncherPreferences,
 } from '@admin/lib/launcherPreferences';
 import { currentAdminEnvironment } from './adminEnvironment';
@@ -144,6 +145,16 @@ export function AdminShell() {
     : isOverview
       ? ADMIN_OVERVIEW_TITLE
       : 'Home';
+  const activePinned = Boolean(
+    activeModule && launcherPreferences.favorites.includes(activeModule.id),
+  );
+  const toggleActivePin = () => {
+    if (!activeModule || !ownerId) return;
+    saveLauncherPreferences(
+      toggleFavorite(loadLauncherPreferences(ownerId), activeModule.id),
+      ownerId,
+    );
+  };
 
   return (
     <AdminNavigationGuard>
@@ -206,6 +217,30 @@ export function AdminShell() {
             >
               {activeBreadcrumb}
             </span>
+            {activeModule && ownerId ? (
+              <button
+                type="button"
+                tabIndex={0}
+                aria-pressed={activePinned}
+                aria-label={
+                  activePinned
+                    ? `Unpin ${activeModule.title} from sidebar`
+                    : `Pin ${activeModule.title} to sidebar`
+                }
+                title={activePinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
+                onClick={toggleActivePin}
+                className={
+                  activePinned
+                    ? 'inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--studio-control)] text-accent transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:size-11'
+                    : 'inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--studio-control)] text-ink3 transition hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:size-11'
+                }
+              >
+                <PinIcon
+                  aria-hidden="true"
+                  className={activePinned ? 'size-3.5 fill-current' : 'size-3.5'}
+                />
+              </button>
+            ) : null}
           </div>
           {isWideHeader ? (
             <div className="flex flex-1 justify-center px-3">

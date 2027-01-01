@@ -349,7 +349,7 @@ function LearnRailPulse() {
           type="button"
           tabIndex={0}
           onClick={() => void startReview()}
-          className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200 pointer-coarse:min-h-11"
         >
           <Repeat2Icon aria-hidden="true" className="size-3 shrink-0 text-accent" />
           <span className="truncate tabular-nums">
@@ -365,7 +365,7 @@ function LearnRailPulse() {
         onClick={triggerJump}
         aria-label="Open keyboard jump hints"
         title="Press g to jump between spaces"
-        className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
+        className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink pointer-coarse:hidden"
       >
         <KeyboardIcon aria-hidden="true" className="size-3 shrink-0" />
         <kbd className="font-mono text-xs leading-none">g</kbd>
