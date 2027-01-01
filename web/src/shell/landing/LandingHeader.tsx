@@ -100,6 +100,7 @@ const LANDING_MODES = {
 function navEntriesFor(
   pillar: LandingPillar,
   viewer: LandingViewerState,
+  cleanPath: string,
 ): readonly HeaderNavEntry[] {
   if (pillar === 'jobs') {
     return [
@@ -150,7 +151,7 @@ function navEntriesFor(
         label: 'Pricing',
         href: '/erp/pricing',
         icon: SparklesIcon,
-        visible: true,
+        visible: !viewer.isPaidOrStaff || cleanPath === '/erp/pricing',
       },
     ].filter((entry) => entry.visible);
   }
@@ -236,7 +237,7 @@ export function LandingHeader({
   }, [menuOpen]);
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
-  const navEntries = navEntriesFor(pillar, viewer);
+  const navEntries = navEntriesFor(pillar, viewer, cleanPath);
   const modeMenu = usePopoverMenu({ width: 224 });
   const mode = pillar === 'platform' ? 'learn' : pillar;
   const alternatives = Object.entries(LANDING_MODES).filter(

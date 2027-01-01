@@ -91,6 +91,8 @@ export function AvailabilityDateOverridesSection({
           </Field>
           <Field label="Type">
             <Select
+              id="availability-override-type"
+              name="override-type"
               value={ovBlocked ? 'blocked' : 'custom'}
               onChange={(e) => {
                 if (isMutatingRef()) return;

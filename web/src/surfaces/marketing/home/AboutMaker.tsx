@@ -54,7 +54,7 @@ export const PRODUCT_PILLARS = [
     icon: AwardIcon,
     label: '04 · Apply it',
     title: 'Prepare for interviews',
-    body: 'Practice with a partner in an interview room. Use Linear Jobs to tailor your résumé and track applications.',
+    body: 'Practice with a partner in an interview room. Use Linear Jobs to track applications and Linear ERP to run business operations.',
   },
 ] as const;
 
@@ -100,10 +100,10 @@ export function AboutMaker({
       <div aria-hidden className="about-company__wash pointer-events-none absolute inset-0" />
       <div aria-hidden className="about-company__grid pointer-events-none absolute inset-0" />
 
-      <div className="about-company__inner relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
+      <div className="about-company__inner relative mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
         <header className="about-company__hero overflow-hidden rounded-xl border border-border-default bg-surface-100 shadow-sm">
           <div className="about-company__hero-glow" aria-hidden />
-          <div className="relative p-6 sm:p-9 lg:p-12">
+          <div className="relative p-5 sm:p-7 lg:p-9">
             <div className="flex items-center gap-3">
               <span className="about-company__mark" aria-hidden>
                 <BrainCircuitIcon className="h-5 w-5" />
@@ -114,18 +114,18 @@ export function AboutMaker({
               </div>
             </div>
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end lg:gap-14">
+            <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end lg:gap-12">
               <div>
                 <h2 className="about-company__headline heading-title max-w-4xl font-medium text-foreground">
                   Built so the pattern is still there on interview day.
                 </h2>
-                <p className="mt-6 max-w-3xl text-base leading-7 text-foreground-light sm:text-lg sm:leading-8">
+                <p className="mt-4 max-w-3xl text-base leading-7 text-foreground-light sm:text-lg sm:leading-7">
                   {SITE_ABSTRACT.replaceAll(SITE_NAME, () => productName)}
                 </p>
-                <p className="mt-4 max-w-3xl text-base leading-7 text-foreground-lighter sm:text-lg sm:leading-8">
+                <p className="mt-3 max-w-3xl text-base leading-7 text-foreground-lighter sm:text-lg sm:leading-7">
                   {LEARNING_ACCESS_CLAIM}
                 </p>
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-5 flex flex-wrap gap-3">
                   <button
                     tabIndex={0}
                     type="button"
@@ -171,7 +171,7 @@ export function AboutMaker({
                   </div>
                   <div>
                     <dt>Focus</dt>
-                    <dd>Developer education</dd>
+                    <dd>Developer education, career tools &amp; business software</dd>
                   </div>
                   {operator.contactEmail && (
                     <div>

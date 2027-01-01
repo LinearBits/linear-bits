@@ -106,6 +106,7 @@ export function PlanStudyTools({
         <div className="plan-study-tools__select">
           <select
             id={selectId}
+            name="practice-set"
             value={selectedId}
             disabled={loading || plans.length === 0}
             onChange={(event) => setChoice({ audience, id: event.target.value })}

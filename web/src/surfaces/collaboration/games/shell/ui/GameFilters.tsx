@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from 'react';
+import { useId, type ReactNode, type Ref } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { SearchField } from '@linearbits/sdk/ui';
 import { cn } from '@linearbits/shared/ui/cn';
@@ -54,8 +54,11 @@ export function GameSearchInput({
   slashFocus?: boolean | undefined;
 }) {
   const s = SEARCH_SIZE[size];
+  const fieldId = useId();
   return (
     <SearchField
+      id={fieldId}
+      name="games-search"
       size={s.field}
       className={s.wrap}
       value={value}

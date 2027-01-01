@@ -32,6 +32,8 @@ export function CourseSwitcher({
         <span>{subtitle}</span>
       </div>
       <select
+        id="atlas-course-switcher"
+        name="course"
         tabIndex={0}
         aria-label="Switch course"
         value={selectedId}

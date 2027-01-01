@@ -45,6 +45,13 @@ function PokerRedirect() {
  */
 export function GamesApp() {
   const root = GAMES_PATHS.games;
+  useEffect(() => {
+    const previous = document.title;
+    document.title = 'Games · LinearBits';
+    return () => {
+      document.title = previous;
+    };
+  }, []);
   return (
     <Routes>
       <Route path={root} element={<GamesRoot entry={CATALOG} />} />

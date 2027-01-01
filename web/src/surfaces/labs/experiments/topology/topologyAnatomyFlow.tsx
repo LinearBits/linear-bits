@@ -438,7 +438,6 @@ function MiniTopologyCanvasInner({
       preventScrolling={false}
       fitView
       fitViewOptions={{ padding: compact ? 0.08 : 0.13, minZoom: 0.38, maxZoom: 1.08 }}
-      proOptions={{ hideAttribution: true }}
       aria-label={`${chapter.title} nested topology canvas`}
     >
       <Background variant={BackgroundVariant.Dots} gap={18} size={1.05} />

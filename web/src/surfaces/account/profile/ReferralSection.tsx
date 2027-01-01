@@ -274,7 +274,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,21rem),1fr))] gap-5">
+      <div className="mt-5 grid gap-5">
         <div className="min-w-0">
           {shown ? (
             <p
@@ -426,7 +426,7 @@ export function ReferralSection({ readOnly = false }: { readOnly?: boolean }) {
         {shown ? (
           <dl
             aria-label="Referral activity"
-            className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] content-start gap-2.5 tabular-nums"
+            className="grid min-w-0 grid-cols-2 content-start gap-2.5 tabular-nums sm:grid-cols-3 lg:grid-cols-5"
             data-testid="referral-counts"
           >
             {shown.visits !== undefined ? (

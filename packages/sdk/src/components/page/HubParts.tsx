@@ -17,6 +17,7 @@ import {
   XIcon,
   type LucideIcon,
 } from 'lucide-react';
+import type { ModuleHue } from '../../hues';
 import {
   announce,
   Btn,
@@ -162,6 +163,7 @@ export function HubLink({
   title,
   hint,
   meta,
+  hue,
 }: {
   readonly to: string;
   readonly icon: LucideIcon;
@@ -169,15 +171,17 @@ export function HubLink({
   readonly hint?: string | undefined;
   /** A short figure on the right (a count). */
   readonly meta?: string | undefined;
+  readonly hue?: ModuleHue | undefined;
 }) {
   return (
     <Link
       to={to}
-      className="erp-card group flex min-w-0 items-center gap-3 border px-3 py-2.5 active:scale-[0.99]"
+      data-erp-hue={hue}
+      className="erp-card group flex h-full min-w-0 items-center gap-3 border px-3 py-2.5 active:scale-[0.99]"
     >
       <span
         aria-hidden="true"
-        className="erp-chip size-8 transition-[border-color,color,background-color] duration-150 group-hover:border-[var(--eh-line)] group-hover:text-[var(--eh-ink)]"
+        className="erp-chip size-8 transition-[border-color,color,background-color] duration-150 group-hover:border-[var(--eh-line)] group-hover:bg-[var(--eh-soft)] group-hover:text-[var(--eh-ink)]"
       >
         <Icon className="size-4" strokeWidth={1.6} />
       </span>
@@ -190,7 +194,11 @@ export function HubLink({
         >
           {title}
         </span>
-        {hint && <span className={cn(chromeText.xs, 'block wrap-anywhere text-ink3')}>{hint}</span>}
+        {hint && (
+          <span className={cn(chromeText.xs, 'line-clamp-2 block wrap-anywhere text-ink3')}>
+            {hint}
+          </span>
+        )}
       </span>
       {meta && (
         <span

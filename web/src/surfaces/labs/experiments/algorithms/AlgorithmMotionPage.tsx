@@ -107,7 +107,6 @@ function AlgorithmMotionFlow({ onBack }: AlgorithmMotionPageProps) {
         fitViewOptions={{ padding: 0.045, minZoom: 0.5, maxZoom: 1.02 }}
         minZoom={0.32}
         maxZoom={1.22}
-        proOptions={{ hideAttribution: true }}
         aria-label="Algorithm motion canvas"
       >
         <Background variant={BackgroundVariant.Dots} gap={25} size={1.1} />

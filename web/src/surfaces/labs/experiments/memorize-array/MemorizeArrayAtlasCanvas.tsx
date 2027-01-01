@@ -207,7 +207,6 @@ export function AtlasCanvas(props: MemorizeArrayCanvasesProps) {
             nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable
-            proOptions={{ hideAttribution: true }}
             onNodeClick={(_, node) => {
               if (node.data.problemId) {
                 onSelectProblem(node.data.problemId);

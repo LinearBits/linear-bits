@@ -86,10 +86,13 @@ export function RailFindBox({
   onChange: (value: string) => void;
   label: string;
 }) {
+  const inputId = useId();
   return (
     <div className="studio-gallery-rail__find">
       <SearchIcon className="studio-gallery-rail__find-icon" aria-hidden />
       <input
+        id={inputId}
+        name={label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}

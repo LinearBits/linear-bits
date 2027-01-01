@@ -151,15 +151,28 @@ export function LandingSegmentedTabs<T extends string>({
   );
 }
 
+import type { LandingPillar } from './LandingHeader';
+
+const ACTIVE_PLAN_COPY: Record<LandingPillar, string> = {
+  platform:
+    '— all 7 courses, Medium & Hard problems, Memory Rooms, Animations, Full-Stack Tech Prep, and AI Coach are unlocked.',
+  learn:
+    '— all 7 courses, Medium & Hard problems, Memory Rooms, Animations, Full-Stack Tech Prep, and AI Coach are unlocked.',
+  jobs: '— AI Apply, Résumé Studio, Pipeline, Interview Prep, and Browser Companion access are active.',
+  erp: '— Linear ERP modules, workspace tools, and platform administration access are active.',
+};
+
 /**
  * Compact status bar rendered in place of marketing pricing walls for Pro & Staff
  * accounts so signed-in paying/admin members are never sold a plan they already hold.
  */
 export function LandingActivePlanPill({
   isStaff,
+  pillar = 'learn',
   onNavigate,
 }: {
   readonly isStaff: boolean;
+  readonly pillar?: LandingPillar;
   readonly onNavigate?: LandingNavigate;
 }) {
   return (
@@ -172,12 +185,15 @@ export function LandingActivePlanPill({
             </span>
             <p className="text-sm text-foreground">
               <strong className="font-semibold">
-                {isStaff ? 'Full interview studio access active' : 'LinearBits Pro active'}
+                {isStaff
+                  ? pillar === 'jobs'
+                    ? 'Full Linear Jobs access active'
+                    : pillar === 'erp'
+                      ? 'Full Linear ERP access active'
+                      : 'Full interview studio access active'
+                  : 'LinearBits Pro active'}
               </strong>{' '}
-              <span className="text-foreground-light">
-                — all 7 courses, Medium &amp; Hard problems, Memory Rooms, Animations, Full-Stack
-                Tech Prep, and AI Coach are unlocked.
-              </span>
+              <span className="text-foreground-light">{ACTIVE_PLAN_COPY[pillar]}</span>
             </p>
           </div>
           {!isStaff && (

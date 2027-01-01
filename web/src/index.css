@@ -198,6 +198,7 @@ textarea {
   --surface-200: var(--surface-2);
   --surface-300: color-mix(in srgb, var(--text) 6%, var(--surface-2));
   --studio: var(--bg);
+  --xy-attribution-background-color: transparent;
   --alternative: var(--surface-75);
   --overlay: var(--surface);
   --dash-sidebar: var(--sidebar, var(--bg));
@@ -684,4 +685,21 @@ canvas {
     transition: none;
     animation: none;
   }
+}
+
+.react-flow .react-flow__attribution {
+  background: transparent;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  opacity: 0.55;
+  padding: 0.125rem 0.5rem;
+}
+
+.react-flow .react-flow__attribution a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.react-flow .react-flow__attribution:hover {
+  opacity: 0.9;
 }

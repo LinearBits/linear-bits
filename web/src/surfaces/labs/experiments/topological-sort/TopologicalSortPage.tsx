@@ -214,7 +214,6 @@ function TopologicalSortFlow({ onBack }: TopologicalSortFlowProps) {
         zoomOnPinch
         minZoom={0.25}
         maxZoom={1.25}
-        proOptions={{ hideAttribution: true }}
         aria-label="Topological sort canvas of connected algorithm canvases"
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.05} />

@@ -343,7 +343,6 @@ function HubCanvasInner({
         nodesFocusable={false}
         elementsSelectable={false}
         disableKeyboardA11y
-        proOptions={{ hideAttribution: true }}
         className="h-full w-full !bg-transparent"
       >
         <Background variant={BackgroundVariant.Dots} gap={26} size={1.6} />

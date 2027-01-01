@@ -9,7 +9,6 @@ import { useVimGame } from './VimGameProvider';
 import { useStudioLayout } from './hooks/useStudioLayout';
 import { VimLayoutProvider } from './VimLayoutContext';
 
-const proOptions = { hideAttribution: true };
 const flowStyle = { width: '100%', height: '100%' } as const;
 
 function VimDojoFlow() {
@@ -34,7 +33,6 @@ function VimDojoFlow() {
           preventScrolling
           minZoom={1}
           maxZoom={1}
-          proOptions={proOptions}
           onError={onVimFlowError}
           className="vim-dojo-canvas"
           style={flowStyle}
