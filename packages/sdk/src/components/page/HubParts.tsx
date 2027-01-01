@@ -317,7 +317,6 @@ interface NoMatchesOptions {
 
 const SEARCH_BOX = 'input[type="search"]:not(:disabled),[role="searchbox"]';
 
-/** The block's ancestors, nearest first, up to its main region or dialog. */
 function scopesOf(node: Element | null): readonly Element[] {
   const scopes: Element[] = [];
   for (let at = node?.parentElement; at && at !== document.body; at = at.parentElement) {
@@ -327,7 +326,6 @@ function scopesOf(node: Element | null): readonly Element[] {
   return scopes;
 }
 
-/** The first match for `selector` in the nearest scope still on the page, else anywhere. */
 function nearestMatch(scopes: readonly Element[], selector: string): HTMLElement | null {
   for (const scope of scopes) {
     const match = scope.isConnected ? scope.querySelector<HTMLElement>(selector) : null;
@@ -349,11 +347,7 @@ function defaultLanding(scopes: readonly Element[]): HTMLElement | null {
   return nearest ? firstControl(nearest) : null;
 }
 
-/**
- * The Clear button of a filtered-empty block. Clearing usually removes the
- * block, button and all; focus then moves on instead of falling to the page
- * body (see `focusAfterClear`).
- */
+/** The Clear button of a filtered-empty block; rescues focus when the block unmounts. */
 function ClearAction({
   label,
   onClear,

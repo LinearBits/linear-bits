@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowUpRightIcon,
@@ -159,69 +160,72 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
       >
         <LayoutGridIcon className="size-5" aria-hidden="true" />
       </button>
-      {open ? (
-        <div
-          ref={panelRef}
-          id={menuId}
-          role="dialog"
-          aria-label="Apps switcher"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') anchorRef.current?.focus();
-          }}
-          className="fixed z-[90] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[1.25rem] border border-edge bg-panel p-3 shadow-theme-xl ring-1 ring-edge/40"
-          style={panelStyle}
-        >
-          <div className="grid grid-cols-3 gap-2">
-            {coreApps.map((item) => {
-              const Icon = iconForAppId(item.id);
-              return (
-                <button
-                  tabIndex={0}
-                  key={item.id}
-                  type="button"
-                  onClick={() => go(item.href)}
-                  title={item.description}
-                  className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                  <span className="wrap-anywhere text-[11px] font-medium text-ink">
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-            {modules.map((mod) => {
-              const Icon = mod.icon;
-              const href = moduleHomePath(mod, { workspaceMode: 'personal' });
-              return (
-                <button
-                  tabIndex={0}
-                  key={mod.id}
-                  type="button"
-                  onClick={() => go(href)}
-                  className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Icon className="h-5 w-5 text-ink2" aria-hidden="true" />
-                  <span className="wrap-anywhere text-[11px] font-medium text-ink">
-                    {mod.title}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-2 border-t border-edge/60 pt-2">
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => go('/ext')}
-              className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      {open
+        ? createPortal(
+            <div
+              ref={panelRef}
+              id={menuId}
+              role="dialog"
+              aria-label="Apps switcher"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') anchorRef.current?.focus();
+              }}
+              className="fixed z-[var(--z-popover,400)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[1.25rem] border border-edge bg-panel p-3 shadow-theme-xl ring-1 ring-edge/40"
+              style={panelStyle}
             >
-              <span>All Apps &amp; Extensions</span>
-              <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      ) : null}
+              <div className="grid grid-cols-3 gap-2">
+                {coreApps.map((item) => {
+                  const Icon = iconForAppId(item.id);
+                  return (
+                    <button
+                      tabIndex={0}
+                      key={item.id}
+                      type="button"
+                      onClick={() => go(item.href)}
+                      title={item.description}
+                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
+                      <span className="wrap-anywhere text-[11px] font-medium text-ink">
+                        {item.label}
+                      </span>
+                    </button>
+                  );
+                })}
+                {modules.map((mod) => {
+                  const Icon = mod.icon;
+                  const href = moduleHomePath(mod, { workspaceMode: 'personal' });
+                  return (
+                    <button
+                      tabIndex={0}
+                      key={mod.id}
+                      type="button"
+                      onClick={() => go(href)}
+                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <Icon className="h-5 w-5 text-ink2" aria-hidden="true" />
+                      <span className="wrap-anywhere text-[11px] font-medium text-ink">
+                        {mod.title}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 border-t border-edge/60 pt-2">
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => go('/ext')}
+                  className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  <span>All Apps &amp; Extensions</span>
+                  <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

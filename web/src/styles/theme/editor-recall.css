@@ -586,7 +586,7 @@ circle {
 /* CodeMirror autocomplete tooltip — studio chrome. */
 .cm-tooltip.cm-tooltip-autocomplete,
 .cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete--studio {
-  z-index: 9999;
+  z-index: var(--z-popover, 400);
   min-width: 15.5rem;
   max-width: min(26rem, calc(100vw - 1.5rem));
   border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 90%, transparent);
@@ -674,7 +674,7 @@ circle {
 }
 
 .cm-tooltip.cm-completionInfo {
-  z-index: 9999;
+  z-index: var(--z-popover, 400);
   border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 88%, transparent);
   border-radius: 0.5rem;
   background: var(--panel2, var(--surface-2));

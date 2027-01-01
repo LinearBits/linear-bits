@@ -7,9 +7,9 @@ verticals. Its place in the layer graph is in [the architecture](../../../docs/A
 
 Internal Learn, Jobs and ERP pages share `AppHeader` and the persistent `ErpSidebarHost` rail.
 The header identifies the workspace and provides global search, notifications, account access
-and actions from the current product. The rail's product switcher moves between products.
-The Jobs and ERP header launcher opens apps within the current product. Theme and GitHub are in
-the rail's Help menu.
+and actions from the current product. The Learn and Jobs rail's product switcher moves between
+products, while the Jobs and ERP header launcher switches products and opens apps. Theme and GitHub
+are in the rail's Help menu.
 
 On desktop and tablet, the Learn header carries My Learning, Courses, Memory, Practice and
 Mastery where the viewer has access. The rail shows additional study destinations, the course

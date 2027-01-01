@@ -20,7 +20,7 @@ export function ImpersonationBanner() {
 
   return (
     <div
-      className="ph-no-capture relative z-[var(--z-modal,100)] flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-warning bg-warnbg px-4 py-1.5 text-xs font-medium text-warn"
+      className="ph-no-capture relative z-[calc(var(--z-chrome,40)+1)] flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-border-warning bg-warnbg px-4 py-1.5 text-xs font-medium text-warn"
       data-analytics-sensitive="true"
       role="alert"
     >

@@ -112,8 +112,7 @@
 }
 
 :root.dark .pattern-memory-scene__dialog,
-:root[data-theme='dark'] .pattern-memory-scene__dialog,
-[data-theme='dark'] .pattern-memory-scene__dialog {
+:root.dark .pattern-memory-scene__dialog {
   --pm-paper: color-mix(in srgb, var(--panel, #17191e) 96%, #090b10);
   --pm-ink: var(--ink, #f2eee5);
   --pm-muted: color-mix(in srgb, var(--pm-ink) 68%, transparent);

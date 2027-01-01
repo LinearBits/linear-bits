@@ -55,7 +55,9 @@ describe('Core AppLauncherSlot', () => {
     render(<AppLauncherSlot onOpen={onOpen} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Open app switcher' }));
-    expect(await screen.findByRole('dialog', { name: 'Apps switcher' })).toBeTruthy();
+    const dialog = await screen.findByRole('dialog', { name: 'Apps switcher' });
+    expect(dialog).toBeTruthy();
+    expect(dialog.parentElement).toBe(document.body);
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Linear ERP' })).toBeTruthy();

@@ -155,7 +155,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="shortcuts-overlay fixed inset-0 z-[80] grid place-items-center bg-bg/70 p-4 backdrop-blur-md"
+      className="shortcuts-overlay fixed inset-0 z-[var(--z-modal,100)] grid place-items-center bg-bg/70 p-4 backdrop-blur-md"
       {...backdrop}
       onKeyDown={(e) => {
         if (e.key === '?' && document.activeElement !== filterInputRef.current) {

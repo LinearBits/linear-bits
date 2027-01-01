@@ -26,7 +26,7 @@
 
 .char-avatar-popover__card {
   position: fixed;
-  z-index: 10050;
+  z-index: var(--z-popover, 400);
   margin: 0;
   padding: 0.65rem 0.75rem 0.7rem;
   border: 1px solid color-mix(in srgb, var(--edge, #d0d7de) 68%, var(--accent, #0969da) 32%);

@@ -429,6 +429,7 @@ export declare function canDeleteRecord(surface: EntitySurface, record: EntityRe
 // --- components/page/HubParts.d.ts ---
 import { type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { type LucideIcon } from 'lucide-react';
+import type { ModuleHue } from '../../hues';
 import { type FocusTarget } from './focusRescue';
 /**
  * Small pieces the hub and report screens share: the KPI row, a door to
@@ -458,13 +459,14 @@ export declare function KpiRow({ label, children, className, busy, live, essenti
     readonly ref?: Ref<HTMLDListElement> | undefined;
 }): import("react").JSX.Element;
 /** A card linking to another screen: hued icon, title, one line of context. */
-export declare function HubLink({ to, icon: Icon, title, hint, meta, }: {
+export declare function HubLink({ to, icon: Icon, title, hint, meta, hue, }: {
     readonly to: string;
     readonly icon: LucideIcon;
     readonly title: string;
     readonly hint?: string | undefined;
     /** A short figure on the right (a count). */
     readonly meta?: string | undefined;
+    readonly hue?: ModuleHue | undefined;
 }): import("react").JSX.Element;
 /**
  * A screen or panel that could not load, with a way to try again. `bare`

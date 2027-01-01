@@ -325,7 +325,7 @@ export function AuthButton({
               ? 'auth-button--header h-8 shrink-0 rounded-full px-2.5 text-[length:max(12px,var(--fs-xs,0.75rem))] font-medium hover:opacity-90 sm:gap-1.5 sm:px-3 sm:text-sm'
               : cn(
                   'min-h-9 rounded-xl text-sm font-semibold',
-                  'shadow-[0_1px_2px_hsl(0_0%_0%/0.1),0_2px_8px_hsl(var(--accent-h,220)_80%_40%/0.2)]',
+                  'shadow-[0_1px_2px_hsl(0_0%_0%/0.1),0_2px_8px_color-mix(in_srgb,var(--accent)_20%,transparent)]',
                   'hover:opacity-95 active:scale-[0.98]',
                   compact ? 'h-9 w-9 justify-center px-0 lg:h-auto lg:w-auto lg:px-2.5' : 'px-3.5',
                 ),

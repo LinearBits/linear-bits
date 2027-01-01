@@ -177,7 +177,8 @@ export function StudioToggle({
       >
         <span
           className={cn(
-            'inline-block h-3 w-3 rounded-full bg-white transition-transform',
+            'inline-block h-3 w-3 rounded-full transition-transform',
+            checked ? 'bg-[var(--accent-contrast)]' : 'bg-surface',
             'interview-toggle__thumb',
             checked ? 'translate-x-3.5' : 'translate-x-0.5',
           )}
