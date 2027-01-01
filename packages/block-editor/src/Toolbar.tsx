@@ -50,7 +50,7 @@ const ToolbarBtn = ({
       event.stopPropagation();
       onClick();
     }}
-    className="toolbar-btn rounded-md p-1.5 text-slate-400 transition-all duration-100 hover:bg-white/10 hover:text-white"
+    className="toolbar-btn rounded-md p-1.5 text-ink2 transition-all duration-100 hover:bg-panel2 hover:text-ink"
   >
     <Icon className="h-3.5 w-3.5" />
   </button>
@@ -140,13 +140,15 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
     onClose();
   };
 
+  const halfWidth = showReplaceInput ? 220 : showLinkInput ? 160 : 140;
+  const maxHalf = Math.max(8, Math.min(halfWidth, window.innerWidth / 2 - 8));
   return (
     <div
       data-block-floating-toolbar=""
-      className="nodrag fixed z-[200] flex items-center gap-0.5 rounded-xl border border-slate-700/30 bg-slate-900/95 p-1.5 text-slate-100 shadow-2xl select-none"
+      className="nodrag fixed z-[200] flex max-w-[calc(100vw-16px)] items-center gap-0.5 rounded-xl border border-edge bg-panel/95 p-1.5 text-ink shadow-2xl select-none"
       style={{
         top: Math.max(8, position.top),
-        left: Math.max(120, Math.min(position.left, window.innerWidth - 120)),
+        left: Math.max(maxHalf, Math.min(position.left, window.innerWidth - maxHalf)),
         transform: 'translateX(-50%)',
       }}
       onPointerDown={(event) => event.stopPropagation()}
@@ -157,8 +159,8 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
       }}
     >
       {showReplaceInput ? (
-        <div className="flex items-center gap-1.5 px-1">
-          <GitCompareIcon className="h-3.5 w-3.5 text-emerald-400" />
+        <div className="flex flex-wrap items-center gap-1.5 px-1 sm:flex-nowrap">
+          <GitCompareIcon className="h-3.5 w-3.5 shrink-0 text-good" aria-hidden="true" />
           <input
             type="text"
             value={replaceText}
@@ -177,7 +179,7 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             placeholder="Replace with (or leave blank to strike)..."
             aria-label="Replacement words"
             autoFocus
-            className="w-44 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            className="w-44 bg-transparent text-sm text-ink outline-none placeholder:text-ink3"
           />
           <input
             type="text"
@@ -196,13 +198,13 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             }}
             placeholder="Audit note (optional)..."
             aria-label="Audit comment for replacement"
-            className="w-36 border-l border-slate-700/60 pl-1.5 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            className="w-36 border-s border-edge ps-1.5 bg-transparent text-sm text-ink outline-none placeholder:text-ink3"
           />
           <button
             tabIndex={0}
             type="button"
             onClick={applyReplace}
-            className="px-1.5 text-xs font-semibold text-emerald-400"
+            className="px-1.5 text-xs font-semibold text-good"
           >
             Speculate
           </button>
@@ -210,20 +212,22 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             tabIndex={0}
             type="button"
             aria-label="Cancel replacement"
+            className="rounded p-1 text-ink3 hover:bg-panel2 hover:text-ink"
             onClick={() => {
               setShowReplaceInput(false);
               setReplaceText('');
               setReplaceComment('');
             }}
           >
-            <XIcon className="h-3 w-3" />
+            <XIcon className="h-3 w-3" aria-hidden="true" />
           </button>
         </div>
       ) : showLinkInput ? (
         <div className="flex items-center gap-1.5 px-1">
-          <LinkIcon className="h-3.5 w-3.5 text-slate-400" />
+          <LinkIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
           <input
             type="url"
+            aria-label="Link URL"
             value={linkUrl}
             onChange={(event) => setLinkUrl(event.target.value)}
             onKeyDown={(event) => {
@@ -239,13 +243,13 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             }}
             placeholder="Paste link..."
             autoFocus
-            className="w-48 bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
+            className="w-48 bg-transparent text-sm text-ink outline-none placeholder:text-ink3"
           />
           <button
             tabIndex={0}
             type="button"
             onClick={applyLink}
-            className="px-1.5 text-xs font-semibold text-blue-400"
+            className="px-1.5 text-xs font-semibold text-accent"
           >
             Apply
           </button>
@@ -253,12 +257,13 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             tabIndex={0}
             type="button"
             aria-label="Cancel link"
+            className="rounded p-1 text-ink3 hover:bg-panel2 hover:text-ink"
             onClick={() => {
               setShowLinkInput(false);
               setLinkUrl('');
             }}
           >
-            <XIcon className="h-3 w-3" />
+            <XIcon className="h-3 w-3" aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -303,9 +308,9 @@ const FloatingToolbar = ({ position, onClose }: FloatingToolbarProps) => {
             type="button"
             aria-label="Close toolbar"
             onClick={onClose}
-            className="p-1 text-slate-500"
+            className="rounded p-1 text-ink3 hover:bg-panel2 hover:text-ink"
           >
-            <XIcon className="h-3 w-3" />
+            <XIcon className="h-3 w-3" aria-hidden="true" />
           </button>
         </>
       )}

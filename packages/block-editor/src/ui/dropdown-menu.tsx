@@ -12,7 +12,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       collisionPadding={collisionPadding}
-      className={`z-50 min-w-[8rem] overflow-hidden rounded-md border bg-white dark:bg-slate-900 p-1 text-slate-950 dark:text-slate-50 shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ${className ?? ''}`}
+      className={`z-50 min-w-[8rem] overflow-hidden rounded-md border border-edge bg-panel p-1 text-ink shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ${className ?? ''}`}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
@@ -27,9 +27,9 @@ const DropdownMenuItem = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
-    className={`relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-slate-100 dark:focus:bg-slate-800 focus:text-slate-900 dark:focus:text-slate-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 ${
-      inset ? 'pl-8' : ''
-    } ${className}`}
+    className={`relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-panel2 focus:text-ink data-[disabled]:pointer-events-none data-[disabled]:opacity-50 ${
+      inset ? 'ps-8' : ''
+    } ${className ?? ''}`}
     {...props}
   />
 ));
@@ -43,7 +43,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={`px-2 py-1.5 text-sm font-semibold ${inset ? 'pl-8' : ''} ${className}`}
+    className={`px-2 py-1.5 text-sm font-semibold ${inset ? 'ps-8' : ''} ${className ?? ''}`}
     {...props}
   />
 ));
@@ -55,7 +55,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={`-mx-1 my-1 h-px bg-slate-100 dark:bg-slate-800 ${className}`}
+    className={`-mx-1 my-1 h-px bg-edge ${className ?? ''}`}
     {...props}
   />
 ));
@@ -71,9 +71,9 @@ const DropdownMenuSubTrigger = React.forwardRef<
 >(({ className, inset, children, ...props }, ref) => (
   <DropdownMenuPrimitive.SubTrigger
     ref={ref}
-    className={`flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-slate-100 dark:focus:bg-slate-800 data-[state=open]:bg-slate-100 dark:data-[state=open]:bg-slate-800 ${
-      inset ? 'pl-8' : ''
-    } ${className}`}
+    className={`flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-panel2 data-[state=open]:bg-panel2 ${
+      inset ? 'ps-8' : ''
+    } ${className ?? ''}`}
     {...props}
   >
     {children}
@@ -89,7 +89,7 @@ const DropdownMenuSubContent = React.forwardRef<
     <DropdownMenuPrimitive.SubContent
       ref={ref}
       collisionPadding={collisionPadding}
-      className={`z-50 min-w-[8rem] overflow-hidden rounded-md border bg-white dark:bg-slate-900 p-1 text-slate-950 dark:text-slate-50 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ${className ?? ''}`}
+      className={`z-50 min-w-[8rem] overflow-hidden rounded-md border border-edge bg-panel p-1 text-ink shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ${className ?? ''}`}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>

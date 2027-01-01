@@ -38,7 +38,7 @@ const MapAnimNode = memo(function MapAnimNode({ data }: NodeProps) {
       <div className="truncate text-xs font-semibold text-ink">{d.title}</div>
       <div className="flex items-center gap-1.5">
         <span className="h-2 w-2 rounded-full" style={{ background: `rgb(${tier.rgb})` }} />
-        <span className="truncate text-[10px] text-ink3">
+        <span className="truncate text-[12px] text-ink3">
           {tier.label} · {d.difficulty || '—'}
         </span>
       </div>
@@ -212,7 +212,7 @@ function MapInner() {
         </ReactFlow>
       )}
       {visible.length > MAP_LIMIT && (
-        <div className="pointer-events-none absolute bottom-3 start-3 z-10 rounded-md bg-panel/85 px-2 py-1 text-[10px] tabular-nums text-ink3 backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 start-3 z-10 rounded-md bg-panel/85 px-2 py-1 text-[12px] tabular-nums text-ink3 backdrop-blur">
           Showing first {formatCount(MAP_LIMIT)} of {formatCount(visible.length)} — narrow filters
           to focus
         </div>

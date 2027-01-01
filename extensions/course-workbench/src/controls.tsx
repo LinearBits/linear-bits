@@ -73,7 +73,7 @@ export function FieldSelect({
     <label
       htmlFor={fieldId}
       className={cn(
-        'flex min-w-0 flex-col gap-1 text-[11px] font-medium text-ink3',
+        'flex min-w-0 flex-col gap-1 text-[12px] font-medium text-ink3',
         wrapperClassName,
       )}
     >
@@ -219,7 +219,7 @@ export function FilterChips({
             {option.count !== undefined ? (
               <span
                 className={cn(
-                  'tabular-nums text-[10px]',
+                  'tabular-nums text-[12px]',
                   active ? 'text-[var(--accent)]' : 'text-ink3',
                 )}
               >
@@ -362,7 +362,7 @@ export function SearchField({
       ) : slashFocus ? (
         <kbd
           aria-hidden="true"
-          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1.5 py-px font-mono text-[10px] font-medium text-ink3"
+          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1.5 py-px font-mono text-[12px] font-medium text-ink3"
         >
           /
         </kbd>

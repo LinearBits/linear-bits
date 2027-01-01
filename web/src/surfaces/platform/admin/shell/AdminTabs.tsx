@@ -57,9 +57,16 @@ export function AdminTabs<T extends string>({
     );
     if (currentIndex < 0) return;
     let nextIndex = currentIndex;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    const isRtl =
+      typeof window !== 'undefined' &&
+      window.getComputedStyle(event.currentTarget).direction === 'rtl';
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + (isRtl ? -1 : 1) + enabledTabs.length) % enabledTabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex + (isRtl ? 1 : -1) + enabledTabs.length) % enabledTabs.length;
+    } else if (event.key === 'ArrowDown') {
       nextIndex = (currentIndex + 1) % enabledTabs.length;
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    } else if (event.key === 'ArrowUp') {
       nextIndex = (currentIndex - 1 + enabledTabs.length) % enabledTabs.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
@@ -114,7 +121,7 @@ export function AdminTabs<T extends string>({
             {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
             <span>{tab.label}</span>
             {tab.badge !== undefined ? (
-              <span className="rounded-full border border-border-muted bg-surface-200 px-1.5 py-px font-mono text-[10px] leading-tight tabular-nums text-foreground-lighter">
+              <span className="rounded-full border border-border-muted bg-surface-200 px-1.5 py-px font-mono text-[12px] leading-tight tabular-nums text-foreground-lighter">
                 {tab.badge}
               </span>
             ) : null}

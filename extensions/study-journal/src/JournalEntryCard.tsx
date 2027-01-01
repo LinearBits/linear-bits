@@ -70,7 +70,7 @@ export function JournalEntryCard({
         <time
           dateTime={entry.updatedAt}
           title={formatDateTime(entry.updatedAt) ?? undefined}
-          className="text-[11px] tabular-nums text-ink3"
+          className="text-[12px] tabular-nums text-ink3"
         >
           {updated}
         </time>

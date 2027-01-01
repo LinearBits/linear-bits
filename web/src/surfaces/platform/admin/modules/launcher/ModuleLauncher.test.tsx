@@ -202,7 +202,7 @@ describe('ModuleLauncher', () => {
     );
 
     const searchShortcut = screen.getByText(chordHint('⌘/'));
-    expect(searchShortcut.className).toContain('right-2');
+    expect(searchShortcut.className).toContain('end-2');
     expect(screen.getByRole('searchbox', { name: 'Search modules' }).className).toContain('pe-12');
 
     const content = screen.getByRole('link', { name: /^Open Content Studio/ });

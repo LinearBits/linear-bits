@@ -1,38 +1,11 @@
 import type { Dispatch, SetStateAction } from 'react';
 import {
-  ActivityIcon,
-  AlignJustifyIcon,
-  ArrowUpRightIcon,
-  BookmarkIcon,
-  BoxSelectIcon,
-  CircleIcon,
-  ClockIcon,
-  Code2Icon,
-  CompassIcon,
-  CrosshairIcon,
-  DownloadIcon,
-  Edit3Icon,
-  FilmIcon,
-  HashIcon,
-  LayersIcon,
-  LayoutIcon,
-  LockIcon,
-  MinusIcon,
-  MoveIcon,
-  PenToolIcon,
-  RotateCcwIcon,
-  RulerIcon,
-  SearchIcon,
-  ShieldIcon,
-  ShieldAlertIcon,
-  SparklesIcon,
-  SquareIcon,
-  StampIcon,
-  TvIcon,
-  TypeIcon,
-  Wand2Icon,
-  ZapIcon,
+  ActivityIcon, AlignJustifyIcon, ArrowUpRightIcon, BookmarkIcon, BoxSelectIcon, CircleIcon,
+  Code2Icon, CompassIcon, CrosshairIcon, DownloadIcon, Edit3Icon, FilmIcon, HashIcon, LayersIcon,
+  LockIcon, MinusIcon, MoveIcon, PenToolIcon, RotateCcwIcon, RulerIcon, SearchIcon, ShieldIcon,
+  ShieldAlertIcon, SparklesIcon, SquareIcon, StampIcon, TvIcon, TypeIcon, Wand2Icon, ZapIcon,
 } from 'lucide-react';
+import { RecordingDeckTabList } from './RecordingDeckTabList';
 import {
   STAMP_PRESETS,
   type RecordingBoardMode,
@@ -188,33 +161,16 @@ export function RecordingDeckTabs({
 }: RecordingDeckTabsProps) {
   return (
     <div className="recording-tools-deck" data-testid="recording-tools-deck">
-      <div className="recording-tools-tabs" role="tablist" aria-label="Tool categories">
-        {(
-          [
-            ['draw', PenToolIcon, 'Draw & Shapes'],
-            ['optics', CrosshairIcon, 'Optics & Guides'],
-            ['dom', ShieldIcon, 'DOM & Privacy'],
-            ['boards', LayoutIcon, 'Boards & Stage'],
-            ['timers', ClockIcon, 'Timers & Scenes'],
-          ] as const
-        ).map(([id, Icon, label]) => (
-          <button
-            tabIndex={0}
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === id}
-            className={`recording-tools-tab ${activeTab === id ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(id)}
-          >
-            <Icon size={12} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </div>
+      <RecordingDeckTabList activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {activeTab === 'draw' ? (
-        <div className="recording-tools-tab-body" data-testid="tools-tab-draw">
+        <div
+          id="recording-tools-panel-draw"
+          role="tabpanel"
+          aria-labelledby="recording-tools-tab-draw"
+          className="recording-tools-tab-body"
+          data-testid="tools-tab-draw"
+        >
           <div className="recording-tools-subgrid">
             {(
               [
@@ -305,7 +261,13 @@ export function RecordingDeckTabs({
       ) : null}
 
       {activeTab === 'optics' ? (
-        <div className="recording-tools-tab-body" data-testid="tools-tab-optics">
+        <div
+          id="recording-tools-panel-optics"
+          role="tabpanel"
+          aria-labelledby="recording-tools-tab-optics"
+          className="recording-tools-tab-body"
+          data-testid="tools-tab-optics"
+        >
           <div className="recording-tools-subgrid">
             <button
               tabIndex={0}
@@ -448,7 +410,13 @@ export function RecordingDeckTabs({
       ) : null}
 
       {activeTab === 'dom' ? (
-        <div className="recording-tools-tab-body" data-testid="tools-tab-dom">
+        <div
+          id="recording-tools-panel-dom"
+          role="tabpanel"
+          aria-labelledby="recording-tools-tab-dom"
+          className="recording-tools-tab-body"
+          data-testid="tools-tab-dom"
+        >
           <div className="recording-tools-subgrid">
             <button
               tabIndex={0}
@@ -546,7 +514,13 @@ export function RecordingDeckTabs({
       ) : null}
 
       {activeTab === 'boards' ? (
-        <div className="recording-tools-tab-body" data-testid="tools-tab-boards">
+        <div
+          id="recording-tools-panel-boards"
+          role="tabpanel"
+          aria-labelledby="recording-tools-tab-boards"
+          className="recording-tools-tab-body"
+          data-testid="tools-tab-boards"
+        >
           <div className="recording-tools-row">
             <span className="recording-tools-row-label">Board</span>
             {(
@@ -653,7 +627,13 @@ export function RecordingDeckTabs({
       ) : null}
 
       {activeTab === 'timers' ? (
-        <div className="recording-tools-tab-body" data-testid="tools-tab-timers">
+        <div
+          id="recording-tools-panel-timers"
+          role="tabpanel"
+          aria-labelledby="recording-tools-tab-timers"
+          className="recording-tools-tab-body"
+          data-testid="tools-tab-timers"
+        >
           <div className="recording-tools-row">
             <span className="recording-tools-row-label">Timer</span>
             <button

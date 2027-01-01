@@ -23,7 +23,7 @@ export function BottomBar() {
     useHub();
 
   return (
-    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-[11px] text-ink3 sm:px-4">
+    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-[12px] text-ink3 sm:px-4">
       {building ? (
         <span className="flex shrink-0 items-center gap-1.5 text-accent">
           <Loader2Icon className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden />

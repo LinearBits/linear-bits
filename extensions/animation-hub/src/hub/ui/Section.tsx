@@ -5,7 +5,7 @@ import { formatCount } from '../model/format';
 import { cn } from './cn';
 import { FOCUS_RING } from './primitives';
 
-const HEADING = 'text-[10px] font-semibold uppercase tracking-wide text-ink3';
+const HEADING = 'text-[12px] font-semibold uppercase tracking-wide text-ink3';
 
 interface SectionProps {
   title: string;
@@ -33,7 +33,7 @@ function SectionLabel({
       {Icon && <Icon className="h-3 w-3 shrink-0" aria-hidden />}
       <span className="min-w-0 break-words">{title}</span>
       {count !== undefined && (
-        <span className="shrink-0 rounded-full border border-edge/70 bg-panel2/60 px-1.5 py-px font-mono text-[9px] font-medium tabular-nums tracking-normal text-ink2">
+        <span className="shrink-0 rounded-full border border-edge/70 bg-panel2/60 px-1.5 py-px font-mono text-[12px] font-medium tabular-nums tracking-normal text-ink2">
           {formatCount(count)}
         </span>
       )}

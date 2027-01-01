@@ -89,9 +89,9 @@ export function EditorPanel() {
         start={
           <>
             <FileCode2Icon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
-            <span className="min-w-0 truncate font-mono text-[11px] text-ink2">{sourceLabel}</span>
+            <span className="min-w-0 truncate font-mono text-[12px] text-ink2">{sourceLabel}</span>
             {dirty && (
-              <span className="flex items-center gap-1 text-[10px] text-warn">
+              <span className="flex items-center gap-1 text-[12px] text-warn">
                 <Dot tone="warn" /> modified
               </span>
             )}
@@ -100,7 +100,7 @@ export function EditorPanel() {
         end={
           <>
             {sourceReadOnly ? (
-              <span className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[10px] text-ink3">
+              <span className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[12px] text-ink3">
                 read-only
               </span>
             ) : null}
@@ -136,7 +136,7 @@ export function EditorPanel() {
       {saveConflict && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-2 border-b border-edge bg-warnbg px-(--hub-pad) py-2 text-[11px] text-warn"
+          className="flex flex-wrap items-center gap-2 border-b border-edge bg-warnbg px-(--hub-pad) py-2 text-[12px] text-warn"
         >
           <span className="min-w-0 flex-1">
             This file changed on disk after you opened it. Keep your version or take theirs.

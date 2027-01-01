@@ -248,7 +248,7 @@ export function CommandPalette({
                   />
                   <span className="min-w-0 flex-1 truncate">{item.label}</span>
                   {item.hint && (
-                    <span className="shrink-0 truncate font-mono text-[10px] text-ink3">
+                    <span className="shrink-0 truncate font-mono text-[12px] text-ink3">
                       {item.hint}
                     </span>
                   )}

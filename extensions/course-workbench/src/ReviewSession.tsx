@@ -31,7 +31,7 @@ export interface StudyCard {
 const days = (count: number) => countOf(count, 'day');
 
 const KBD =
-  'inline-grid min-w-[1.25rem] place-items-center rounded border border-b-2 border-edge bg-panel2 px-1 py-px font-mono text-[10px] font-medium leading-tight text-ink2';
+  'inline-grid min-w-[1.25rem] place-items-center rounded border border-b-2 border-edge bg-panel2 px-1 py-px font-mono text-[12px] font-medium leading-tight text-ink2';
 
 /** The review keys, beside the buttons they press (the buttons carry them as aria-keyshortcuts). */
 function KeyHint({ revealed, canHint }: { readonly revealed: boolean; readonly canHint: boolean }) {
@@ -50,7 +50,7 @@ function KeyHint({ revealed, canHint }: { readonly revealed: boolean; readonly c
   return (
     <p
       aria-hidden="true"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink3"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink3"
     >
       {keys.map(([key, action]) => (
         <span key={key} className="inline-flex items-center gap-1.5">
@@ -234,7 +234,7 @@ export function ReviewSession({
           </div>
           <Meter value={reviewed} max={sessionTotal} label="Session progress" />
           {ids.length > 0 ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-ink3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[12px] text-ink3">
               <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-full bg-ink3/55" aria-hidden="true" />
@@ -318,7 +318,7 @@ export function ReviewSession({
                   <Badge key={tag}>{tag}</Badge>
                 ))}
               </div>
-              <span className="text-[11px] font-medium tabular-nums text-ink3">
+              <span className="text-[12px] font-medium tabular-nums text-ink3">
                 {currentBox !== undefined
                   ? `Box ${currentBox} · ${BOX_INTERVAL_DAYS[currentBox] ?? 0}d`
                   : 'New card'}
@@ -346,7 +346,7 @@ export function ReviewSession({
 
               {revealed ? (
                 <div className="flex flex-col gap-1.5 border-t border-edge/70 pt-4">
-                  <p className="text-[11px] font-semibold text-[var(--accent)]">Answer</p>
+                  <p className="text-[12px] font-semibold text-[var(--accent)]">Answer</p>
                   <div id={answerId} className="max-w-[64ch] text-[14px] leading-relaxed text-ink2">
                     <StudyText text={current.back} />
                   </div>

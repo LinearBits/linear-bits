@@ -47,13 +47,13 @@
 .block-editor-root .group\/block > .block-side-controls,
 .block-editor-root .group\/block > div.absolute:first-child {
   position: absolute !important;
-  inset-inline-start: -30px !important;
-  top: 3px !important;
+  inset-inline-start: -50px !important;
+  top: 1px !important;
   display: flex !important;
   align-items: center !important;
-  gap: 1px !important;
+  gap: 2px !important;
   z-index: 10 !important;
-  height: 18px !important;
+  height: 24px !important;
   width: auto !important;
 }
 
@@ -72,28 +72,30 @@
   pointer-events: auto !important;
 }
 
-/* Control buttons (+ / grip) — compact 14x18px so both fit inside the 30px left gutter */
+/* Control buttons (+ / grip) — 24x24px minimum target size (WCAG 2.5.8) */
 .block-editor-root .group\/block > div.absolute button {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 1px !important;
-  border-radius: 3px !important;
-  color: var(--text-3) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  cursor: pointer !important;
-  width: 14px !important;
-  height: 18px !important;
-  margin: 0 !important;
-  transition: all 150ms ease !important;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 2px;
+  border-radius: 4px;
+  color: var(--text-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  margin: 0;
+  transition: all 150ms ease;
 }
 
 .block-editor-root .group\/block > div.absolute button svg {
-  width: 11px !important;
-  height: 11px !important;
-  flex-shrink: 0 !important;
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
 }
 
 .block-editor-root .group\/block > div.absolute button:hover {
@@ -216,7 +218,7 @@
   border-radius: 8px !important;
   border: none !important;
   background: transparent !important;
-  text-align: left !important;
+  text-align: start !important;
   color: var(--text) !important;
   cursor: pointer !important;
   transition: background-color 100ms ease !important;

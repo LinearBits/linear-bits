@@ -28,7 +28,7 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
-  xs: 'h-6 px-2 text-[11px]',
+  xs: 'h-6 px-2 text-[12px]',
   sm: 'h-8 px-3 text-xs',
   md: 'h-9 px-4 text-sm',
 };
@@ -209,7 +209,7 @@ export function Segmented<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'inline-flex min-h-6 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium tabular-nums transition-colors motion-reduce:transition-none pointer-coarse:min-h-8',
+              'inline-flex min-h-6 items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium tabular-nums transition-colors motion-reduce:transition-none pointer-coarse:min-h-8',
               FOCUS_RING,
               active ? 'bg-accent/15 text-accent' : 'text-ink2 hover:text-ink',
             )}
@@ -293,7 +293,7 @@ export function Spinner({ label }: { label?: string }) {
 
 export function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex min-w-[1.4em] items-center justify-center rounded border border-edge bg-panel2 px-1 py-px font-mono text-[10px] text-ink2">
+    <kbd className="inline-flex min-w-[1.4em] items-center justify-center rounded border border-edge bg-panel2 px-1 py-px font-mono text-[12px] text-ink2">
       {children}
     </kbd>
   );

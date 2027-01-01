@@ -57,7 +57,7 @@ export const AnimationCard = memo(function AnimationCard({
         <span
           aria-hidden="true"
           className={cn(
-            'absolute bottom-1.5 end-1.5 inline-flex items-center gap-1 rounded-full border border-edge/80 bg-panel/85 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink backdrop-blur-sm transition-opacity motion-reduce:transition-none',
+            'absolute bottom-1.5 end-1.5 inline-flex items-center gap-1 rounded-full border border-edge/80 bg-panel/85 px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-ink backdrop-blur-sm transition-opacity motion-reduce:transition-none',
             selected || hover ? 'opacity-100' : 'opacity-0',
           )}
         >
@@ -70,7 +70,7 @@ export const AnimationCard = memo(function AnimationCard({
 
       <span className="flex min-w-0 flex-col gap-0.5 p-2">
         <span className="truncate text-xs font-semibold leading-snug text-ink">{meta.title}</span>
-        <span className="truncate font-mono text-[10px] text-ink3">{meta.id}</span>
+        <span className="truncate font-mono text-[12px] text-ink3">{meta.id}</span>
         {showTags && meta.tags && meta.tags.length > 0 && (
           <span className="mt-1 flex flex-wrap gap-1">
             {meta.tags.slice(0, 3).map((t) => (

@@ -56,12 +56,12 @@ function CalculatorField({
       <span className="flex items-baseline justify-between gap-2">
         <span className="min-w-0 leading-snug">{input.label}</span>
         {input.kind === 'range' ? (
-          <span className="shrink-0 rounded-md border border-edge/70 bg-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-ink">
+          <span className="shrink-0 rounded-md border border-edge/70 bg-panel px-1.5 py-0.5 font-mono text-[12px] font-semibold tabular-nums text-ink">
             {displayVal}
             {unit}
           </span>
         ) : input.unit ? (
-          <span className="shrink-0 text-[11px] text-ink3">({input.unit})</span>
+          <span className="shrink-0 text-[12px] text-ink3">({input.unit})</span>
         ) : null}
       </span>
       {input.kind === 'range' ? (
@@ -81,7 +81,7 @@ function CalculatorField({
           {input.min !== undefined && input.max !== undefined ? (
             <div
               aria-hidden="true"
-              className="flex justify-between font-mono text-[10px] tabular-nums text-ink3"
+              className="flex justify-between font-mono text-[12px] tabular-nums text-ink3"
             >
               <span>{formatNumber(input.min)}</span>
               <span>{formatNumber(input.max)}</span>

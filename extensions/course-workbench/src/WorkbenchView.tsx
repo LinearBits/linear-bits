@@ -200,7 +200,7 @@ export default function WorkbenchView() {
             </div>
             <div className="min-w-0" data-print="hide">
               <Tabs
-                className="grid w-full grid-cols-4 gap-0.5 border-b-0 sm:flex sm:flex-nowrap sm:gap-1 [&>[role=tab]]:justify-center [&>[role=tab]]:whitespace-nowrap [&>[role=tab]]:px-1.5 [&>[role=tab]]:py-2 [&>[role=tab]]:text-[11.5px] sm:[&>[role=tab]]:shrink-0 sm:[&>[role=tab]]:px-3 sm:[&>[role=tab]]:text-xs"
+                className="grid w-full grid-cols-4 gap-0.5 border-b-0 sm:flex sm:flex-nowrap sm:gap-1 [&>[role=tab]]:justify-center [&>[role=tab]]:whitespace-nowrap [&>[role=tab]]:px-1.5 [&>[role=tab]]:py-2 [&>[role=tab]]:text-[12px] sm:[&>[role=tab]]:shrink-0 sm:[&>[role=tab]]:px-3 sm:[&>[role=tab]]:text-xs"
                 idPrefix={tabsId}
                 aria-label="Workbench views"
                 items={TAB_ITEMS}

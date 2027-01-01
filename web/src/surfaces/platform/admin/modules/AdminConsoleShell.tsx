@@ -44,9 +44,34 @@ function moduleInfo(mod: AdminModule): AdminInfo {
 
 function ModuleFallback() {
   return (
-    <div className="flex h-full items-center justify-center gap-2 text-sm text-ink3">
-      <Loader2Icon className="h-4 w-4 animate-spin" />
-      Loading module…
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="flex h-full flex-col gap-3 p-4 text-sm text-ink3"
+    >
+      <div className="flex items-center justify-between border-b border-edge pb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 animate-pulse rounded-lg bg-panel2" aria-hidden="true" />
+          <div className="space-y-1.5">
+            <div className="h-4 w-36 animate-pulse rounded bg-panel2" aria-hidden="true" />
+            <div className="h-3 w-56 animate-pulse rounded bg-panel2" aria-hidden="true" />
+          </div>
+        </div>
+        <span className="inline-flex items-center gap-2 text-xs text-ink3">
+          <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
+          Loading module…
+        </span>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+        <div className="h-24 animate-pulse rounded-xl border border-edge bg-panel" />
+        <div className="h-24 animate-pulse rounded-xl border border-edge bg-panel" />
+        <div className="h-24 animate-pulse rounded-xl border border-edge bg-panel" />
+      </div>
+      <div
+        className="min-h-48 flex-1 animate-pulse rounded-xl border border-edge bg-panel"
+        aria-hidden="true"
+      />
     </div>
   );
 }
@@ -59,6 +84,7 @@ function AdminRoutes() {
     <Routes>
       <Route path="/admin" element={<AdminShell />}>
         <Route index element={<ModuleLauncher />} />
+        <Route path="dashboard" element={<Navigate to="/admin/overview" replace />} />
         <Route
           path="overview"
           element={

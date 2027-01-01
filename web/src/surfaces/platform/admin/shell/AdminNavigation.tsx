@@ -120,7 +120,7 @@ function AccountMenu({
     anchorRef.current?.focus();
   }, [setMenuOpen]);
   const roleLabel =
-    role === 'owner' ? 'Platform admin' : role.charAt(0).toUpperCase() + role.slice(1);
+    role === 'owner' ? 'Platform owner' : role.charAt(0).toUpperCase() + role.slice(1);
   const initial = (email.trim().charAt(0) || 'A').toUpperCase();
   const itemCls =
     'flex min-h-(--studio-control-h) w-full items-center gap-2.5 rounded-[var(--radius)] px-2.5 text-start text-xs font-medium text-foreground-light outline-none transition hover:bg-surface-200 hover:text-ink focus-visible:bg-surface-200 focus-visible:text-ink';
@@ -162,7 +162,7 @@ function AccountMenu({
             <>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold text-ink">{email}</span>
-                <span className="block truncate text-[10px] text-ink3">{roleLabel}</span>
+                <span className="block truncate text-[12px] text-ink3">{roleLabel}</span>
               </span>
               <ChevronsUpDownIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden="true" />
             </>
@@ -211,7 +211,7 @@ function AccountMenu({
           >
             <KeyboardIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex-1">Keyboard shortcuts</span>
-            <kbd className="rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[10px] text-foreground-lighter">
+            <kbd className="rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[12px] text-foreground-lighter">
               ?
             </kbd>
           </button>

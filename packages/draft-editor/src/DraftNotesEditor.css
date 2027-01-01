@@ -389,7 +389,7 @@
   padding: 2px 6px;
   border-color: var(--dfx-border-soft);
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--dfx-text);
   background: transparent;
 }
@@ -496,7 +496,7 @@
 .dfx-pill__item kbd {
   color: var(--dfx-text-faint);
   font: inherit;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 .dfx-pill__check {

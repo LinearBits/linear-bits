@@ -160,7 +160,7 @@ export function GrowthOverviewPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-ink3">
+        <p className="text-[12px] text-ink3">
           {windowed
             ? `Numbers cover the last ${days} days (UTC); live codes are as of now.`
             : `Referral numbers cover the last ${days} days (UTC). Promo numbers are all time.`}
@@ -173,7 +173,7 @@ export function GrowthOverviewPanel({
       {promo.status === 'error' ? (
         <ErrorRetry layout="banner" message={promo.error} onRetry={again} />
       ) : null}
-      <StatGrid>
+      <StatGrid className="grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
         <StatCard
           label="Live promo codes"
           icon={TicketPercentIcon}
@@ -382,6 +382,20 @@ const FUNNEL_STEPS: readonly {
  */
 function ReferralFunnelChart({ funnel }: { funnel: ReferralFunnel }) {
   const values = FUNNEL_STEPS.map((step) => funnel[step.key]);
+  const total = values.reduce((sum, v) => sum + v, 0);
+  if (total === 0) {
+    return (
+      <div
+        data-testid="referral-funnel"
+        className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)] px-4 py-8 text-center"
+      >
+        <p className="text-xs font-semibold text-ink2">No referral activity in this period</p>
+        <p className="text-[12px] text-ink3">
+          Visits, joins, activations, and paid conversions will appear here as links are used.
+        </p>
+      </div>
+    );
+  }
   const max = Math.max(...values, 1);
   const width = 480;
   const labelWidth = 150;
@@ -447,7 +461,7 @@ function ReferralFunnelChart({ funnel }: { funnel: ReferralFunnel }) {
             <text
               x="0"
               y={bar.y + 23}
-              className="text-[11px] tabular-nums"
+              className="text-[12px] tabular-nums"
               style={{ fill: 'var(--text-3)' }}
             >
               <tspan className="font-bold" style={{ fill: 'var(--text-2)' }}>
@@ -489,7 +503,7 @@ function DailySeries({
         return (
           <div key={row.label} className="grid grid-cols-[7rem_1fr] items-center gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[11px] font-semibold text-ink3">{row.label}</p>
+              <p className="truncate text-[12px] font-semibold text-ink3">{row.label}</p>
               <p className="text-sm font-bold tabular-nums text-ink">{total.toLocaleString()}</p>
             </div>
             {row.kind === 'line' ? (
@@ -505,7 +519,7 @@ function DailySeries({
           </div>
         );
       })}
-      <p className="flex justify-between ps-[7.5rem] text-[10px] text-ink3">
+      <p className="flex justify-between ps-[7.5rem] text-[12px] text-ink3">
         <span>{utcDayLabel(first)}</span>
         <span>{utcDayLabel(last)}</span>
       </p>
@@ -532,7 +546,7 @@ function ProgramTotals({ totals }: { totals: ReferralOverview['totals'] }) {
       <dl className="flex flex-wrap gap-x-5 gap-y-1.5">
         {items.map((item) => (
           <div key={item.label} className="flex items-baseline gap-1.5">
-            <dt className="text-[11px] text-ink3">{item.label}</dt>
+            <dt className="text-[12px] text-ink3">{item.label}</dt>
             <dd className="text-xs font-bold tabular-nums text-ink">
               {item.value.toLocaleString()}
             </dd>

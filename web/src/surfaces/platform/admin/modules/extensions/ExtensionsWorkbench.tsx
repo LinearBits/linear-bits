@@ -157,7 +157,7 @@ export function ExtensionsWorkbench() {
       <ModuleHeader
         icon={BlocksIcon}
         title="Modules"
-        subtitle="Core modules, @linearbits/sdk platform modules, course packs, ERP domain suites, /api/ext/* Go modules, and release flags"
+        subtitle="Core modules, platform modules, course packs, Go API modules, and flags"
         accent="#38bdf8"
         tabs={
           <AdminTabs

@@ -112,7 +112,11 @@ export function RegistrySummary({ model }: { model: TemplatesModel }) {
         label="Health notes"
         value={model.warnings.length}
         tone={attention > 0 ? 'warn' : 'good'}
-        sub={attention > 0 ? `${attention} need attention` : 'Nothing needs attention'}
+        sub={
+          attention > 0
+            ? `${attention} ${attention === 1 ? 'needs' : 'need'} attention`
+            : 'Nothing needs attention'
+        }
         info={{ summary: 'Entries in the Registry health panel; amber ones affect delivery.' }}
       />
     </StatGrid>
@@ -159,14 +163,14 @@ export function DeliveryPanel({ model }: { model: TemplatesModel }) {
       </dl>
       {delivery.configured ? (
         <AdminDisclosure summary="What happens when a send fails">
-          <p className="text-[11px] leading-relaxed text-ink3">
+          <p className="text-[12px] leading-relaxed text-ink3">
             Sends are best-effort throughout: a delivery failure is logged and never fails the
             operation that triggered it, so a customer can miss a mail without anything else going
             wrong.
           </p>
         </AdminDisclosure>
       ) : (
-        <p className="text-[11px] leading-relaxed text-ink3">
+        <p className="text-[12px] leading-relaxed text-ink3">
           Every send in this registry is logged and dropped. Set RESEND_API_KEY or SMTP_HOST
           alongside SMTP_FROM to enable delivery.
         </p>
@@ -196,7 +200,7 @@ export function HealthPanel({ model }: { model: TemplatesModel }) {
         badges: (
           <span
             className={cn(
-              'text-[11px] font-semibold',
+              'text-[12px] font-semibold',
               warning.severity === 'warn' ? 'text-warn' : 'text-ink3',
             )}
           >
@@ -264,7 +268,7 @@ export function HealthPanel({ model }: { model: TemplatesModel }) {
             <p className="text-xs font-semibold text-ink">{warning.title}</p>
             <p
               className={cn(
-                'mt-0.5 text-[11px] leading-relaxed text-ink3',
+                'mt-0.5 text-[12px] leading-relaxed text-ink3',
                 // The sidebar carries the whole explanation once a note is clickable.
                 detail.enabled && 'line-clamp-2',
               )}

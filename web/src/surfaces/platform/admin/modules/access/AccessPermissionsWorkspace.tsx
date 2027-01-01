@@ -35,7 +35,7 @@ function GrantCheckbox({
       className={cn(
         // The checkbox is visually hidden, so the label carries its focus ring;
         // without it a keyboard user tabbed through the grid with no visible focus.
-        'inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-[11px] font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+        'inline-flex min-h-8 cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 text-[12px] font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
         checked
           ? 'border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)] text-accent'
           : 'border-edge text-ink3',
@@ -76,7 +76,7 @@ export function AccessPermissionsWorkspace({
         <h2 id="permissions-workspace-title" className="truncate text-sm font-semibold text-ink">
           Permissions workspace
         </h2>
-        <p className="text-[11px] text-ink3">Role, module reach, and sensitive-data access</p>
+        <p className="text-[12px] text-ink3">Role, module reach, and sensitive-data access</p>
       </div>
       {!selected || !draft ? (
         <div className={cn(consoleChrome.empty, 'm-3 min-h-64 flex-1')}>
@@ -93,7 +93,7 @@ export function AccessPermissionsWorkspace({
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
             <div className="flex items-center gap-2.5 rounded-xl border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)] p-3">
               <span
-                className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-[11px] font-bold uppercase text-accent"
+                className="grid size-8 shrink-0 place-items-center rounded-lg border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent)_10%,transparent)] text-[12px] font-bold uppercase text-accent"
                 aria-hidden="true"
               >
                 {(selected.display_name || selected.email || '?').slice(0, 2)}
@@ -111,7 +111,7 @@ export function AccessPermissionsWorkspace({
             {offDomain ? (
               <p
                 role="status"
-                className="flex items-start gap-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-[11px] text-warn"
+                className="flex items-start gap-1.5 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-[12px] text-warn"
               >
                 <AlertTriangleIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>
@@ -158,7 +158,7 @@ export function AccessPermissionsWorkspace({
                           />
                           <span className="text-xs font-semibold text-ink">{entry.label}</span>
                         </span>
-                        <span className="text-[10px] leading-snug text-ink3">{entry.hint}</span>
+                        <span className="text-[12px] leading-snug text-ink3">{entry.hint}</span>
                       </label>
                     ))}
                   </div>
@@ -172,7 +172,7 @@ export function AccessPermissionsWorkspace({
                   <h3 id="module-permissions-title" className="text-xs font-semibold text-ink">
                     Module permissions
                   </h3>
-                  <p className="text-[10px] text-ink3">Manage always includes view access.</p>
+                  <p className="text-[12px] text-ink3">Manage always includes view access.</p>
                 </div>
                 {scoped ? (
                   <button tabIndex={0} type="button" className={btnCls} onClick={model.clearGrants}>
@@ -192,10 +192,10 @@ export function AccessPermissionsWorkspace({
                 <div>
                   <div className="mb-2.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink3">
+                      <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink3">
                         Quick role presets
                       </span>
-                      <span className="text-[10px] text-ink3">
+                      <span className="text-[12px] text-ink3">
                         Applies starter grants you can customize below
                       </span>
                     </div>
@@ -214,7 +214,7 @@ export function AccessPermissionsWorkspace({
                       ))}
                     </div>
                   </div>
-                  <p className="mb-1.5 text-[11px] text-ink3">
+                  <p className="mb-1.5 text-[12px] text-ink3">
                     Revenue, billing catalog, database explorer, system, modules, and access
                     controls stay reserved for the platform owner.
                   </p>
@@ -226,7 +226,7 @@ export function AccessPermissionsWorkspace({
                   >
                     <table className="w-full min-w-[24rem] border-collapse text-left text-xs">
                       <thead className="sticky top-0 z-10 bg-panel2">
-                        <tr className="border-b border-edge text-[10px] uppercase tracking-[0.1em] text-ink3">
+                        <tr className="border-b border-edge text-[12px] uppercase tracking-[0.08em] text-ink3">
                           <th scope="col" className="px-2.5 py-1.5 font-semibold">
                             Module
                           </th>
@@ -262,18 +262,18 @@ export function AccessPermissionsWorkspace({
                                   <span className="block font-semibold text-ink">
                                     {module.label}
                                   </span>
-                                  <span className="block text-[10px] leading-snug text-ink3">
+                                  <span className="block text-[12px] leading-snug text-ink3">
                                     {manage ? module.manageHint : module.viewHint}
                                   </span>
                                 </th>
                                 <td className="hidden px-2.5 py-1.5 2xl:table-cell">
                                   {module.restricted ? (
-                                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] px-1.5 text-[9px] font-semibold uppercase tracking-wide text-warn">
+                                    <span className="inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] px-1.5 text-[12px] font-semibold uppercase tracking-wide text-warn">
                                       <ShieldAlertIcon className="h-2.5 w-2.5" aria-hidden="true" />{' '}
                                       Sensitive
                                     </span>
                                   ) : (
-                                    <span className="text-[11px] text-ink3">Standard</span>
+                                    <span className="text-[12px] text-ink3">Standard</span>
                                   )}
                                 </td>
                                 <td className="px-2.5 py-1 text-center">
@@ -291,7 +291,7 @@ export function AccessPermissionsWorkspace({
                                 </td>
                                 <td className="px-2.5 py-1 text-center">
                                   {module.viewOnly ? (
-                                    <span className="text-[10px] text-ink3">Read-only</span>
+                                    <span className="text-[12px] text-ink3">Read-only</span>
                                   ) : (
                                     <GrantCheckbox
                                       checked={manage}
@@ -326,7 +326,7 @@ export function AccessPermissionsWorkspace({
           </div>
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-edge px-3 py-2">
             <span
-              className={cn('text-[11px] font-semibold', model.dirty ? 'text-warn' : 'text-ink3')}
+              className={cn('text-[12px] font-semibold', model.dirty ? 'text-warn' : 'text-ink3')}
             >
               {model.dirty ? 'Unsaved permission changes' : 'Permissions are up to date'}
             </span>

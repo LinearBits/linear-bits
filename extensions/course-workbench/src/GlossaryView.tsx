@@ -86,7 +86,7 @@ function TermItem({
         onClick={() => host.navigate(host.courseStudy.itemPath(term.lessonId))}
         className={cn(
           focusRing,
-          'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-edge/60 bg-panel2/35 px-2 py-1 text-start text-[11px] font-medium leading-snug text-ink2 transition-[background-color,border-color,color,transform] duration-150 hover:border-border-control hover:bg-panel2 hover:text-ink active:scale-[0.98]',
+          'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-edge/60 bg-panel2/35 px-2 py-1 text-start text-[12px] font-medium leading-snug text-ink2 transition-[background-color,border-color,color,transform] duration-150 hover:border-border-control hover:bg-panel2 hover:text-ink active:scale-[0.98]',
         )}
       >
         <BookOpenIcon className="mt-0.5 size-3 shrink-0 text-ink3" aria-hidden="true" />
@@ -99,7 +99,7 @@ function TermItem({
           onClick={() => host.navigate(entry.path)}
           className={cn(
             focusRing,
-            'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-2 py-1 text-start text-[11px] font-medium leading-snug text-[var(--accent)] transition-[background-color,border-color,transform] duration-150 hover:bg-[var(--accent)]/14 active:scale-[0.98]',
+            'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-2 py-1 text-start text-[12px] font-medium leading-snug text-[var(--accent)] transition-[background-color,border-color,transform] duration-150 hover:bg-[var(--accent)]/14 active:scale-[0.98]',
           )}
         >
           <LibraryIcon className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
@@ -122,7 +122,7 @@ function TermItem({
               key={index}
               dir="ltr"
               translate="no"
-              className="rounded-md border border-edge/60 bg-[var(--code-bg,var(--surface-2))] px-1.5 py-0.5 font-mono text-[11px] text-[var(--code-foreground,var(--text-2))]"
+              className="rounded-md border border-edge/60 bg-[var(--code-bg,var(--surface-2))] px-1.5 py-0.5 font-mono text-[12px] text-[var(--code-foreground,var(--text-2))]"
             >
               {example}
             </code>

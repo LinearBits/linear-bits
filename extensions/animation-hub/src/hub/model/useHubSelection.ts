@@ -29,6 +29,15 @@ export function useHubSelection(animations: AnimationMeta[], problems: ProblemMe
   }, [selectedId]);
 
   const byId = useMemo(() => new Map(animations.map((a) => [a.id, a])), [animations]);
+  // Auto-select the first catalog entry when nothing is stored (or the stored
+  // id no longer exists) so Details and Live preview aren't blank on initial load.
+  useEffect(() => {
+    if (animations.length === 0) return;
+    if (!selectedId || !byId.has(selectedId)) {
+      const firstId = animations[0]?.id ?? null;
+      if (firstId) setSelectedId(firstId);
+    }
+  }, [animations, byId, selectedId]);
   const selected = selectedId ? (byId.get(selectedId) ?? null) : null;
 
   const problemByAnimation = useMemo(() => {

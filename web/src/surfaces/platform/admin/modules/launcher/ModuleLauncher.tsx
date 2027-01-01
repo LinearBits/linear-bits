@@ -262,23 +262,23 @@ export function ModuleLauncher() {
                 {module.title}
               </span>
               {scopeLabel === 'View only' ? (
-                <span className="shrink-0 rounded-md border border-edge px-1.5 py-px text-[10px] font-medium text-ink3">
+                <span className="shrink-0 rounded-md border border-edge px-1.5 py-px text-[12px] font-medium text-ink3">
                   View only
                 </span>
               ) : null}
               {status.kind === 'degraded' ? (
                 <span
                   className={cn(
-                    'inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-[10px] font-medium',
+                    'inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-px text-[12px] font-medium',
                     warnTone,
                   )}
                 >
-                  <AlertCircleIcon className="h-3 w-3" />
+                  <AlertCircleIcon className="h-3 w-3" aria-hidden="true" />
                   {status.label}
                 </span>
               ) : null}
               {shortcut ? (
-                <kbd className="ms-auto hidden shrink-0 rounded border border-edge bg-panel2 px-1 py-0.5 font-mono text-[10px] text-ink3 @xs/module-card:inline-flex">
+                <kbd className="ms-auto hidden shrink-0 rounded border border-edge bg-panel2 px-1.5 py-0.5 font-mono text-[12px] text-ink3 sm:inline-flex pointer-coarse:hidden">
                   ⌥{shortcut}
                 </kbd>
               ) : null}
@@ -322,7 +322,7 @@ export function ModuleLauncher() {
             role="status"
             aria-live="polite"
             className={cn(
-              'items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+              'items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-semibold',
               globalStatus.kind === 'ready' ? 'sr-only' : cn('hidden sm:inline-flex', warnTone),
             )}
           >
@@ -350,7 +350,7 @@ export function ModuleLauncher() {
             <label className="relative block w-full min-w-0 sm:w-80">
               <span className="sr-only">Search modules</span>
               <SearchIcon
-                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
+                className="pointer-events-none absolute start-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
                 aria-hidden="true"
               />
               <input
@@ -374,12 +374,12 @@ export function ModuleLauncher() {
                     setQuery('');
                     searchRef.current?.focus();
                   }}
-                  className="absolute right-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-ink3 hover:bg-panel hover:text-ink sm:size-8"
+                  className="absolute end-0.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-ink3 hover:bg-panel hover:text-ink sm:size-8"
                 >
-                  <XIcon className="h-3.5 w-3.5" />
+                  <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               ) : (
-                <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-edge bg-panel px-1 py-0.5 font-mono text-[10px] text-ink3">
+                <kbd className="absolute end-2 top-1/2 hidden -translate-y-1/2 rounded border border-edge bg-panel px-1.5 py-0.5 font-mono text-[12px] text-ink3 sm:inline-flex pointer-coarse:hidden">
                   {chordHint('⌘/')}
                 </kbd>
               )}
@@ -403,7 +403,7 @@ export function ModuleLauncher() {
                 className="flex min-w-0 flex-wrap items-center gap-1.5"
                 aria-label="Recently opened modules"
               >
-                <span className="me-0.5 inline-flex items-center gap-1 text-[11px] font-semibold text-ink3">
+                <span className="me-0.5 inline-flex items-center gap-1 text-[12px] font-semibold text-ink3">
                   <Clock3Icon className="h-3.5 w-3.5" aria-hidden="true" /> Recent
                 </span>
                 {recentModules.map((module) => {
@@ -442,12 +442,12 @@ export function ModuleLauncher() {
                   {section.label ? (
                     <div className="mb-2 flex items-center gap-2 px-0.5">
                       <h2 className="text-xs font-semibold text-ink2">{section.label}</h2>
-                      <span aria-hidden className="font-mono text-[11px] tabular-nums text-ink3">
+                      <span aria-hidden className="font-mono text-[12px] tabular-nums text-ink3">
                         {section.modules.length}
                       </span>
                     </div>
                   ) : null}
-                  <div className="grid min-w-0 max-w-full grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                  <div className="grid min-w-0 max-w-full grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-4">
                     {section.modules.map(renderCard)}
                   </div>
                 </section>
