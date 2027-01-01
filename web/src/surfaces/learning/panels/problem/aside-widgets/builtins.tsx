@@ -83,7 +83,7 @@ function SampleCodeSiblingPager({
   useLayoutEffect(() => {
     if (pendingFocus.current?.index !== index) return;
     const target = pendingFocus.current.target === 'previous' ? previousRef : nextRef;
-    target.current?.focus();
+    target.current?.focus({ preventScroll: true });
     pendingFocus.current = null;
   }, [index]);
 

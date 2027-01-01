@@ -32,6 +32,7 @@ export function LessonJumpControls({
   const goToStart = () => {
     const root = pages.current;
     if (!root) return;
+    root.scrollTop = 0;
     for (const scroller of root.querySelectorAll<HTMLElement>(
       '.lesson-surface__scroll, .lesson-page',
     )) {

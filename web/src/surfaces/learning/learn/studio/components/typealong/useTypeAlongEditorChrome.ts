@@ -53,7 +53,7 @@ export function useTypeAlongEditorChrome({
 }): { focus: () => void } {
   useEffect(() => {
     if (!autoActivate) return;
-    surfaceRef.current?.focus();
+    surfaceRef.current?.focus({ preventScroll: true });
     onAutofocus?.();
     // onAutofocus is intentionally tied to autofocusKey, not its identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,6 +91,6 @@ export function useTypeAlongEditorChrome({
     );
   }, [errorTick, still, linesRef]);
 
-  const focus = useCallback(() => surfaceRef.current?.focus(), [surfaceRef]);
+  const focus = useCallback(() => surfaceRef.current?.focus({ preventScroll: true }), [surfaceRef]);
   return { focus };
 }

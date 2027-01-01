@@ -533,8 +533,9 @@
 .illustration-photo-gallery__scene-reaction-chips {
   display: flex;
   min-width: 0;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.2rem;
 }
 
@@ -749,6 +750,17 @@
 .illustration-photo-gallery__scene-reaction-chip[data-tip]:is(:hover, :focus-visible)::after {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+@container problem-book (max-width: 760px) {
+  /* Keep unhovered wide tooltip pseudo-elements out of layout so mobile scrollWidth
+     accurately reflects the visible controls. */
+  .illustration-photo-gallery__scene-pin[data-tip]:not(:is(:hover, :focus-visible))::after,
+  .illustration-photo-gallery__scene-reaction-chip[data-tip]:not(
+      :is(:hover, :focus-visible)
+    )::after {
+    display: none;
+  }
 }
 
 .illustration-photo-gallery__scene-reaction-chip:hover {

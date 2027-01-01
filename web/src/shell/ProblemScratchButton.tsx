@@ -2,6 +2,7 @@ import { chordHint } from '@/lib/utils/keyboard';
 import { NotebookPenIcon, ShapesIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
+import { preloadQuickScratchDrawer } from '@/surfaces/learning/learn/scratch/drawer/preloadQuickScratch';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -49,6 +50,8 @@ export function ProblemScratchButton({
       <button
         tabIndex={0}
         type="button"
+        onPointerEnter={preloadQuickScratchDrawer}
+        onFocus={preloadQuickScratchDrawer}
         onClick={(event) => {
           event.stopPropagation();
           handleClick();
@@ -68,6 +71,8 @@ export function ProblemScratchButton({
       <button
         tabIndex={0}
         type="button"
+        onPointerEnter={preloadQuickScratchDrawer}
+        onFocus={preloadQuickScratchDrawer}
         onClick={handleClick}
         title={title}
         aria-label={title}
@@ -87,6 +92,8 @@ export function ProblemScratchButton({
         <button
           tabIndex={0}
           type="button"
+          onPointerEnter={preloadQuickScratchDrawer}
+          onFocus={preloadQuickScratchDrawer}
           onClick={handleClick}
           aria-label={title}
           className={cn(
@@ -108,6 +115,8 @@ export function ProblemScratchButton({
       <button
         tabIndex={0}
         type="button"
+        onPointerEnter={preloadQuickScratchDrawer}
+        onFocus={preloadQuickScratchDrawer}
         onClick={handleClick}
         title={title}
         className={cn(
@@ -126,6 +135,8 @@ export function ProblemScratchButton({
     <button
       tabIndex={0}
       type="button"
+      onPointerEnter={preloadQuickScratchDrawer}
+      onFocus={preloadQuickScratchDrawer}
       onClick={handleClick}
       title={title}
       aria-label={title}

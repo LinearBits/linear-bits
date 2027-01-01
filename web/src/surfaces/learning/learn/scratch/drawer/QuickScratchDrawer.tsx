@@ -11,15 +11,9 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useAuthDialogRequest } from '@/platform/session/authDialogStore';
-import { preloadableLazy } from '@/shell/preloadableLazy';
+import { QuickScratchDrawerBody, preloadQuickScratchDrawer } from './preloadQuickScratch';
 import { useQuickScratchUrlSync } from './useQuickScratchUrlSync';
-
-// The editor chunk (CodeMirror and the scratch workspace) loads on the first
-// open. This file stays mounted on every page for the shortcut and the URL
-// sync, so anything imported statically here ships with the shell.
-const QuickScratchDrawerBody = preloadableLazy(() =>
-  import('./QuickScratchDrawerBody').then((module) => module.QuickScratchDrawerBody),
-);
+import './QuickScratchDrawer.css';
 
 function QuickScratchDrawerLoading() {
   return (
@@ -72,12 +66,19 @@ export function QuickScratchDrawer() {
   useFocusTrap(open, dialogRef, { onEscape: close });
   useBodyScrollLock(open);
 
+  // When opened without prior button hover (e.g. ⌘⇧S or ?scratch= URL), kick
+  // off CodeMirror and the runner stylesheets in parallel with the drawer body
+  // so they do not cascade into a second Suspense flash after the body mounts.
+  useEffect(() => {
+    if (open) preloadQuickScratchDrawer();
+  }, [open]);
+
   if (!open) return null;
 
   return (
     <div
       ref={dialogRef}
-      className={`quick-scratch-drawer-root fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-md${authOpen ? ' invisible pointer-events-none' : ''}`}
+      className={`quick-scratch-drawer-root fixed inset-0 z-[90] flex justify-end bg-black/60 backdrop-blur-[2px]${authOpen ? ' invisible pointer-events-none' : ''}`}
       role="dialog"
       aria-modal={authOpen ? undefined : true}
       aria-hidden={authOpen || undefined}

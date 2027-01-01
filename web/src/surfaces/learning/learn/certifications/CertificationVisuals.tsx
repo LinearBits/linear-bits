@@ -355,61 +355,101 @@ export function CertificatePreviewModal({
       }}
     >
       <div ref={dialogRef} className="cert-preview-dialog">
-        <div className="cert-preview-card cert-foil-border">
-          <div className="cert-preview-card__seal">
-            <AwardIcon className="h-8 w-8" aria-hidden />
-          </div>
-          <p className="cert-preview-card__subhead">Certificate of Mastery</p>
-          <h2 className="cert-preview-card__title">{status.title}</h2>
-          <div className="cert-preview-card__recipient">
-            <span className="cert-preview-card__recipient-label">Awarded to</span>
-            <span className="cert-preview-card__recipient-name">{learnerName}</span>
+        <div className="cert-preview-grid">
+          <div className="cert-preview-meta">
+            <div>
+              <p className="cert-preview-meta__eyebrow">Verified credential</p>
+              <h2 className="cert-preview-meta__title">{status.title}</h2>
+              <p className="cert-preview-meta__sub">
+                Review the certificate layout on the right before printing or saving as PDF.
+              </p>
+            </div>
+
+            <dl className="cert-preview-meta__list">
+              <div>
+                <dt>Recipient</dt>
+                <dd>{learnerName}</dd>
+              </div>
+              <div>
+                <dt>Issued</dt>
+                <dd>{formatIssuedDate(credential.issuedAt)}</dd>
+              </div>
+              <div>
+                <dt>Credential ID</dt>
+                <dd className="font-mono">{credential.publicSlug}</dd>
+              </div>
+              <div>
+                <dt>Verify code</dt>
+                <dd className="font-mono">{hash}</dd>
+              </div>
+            </dl>
+
+            <div className="cert-preview-card__actions">
+              <button tabIndex={0} type="button" className="cert-card__cta" onClick={handlePrint}>
+                <PrinterIcon className="h-4 w-4" aria-hidden />
+                Print / PDF
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                className="cert-card__cta cert-card__cta--ghost"
+                onClick={() => void copy(links.verifyUrl)}
+              >
+                {copied === 'copied' ? (
+                  <CheckIcon className="h-4 w-4" aria-hidden />
+                ) : (
+                  <Link2Icon className="h-4 w-4" aria-hidden />
+                )}
+                {copyLabel(copied)}
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                className="cert-card__cta cert-card__cta--ghost"
+                onClick={onClose}
+              >
+                Close
+              </button>
+            </div>
           </div>
 
-          <div className="cert-preview-card__details">
-            <div className="cert-preview-card__detail-item">
-              <span className="cert-preview-card__detail-label">Issued</span>
-              <span className="cert-preview-card__detail-value">
-                {formatIssuedDate(credential.issuedAt)}
+          <section className="cert-preview-stage" aria-label="Print preview">
+            <div className="cert-preview-stage__head">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink2">
+                <PrinterIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                Print preview
               </span>
+              <span className="text-2xs text-ink3">Certificate</span>
             </div>
-            <div className="cert-preview-card__detail-item">
-              <span className="cert-preview-card__detail-label">Verification Hash</span>
-              <span className="cert-preview-card__detail-value">{hash}</span>
-            </div>
-            <div className="cert-preview-card__detail-item">
-              <span className="cert-preview-card__detail-label">Credential ID</span>
-              <span className="cert-preview-card__detail-value">{credential.publicSlug}</span>
-            </div>
-          </div>
+            <div className="cert-preview-card cert-foil-border">
+              <div className="cert-preview-card__seal">
+                <AwardIcon className="h-8 w-8" aria-hidden />
+              </div>
+              <p className="cert-preview-card__subhead">Certificate of Mastery</p>
+              <h3 className="cert-preview-card__title">{status.title}</h3>
+              <div className="cert-preview-card__recipient">
+                <span className="cert-preview-card__recipient-label">Awarded to</span>
+                <span className="cert-preview-card__recipient-name">{learnerName}</span>
+              </div>
 
-          <div className="cert-preview-card__actions">
-            <button tabIndex={0} type="button" className="cert-card__cta" onClick={handlePrint}>
-              <PrinterIcon className="h-4 w-4" aria-hidden />
-              Print / PDF
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              className="cert-card__cta cert-card__cta--ghost"
-              onClick={() => void copy(links.verifyUrl)}
-            >
-              {copied === 'copied' ? (
-                <CheckIcon className="h-4 w-4" aria-hidden />
-              ) : (
-                <Link2Icon className="h-4 w-4" aria-hidden />
-              )}
-              {copyLabel(copied)}
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              className="cert-card__cta cert-card__cta--ghost"
-              onClick={onClose}
-            >
-              Close
-            </button>
-          </div>
+              <div className="cert-preview-card__details">
+                <div className="cert-preview-card__detail-item">
+                  <span className="cert-preview-card__detail-label">Issued</span>
+                  <span className="cert-preview-card__detail-value">
+                    {formatIssuedDate(credential.issuedAt)}
+                  </span>
+                </div>
+                <div className="cert-preview-card__detail-item">
+                  <span className="cert-preview-card__detail-label">Verification Hash</span>
+                  <span className="cert-preview-card__detail-value">{hash}</span>
+                </div>
+                <div className="cert-preview-card__detail-item">
+                  <span className="cert-preview-card__detail-label">Credential ID</span>
+                  <span className="cert-preview-card__detail-value">{credential.publicSlug}</span>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>

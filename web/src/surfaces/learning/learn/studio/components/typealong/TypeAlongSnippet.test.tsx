@@ -250,17 +250,19 @@ describe('TypeAlongSnippet', () => {
     expect(dispose.mock.calls[0]?.[0]).toMatch(/^tal-snip-/);
   });
 
-  it('restarts the run from the header control', () => {
+  it('restarts the run from the header control', async () => {
     const { container } = render(
       <TypeAlongSnippet code={SAMPLE} lang="go" itemId="test-snip-restart" />,
     );
     expect(container.querySelector('.tal-snippet__head')).toBeTruthy();
     const surface = screen.getByRole('textbox', { name: /type the code/i });
+    const focusSpy = vi.spyOn(surface, 'focus');
     fireEvent.focus(surface);
     fireEvent.keyDown(surface, { key: 'f' });
 
     fireEvent.click(screen.getByRole('button', { name: /restart type-along/i }));
 
+    await waitFor(() => expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true }));
     const meter = container.querySelector('[role="progressbar"]');
     expect(meter?.getAttribute('aria-valuenow')).toBe('0');
   });

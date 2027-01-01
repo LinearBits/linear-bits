@@ -121,6 +121,7 @@ export function buildTechStudyPackMarkdown(
 export function buildTechStudyPackPrintHtml(
   items: readonly TechStudyPackItem[],
   skillById: ReadonlyMap<string, TechSkillDef>,
+  options?: { readonly embed?: boolean },
 ): string {
   const grouped = new Map<string, TechStudyPackItem[]>();
   for (const item of items) {
@@ -224,6 +225,10 @@ export function buildTechStudyPackPrintHtml(
     sections.push(blocks.join(''));
   }
 
+  const printBar = options?.embed
+    ? ''
+    : '<div class="print-bar"><button type="button" onclick="window.print()">Print / Save PDF</button></div>';
+
   return `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>LinearBits Tech Study Pack</title><style>
     :root { color-scheme: light; }
     body { margin: 0; background: #eef2f7; color: #1a2332; font: 14px/1.55 "Segoe UI", system-ui, sans-serif; }
@@ -246,7 +251,7 @@ export function buildTechStudyPackPrintHtml(
     .print-bar button { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #2436b0; color: #fff; font-weight: 600; cursor: pointer; }
     @media print { body { background: #fff; } .sheet { width: auto; margin: 0; box-shadow: none; padding: 12px 16px; } .print-bar { display: none; } }
   </style></head><body id="linear-print-root"><main class="sheet">
-    <div class="print-bar"><button type="button" onclick="window.print()">Print / Save PDF</button></div>
+    ${printBar}
     <p class="eyebrow">LinearBits Tech Notebook</p>
     <h1>Full-Stack Study Pack</h1>
     <p class="meta">${matchedItems} curated item${matchedItems === 1 ? '' : 's'} across ${sections.length} topic${sections.length === 1 ? '' : 's'}</p>

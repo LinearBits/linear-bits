@@ -53,6 +53,20 @@
   padding: 0.35rem clamp(0.75rem, 1.6vw, 1.25rem) clamp(0.75rem, 1.6vw, 1.25rem);
 }
 
+@media (max-width: 767px) {
+  .scratch-page__inner {
+    height: auto;
+    min-height: 100%;
+  }
+
+  /* Definite height breaks CodeMirror scrollPastEnd() feedback expansion
+     inside an auto-height mobile page container while keeping inner scroll. */
+  .scratch-ws--page {
+    flex: none;
+    height: clamp(28rem, 80dvh, 40rem);
+  }
+}
+
 .scratch-page__inner--focus {
   max-width: none;
   padding-top: clamp(0.5rem, 1vw, 0.75rem);

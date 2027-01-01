@@ -304,7 +304,22 @@
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
+    .aside-widget-deck:has(
+      :is([data-aside-stack='scene'], [data-aside-stack='code'], [data-aside-stack='scene-code'])
+    ) {
+    overflow: hidden;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
     .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='code']) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
     overflow: hidden;
   }
 
@@ -313,29 +328,29 @@
     .problem-panel__column--aside
     .aside-widget-deck__page:is([data-aside-stack='scene'], [data-aside-stack='code'])
     .aside-widget-deck__slot {
+    display: flex;
     flex: 1 1 auto;
+    flex-direction: column;
     min-height: 0;
     height: auto;
     max-height: none;
     overflow: hidden;
   }
 
-  /* The scene keeps its picture height. Solution code is exactly as tall as
-     its lines, plus the band under them for the method pager and Run control.
-     When both don't fit, the stack scrolls inside the deck. */
-  .problem-studio-book
-    .overview-book-spread
-    .problem-panel__column--aside
-    .aside-widget-deck:has([data-aside-stack='scene-code']) {
-    overflow: hidden;
-  }
-
+  /* Scene Book hugs its frame above Solution code; Solution code takes the
+     remaining height cleanly with its header at top, dock at bottom, and only
+     `.tal-surface` scrolling internally. Fall back to outer scroll only when
+     the container cannot spare `11.5rem` for the code pane. */
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
     .aside-widget-deck__page[data-aside-stack='scene-code'] {
+    display: grid;
+    grid-template-rows: auto minmax(11.5rem, 1fr);
+    grid-auto-rows: max-content;
+    align-items: stretch;
     flex: 1 1 auto;
-    height: auto;
+    height: 100%;
     min-height: 0;
     max-height: 100%;
     overflow-x: hidden;
@@ -349,7 +364,7 @@
     .aside-widget-deck__page[data-aside-stack='scene-code']
     .aside-widget-deck__slot[data-widget-id='memory-scene'] {
     flex: 0 0 auto;
-    min-height: 8rem;
+    min-height: 0;
     height: auto;
     overflow: hidden;
   }
@@ -394,7 +409,7 @@
     width: 100%;
     height: auto;
     min-height: 4.5rem;
-    max-height: clamp(13rem, min(58cqw, 34vh), 16.5rem);
+    max-height: clamp(8.5rem, min(46cqw, 26vh), 15.5rem);
     aspect-ratio: 320 / 220;
   }
 
@@ -403,67 +418,105 @@
     .problem-panel__column--aside
     .aside-widget-deck__page[data-aside-stack='scene-code']
     .aside-widget-deck__slot[data-widget-id='sample-code'] {
-    flex: 0 0 auto;
-    height: auto;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: 100%;
     min-height: 0;
     max-height: none;
-    /* Clip rounds the corners without becoming a scroll container. */
     overflow: clip;
   }
 
-  /* Fill mode stretches the embed to the slot and clips the lines. Size every
-     shell to the code so the box is the lines, not the leftover column. */
+  /* Keep the full flex height chain bounded from slot body down to `.tal-surface`
+     in both `code`-only and `scene-code` stacks so the header & run dock stay
+     anchored and only the code surface scrolls. */
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
-    .aside-widget-deck__page[data-aside-stack='scene-code']
-    .aside-widget-deck__slot[data-widget-id='sample-code']
-    :is(
-      .aside-widget-deck__body,
-      .problem-aside-sample-code,
-      .locked-code-preview,
-      .tal-snippet,
-      .tal-snippet__body,
-      .tal-root,
-      .tal-surface,
-      .tal-lines
-    ) {
-    flex: 0 0 auto;
-    height: auto;
-    min-height: auto;
-    max-height: none;
+    .aside-widget-deck__page:is(
+      [data-aside-stack='scene'],
+      [data-aside-stack='code'],
+      [data-aside-stack='scene-code']
+    )
+    .aside-widget-deck__slot
+    > .aside-widget-deck__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
   }
 
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
-    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
     .aside-widget-deck__slot[data-widget-id='sample-code']
-    :is(.tal-snippet__body, .tal-root) {
-    overflow: visible;
+    :is(.problem-aside-sample-code, .locked-code-preview) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
   }
 
-  /* The page scrolls the lines; a long line still scrolls sideways in place
-     instead of running off the leaf. */
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
-    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    .locked-code-preview {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    :is(.tal-snippet, .tal-snippet__body, .tal-root) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
+    .aside-widget-deck__slot[data-widget-id='sample-code']
+    .tal-snippet {
+    height: 100%;
+  }
+
+  .problem-studio-book
+    .overview-book-spread
+    .problem-panel__column--aside
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
     .aside-widget-deck__slot[data-widget-id='sample-code']
     .tal-surface {
-    overflow: auto hidden;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--book-edge, var(--edge)) 82%, var(--ink) 18%)
+      transparent;
   }
 
-  /* The slot body must not be a scroll container. `overflow: hidden` here
-     traps the sticky footer dock, so a tall snippet parks Open Run and the
-     method pager below the leaf. Visible lets them stick to the page. */
   .problem-studio-book
     .overview-book-spread
     .problem-panel__column--aside
-    .aside-widget-deck__page[data-aside-stack='scene-code']
+    .aside-widget-deck__page:is([data-aside-stack='code'], [data-aside-stack='scene-code'])
     .aside-widget-deck__slot[data-widget-id='sample-code']
-    > .aside-widget-deck__body {
-    overflow: visible;
+    .tal-snippet__run-dock {
+    position: static;
+    flex: 0 0 auto;
   }
 }
 

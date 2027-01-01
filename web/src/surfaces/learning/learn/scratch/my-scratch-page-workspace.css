@@ -82,7 +82,7 @@
 
 .scratch-ws--page {
   flex: 1 1 auto;
-  min-height: 34rem;
+  min-height: clamp(24rem, 58dvh, 34rem);
 }
 
 /* In Quick Scratch the workspace is the drawer's whole remaining height. */
