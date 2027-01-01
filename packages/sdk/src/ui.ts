@@ -37,6 +37,11 @@ export {
   type SpotIllustrationProps,
 } from '@linearbits/design/ui/feedback';
 export {
+  HoverStack,
+  type HoverStackItem,
+  type HoverStackProps,
+} from '@linearbits/design/ui/HoverStack';
+export {
   Btn,
   Button,
   Field,

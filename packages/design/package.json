@@ -201,6 +201,10 @@
       "types": "./dist/ui/FormCard.d.ts",
       "import": "./dist/ui/FormCard.js"
     },
+    "./ui/HoverStack": {
+      "types": "./dist/ui/HoverStack.d.ts",
+      "import": "./dist/ui/HoverStack.js"
+    },
     "./ui/InnerSideMenu": {
       "types": "./dist/ui/InnerSideMenu.d.ts",
       "import": "./dist/ui/InnerSideMenu.js"

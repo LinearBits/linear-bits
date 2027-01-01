@@ -4449,6 +4449,7 @@ export { focusRing, measure, nodeIconGlyph, nodeText, nodeTextWrap, RADIUS_CTRL,
 export { normalizeUiTone, UI_TONES, type UiTone } from '@linearbits/design/ui/tone';
 export { Chip, EmptyState, Meter, Notice, Skeleton, SkeletonText, type NoticeProps, } from '@linearbits/design/ui/feedback';
 export { MiniBarHistogramSvg, ProgressRingSvg, SegmentedBarSvg, SparklineSvg, SpotIllustration, type MiniBarHistogramSvgProps, type ProgressRingSvgProps, type SegmentedBarItem, type SegmentedBarSvgProps, type SparklineSvgProps, type SpotIllustrationName, type SpotIllustrationProps, } from '@linearbits/design/ui/feedback';
+export { HoverStack, type HoverStackItem, type HoverStackProps, } from '@linearbits/design/ui/HoverStack';
 export { Btn, Button, Field, Hint, INPUT_CLS, Label, TextArea, TextInput, type ButtonProps, } from '@linearbits/design/ui/formControls';
 export { Pager } from '@linearbits/design/ui/Pager';
 export { useToast, type Toast, type ToastAction, type ToastApi, type ToastTone, } from '@linearbits/design/ui/toast';

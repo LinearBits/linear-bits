@@ -165,6 +165,11 @@ export {
   type RadioGroupStackedItemProps,
 } from './ui/FormCard';
 export {
+  HoverStack,
+  type HoverStackItem,
+  type HoverStackProps,
+} from './ui/HoverStack.js';
+export {
   DialogDiscardBar,
   DialogShortcutHint,
   DialogStepFooter,
