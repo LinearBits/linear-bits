@@ -55,15 +55,42 @@ function readRequest(search: string): ConnectRequest | null {
   };
 }
 
+const CUSTOM_SCHEME_RE = /^[a-z][a-z0-9+.-]{1,63}$/;
+const BLOCKED_REDIRECT_SCHEMES = new Set([
+  'javascript',
+  'data',
+  'vbscript',
+  'file',
+  'blob',
+  'about',
+  'mailto',
+  'tel',
+  'ftp',
+  'ftps',
+  'ws',
+  'wss',
+  'view-source',
+  'chrome',
+  'chrome-extension',
+  'moz-extension',
+  'edge',
+  'safari',
+  'http',
+  'https',
+]);
+
 function safeOAuthRedirectUrl(raw: string): string | null {
+  if (!raw || raw.includes('#') || raw.includes('\\')) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.username || parsed.password) return null;
-    if (parsed.protocol === 'https:') return parsed.toString();
+    const scheme = parsed.protocol.replace(/:$/, '').toLowerCase();
+    if (scheme === 'https') return parsed.host ? parsed.toString() : null;
     const host = parsed.hostname;
     const loopback = host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
-    if (parsed.protocol === 'http:' && loopback) return parsed.toString();
-    return null;
+    if (scheme === 'http') return loopback ? parsed.toString() : null;
+    if (BLOCKED_REDIRECT_SCHEMES.has(scheme) || !CUSTOM_SCHEME_RE.test(scheme)) return null;
+    return parsed.toString();
   } catch {
     return null;
   }

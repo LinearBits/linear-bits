@@ -174,5 +174,10 @@ describe('ConnectAppPage', () => {
         }),
       ),
     );
+    await waitFor(() =>
+      expect(assignSpy).toHaveBeenCalledWith(
+        'cursor://anysphere.cursor-mcp/oauth/callback?code=code-2&state=st-2',
+      ),
+    );
   });
 });
