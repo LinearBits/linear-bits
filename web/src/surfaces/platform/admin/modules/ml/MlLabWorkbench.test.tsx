@@ -7,6 +7,10 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { fetchMlAnomalies, predictMl } from './mlLabApi';
 import { MlLabWorkbench } from './MlLabWorkbench';
 
+vi.mock('@admin/shell/useAdminPermission', () => ({
+  useIsPlatformOwner: () => true,
+}));
+
 vi.mock('./mlLabApi', async () => ({
   ...(await vi.importActual<typeof import('./mlLabApi')>('./mlLabApi')),
   predictMl: vi.fn(),
