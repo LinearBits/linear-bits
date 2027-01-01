@@ -207,10 +207,10 @@
 /* Dark -------------------------------------------------------------------- */
 :root.dark .article-studio,
 .dark .article-studio,
-[data-theme='dark'] .article-studio,
+:root.dark .article-studio,
 :root.dark .article-studio-chrome,
 .dark .article-studio-chrome,
-[data-theme='dark'] .article-studio-chrome {
+:root.dark .article-studio-chrome {
   --as-bg: var(--studio, var(--bg));
   --as-panel: var(--surface-100, var(--surface));
   --as-panel-2: var(--surface-75, var(--surface-2));

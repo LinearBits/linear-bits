@@ -54,6 +54,9 @@ const (
 	ModuleCommunity      = "community"
 	ModuleAnalytics      = "analytics"
 	ModuleERPPlatform    = "erp-platform"
+	ModuleAudit          = "audit"
+	ModuleDocs           = "docs"
+	ModuleML             = "ml"
 )
 
 // GrantView allows opening a module and reading it; GrantManage adds writes.
@@ -70,11 +73,22 @@ var AdminModuleIDs = []string{
 	ModuleContent, ModulePages, ModuleInterview, ModuleFeedback,
 	ModuleUsers, ModuleBilling, ModuleBillingCatalog, ModuleDatabase,
 	ModuleConfig, ModuleFlags, ModuleTemplates, ModuleCommunity,
-	ModuleAnalytics, ModuleERPPlatform,
+	ModuleAnalytics, ModuleERPPlatform, ModuleAudit, ModuleDocs, ModuleML,
 }
 
 func IsDelegableAdminModuleID(id string) bool {
 	return IsAdminModuleID(id) && id != ModuleBilling && id != ModuleBillingCatalog && id != ModuleDatabase
+}
+
+// IsViewOnlyAdminModuleID reports modules that expose read/inspection tools
+// only and therefore accept `view` grants (never `manage`) for delegated admins.
+func IsViewOnlyAdminModuleID(id string) bool {
+	switch id {
+	case ModuleAudit, ModuleDocs, ModuleML:
+		return true
+	default:
+		return false
+	}
 }
 
 var adminModuleSet = func() map[string]bool {
@@ -137,11 +151,11 @@ func (p *Profile) IsAdminTier() bool {
 }
 
 // HasStaffEntitlements reports whether every paid feature comes with the
-// account: the owner and every admin are Pro by default, whatever their plan.
-// Migration 335 cleared `is_admin` on every admin but the owner, and that flag
-// alone used to carry this, so entitlement checks ask here instead of reading it.
+// account: every active platform staff member (owner, admin, support, editor)
+// receives full product entitlements without being prompted for a paid plan,
+// while admin/operator actions stay strictly gated by their role and grants.
 func (p *Profile) HasStaffEntitlements() bool {
-	return p != nil && (p.IsAdmin || p.IsAdminTier())
+	return p != nil && !p.IsSuspended() && (p.IsAdmin || p.HasAdminPanelAccess())
 }
 
 // IsPlatformOwner reports whether the profile may administer admin access
@@ -175,6 +189,9 @@ func (p *Profile) CanAccessModule(moduleID, level string) bool {
 			return false
 		}
 		if level == GrantManage {
+			if IsViewOnlyAdminModuleID(moduleID) {
+				return false
+			}
 			return granted == GrantManage
 		}
 		return true
@@ -326,6 +343,19 @@ func (p *Profile) CanBrowseDatabase() bool { return p.CanViewModule(ModuleDataba
 
 // CanWriteDatabase allows direct row writes from the explorer.
 func (p *Profile) CanWriteDatabase() bool { return p.CanManageModule(ModuleDatabase) }
+
+// CanViewAudit allows reading the operational audit log (owner, database
+// browser, or delegated audit:view grant). Owner-only admin_access rows and
+// ERP audit rows remain separately filtered by the audit handler.
+func (p *Profile) CanViewAudit() bool {
+	return p.CanViewModule(ModuleAudit) || p.CanBrowseDatabase()
+}
+
+// CanViewDocs allows reading the internal engineering handbook module.
+func (p *Profile) CanViewDocs() bool { return p.CanViewModule(ModuleDocs) }
+
+// CanViewML allows opening ML Lab and running non-customer model playground checks.
+func (p *Profile) CanViewML() bool { return p.CanViewModule(ModuleML) }
 
 // CanManageInterviewOps allows the interview session workbench.
 func (p *Profile) CanManageInterviewOps() bool { return p.CanViewModule(ModuleInterview) }

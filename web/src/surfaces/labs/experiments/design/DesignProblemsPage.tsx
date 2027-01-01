@@ -41,7 +41,6 @@ function DesignProblemsFlow({ onBack }: DesignProblemsPageProps) {
         maxZoom={1.18}
         nodesConnectable={false}
         onlyRenderVisibleElements
-        proOptions={{ hideAttribution: true }}
         aria-label="Thirty design problem animations"
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.05} />

@@ -225,6 +225,11 @@
   font-weight: 600;
 }
 
+.lb-landing[data-pillar='erp'] .lb-header__pill--featured:not([aria-current='page']) {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
 .lb-header__pill--featured svg {
   color: var(--lp-accent);
 }
@@ -242,7 +247,8 @@
 }
 
 @media (min-width: 1180px) {
-  .lb-header__pill:not(.lb-header__pill--featured) svg {
+  .lb-header__pill:not(.lb-header__pill--featured) svg,
+  .lb-landing[data-pillar='erp'] .lb-header__pill svg {
     display: none;
   }
 }
@@ -837,7 +843,8 @@
   color: var(--tint-sky);
 }
 
-.lb-tint-pill--violet {
+.lb-tint-pill--violet,
+.lb-tint-icon--violet {
   border-color: var(--tint-violet-line);
   background: var(--tint-violet-bg);
   color: var(--tint-violet);

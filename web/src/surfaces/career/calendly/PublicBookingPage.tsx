@@ -356,6 +356,8 @@ function BookFlow({ token }: { token: string }) {
             <label className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-ink3">
               <span>View in</span>
               <Select
+                id="booking-display-timezone"
+                name="timezone"
                 value={displayTz}
                 onChange={(e) => setDisplayTz(e.target.value)}
                 aria-label="Time zone"

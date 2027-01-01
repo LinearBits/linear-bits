@@ -195,7 +195,6 @@ export function GameBoard<NodeType extends Node = Node>({
         elementsSelectable={false}
         nodesFocusable={false}
         disableKeyboardA11y
-        proOptions={{ hideAttribution: true }}
         colorMode={theme}
         className="h-full w-full"
         style={{ width: '100%', height: '100%' }}

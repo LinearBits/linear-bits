@@ -906,7 +906,7 @@
   align-items: center;
   gap: 0.3125rem;
   padding: 0.25rem 0.5rem;
-  border-radius: var(--radius-ctrl, 8px);
+  border-radius: calc(var(--radius) - 2px);
   font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--ink3);
@@ -1076,7 +1076,7 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.15rem 0.4rem;
-  border-radius: var(--radius-ctrl, 8px);
+  border-radius: calc(var(--radius) - 2px);
   font-size: var(--fs-2xs);
   font-weight: 600;
   color: var(--ink3);

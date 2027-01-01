@@ -129,7 +129,7 @@ func (h platformMCP) profileTools(_ context.Context, p *jobcontract.Profile) []m
 						PlanID:             profileData.PlanID,
 						SubscriptionStatus: profileData.SubscriptionStatus,
 						CurrentPeriodEnd:   profileData.CurrentPeriodEnd,
-						IsAdmin:            profileData.IsAdmin,
+						IsAdmin:            profileData.HasStaffEntitlements(),
 					}); err == nil && resolved != nil {
 						resp.EffectivePlan = resolved.EffectivePlan
 						for k, enabled := range resolved.Flags {

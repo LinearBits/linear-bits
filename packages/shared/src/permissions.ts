@@ -83,13 +83,13 @@ export function isAdminTier(profile: AdminIdentity | null | undefined): boolean 
 }
 
 /**
- * Every paid feature comes with the account: the owner and every admin are Pro
- * by default, whatever their plan. Mirrors `Profile.HasStaffEntitlements`, which
- * the API's entitlement checks ask, so a client gate never locks what the API
- * would serve.
+ * Every paid feature comes with the account for all platform staff roles
+ * (`owner`, `admin`, `support`, `editor`), whatever their stored plan. Mirrors
+ * `Profile.HasStaffEntitlements`, which the API's entitlement checks ask, so a
+ * client gate never locks or upsells what the API already serves to staff.
  */
 export function hasStaffEntitlements(profile: AdminIdentity | null | undefined): boolean {
-  return profile?.is_admin === true || isAdminTier(profile);
+  return profile?.is_admin === true || resolveAdminRole(profile ?? null) !== null;
 }
 
 /* ------------------------------------------------------------------ *
@@ -116,7 +116,10 @@ export type AdminModuleId =
   | 'templates'
   | 'community'
   | 'analytics'
-  | 'erp-platform';
+  | 'erp-platform'
+  | 'audit'
+  | 'docs'
+  | 'ml';
 
 /** `manage` implies `view`; storing one level per module makes the invalid
  * "can edit but cannot see" state unrepresentable rather than merely unused. */
@@ -136,8 +139,10 @@ export type AdminModuleDescriptor = {
    * still grant it — but the grid marks it so nobody hands it over by reflex.
    */
   restricted?: boolean;
-  /** Financial modules are reserved for the platform owner. */
+  /** Financial and raw database modules are reserved for the platform owner. */
   ownerOnly?: boolean;
+  /** Inspection-only modules that accept `view` grants and never `manage`. */
+  viewOnly?: boolean;
   resource: AdminResource;
 };
 
@@ -251,6 +256,113 @@ export const ADMIN_MODULE_CATALOG: readonly AdminModuleDescriptor[] = [
     restricted: true,
     resource: 'config',
   },
+  {
+    id: 'audit',
+    label: 'Audit Log',
+    viewHint: 'Inspect non-owner operational audit history and export CSVs',
+    manageHint: 'Read-only inspection (audit log is append-only)',
+    restricted: true,
+    viewOnly: true,
+    resource: 'data',
+  },
+  {
+    id: 'docs',
+    label: 'Engineering Docs',
+    viewHint: 'Read internal architecture, system map, and implementation guides',
+    manageHint: 'Read-only documentation viewer',
+    viewOnly: true,
+    resource: 'data',
+  },
+  {
+    id: 'ml',
+    label: 'ML Lab',
+    viewHint: 'Inspect ML models and test synthetic payloads in the playground',
+    manageHint: 'Read-only playground (platform anomaly trends stay owner-only)',
+    viewOnly: true,
+    resource: 'data',
+  },
+];
+
+export type AdminRolePreset = {
+  id: string;
+  label: string;
+  description: string;
+  grants: AdminModuleGrants;
+};
+
+/**
+ * Curated 1-click starting grant bundles for delegated `admin` teammates in
+ * `/admin/access`. Never includes owner-only financial or database modules.
+ */
+export const ADMIN_ROLE_PRESETS: readonly AdminRolePreset[] = [
+  {
+    id: 'support',
+    label: 'Support & Trust',
+    description: 'Look up accounts, triage feedback, and moderate community comments.',
+    grants: {
+      users: 'manage',
+      feedback: 'manage',
+      community: 'manage',
+      audit: 'view',
+    },
+  },
+  {
+    id: 'content',
+    label: 'Content & Publishing',
+    description: 'Author and publish courses, rooms, marketing pages, and email templates.',
+    grants: {
+      content: 'manage',
+      pages: 'manage',
+      templates: 'manage',
+      docs: 'view',
+    },
+  },
+  {
+    id: 'product-ops',
+    label: 'Product Ops',
+    description: 'Run interviews, Jobs operations, flags, site config, analytics, and ML Lab.',
+    grants: {
+      config: 'manage',
+      flags: 'manage',
+      interview: 'manage',
+      analytics: 'view',
+      ml: 'view',
+      docs: 'view',
+      audit: 'view',
+    },
+  },
+  {
+    id: 'erp-ops',
+    label: 'ERP Platform Ops',
+    description: 'Operate ERP workspaces, users, flags, and health without billing/delete rights.',
+    grants: {
+      'erp-platform': 'manage',
+      users: 'view',
+      audit: 'view',
+      docs: 'view',
+    },
+  },
+  {
+    id: 'full-non-financial',
+    label: 'Full Non-Financial Admin',
+    description: 'Every delegable module at its highest permitted level (excludes billing & DB).',
+    grants: {
+      content: 'manage',
+      pages: 'manage',
+      interview: 'manage',
+      feedback: 'manage',
+      users: 'manage',
+      config: 'manage',
+      flags: 'manage',
+      templates: 'manage',
+      community: 'manage',
+      analytics: 'manage',
+      'erp-platform': 'manage',
+      audit: 'view',
+      docs: 'view',
+      ml: 'view',
+    },
+  },
 ];
 
 const MODULE_BY_ID = new Map<AdminModuleId, AdminModuleDescriptor>(
@@ -305,6 +417,7 @@ export function canAccessModule(
   if (role === 'admin') {
     const granted = grants[moduleId];
     if (!granted) return false;
+    if (level === 'manage' && MODULE_BY_ID.get(moduleId)?.viewOnly) return false;
     return level === 'view' ? true : granted === 'manage';
   }
   // Legacy roles never consulted the grid and are not migrated into it, so

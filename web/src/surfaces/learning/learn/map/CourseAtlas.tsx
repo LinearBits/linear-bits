@@ -318,6 +318,7 @@ export function CourseAtlas({
   const isPattern = selectedId === PATTERN_FLOWCHART_ID;
   const unit = selectedCourse?.topics && selectedCourse.topics.length > 1 ? 'topic' : 'chapter';
   const catalogCount = countLabel(overview.total, 'course');
+  const guideCount = countLabel(2, 'guide');
   const categoryCount = countLabel(
     allGroups.filter((group) => group.id !== 'labs').length,
     'category',
@@ -329,7 +330,7 @@ export function CourseAtlas({
       ? `${countLabel(dsaStats.topicCount, 'topic')} · ${dsaStats.solved}/${dsaStats.total} solved`
       : isPattern
         ? 'Pattern decision guide'
-        : `${catalogCount} · ${categoryCount}`;
+        : `${catalogCount} · ${guideCount} · ${categoryCount}`;
   const searchCatalog = (text: string) => {
     setCameraReset((key) => key + 1);
     if (selectedId) handleSelect('');

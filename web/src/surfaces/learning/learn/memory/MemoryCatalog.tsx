@@ -208,6 +208,8 @@ export function MemoryCatalog({
         <label className="mem-catalog-search">
           <SearchIcon size={15} aria-hidden="true" />
           <input
+            id="memory-catalog-search"
+            name="memory-search"
             type="search"
             aria-label="Search Memory catalog"
             placeholder="Find in catalog"

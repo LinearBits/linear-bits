@@ -147,6 +147,8 @@ export function PlansSessionQueue({
                 <SearchIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 <span className="sr-only">Find a session</span>
                 <input
+                  id="plans-session-search"
+                  name="session-search"
                   type="search"
                   value={sessionQuery}
                   onChange={(event) => {
@@ -161,6 +163,8 @@ export function PlansSessionQueue({
                 />
               </label>
               <select
+                id="plans-session-progress-filter"
+                name="session-progress"
                 aria-label="Filter sessions by progress"
                 value={progressFilter}
                 onChange={(event) => {

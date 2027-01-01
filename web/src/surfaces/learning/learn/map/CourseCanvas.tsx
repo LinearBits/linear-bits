@@ -201,7 +201,6 @@ export function CourseCanvas({
         deleteKeyCode={null}
         minZoom={0.15}
         maxZoom={2}
-        proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={22} size={1.1} color="var(--border)" />
         <CanvasCamera {...graph} resetKey={resetKey} />

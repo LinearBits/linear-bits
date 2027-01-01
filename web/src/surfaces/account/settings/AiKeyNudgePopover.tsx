@@ -86,6 +86,28 @@ export function AiKeyNudgePopover({
   const [suppressed, setSuppressed] = useState<boolean>(() =>
     userId ? isAiKeyNudgeSuppressed(userId) : true,
   );
+  const [modalOpen, setModalOpen] = useState<boolean>(() => {
+    if (typeof document === 'undefined') return false;
+    return Boolean(document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]'));
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const syncModal = () => {
+      setModalOpen(
+        Boolean(document.querySelector('[role="dialog"][aria-modal="true"], dialog[open]')),
+      );
+    };
+    syncModal();
+    const observer = new MutationObserver(syncModal);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['open', 'aria-modal', 'role'],
+    });
+    return () => observer.disconnect();
+  }, []);
   const aiKeyQuery = useQuery(
     {
       queryKey: [...AI_KEY_QUERY_PREFIX, accountKey],
@@ -275,7 +297,7 @@ export function AiKeyNudgePopover({
     }
   };
 
-  if (!userId || !surface || suppressed || (hasKey !== false && view !== 'done')) {
+  if (!userId || !surface || suppressed || modalOpen || (hasKey !== false && view !== 'done')) {
     return null;
   }
 

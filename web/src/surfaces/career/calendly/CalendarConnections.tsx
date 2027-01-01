@@ -524,6 +524,8 @@ function CalendarPicker({
   const primary = options.find((c) => c.primary);
   return (
     <Select
+      id={`calendly-calendar-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
+      name="calendar-id"
       aria-label={label}
       className="ml-6 max-w-xs"
       value={isPrimaryRef(value, primary) ? (primary?.id ?? 'primary') : value}

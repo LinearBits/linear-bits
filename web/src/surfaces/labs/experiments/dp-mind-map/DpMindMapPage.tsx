@@ -403,7 +403,6 @@ function DpMindMapFlow({ onBack }: DpMindMapPageProps) {
         defaultViewport={compact ? { x: 42, y: 128, zoom: 1 } : { x: 0, y: 0, zoom: 0.8 }}
         minZoom={0.42}
         maxZoom={1.25}
-        proOptions={{ hideAttribution: true }}
         aria-label="Dynamic programming mind map canvas"
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.05} />

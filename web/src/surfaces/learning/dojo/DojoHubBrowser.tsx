@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import {
   ArrowRightIcon,
   BookOpenIcon,
@@ -247,6 +247,8 @@ export function DojoHubBrowser() {
     [byGame, currentPatternGameId, matches],
   );
   const filtered = terms.length > 0 || realm !== 'all' || status !== 'all';
+  const dojoSearchId = useId();
+  const dojoMobileSearchId = useId();
 
   const clearFilters = () => {
     setQuery('');
@@ -254,13 +256,15 @@ export function DojoHubBrowser() {
     setStatus('all');
   };
 
-  const searchBox = (
+  const renderSearchBox = (id: string) => (
     <label className="relative block">
       <SearchIcon
         className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink3"
         aria-hidden
       />
       <input
+        id={id}
+        name="dojo-search"
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -279,7 +283,7 @@ export function DojoHubBrowser() {
         aria-label="Dojo filters"
         {...tourAnchor(TOUR_ANCHORS.dojoFilters)}
       >
-        {searchBox}
+        {renderSearchBox(dojoSearchId)}
 
         <FilterGroup
           title="Realm"
@@ -346,9 +350,11 @@ export function DojoHubBrowser() {
         <PageContainer className="pb-8 pt-3 md:pt-4 sm:px-4">
           {/* Compact filter bar for small screens */}
           <div className="mb-3 flex flex-col gap-2 md:hidden">
-            {searchBox}
+            {renderSearchBox(dojoMobileSearchId)}
             <div className="flex gap-2">
               <select
+                id="dojo-filter-realm"
+                name="realm"
                 value={realm}
                 onChange={(e) => setRealm(e.target.value)}
                 aria-label="Filter by realm"
@@ -362,6 +368,8 @@ export function DojoHubBrowser() {
                 ))}
               </select>
               <select
+                id="dojo-filter-status"
+                name="status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as DojoStatusFilter)}
                 aria-label="Filter by status"
@@ -394,6 +402,8 @@ export function DojoHubBrowser() {
               </button>
             ) : null}
             <select
+              id="dojo-sort"
+              name="sort"
               aria-label="Sort dojos"
               value={sort}
               onChange={(event) => setSort(event.target.value as DojoSort)}

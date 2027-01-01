@@ -974,7 +974,7 @@
 .tech-pack-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-popover, 400);
   display: flex;
   justify-content: flex-end;
   background: rgba(15, 23, 42, 0.48);

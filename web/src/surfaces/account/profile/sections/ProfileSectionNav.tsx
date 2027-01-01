@@ -121,14 +121,14 @@ export function ProfileSectionNav({
           type="button"
           onClick={() => openOverlay('settings', 'workspace')}
           className={cn(
-            'pf-nav-item flex w-full items-center gap-2.5 px-2 py-1.5 text-start text-[length:var(--fs-sm)] font-semibold text-ink2 touch-manipulation',
+            'pf-nav-item flex w-full items-center gap-1.5 px-1.5 py-1.5 text-start text-[length:var(--fs-sm)] font-semibold text-ink2 touch-manipulation',
             focusRing,
           )}
         >
-          <span className="grid size-7 place-items-center" aria-hidden="true">
+          <span className="grid size-6 shrink-0 place-items-center" aria-hidden="true">
             <Settings2Icon className="size-3.5" />
           </span>
-          Workspace preferences
+          <span className="min-w-0 leading-tight">Workspace preferences</span>
         </button>
         <button
           type="button"

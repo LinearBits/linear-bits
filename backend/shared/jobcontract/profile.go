@@ -80,8 +80,10 @@ func (p *Profile) IsAdminTier() bool {
 }
 
 // HasStaffEntitlements reports whether the account holds staff-level Pro access.
+// All active platform staff roles (owner, admin, support, editor) bypass paid
+// plan prompts while operator actions stay scoped by role and module grants.
 func (p *Profile) HasStaffEntitlements() bool {
-	return p != nil && (p.IsAdmin || p.IsAdminTier())
+	return p != nil && !p.IsSuspended() && (p.IsAdmin || p.ResolvedAdminRole() != "")
 }
 
 // IsSuspended reports whether the profile is suspended.

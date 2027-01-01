@@ -141,8 +141,8 @@ export function ProgressRingSvg({
         cy={center}
         r={radius}
         fill="none"
-        stroke="var(--edge, currentColor)"
-        strokeOpacity={0.5}
+        stroke="currentColor"
+        strokeOpacity={0.22}
         strokeWidth={strokeWidth}
       />
       <circle

@@ -11,8 +11,8 @@ import type { HubWatcher } from './hubPresence';
  * is one button, with a hover call to action and the title over a scrim.
  */
 
-/** Narrowest a card column gets: two columns even on a 320px phone, roomy tiles on desktop. */
-export const GAME_CARD_MIN = 'clamp(8rem, 40vw, 13.5rem)';
+/** Narrowest a card column gets: two columns even on a 320px phone, balanced 5x2 grid on desktop. */
+export const GAME_CARD_MIN = 'clamp(8rem, 40vw, 256px)';
 
 export const GAME_CARD_CLASS =
   'group relative flex flex-col overflow-hidden rounded-[1.25rem] border bg-panel/85 shadow-[0_12px_34px_rgba(15,23,42,0.12)] backdrop-blur transition-all motion-reduce:transition-none';

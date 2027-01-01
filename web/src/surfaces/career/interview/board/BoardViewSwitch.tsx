@@ -27,6 +27,8 @@ export function BoardViewSwitch({
   return (
     <div className="board-view-switch" role="group" aria-label="Board view">
       <select
+        id="interview-workspace-view"
+        name="workspace-view"
         className="board-view-switch__compact"
         aria-label="Workspace view"
         value={value}

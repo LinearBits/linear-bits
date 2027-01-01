@@ -17,6 +17,7 @@ import {
   XIcon,
   type LucideIcon,
 } from 'lucide-react';
+import type { ModuleHue } from '../../hues';
 import {
   announce,
   Btn,
@@ -162,6 +163,7 @@ export function HubLink({
   title,
   hint,
   meta,
+  hue,
 }: {
   readonly to: string;
   readonly icon: LucideIcon;
@@ -169,15 +171,17 @@ export function HubLink({
   readonly hint?: string | undefined;
   /** A short figure on the right (a count). */
   readonly meta?: string | undefined;
+  readonly hue?: ModuleHue | undefined;
 }) {
   return (
     <Link
       to={to}
-      className="erp-card group flex min-w-0 items-center gap-3 border px-3 py-2.5 active:scale-[0.99]"
+      data-erp-hue={hue}
+      className="erp-card group flex h-full min-w-0 items-center gap-3 border px-3 py-2.5 active:scale-[0.99]"
     >
       <span
         aria-hidden="true"
-        className="erp-chip size-8 transition-[border-color,color,background-color] duration-150 group-hover:border-[var(--eh-line)] group-hover:text-[var(--eh-ink)]"
+        className="erp-chip size-8 transition-[border-color,color,background-color] duration-150 group-hover:border-[var(--eh-line)] group-hover:bg-[var(--eh-soft)] group-hover:text-[var(--eh-ink)]"
       >
         <Icon className="size-4" strokeWidth={1.6} />
       </span>
@@ -190,7 +194,11 @@ export function HubLink({
         >
           {title}
         </span>
-        {hint && <span className={cn(chromeText.xs, 'block wrap-anywhere text-ink3')}>{hint}</span>}
+        {hint && (
+          <span className={cn(chromeText.xs, 'line-clamp-2 block wrap-anywhere text-ink3')}>
+            {hint}
+          </span>
+        )}
       </span>
       {meta && (
         <span
@@ -309,7 +317,6 @@ interface NoMatchesOptions {
 
 const SEARCH_BOX = 'input[type="search"]:not(:disabled),[role="searchbox"]';
 
-/** The block's ancestors, nearest first, up to its main region or dialog. */
 function scopesOf(node: Element | null): readonly Element[] {
   const scopes: Element[] = [];
   for (let at = node?.parentElement; at && at !== document.body; at = at.parentElement) {
@@ -319,7 +326,6 @@ function scopesOf(node: Element | null): readonly Element[] {
   return scopes;
 }
 
-/** The first match for `selector` in the nearest scope still on the page, else anywhere. */
 function nearestMatch(scopes: readonly Element[], selector: string): HTMLElement | null {
   for (const scope of scopes) {
     const match = scope.isConnected ? scope.querySelector<HTMLElement>(selector) : null;
@@ -341,11 +347,7 @@ function defaultLanding(scopes: readonly Element[]): HTMLElement | null {
   return nearest ? firstControl(nearest) : null;
 }
 
-/**
- * The Clear button of a filtered-empty block. Clearing usually removes the
- * block, button and all; focus then moves on instead of falling to the page
- * body (see `focusAfterClear`).
- */
+/** The Clear button of a filtered-empty block; rescues focus when the block unmounts. */
 function ClearAction({
   label,
   onClear,

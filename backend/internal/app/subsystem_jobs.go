@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -364,10 +365,17 @@ func newJobsProfileStoreAdapter(repo *profile.Repository) jobcontract.ProfileSto
 
 func (a jobsProfileStoreAdapter) ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error) {
 	// A bearer grant has no browser session. Resolve current email verification
-	// on each lookup so a changed address cannot retain Jobs access.
+	// and delegated admin module grants on each lookup so role/grant changes
+	// apply consistently across non-session Jobs flows as well.
 	p, fields, err := a.repo.ProfileWithAuthFields(ctx, id)
 	if p != nil {
 		p.EmailVerifiedAt = fields.EmailVerifiedAt
+		if len(fields.AdminModules) > 0 && (p.AdminRole != "" || p.IsAdmin) {
+			var parsed map[string]string
+			if json.Unmarshal(fields.AdminModules, &parsed) == nil {
+				p.AdminModules = identitykit.NormalizeModuleGrants(parsed)
+			}
+		}
 	}
 	return profileToContract(p), err
 }

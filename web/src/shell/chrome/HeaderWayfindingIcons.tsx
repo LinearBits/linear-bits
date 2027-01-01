@@ -14,9 +14,9 @@ export const LibraryIcon = createLucideIcon('header-library', [
   ['path', { ...FILL, d: 'M16.3 6.4h4.1v12.9h-4.1z', key: 'spine-c' }],
 ]);
 
-const PRACTICE_PLATE = { fill: '#6b7280', stroke: 'none' } as const;
-const PRACTICE_BAR = { fill: '#f0b23e', stroke: 'none' } as const;
-const PRACTICE_BODY = { fill: '#f2754e', stroke: 'none' } as const;
+const PRACTICE_PLATE = { fill: 'var(--ink3, #6b7280)', stroke: 'none' } as const;
+const PRACTICE_BAR = { fill: 'var(--warn, #f0b23e)', stroke: 'none' } as const;
+const PRACTICE_BODY = { fill: 'var(--accent, #f2754e)', stroke: 'none' } as const;
 
 /** Slim overhead press — Practice. Coral figure, gold bar, steel plates. */
 export const PracticeIcon = createLucideIcon('header-practice', [

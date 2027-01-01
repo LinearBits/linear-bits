@@ -23,7 +23,30 @@ interface FooterItem {
 export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps) {
   const year = new Date().getFullYear();
   const isErp = pillar === 'erp';
+  const isJobs = pillar === 'jobs';
   const contactEmail = useSiteContactEmail();
+
+  const jobsProductLinks: readonly FooterItem[] = [
+    { label: 'Overview', href: '/jobs/overview' },
+    { label: 'Find Roles', href: '/jobs/search' },
+    { label: 'Jobs Cockpit', href: '/jobs' },
+    { label: 'Learn', href: '/', visible: viewer.canOpenLearn },
+  ].filter((item) => item.visible !== false);
+
+  const jobsToolLinks: readonly FooterItem[] = [
+    { label: 'Résumé Studio', href: '/jobs/resumes' },
+    { label: 'AI Apply', href: '/jobs/apply/ai' },
+    { label: 'Pipeline', href: '/jobs/pipeline' },
+    { label: 'Interviews', href: '/jobs/interviews' },
+    { label: 'Cover Letters', href: '/jobs/apply/cover-letters' },
+  ];
+
+  const jobsGuideLinks: readonly FooterItem[] = [
+    { label: 'Interview Prep', href: '/learn/map', visible: viewer.canOpenLearn },
+    { label: 'Tech Encyclopedia', href: '/learn/tech', visible: viewer.canOpenTech },
+    { label: 'Practice Plans', href: '/learn/plans', visible: viewer.canOpenPlans },
+    { label: 'Linear ERP', href: '/erp/site' },
+  ].filter((item) => item.visible !== false);
 
   const erpProductLinks: readonly FooterItem[] = [
     { label: 'Overview', href: '/erp/site' },
@@ -127,10 +150,22 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
         <div className="lb-footer__grid">
           <div className="lb-footer__brand">
             <a
-              href={landingHref('/')}
-              onClick={(event) => handleLandingLinkClick(landingHref('/'), event, onNavigate)}
+              href={landingHref(isErp ? '/erp/site' : isJobs ? '/jobs/overview' : '/')}
+              onClick={(event) =>
+                handleLandingLinkClick(
+                  landingHref(isErp ? '/erp/site' : isJobs ? '/jobs/overview' : '/'),
+                  event,
+                  onNavigate,
+                )
+              }
               className="lb-footer__logo"
-              aria-label="LinearBits Learn home"
+              aria-label={
+                isErp
+                  ? 'LinearBits ERP home'
+                  : isJobs
+                    ? 'LinearBits Jobs home'
+                    : 'LinearBits Learn home'
+              }
             >
               <span className="lb-header__mark">
                 <EagleMark className="size-4" />
@@ -140,7 +175,9 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
             <p className="lb-footer__blurb">
               {isErp
                 ? 'Open, modular ERP for modern operations—keep quotes, orders, stock, purchasing, accounting, HR, and payroll synchronized in one workspace.'
-                : 'Memory-first technical interview mastery for SWE, Senior, and Staff engineers—lock in invariants visually, step through animations, and recall working code under pressure.'}
+                : isJobs
+                  ? 'Human-in-the-loop AI Apply and career operating system—tailor résumés, approve every draft, track pipelines, and prep for interviews in one place.'
+                  : 'Memory-first technical interview mastery for SWE, Senior, and Staff engineers—lock in invariants visually, step through animations, and recall working code under pressure.'}
             </p>
           </div>
 
@@ -159,6 +196,23 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
               <div>
                 <h2 className="lb-footer__heading">Solutions</h2>
                 {renderList(erpSolutionLinks)}
+              </div>
+            </>
+          ) : isJobs ? (
+            <>
+              <div>
+                <h2 className="lb-footer__heading">Product</h2>
+                {renderList(jobsProductLinks)}
+              </div>
+
+              <div>
+                <h2 className="lb-footer__heading">Core Tools</h2>
+                {renderList(jobsToolLinks)}
+              </div>
+
+              <div>
+                <h2 className="lb-footer__heading">Resources</h2>
+                {renderList(jobsGuideLinks)}
               </div>
             </>
           ) : (

@@ -145,7 +145,6 @@ export function MemoryCanvas({
             maxZoom={2.2}
             zoomOnScroll={false}
             preventScrolling={false}
-            proOptions={{ hideAttribution: true }}
           >
             <Background
               variant={BackgroundVariant.Dots}

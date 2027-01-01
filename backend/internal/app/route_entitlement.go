@@ -22,13 +22,15 @@ var entitlementWaivers = map[string]func(*http.Request) bool{
 }
 
 // freeSettingsKeys are settings every signed-in account may save without the
-// saved learning entitlement: appearance preferences, and the Jobs namespace
-// (search preferences and saved searches), which belongs to the Jobs product,
-// not to Learn's saved learning.
+// saved learning entitlement: appearance preferences, onboarding intent and
+// starting-module preferences, and the Jobs namespace (search preferences and
+// saved searches), which belong to the platform shell and Jobs product rather
+// than Learn's saved learning.
 var freeSettingsKeys = map[string]bool{
 	"theme": true, "themePreset": true, "palette": true, "density": true,
 	"layoutPreset": true, "sound": true, "narrate": true, "animate": true,
 	"autoplay": true, "programmingLanguage": true, "jobs": true,
+	"onboarding": true, "modulePrefs": true,
 }
 
 // maxPeekSettingsBytes matches the settings handler's own body cap.

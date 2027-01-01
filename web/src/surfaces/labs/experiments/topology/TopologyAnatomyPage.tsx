@@ -332,7 +332,6 @@ function TopologyAtlasFlow({ onBack }: TopologyAnatomyPageProps) {
         minZoom={0.22}
         maxZoom={1.14}
         zoomOnDoubleClick={false}
-        proOptions={{ hideAttribution: true }}
         onNodeClick={(_, node) => focusChapter(node.data.chapter.id)}
         aria-label="Graph topology anatomy — canvas of nested canvases"
       >

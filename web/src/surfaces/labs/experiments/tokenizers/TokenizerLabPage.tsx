@@ -328,7 +328,6 @@ function ExperimentFlow({ onBack }: { onBack: (() => void) | undefined }) {
         defaultEdgeOptions={{
           style: { strokeWidth: 1.5 },
         }}
-        proOptions={{ hideAttribution: true }}
         aria-label="Tokenizer simulation canvas"
       >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} />

@@ -36,6 +36,9 @@ describe('DpMindMapPage', () => {
       </div>,
     );
 
-    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    const nonAttributionLinks = screen
+      .queryAllByRole('link')
+      .filter((link) => !link.closest('.react-flow__attribution'));
+    expect(nonAttributionLinks).toHaveLength(0);
   });
 });

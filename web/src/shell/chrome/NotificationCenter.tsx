@@ -38,6 +38,20 @@ const PAGE_SIZE = 25;
 const BADGE_REFRESH_GAP_MS = 30_000; // between refreshes on window focus
 const EMPTY_INBOX: readonly UnifiedNotification[] = [];
 
+function requestUnreadBadge(productMode: ReturnType<typeof productModeForPathname>) {
+  const key = currentAccountSession().identity ?? 'anon';
+  return queryClient.fetchQuery({
+    queryKey: ['notifications', 'badge', key, productMode] as const,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: ({ signal }) =>
+      fetchNotifications(
+        { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
+        signal,
+      ),
+  });
+}
+
 function startBadgePolling({
   productMode,
   readVersion,
@@ -47,20 +61,17 @@ function startBadgePolling({
   readVersion: { current: number };
   onUnreadCount: (count: number) => void;
 }): () => void {
-  const controller = new AbortController();
+  let active = true;
   let latestRequest = 0;
   let refreshedAt = 0;
   const refreshBadge = () => {
     refreshedAt = Date.now();
     const request = ++latestRequest;
     const requestVersion = readVersion.current;
-    void fetchNotifications(
-      { countOnly: true, limit: 1, ...(productMode !== 'learn' && { scope: productMode }) },
-      controller.signal,
-    )
+    void requestUnreadBadge(productMode)
       .then((res) => {
         if (
-          !controller.signal.aborted &&
+          active &&
           request === latestRequest &&
           requestVersion === readVersion.current &&
           res.ok &&
@@ -77,7 +88,7 @@ function startBadgePolling({
   };
   window.addEventListener('focus', onFocus);
   return () => {
-    controller.abort();
+    active = false;
     window.removeEventListener('focus', onFocus);
   };
 }

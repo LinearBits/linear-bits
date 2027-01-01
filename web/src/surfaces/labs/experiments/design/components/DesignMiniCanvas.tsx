@@ -195,7 +195,6 @@ function DesignMiniCanvasInner({
       preventScrolling={false}
       fitView
       fitViewOptions={{ padding: 0.055, maxZoom: 1.08 }}
-      proOptions={{ hideAttribution: true }}
       aria-label={`${problem.title} dual motion canvas`}
     >
       <Background variant={BackgroundVariant.Dots} gap={16} size={0.85} />

@@ -250,6 +250,8 @@ export function StudioGalleryChrome({
         <div className="studio-gallery-search" {...tourAnchor(TOUR_ANCHORS.librarySearch)}>
           <SearchIcon className="studio-gallery-search__icon" aria-hidden />
           <input
+            id="studio-gallery-search"
+            name="library-search"
             ref={inputRef}
             type="search"
             role="combobox"

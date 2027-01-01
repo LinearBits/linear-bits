@@ -85,6 +85,8 @@ export function StudioLibraryPager({
         <ChevronLeftIcon className="h-3.5 w-3.5" />
       </button>
       <select
+        id="studio-library-page-jump"
+        name="library-page"
         className="studio-library-pager__jump"
         aria-label="Go to library page"
         value={page}

@@ -487,7 +487,7 @@ export function GlobalSearchDialog({
 
   return (
     <div
-      className="command-palette-overlay fixed inset-0 z-[80] grid place-items-start justify-items-center overflow-y-auto overscroll-contain px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pt-[10dvh]"
+      className="command-palette-overlay fixed inset-0 z-[var(--z-modal,100)] grid place-items-start justify-items-center overflow-y-auto overscroll-contain px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pt-[10dvh]"
       {...backdrop}
       role="dialog"
       aria-labelledby={titleId}

@@ -150,7 +150,6 @@ function MiniAlgorithmCanvasInner({
       preventScrolling={false}
       fitView
       fitViewOptions={{ padding: 0.1, maxZoom: 1.1 }}
-      proOptions={{ hideAttribution: true }}
       aria-label={`${kind} animated nested canvas`}
     >
       <Background variant={BackgroundVariant.Dots} gap={17} size={1} />

@@ -127,6 +127,8 @@ export function PlanProblemsFiltersBar({
           className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-ink3"
         />
         <input
+          id="plan-problems-search"
+          name="plan-problems-search"
           type="search"
           value={filters.query}
           onChange={(event) => onQueryChange(event.target.value)}
