@@ -28,7 +28,10 @@ var (
 	ErrInvalidCheckoutUIMode = httputil.NewClientError("ui_mode must be hosted or embedded")
 	// ErrAlreadySubscribed rejects a new plan Checkout while an active plan
 	// subscription already exists — plan changes go through the billing portal.
-	ErrAlreadySubscribed    = httputil.NewClientError("already subscribed — manage the plan in the billing portal")
+	ErrAlreadySubscribed = httputil.NewClientError("already subscribed — manage the plan in the billing portal")
+	// ErrStaffAccessIncluded rejects customer plan/offer Checkout for platform
+	// staff accounts that already hold full staff entitlements.
+	ErrStaffAccessIncluded  = httputil.NewClientError("staff accounts already include full access — no plan is needed")
 	ErrCheckoutPriceChanged = httputil.NewClientError("pricing_changed")
 	// ErrStripeCustomerConflict prevents a profile from being rebound to a
 	// different Stripe customer. Treating a conditional UPDATE that touched zero

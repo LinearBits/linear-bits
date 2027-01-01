@@ -528,7 +528,15 @@ export function PublicBookingPage() {
         <BookingNotice
           icon={<CalendarXIcon />}
           title="Invalid link"
-          body="This scheduling link doesn't look right."
+          body="This scheduling link doesn't look right. Double-check the URL or head back home."
+          action={
+            <Button variant="outline" size="md" className={BOOKING_ACTION_HEIGHT} asChild>
+              <a href="/">
+                <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+                Back to home
+              </a>
+            </Button>
+          }
         />
       ) : parsed.mode === 'book' ? (
         <BookFlow key={`book:${parsed.token}`} token={parsed.token} />

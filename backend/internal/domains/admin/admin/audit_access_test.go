@@ -57,12 +57,16 @@ func TestAuditReadIsAuthorizedPerResource(t *testing.T) {
 	}
 }
 
-func TestAuditFeedIsOwnerOnly(t *testing.T) {
+func TestAuditFeedRequiresOwnerOrAuditGrant(t *testing.T) {
 	t.Parallel()
 	dba := auditMux(t, map[string]string{identitykit.ModuleDatabase: identitykit.GrantView})
+	auditor := auditMux(t, map[string]string{identitykit.ModuleAudit: identitykit.GrantView})
 	for _, query := range []string{"", "?resource=users", "?resource=feature_flags"} {
 		if code := auditStatus(t, dba, query); code != http.StatusForbidden {
 			t.Errorf("database-granted admin reading %q = %d, want 403", query, code)
+		}
+		if code := auditStatus(t, auditor, query); code == http.StatusForbidden {
+			t.Errorf("audit-granted admin reading %q = %d, want past the gate", query, code)
 		}
 		if code := auditStatus(t, auditOwnerMux(t), query); code == http.StatusForbidden {
 			t.Errorf("owner reading %q = 403, want past the gate", query)

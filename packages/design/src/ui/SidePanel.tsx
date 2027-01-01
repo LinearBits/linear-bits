@@ -83,7 +83,7 @@ export function SidePanel({
   defaultExpanded = false,
   sideRail,
   sideRailOpen: controlledRailOpen,
-  defaultSideRailOpen = false,
+  defaultSideRailOpen = true,
   onSideRailOpenChange,
   sideRailToggleLabel = 'Templates',
   sideRailCount,

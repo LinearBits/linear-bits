@@ -139,22 +139,33 @@ export function MaintenanceConfigPanel({
     >
       <fieldset className="space-y-2" disabled={saving || readOnly}>
         <legend className="sr-only">Maintenance banner controls</legend>
-        <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
+        <label className="flex min-h-8 max-w-xl cursor-pointer items-center justify-between gap-4 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-3 py-2">
           <span>
             <span className="block text-xs font-semibold text-ink">Show maintenance banner</span>
-            <span id="maintenance-toggle-help" className="block text-[11px] text-ink3">
+            <span id="maintenance-toggle-help" className="block text-xs text-ink3">
               Displays a site-wide notice to every learner.
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label="Show maintenance banner"
-            aria-describedby="maintenance-toggle-help maintenance-toggle-state"
-            checked={maintenanceEnabled}
-            onChange={(e) => onEnabledChange(e.target.checked)}
-            disabled={saving || readOnly}
-          />
+          <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              aria-label="Show maintenance banner"
+              aria-describedby="maintenance-toggle-help maintenance-toggle-state"
+              checked={maintenanceEnabled}
+              onChange={(e) => onEnabledChange(e.target.checked)}
+              disabled={saving || readOnly}
+            />
+            <span
+              aria-hidden="true"
+              className="h-5 w-9 rounded-full border border-edge bg-panel2 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] peer-disabled:opacity-50"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4"
+            />
+          </span>
         </label>
         <p id="maintenance-toggle-state" className="sr-only" aria-live="polite">
           Maintenance banner {maintenanceEnabled ? 'enabled' : 'disabled'}.
@@ -322,22 +333,33 @@ export function AnnouncementBannerConfigPanel({
     >
       <fieldset className="space-y-2" disabled={saving || readOnly}>
         <legend className="sr-only">Announcement banner controls</legend>
-        <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
+        <label className="flex min-h-8 max-w-xl cursor-pointer items-center justify-between gap-4 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-3 py-2">
           <span>
             <span className="block text-xs font-semibold text-ink">Show announcement banner</span>
-            <span id="banner-toggle-help" className="block text-[11px] text-ink3">
+            <span id="banner-toggle-help" className="block text-xs text-ink3">
               A site-wide note every learner sees until they dismiss it.
             </span>
           </span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-label="Show announcement banner"
-            aria-describedby="banner-toggle-help"
-            checked={bannerEnabled}
-            onChange={(e) => onEnabledChange(e.target.checked)}
-            disabled={saving || readOnly}
-          />
+          <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              aria-label="Show announcement banner"
+              aria-describedby="banner-toggle-help"
+              checked={bannerEnabled}
+              onChange={(e) => onEnabledChange(e.target.checked)}
+              disabled={saving || readOnly}
+            />
+            <span
+              aria-hidden="true"
+              className="h-5 w-9 rounded-full border border-edge bg-panel2 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] peer-disabled:opacity-50"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4"
+            />
+          </span>
         </label>
         <Field
           label="Banner message"
@@ -367,7 +389,7 @@ export function AnnouncementBannerConfigPanel({
             maxLength={BANNER_ID_MAX}
             onChange={(e) => onIdChange(e.target.value)}
             disabled={saving || readOnly}
-            placeholder="graphs-course-live-20261022-0900"
+            placeholder="e.g. graphs-course-live-20261022-0900"
           />
         </Field>
         <Field label="Link (optional)">

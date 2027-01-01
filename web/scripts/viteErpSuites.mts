@@ -227,6 +227,7 @@ const RECORD_SCREENS = new Set([
   'components/RelatedRecords.tsx',
   'components/RowsField.tsx',
   'components/SmartButtonsBar.tsx',
+  'components/SpreadsheetCell.tsx',
   'components/StatusPipeline.tsx',
   'components/TypedFilterForm.tsx',
   'components/UnitValuePicker.tsx',
@@ -424,6 +425,9 @@ export function createErpSuiteViteHelpers(
     // The shell's platform host reads Learn's installed-pack registry and every
     // course pack behind it; in erp-core every ERP screen would load them too.
     if (rel === 'hooks/useErpHost.ts') return null;
+    // Workflow canvas helpers import `@xyflow/react`; keep them out of erp-core
+    // so non-canvas ERP screens never pull the flow library on initial load.
+    if (rel.startsWith('components/workflowCanvas/')) return null;
     if (
       rel === 'erpPaths.ts' ||
       rel.startsWith('kit/') ||

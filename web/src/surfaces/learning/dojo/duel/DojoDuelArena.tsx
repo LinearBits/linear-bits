@@ -255,7 +255,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
           ) : null}
 
           <div className="duel-streak">
-            <FlameIcon className="w-4 h-4 text-amber-400" />
+            <FlameIcon className="w-4 h-4 text-warn" />
             <span>{streak}x Combo</span>
           </div>
         </div>
@@ -346,9 +346,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
         ) : (
           <div className="duel-results">
             <div className="duel-results__hero">
-              <TrophyIcon
-                className={`w-16 h-16 ${playerWon ? 'text-amber-400' : 'text-zinc-500'}`}
-              />
+              <TrophyIcon className={`w-16 h-16 ${playerWon ? 'text-warn' : 'text-ink3'}`} />
               <h2 className="duel-results__title">
                 {outcome === 'win'
                   ? 'Victory! You Beat the Bot!'

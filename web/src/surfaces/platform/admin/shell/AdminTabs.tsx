@@ -57,9 +57,16 @@ export function AdminTabs<T extends string>({
     );
     if (currentIndex < 0) return;
     let nextIndex = currentIndex;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    const isRtl =
+      typeof window !== 'undefined' &&
+      window.getComputedStyle(event.currentTarget).direction === 'rtl';
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + (isRtl ? -1 : 1) + enabledTabs.length) % enabledTabs.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex + (isRtl ? 1 : -1) + enabledTabs.length) % enabledTabs.length;
+    } else if (event.key === 'ArrowDown') {
       nextIndex = (currentIndex + 1) % enabledTabs.length;
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    } else if (event.key === 'ArrowUp') {
       nextIndex = (currentIndex - 1 + enabledTabs.length) % enabledTabs.length;
     } else if (event.key === 'Home') {
       nextIndex = 0;
@@ -81,7 +88,9 @@ export function AdminTabs<T extends string>({
       aria-label={label}
       className={cn(
         'flex min-w-0 items-stretch gap-1 overflow-x-auto border-b border-border-default',
-        info ? 'min-w-0' : className,
+        info
+          ? 'min-w-0 pe-5 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent_100%)] rtl:[mask-image:linear-gradient(to_left,black_calc(100%-1.75rem),transparent_100%)]'
+          : className,
       )}
     >
       {tabs.map((tab) => {
@@ -114,7 +123,7 @@ export function AdminTabs<T extends string>({
             {Icon ? <Icon className="h-3.5 w-3.5" aria-hidden="true" /> : null}
             <span>{tab.label}</span>
             {tab.badge !== undefined ? (
-              <span className="rounded-full border border-border-muted bg-surface-200 px-1.5 py-px font-mono text-[10px] leading-tight tabular-nums text-foreground-lighter">
+              <span className="rounded-full border border-border-muted bg-surface-200 px-1.5 py-px font-mono text-[12px] leading-tight tabular-nums text-foreground-lighter">
                 {tab.badge}
               </span>
             ) : null}
@@ -127,7 +136,7 @@ export function AdminTabs<T extends string>({
   if (!info || !selectedTab) return tablist;
   const SelectedIcon = selectedTab.icon;
   return (
-    <div className={cn('flex min-w-0 items-center gap-0.5', className)}>
+    <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
       {tablist}
       <InfoButton
         info={info}

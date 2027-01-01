@@ -12,6 +12,7 @@ import {
 import { EmptyState, ProgressRingSvg } from '@linearbits/design/ui/feedback';
 import type { CoursePackNavigation, LinearPadPluginPack } from '@linearbits/sdk/plugin';
 import { moduleHomePath, type ModuleAccess, type PlatformModule } from '@linearbits/sdk';
+import { useLiveCatalog } from '@/content/catalogStore';
 import { canAccessExtension } from '@/lib/extensions/access';
 import { isExtensionEnabled } from '@/lib/extensions/contributions';
 import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/installedPackContent';
@@ -68,10 +69,15 @@ interface CatalogItem extends PackStatusTarget {
   }[];
 }
 
-function packPills(pack: LinearPadPluginPack, courseNav?: CoursePackNavigation): string[] {
+function packPills(
+  pack: LinearPadPluginPack,
+  courseNav?: CoursePackNavigation,
+  courseTopicsById?: ReadonlyMap<string, number>,
+): string[] {
   const pills: string[] = [];
   if (courseNav) {
-    pills.push(`course · ${countLabel(courseNav.chapters.length, 'chapter')}`);
+    const chapterCount = courseTopicsById?.get(courseNav.courseId) ?? courseNav.chapters.length;
+    pills.push(`course · ${countLabel(chapterCount, 'chapter')}`);
   } else if (pack.trackSection?.trim()) {
     pills.push('course pack');
   }
@@ -122,7 +128,7 @@ function modulePills(mod: PlatformModule): string[] {
   return pills;
 }
 
-function buildCatalogItems(): CatalogItem[] {
+function buildCatalogItems(courseTopicsById: ReadonlyMap<string, number>): CatalogItem[] {
   const fromPacks: CatalogItem[] = installedPluginPacks.map((pack) => {
     const courseNav = packCoursesByPackId?.get(pack.id);
     return {
@@ -132,7 +138,7 @@ function buildCatalogItems(): CatalogItem[] {
       description: pack.description,
       category: pack.category?.trim() || pack.trackSection?.trim() || DEFAULT_CATEGORY,
       requires: pack.requires,
-      pills: packPills(pack, courseNav),
+      pills: packPills(pack, courseNav, courseTopicsById),
       courseNav,
       pages: [],
       shortcuts: [],
@@ -185,6 +191,11 @@ export default function ExtensionsCatalogView({
   onNavigate?: () => void;
 }) {
   const services = useExtensionHostServices();
+  const liveCatalog = useLiveCatalog();
+  const courseTopicsById = useMemo(
+    () => new Map(liveCatalog.courses.map((course) => [course.id, course.topics.length])),
+    [liveCatalog.courses],
+  );
   const [query, setQuery] = useState('');
   const [availability, setAvailability] = useState('all');
   const [viewMode, setViewMode] = useState<CatalogDensity>(readCatalogDensity);
@@ -201,7 +212,7 @@ export default function ExtensionsCatalogView({
     setCollapsedCats(next);
     safeLocal.setItem(EXT_COLLAPSED_KEY, JSON.stringify(next));
   };
-  const allItems = useMemo(() => buildCatalogItems(), []);
+  const allItems = useMemo(() => buildCatalogItems(courseTopicsById), [courseTopicsById]);
 
   const visibleItems = useMemo(
     () =>
@@ -286,7 +297,7 @@ export default function ExtensionsCatalogView({
               <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
-          {services.viewer.staff ? (
+          {services.viewer.owner ? (
             <button
               tabIndex={0}
               type="button"

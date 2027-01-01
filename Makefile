@@ -277,6 +277,9 @@ backend-stop: ## Stop the supervised Pad API (:8070)
 
 backend-restart: backend-stop backend-dev ## Restart the supervised Pad API
 
+seed-owner-erp: _require-go ## Ingest private LINEARBITS owner ERP companies (NOOR-SHOP, TOTSY-JOY) into local Postgres
+	@./scripts/seed-owner-erp.sh
+
 jobs-db-up: _require-docker ## Start the Jobs Postgres via Docker (detached, :5435 — own DB, separate from pad's :5432)
 	@test -d $(JOBS_BACKEND_DIR) || { \
 		printf '$(YELLOW)Jobs backend not found at $(JOBS_BACKEND_DIR).$(RESET)\n' >&2; \

@@ -153,7 +153,7 @@ export function HabitStrip() {
           <button
             tabIndex={0}
             type="button"
-            className="learn-card__habit-toggle"
+            className="learn-card__habit-toggle min-h-11 sm:min-h-0 pointer-coarse:min-h-11"
             disabled={freezing || freezeSummary.tokensAvailable <= 0}
             onClick={() => void handleUseFreeze()}
             title="Protect yesterday or today with a monthly streak freeze token"
@@ -197,7 +197,7 @@ export function HabitStrip() {
             <button
               tabIndex={0}
               type="button"
-              className="learn-card__habit-toggle"
+              className="learn-card__habit-toggle min-h-11 sm:min-h-0 pointer-coarse:min-h-11"
               onClick={() => {
                 void reminderPrefsResult.refetch();
               }}
@@ -209,7 +209,7 @@ export function HabitStrip() {
             <button
               tabIndex={0}
               type="button"
-              className="learn-card__habit-toggle"
+              className="learn-card__habit-toggle min-h-11 sm:min-h-0 pointer-coarse:min-h-11"
               aria-pressed={current?.optedIn === true}
               disabled={saving || current === null}
               onClick={() => void toggleReminders()}

@@ -135,7 +135,7 @@ export function ProblemContextSection({
           onClick={backToTrail}
           title={trailLabel ? `Back to ${trailLabel}` : 'Back to browse'}
           aria-label={trailLabel ? `Back to ${trailLabel}` : 'Back to browse'}
-          className="app-sidebar__context-trail min-w-0 flex-1 text-left transition-colors"
+          className="app-sidebar__context-trail min-w-0 flex-1 text-start transition-colors"
         >
           <span id={headingId} className="app-sidebar__context-label block truncate">
             {trail.length > 0 ? trail[trail.length - 1] : 'This topic'}
@@ -218,7 +218,7 @@ export function ProblemContextSection({
                 }${lock.ariaSuffix}`}
                 aria-current={current ? 'page' : undefined}
                 className={cn(
-                  'app-sidebar__topic flex min-w-0 flex-1 items-center gap-1 text-left transition-colors',
+                  'app-sidebar__topic flex min-w-0 flex-1 items-center gap-1 text-start transition-colors',
                   current ? ROW_CURRENT : ROW_IDLE,
                 )}
               >

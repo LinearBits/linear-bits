@@ -36,7 +36,7 @@ export function HudChip({
   return (
     <span
       className={cn(
-        'hud-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
+        'hud-chip inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-semibold tabular-nums',
         tone === 'muted' && 'hud-chip--muted bg-panel2 text-ink2',
         tone === 'accent' && 'hud-chip--accent bg-accentbg text-accent',
         tone === 'good' && 'hud-chip--good bg-goodbg text-good',

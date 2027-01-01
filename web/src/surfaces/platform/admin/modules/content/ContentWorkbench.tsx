@@ -205,7 +205,7 @@ export function ContentWorkbench() {
         if (!statsReq.isLatest(reqId)) return;
         setStatsLabel(
           summary
-            ? `${summary.problems} problem items · ${summary.courses} courses (incl. archived)`
+            ? `${summary.problems} items · ${summary.courses} courses`
             : 'Catalog unavailable',
         );
       })

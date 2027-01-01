@@ -98,7 +98,11 @@ export function LearnDashboard() {
                   />
                 </summary>
                 <div className="border-t border-edge px-3 sm:px-5">
-                  <LearnArcade guest={false} />
+                  <LearnArcade
+                    guest={false}
+                    headingLevel={2}
+                    headingId="learn-arcade-local-title"
+                  />
                 </div>
               </details>
             </div>
@@ -141,7 +145,7 @@ export function LearnDashboard() {
                 />
               </summary>
               <div className="border-t border-edge px-3 sm:px-5">
-                <LearnArcade guest={false} />
+                <LearnArcade guest={false} headingLevel={2} headingId="learn-arcade-title" />
               </div>
             </details>
           </div>

@@ -75,7 +75,7 @@ export function StudioLibraryDiscoveryHeader({
               title={sheet.tagline}
             >
               <span>{sheet.shortLabel}</span>
-              <span className="font-mono text-[10px] tabular-nums text-ink3">
+              <span className="font-mono text-xs tabular-nums text-ink3">
                 {solvedInSheet}/{sheet.itemIds.length}
               </span>
             </button>
@@ -104,7 +104,7 @@ export function StudioLibraryDiscoveryHeader({
                 aria-hidden="true"
               />
               <span className="max-w-[120px] truncate">{list.title}</span>
-              <span className="font-mono text-[10px] tabular-nums text-ink3">
+              <span className="font-mono text-xs tabular-nums text-ink3">
                 {list.itemIds.length}
               </span>
             </button>

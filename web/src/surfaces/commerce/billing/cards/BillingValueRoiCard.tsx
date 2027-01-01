@@ -123,7 +123,7 @@ export function BillingValueRoiCard({
               <BadgeCheckIcon className="size-4 text-accent" aria-hidden />
               Verified LinearBits Practice &amp; Credentials Badge (Shared Résumé Preview)
             </span>
-            <span className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 font-mono text-2xs text-accent">
+            <span className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 font-mono text-xs text-accent">
               <ShieldCheckIcon className="size-3" aria-hidden />
               Cryptographically Signed
             </span>

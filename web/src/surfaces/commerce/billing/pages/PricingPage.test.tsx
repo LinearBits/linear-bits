@@ -410,7 +410,9 @@ describe('PricingPage', () => {
       'Managed AI Apply',
     ]);
     expect(
-      within(planCards[0]!).getByText('The full problem library with lessons and Memory Rooms'),
+      within(planCards[0]!).getByText(
+        /Full problem library \(\d+ problems\), lessons & Memory Rooms/,
+      ),
     ).toBeTruthy();
     expect(within(planCards[1]!).queryByText('Job tracking')).toBeNull();
     expect(within(planCards[1]!).getByText('$79')).toBeTruthy();

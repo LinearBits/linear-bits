@@ -225,11 +225,13 @@ type WorkspaceHostInfo struct {
 }
 
 // WorkspaceCreationQuota reports how many workspaces a LinearBits member owns
-// against their account cap.
+// against their account cap. Limit == 0 with Unlimited == true means no cap
+// (Platform Owner).
 type WorkspaceCreationQuota struct {
 	Owned      int    `json:"owned"`
 	Limit      int    `json:"limit"`
 	CanCreate  bool   `json:"canCreate"`
+	Unlimited  bool   `json:"unlimited,omitempty"`
 	BaseDomain string `json:"baseDomain,omitempty"`
 }
 
@@ -272,19 +274,21 @@ type TenantOverview struct {
 // ProvisionWorkspaceRequest creates a brand-new ERP tenant + company for a
 // verified Linear Pad user via ERP's native ProvisionTenant workflow.
 type ProvisionWorkspaceRequest struct {
-	ProfileID        string
-	Email            string
-	DisplayName      string
-	StoreName        string
-	Host             string
-	Currency         string
-	Timezone         string
-	Industry         string
-	Country          string
-	Phone            string
-	SalesTaxRate     *float64
-	PricesIncludeTax *bool
-	OwnerPOSPIN      string
+	ProfileID        string   `json:"-"`
+	Email            string   `json:"-"`
+	DisplayName      string   `json:"-"`
+	IsPlatformOwner  bool     `json:"-"`
+	StoreName        string   `json:"storeName"`
+	Host             string   `json:"host"`
+	Currency         string   `json:"currency"`
+	Timezone         string   `json:"timezone"`
+	Industry         string   `json:"industry"`
+	Country          string   `json:"country"`
+	Phone            string   `json:"phone"`
+	SalesTaxRate     *float64 `json:"salesTaxRate"`
+	PricesIncludeTax *bool    `json:"pricesIncludeTax"`
+	OwnerPOSPIN      string   `json:"ownerPosPin"`
+	EnabledModules   []string `json:"enabledModules,omitempty"`
 }
 
 // ProvisionWorkspaceResult describes the newly provisioned ERP workspace.

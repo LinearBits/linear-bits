@@ -367,10 +367,10 @@ export const FEATURE_FLAGS_PART_B = {
     label: 'ERP self-service workspaces',
     description:
       'Allow verified signed-in members to provision a new ERP tenant workspace directly from Linear Learn.',
-    defaultOn: false,
+    defaultOn: true,
     group: 'platform',
     dependencies: ['erp'],
-    lifecycle: 'preview',
+    lifecycle: 'ga',
     buildAvailability: 'all',
     app: 'learn',
     enforcement: 'client_server',

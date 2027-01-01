@@ -95,14 +95,18 @@ export function DashboardStrip({
               aria-valuenow={clamped}
             >
               <span className="learn-strip__metric-value">
-                {clamped}
-                <small>/100</small>
+                <bdi dir="ltr">
+                  {clamped}
+                  <small>/100</small>
+                </bdi>
               </span>
               <span className="learn-strip__metric-note">{readinessLabel}</span>
             </span>
           </div>
           <details className="learn-strip__how">
-            <summary>How is this scored?</summary>
+            <summary>
+              <bdi dir="ltr">How is this scored?</bdi>
+            </summary>
             <p>
               Readiness combines coverage, accuracy, and weekly practice. 80 counts as
               interview-ready.
@@ -137,8 +141,10 @@ export function DashboardStrip({
         <div className="learn-strip__metric bg-surface-100 border-border-default">
           <span className="learn-strip__metric-label heading-meta">Weekly pace</span>
           <strong className="learn-strip__metric-value tabular-nums">
-            {weekDone}
-            <small>/{weeklyGoal}</small>
+            <bdi dir="ltr">
+              {weekDone}
+              <small>/{weeklyGoal}</small>
+            </bdi>
           </strong>
           <span className="learn-strip__metric-note">study actions this week</span>
           <i

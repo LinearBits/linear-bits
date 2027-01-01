@@ -157,7 +157,7 @@ export function ExtensionsWorkbench() {
       <ModuleHeader
         icon={BlocksIcon}
         title="Modules"
-        subtitle="Core modules, @linearbits/sdk platform modules, course packs, ERP domain suites, /api/ext/* Go modules, and release flags"
+        subtitle="Core modules, platform modules, course packs, Go API modules, and flags"
         accent="#38bdf8"
         tabs={
           <AdminTabs
@@ -204,7 +204,7 @@ export function ExtensionsWorkbench() {
         {error ? (
           <div
             role="alert"
-            className="mb-4 rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-400"
+            className="mb-4 rounded-2xl border border-border-destructive bg-badbg/50 p-4 text-xs text-bad"
           >
             {error}
           </div>

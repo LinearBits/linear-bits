@@ -237,7 +237,7 @@ function ChoiceLabel({ hint, children }: { hint: ReactNode; children: ReactNode 
   return (
     <span className="min-w-0 flex-1">
       <span className="block truncate">{children}</span>
-      {hint != null && <span className="block truncate text-[10px] text-ink3">{hint}</span>}
+      {hint != null && <span className="block truncate text-[12px] text-ink3">{hint}</span>}
     </span>
   );
 }
@@ -320,7 +320,7 @@ export function MenuRadio({
 
 export function MenuLabel({ children }: { children: ReactNode }) {
   return (
-    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink3">
+    <div className="px-2 py-1 text-[12px] font-semibold uppercase tracking-wide text-ink3">
       {children}
     </div>
   );

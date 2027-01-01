@@ -17,7 +17,7 @@ export const FILE_SIZE_RATCHET = {
   'packages/design/src/ui/FormCard.tsx': 684,
   'packages/design/src/ui/SidebarControl.tsx': 655,
   'packages/realtime/src/useRoom.tsx': 802,
-  'packages/recording-tools/src/tools/RecordingDeckTabs.tsx': 746,
+  'packages/recording-tools/src/tools/RecordingDeckTabs.tsx': 726,
   'packages/rooms-3d/src/big-o-city/city-badger-shaft/badgerShaft.tsx': 755,
   'packages/rooms-3d/src/big-o-city/city-binary-library/binaryLibrary.tsx': 666,
   'packages/rooms-3d/src/big-o-city/city-bit-switchyard/bitSwitchyard.tsx': 786,

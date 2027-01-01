@@ -117,7 +117,7 @@ export function AuthPopoverPhoneFields({
         maxLength={32}
         required
         leading={<PhoneIcon className="h-4 w-4" />}
-        footer={<p className="mt-1 text-[0.6875rem] text-ink3">{s.phoneHint}</p>}
+        footer={<p className="mt-1 text-[length:var(--fs-xs,12px)] text-ink3">{s.phoneHint}</p>}
       />
       {phoneChannels.length > 1 ? (
         <fieldset className="flex flex-col gap-1">

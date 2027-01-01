@@ -95,14 +95,14 @@ export function PreviewStage() {
           start={
             inputs.length > 1 && (
               <label className="flex min-w-0 items-center gap-2">
-                <span className="text-[10px] uppercase tracking-wide text-ink3">Input</span>
+                <span className="text-[12px] uppercase tracking-wide text-ink3">Input</span>
                 <span className="relative flex min-w-0 items-center">
                   <select
                     aria-label="Sample input"
                     value={inputIdx}
                     title={inputs[inputIdx]?.hint ?? inputs[inputIdx]?.label}
                     onChange={(event) => setInputIdx(Number(event.target.value))}
-                    className="h-7 min-w-0 max-w-[22rem] appearance-none truncate rounded-md border border-edge bg-panel2 ps-2 pe-6 font-mono text-[11px] text-ink2 outline-none transition-colors hover:border-edge2 hover:text-ink focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/70"
+                    className="h-7 min-w-0 max-w-[22rem] appearance-none truncate rounded-md border border-edge bg-panel2 ps-2 pe-6 font-mono text-[12px] text-ink2 outline-none transition-colors hover:border-edge2 hover:text-ink focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/70"
                   >
                     {inputs.map((inp, idx) => (
                       <option key={inp.id} value={idx}>
@@ -151,7 +151,7 @@ export function PreviewStage() {
                 aria-live="polite"
                 className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center px-4"
               >
-                <p className="max-w-xl rounded-full border border-edge/80 bg-panel/85 px-3.5 py-1 text-center text-[11px] leading-snug text-ink2 shadow-sm backdrop-blur-md -webkit-backdrop-blur-md">
+                <p className="max-w-xl rounded-full border border-edge/80 bg-panel/85 px-3.5 py-1 text-center text-[12px] leading-snug text-ink2 shadow-sm backdrop-blur-md -webkit-backdrop-blur-md">
                   {frame.move.caption || frame.move.note}
                 </p>
               </div>
@@ -206,7 +206,7 @@ export function PreviewStage() {
             value={String(player.speed)}
             onChange={(speed) => player.setSpeed(Number(speed))}
           />
-          <span className="w-14 shrink-0 text-end font-mono text-[11px] tabular-nums text-ink3">
+          <span className="w-14 shrink-0 text-end font-mono text-[12px] tabular-nums text-ink3">
             {formatCount(player.index + 1)}/{formatCount(total)}
           </span>
         </div>

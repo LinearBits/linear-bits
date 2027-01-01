@@ -314,7 +314,7 @@ function ShellErrorFallback({
         {/* Collapsed by default: the raw throw message is for whoever reads
             the bug report, not for the learner staring at the panel. It stays
             one click away so a report can still quote it. */}
-        <details className="error-boundary__details mt-3 text-left">
+        <details className="error-boundary__details mt-3 text-start">
           <summary className="cursor-pointer text-xs text-ink3">Technical details</summary>
           <code className="error-boundary__message mt-2 block max-h-36 overflow-auto break-words rounded-xl border border-edge bg-bg/70 px-3 py-2 font-mono text-xs text-ink3">
             {error.message}

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { canOpenAdminConsole, canOpenJobs, canOpenYouTubeStudio } from '@/lib/adminAccess';
 import type { ExtensionAccessState, ExtensionViewerAccess } from '@/lib/extensions/access';
 import { isExtendedFeatureFlagEnabled } from '@/lib/featureFlags';
@@ -25,6 +26,7 @@ export function useExtensionViewerAccess(): LiveExtensionAccessState {
   const signedIn = Boolean(auth?.userId) && !auth?.isAnonymous;
   const displayName = signedIn ? profile?.display_name?.trim() || null : null;
   const staff = signedIn && canOpenAdminConsole(effectiveProfile);
+  const owner = signedIn && isPlatformOwner(effectiveProfile);
   const adminTier = signedIn && canOpenYouTubeStudio(effectiveProfile);
   const jobs =
     isExtendedFeatureFlagEnabled(config, 'jobs', { configTrusted }) &&
@@ -35,9 +37,9 @@ export function useExtensionViewerAccess(): LiveExtensionAccessState {
 
   return useMemo<LiveExtensionAccessState>(
     () => ({
-      viewer: { signedIn, displayName, staff, adminTier, jobs },
+      viewer: { signedIn, displayName, staff, owner, adminTier, jobs },
       isFlagEnabled: (key: string) => isExtendedFeatureFlagEnabled(config, key, { configTrusted }),
     }),
-    [adminTier, config, configTrusted, displayName, jobs, signedIn, staff],
+    [adminTier, config, configTrusted, displayName, jobs, owner, signedIn, staff],
   );
 }

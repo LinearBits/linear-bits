@@ -169,7 +169,7 @@ function InboxPanelView({
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       {!canTriage ? (
         <p
-          className="rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-[11px] text-warn"
+          className="rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-2.5 py-1.5 text-[12px] text-warn"
           role="note"
         >
           Read-only: triage requires Feedback manage.
@@ -180,7 +180,7 @@ function InboxPanelView({
       ) : null}
       <div className="flex items-center gap-2">
         {canTriage && rows.length > 0 ? (
-          <label className="flex items-center gap-1.5 text-[11px] text-ink3">
+          <label className="flex items-center gap-1.5 text-[12px] text-ink3">
             <input
               className="size-3.5 accent-[var(--accent)]"
               type="checkbox"
@@ -194,7 +194,7 @@ function InboxPanelView({
             All
           </label>
         ) : null}
-        <p aria-live="polite" className={consoleChrome.metaLabel}>
+        <p aria-live="polite" className="text-[12px] font-medium tabular-nums text-ink3">
           {hiddenBySuggestion > 0
             ? // The suggested-priority filter narrows the loaded page only;
               // a range would claim these are the first rows of the queue.
@@ -213,7 +213,7 @@ function InboxPanelView({
       {/* Costs no vertical space until something is selected. */}
       {canTriage && selection.size > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2 py-1.5">
-          <span className="text-[11px] font-semibold text-ink2">{selection.size} selected</span>
+          <span className="text-[12px] font-semibold text-ink2">{selection.size} selected</span>
           {/* Every one of these goes through the same bulkPatch, which is the
               reason they can be added at all: triage is a sweep, and a queue
               you can only re-prioritise one row at a time is a queue nobody
@@ -294,7 +294,7 @@ function InboxPanelView({
             onAdd={onBulkTag}
           />
           <label
-            className="flex items-center gap-1 text-[11px] text-ink2"
+            className="flex items-center gap-1 text-[12px] text-ink2"
             title="Status changes to planned, in progress or closed email each customer reporter"
           >
             <input
@@ -349,10 +349,10 @@ function InboxPanelView({
           tabIndex={0}
         >
           <table
-            className="w-full border-collapse text-left text-xs @max-[48rem]/reports:block"
+            className="w-full border-collapse text-start text-xs @max-[48rem]/reports:block"
             aria-label="Feedback inbox"
           >
-            <thead className="top-0 z-10 bg-[var(--studio-rail,var(--surface-2))] text-[11px] text-ink2 @min-[48rem]/reports:sticky @max-[48rem]/reports:sr-only">
+            <thead className="top-0 z-10 bg-[var(--studio-rail,var(--surface-2))] text-[12px] text-ink2 @min-[48rem]/reports:sticky @max-[48rem]/reports:sr-only">
               <tr>
                 {canTriage ? (
                   <th scope="col" className="w-8 px-2 py-1.5">
@@ -374,7 +374,7 @@ function InboxPanelView({
                 <th scope="col" className="px-2 py-1.5 font-medium">
                   Owner
                 </th>
-                <th scope="col" className="px-2 py-1.5 text-right font-medium">
+                <th scope="col" className="px-2 py-1.5 text-end font-medium">
                   Updated
                 </th>
               </tr>
@@ -425,17 +425,17 @@ function InboxPanelView({
                       <button
                         tabIndex={0}
                         type="button"
-                        className="block w-full min-w-0 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
+                        className="block w-full min-w-0 rounded-md text-start outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
                         aria-label={`Open ${row.reference}: ${row.subject || row.message}`}
                         onClick={() => onSelect(row.id)}
                       >
                         <span className="line-clamp-2 font-medium text-ink [overflow-wrap:anywhere] hover:text-accent">
                           {row.subject || row.message}
                         </span>
-                        <span className="block font-mono text-[10px] text-ink3 [overflow-wrap:anywhere]">
+                        <span className="block font-mono text-[12px] text-ink3 [overflow-wrap:anywhere]">
                           {row.reference}
                         </span>
-                        <span className="line-clamp-2 text-[11px] text-ink3 [overflow-wrap:anywhere]">
+                        <span className="line-clamp-2 text-[12px] text-ink3 [overflow-wrap:anywhere]">
                           {row.app}
                           {row.route ? ` · ${row.route}` : ''} · {reporter}
                         </span>
@@ -512,10 +512,10 @@ function InboxPanelView({
                             : assigneeLabel(assignees, row.assigneeProfileId)}
                         </Chip>
                       ) : (
-                        <span className="text-[11px] text-ink3">Unassigned</span>
+                        <span className="text-[12px] text-ink3">Unassigned</span>
                       )}
                     </td>
-                    <td className="px-2 py-1.5 text-right align-top text-[11px] text-ink3 @min-[48rem]/reports:whitespace-nowrap @max-[48rem]/reports:ms-auto">
+                    <td className="px-2 py-1.5 text-end align-top text-[12px] text-ink3 @min-[48rem]/reports:whitespace-nowrap @max-[48rem]/reports:ms-auto">
                       {stampedTime(row.updatedAt || row.createdAt)}
                     </td>
                   </tr>

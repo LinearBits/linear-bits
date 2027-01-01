@@ -210,6 +210,10 @@ wait_http() {
   done
 }
 wait_http "$api_origin/readyz" "${pids[0]}" "$state/api.log"
+if [[ "$erp_enabled" == "true" && -x "$root/scripts/seed-owner-erp.sh" ]]; then
+  DATABASE_URL="$database_url" "$root/scripts/seed-owner-erp.sh" >>"$state/erp-seed.log" 2>&1 ||
+    printf 'community-dev: warning: owner ERP seed failed (see %s/erp-seed.log)\n' "$state" >&2
+fi
 wait_http "$catalog_origin/healthz" "${pids[1]}" "$state/catalog.log"
 wait_http "$app_origin/" "${pids[2]}" "$state/learn.log"
 

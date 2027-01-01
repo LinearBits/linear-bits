@@ -282,7 +282,7 @@ export function DailyChallengeStrip({
         >
           <CalendarDaysIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
           <span className="tabular-nums">
-            {daily.streak > 0 ? `${daily.streak}d streak` : `${monthGrid.solvedInMonth} this mo`}
+            {daily.streak > 0 ? `${daily.streak}d streak` : `${monthGrid.solvedInMonth} this month`}
           </span>
         </button>
 
@@ -307,15 +307,16 @@ export function DailyChallengeStrip({
           <div
             ref={panelRef}
             role="dialog"
+            aria-modal="false"
             aria-labelledby={dialogTitleId}
             data-testid="daily-calendar-popover"
-            className="fixed z-50 w-80 rounded-xl border border-edge bg-panel p-3.5 text-ink shadow-xl"
+            className="fixed z-[var(--z-popover)] w-80 rounded-lg border border-edge bg-panel p-3.5 text-ink shadow-floating"
             style={position}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                <div className="font-mono text-[12px] font-semibold uppercase tracking-wider text-accent">
                   Daily Challenge Calendar
                 </div>
                 <h2 id={dialogTitleId} className="m-0 text-sm font-semibold text-ink">
@@ -395,7 +396,7 @@ export function DailyChallengeStrip({
                         : cell.isToday
                           ? 'border border-accent bg-accent/12 font-semibold text-accent'
                           : cell.isFuture
-                            ? 'text-ink3/40'
+                            ? 'text-ink3'
                             : 'text-ink2 hover:bg-panel2',
                       !canClick && 'cursor-default',
                     )}

@@ -9,9 +9,9 @@
 :root {
   --serif: 'Fraunces', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
   --ease-diorama: cubic-bezier(0.23, 1, 0.32, 1);
-  --diorama-brass: #8a611c;
-  --diorama-brass-line: color-mix(in oklab, #8a611c 34%, var(--border));
-  --diorama-brass-soft: color-mix(in oklab, #a97c36 12%, var(--surface));
+  --diorama-brass: #744f12;
+  --diorama-brass-line: color-mix(in oklab, #744f12 34%, var(--border));
+  --diorama-brass-soft: color-mix(in oklab, #8a611c 12%, var(--surface));
   --diorama-copper: #a4542d;
   --diorama-verdigris: var(--accent);
   --diorama-shadowbox:

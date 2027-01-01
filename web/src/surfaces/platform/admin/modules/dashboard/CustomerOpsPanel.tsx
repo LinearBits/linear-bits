@@ -335,13 +335,33 @@ export function CustomerOpsPanel({
               label="Margin / month"
               value={costs.available ? formatMoney(costs.marginCents) : '—'}
               sub={
-                costs.available
-                  ? `${formatMoney(costs.mrrCents)} MRR − ${formatMoney(costs.fixedCents + costs.variableCents)} costs`
-                  : `set ${(costs.missing ?? []).join(', ') || 'the cost env'}`
+                costs.available ? (
+                  `${formatMoney(costs.mrrCents)} MRR − ${formatMoney(costs.fixedCents + costs.variableCents)} costs`
+                ) : (
+                  <>
+                    Set monthly cost vars
+                    {costs.missing?.length ? (
+                      <span className="sr-only">: {costs.missing.join(', ')}</span>
+                    ) : null}
+                  </>
+                )
               }
               icon={PiggyBankIcon}
               tone="good"
               alarm={costs.available && costs.marginCents < 0}
+              {...(!costs.available && costs.missing?.length
+                ? {
+                    info: {
+                      title: 'Missing cost variables',
+                      summary: 'Set these server env vars to compute monthly margin:',
+                      points: costs.missing.map((name) => (
+                        <code key={name} className="break-words text-xs">
+                          {name}
+                        </code>
+                      )),
+                    },
+                  }
+                : {})}
               {...(costs.available && costs.mrrCents > 0
                 ? {
                     ring: {

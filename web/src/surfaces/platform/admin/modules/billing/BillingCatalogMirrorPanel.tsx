@@ -13,6 +13,11 @@ import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { recordCardClass, useDetailRows } from '@admin/shell/detail/useDetailRows';
 import { RefreshButton } from './BillingWorkbenchControls';
 
+function formatFeatureLabel(key: string): string {
+  const words = key.replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+}
+
 /**
  * Read-only mirror of what the public catalog serves. Editing lives one route
  * away, so the panel says so instead of looking inert.
@@ -81,7 +86,7 @@ function PlansPanel() {
             fields={[
               {
                 label: `${p.features.length} included`,
-                value: p.features.length ? p.features.join(', ') : null,
+                value: p.features.length ? p.features.map(formatFeatureLabel).join(', ') : null,
                 wide: true,
               },
             ]}
@@ -142,8 +147,10 @@ function PlansPanel() {
                 {formatMoney(p.price_cents, { currency: p.currency || 'usd' })}/{p.interval}
               </p>
             </div>
-            <p className="mt-0.5 text-[11px] text-ink3">{p.description}</p>
-            <p className="mt-1 text-[10px] text-ink3">{p.features.join(' · ')}</p>
+            <p className="mt-0.5 text-xs text-ink3">{p.description}</p>
+            <p className="mt-1 text-xs text-ink3">
+              {p.features.map(formatFeatureLabel).join(' · ')}
+            </p>
           </div>
         ))
       )}

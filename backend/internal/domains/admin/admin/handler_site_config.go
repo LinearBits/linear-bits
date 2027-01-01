@@ -113,7 +113,7 @@ func handlePublicAppsConfig(h *Handler, w http.ResponseWriter, r *http.Request) 
 
 	learnEnabled := flagEnabled(featureflags.Learn)
 	erpEnabled := flagEnabled(featureflags.Erp) && viewer != nil && !viewer.IsAnonymous && !viewer.IsSuspended()
-	jobsEnabled := flagEnabled(featureflags.Jobs) && (flagEnabled(featureflags.JobsCustomers) || (viewer != nil && viewer.IsAdmin))
+	jobsEnabled := flagEnabled(featureflags.Jobs) && (flagEnabled(featureflags.JobsCustomers) || (viewer != nil && viewer.HasAdminPanelAccess() && !viewer.IsSuspended()))
 
 	apps := []PublicAppEntry{
 		{ID: "learn", Mode: "learn", Name: "Learn", Label: "Learn", Description: "Problems, courses, Memory Rooms, and study plans", Href: learnHref, Category: "Learning", FeatureFlag: "learn", Enabled: learnEnabled},

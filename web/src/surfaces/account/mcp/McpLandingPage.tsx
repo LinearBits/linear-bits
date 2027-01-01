@@ -256,11 +256,11 @@ export function McpLandingPage() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-semibold text-ink">{sc.label}</h3>
-                        <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink">
+                        <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[12px] text-ink">
                           {sc.scope}
                         </code>
                       </div>
-                      <span className="rounded-full border border-border-muted bg-surface-100 px-2 py-0.5 text-[10px] font-medium text-foreground-light">
+                      <span className="rounded-full border border-border-muted bg-surface-100 px-2 py-0.5 text-xs font-medium text-foreground-light">
                         {sc.isWrite ? 'Write (opt-in)' : 'Read-only'}
                       </span>
                     </div>
@@ -271,7 +271,7 @@ export function McpLandingPage() {
                           <code
                             key={`${t.name}-${idx}`}
                             title={t.description || t.name}
-                            className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                            className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-xs text-ink"
                           >
                             {t.name}
                           </code>
@@ -293,7 +293,7 @@ export function McpLandingPage() {
                         <code
                           key={r.uri}
                           title={r.description || r.title || r.name}
-                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-xs text-ink"
                         >
                           {r.uri}
                         </code>
@@ -302,7 +302,7 @@ export function McpLandingPage() {
                         <code
                           key={tpl.uriTemplate}
                           title={tpl.description || tpl.title || tpl.name}
-                          className="rounded border border-dashed border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-foreground-light"
+                          className="rounded border border-dashed border-border-muted bg-field px-1.5 py-0.5 font-mono text-xs text-foreground-light"
                         >
                           {tpl.uriTemplate}
                         </code>
@@ -318,7 +318,7 @@ export function McpLandingPage() {
                         <code
                           key={pr.name}
                           title={pr.description || pr.title || pr.name}
-                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink"
+                          className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-xs text-ink"
                         >
                           {pr.name}
                         </code>
@@ -364,7 +364,7 @@ export function McpLandingPage() {
             </ul>
             <p className="text-xs text-foreground-light">
               Registry ID{' '}
-              <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink">
+              <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-xs text-ink">
                 {card?.name ?? 'com.linearbits/linearbits'}
               </code>
               , version {card?.version ?? '2.2.0'}

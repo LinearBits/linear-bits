@@ -508,9 +508,9 @@ describe('FlagsWorkbench', () => {
     serveFlagSnapshot(makeFlagSnapshot({}, { storeAvailable: true, storeDegraded: true }));
     renderWorkbench();
 
-    expect(await screen.findByText('degraded')).toBeTruthy();
-    expect(screen.queryByText('available')).toBeNull();
-    expect(screen.queryByText('unavailable')).toBeNull();
+    expect(await screen.findByText('Degraded')).toBeTruthy();
+    expect(screen.queryByText('Available')).toBeNull();
+    expect(screen.queryByText('Unavailable')).toBeNull();
     // The operator has to be told what degraded costs them, not just labelled.
     expect(screen.getByText(/may not stick/)).toBeTruthy();
     expect(screen.queryByText(/Feature-flag storage is unavailable/)).toBeNull();
@@ -523,8 +523,8 @@ describe('FlagsWorkbench', () => {
     serveFlagSnapshot(makeFlagSnapshot());
     renderWorkbench();
 
-    expect(await screen.findByText('available')).toBeTruthy();
-    expect(screen.queryByText('degraded')).toBeNull();
+    expect(await screen.findByText('Available')).toBeTruthy();
+    expect(screen.queryByText('Degraded')).toBeNull();
     expect(screen.queryByText(/may not stick/)).toBeNull();
   });
 
@@ -532,8 +532,8 @@ describe('FlagsWorkbench', () => {
     serveFlagSnapshot(makeFlagSnapshot({}, { storeAvailable: false }));
     renderWorkbench();
 
-    expect(await screen.findByText('unavailable')).toBeTruthy();
-    expect(screen.queryByText('degraded')).toBeNull();
+    expect(await screen.findByText('Unavailable')).toBeTruthy();
+    expect(screen.queryByText('Degraded')).toBeNull();
     expect(screen.queryByText(/may not stick/)).toBeNull();
   });
 
@@ -571,10 +571,10 @@ describe('FlagsWorkbench', () => {
 
     expect(table.querySelectorAll('thead th[scope="col"]')).toHaveLength(5);
     expect(screen.getByRole('columnheader', { name: 'Source' }).className).toContain(
-      'min-[1800px]:table-cell',
+      'xl:table-cell',
     );
     expect(screen.getByRole('columnheader', { name: 'Last change' }).className).toContain(
-      'min-[2200px]:table-cell',
+      '2xl:table-cell',
     );
     const row = control.closest('tr');
     expect(row?.querySelector('th[scope="row"]')?.textContent).toContain('Problem scenes');

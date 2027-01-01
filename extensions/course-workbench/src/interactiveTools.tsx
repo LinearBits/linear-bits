@@ -96,7 +96,7 @@ export function DecisionTreeTool({
                   onClick={() => jumpTo(index)}
                   className={cn(
                     focusRing,
-                    'inline-flex max-w-[16rem] items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    'inline-flex max-w-[16rem] items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
                     isCurrent
                       ? 'border-[var(--accent)]/40 bg-[var(--accent)]/12 text-ink'
                       : 'border-edge/70 bg-panel2/40 text-ink2 hover:border-border-control hover:text-ink',
@@ -111,7 +111,7 @@ export function DecisionTreeTool({
           {result ? (
             <span className="inline-flex items-center gap-1.5">
               <ChevronRightIcon className="size-3.5 text-ink3/60 rtl:-scale-x-100" aria-hidden="true" />
-              <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good/12 px-2.5 py-1 text-[11px] font-semibold text-good">
+              <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good/12 px-2.5 py-1 text-[12px] font-semibold text-good">
                 <CheckCircle2Icon className="size-3 shrink-0" aria-hidden="true" />
                 Recommendation
               </span>
@@ -132,7 +132,7 @@ export function DecisionTreeTool({
                   <SparklesIcon className="size-4" />
                 </span>
                 <div className="space-y-0.5">
-                  <p className="text-[11px] font-medium text-good">Recommended approach</p>
+                  <p className="text-[12px] font-medium text-good">Recommended approach</p>
                   <p className="text-base font-semibold leading-snug text-ink">{result.title}</p>
                 </div>
               </div>
@@ -153,7 +153,7 @@ export function DecisionTreeTool({
         ) : node ? (
           <div className="flex flex-col gap-4 rounded-xl border border-edge/80 bg-panel2/20 p-5">
             <div className="space-y-1.5">
-              <span className="inline-flex items-center rounded-full border border-edge/80 bg-panel px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink3">
+              <span className="inline-flex items-center rounded-full border border-edge/80 bg-panel px-2 py-0.5 text-[12px] font-medium tabular-nums text-ink3">
                 Question {formatNumber(path.length)}
               </span>
               <p className="text-balance text-base font-semibold leading-snug text-ink sm:text-[17px]">
@@ -179,7 +179,7 @@ export function DecisionTreeTool({
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-6 shrink-0 place-items-center rounded-md border border-edge/80 bg-panel2/70 font-mono text-[11px] font-semibold tabular-nums text-ink3 transition-colors group-hover:border-[var(--accent)]/45 group-hover:text-[var(--accent)]"
+                    className="grid size-6 shrink-0 place-items-center rounded-md border border-edge/80 bg-panel2/70 font-mono text-[12px] font-semibold tabular-nums text-ink3 transition-colors group-hover:border-[var(--accent)]/45 group-hover:text-[var(--accent)]"
                   >
                     {index + 1}
                   </span>
@@ -333,7 +333,7 @@ export function MemoryTool({
                   onClick={() => goTo(idx)}
                   className={cn(
                     focusRing,
-                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors',
                     active
                       ? 'border-[var(--accent)]/50 bg-[var(--accent)]/12 text-ink'
                       : past
@@ -343,7 +343,7 @@ export function MemoryTool({
                 >
                   <span
                     className={cn(
-                      'grid size-4 place-items-center rounded-full text-[10px] font-semibold tabular-nums',
+                      'grid size-4 place-items-center rounded-full text-[12px] font-semibold tabular-nums',
                       active
                         ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
                         : 'bg-panel2 text-ink3',
@@ -381,7 +381,7 @@ export function MemoryTool({
             >
               <header className="flex items-center justify-between border-b border-edge/60 pb-2">
                 <p className="text-xs font-semibold text-ink">Stack</p>
-                <span className="text-[11px] tabular-nums text-ink3">
+                <span className="text-[12px] tabular-nums text-ink3">
                   {step.stack.length} {step.stack.length === 1 ? 'frame' : 'frames'}
                 </span>
               </header>
@@ -421,7 +421,7 @@ export function MemoryTool({
                             }
                             className={cn(
                               focusRing,
-                              'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold',
+                              'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[12px] font-semibold',
                               ptrTone,
                             )}
                           >
@@ -444,7 +444,7 @@ export function MemoryTool({
             >
               <header className="flex flex-wrap items-center justify-between gap-2 border-b border-edge/60 pb-2">
                 <p className="text-xs font-semibold text-ink">Heap</p>
-                <div className="flex items-center gap-2 text-[11px] text-ink3">
+                <div className="flex items-center gap-2 text-[12px] text-ink3">
                   {step.heap.some((obj) => obj.fields.some((f) => f.highlight)) ? (
                     <span className="inline-flex items-center gap-1">
                       <span
@@ -481,7 +481,7 @@ export function MemoryTool({
                         <div dir="ltr" className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
                           <span
                             className={cn(
-                              'rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold',
+                              'rounded-md border px-1.5 py-0.5 text-[12px] font-semibold',
                               objTone,
                             )}
                           >
@@ -489,7 +489,7 @@ export function MemoryTool({
                           </span>
                           <Badge>{object.kind}</Badge>
                           {object.header ? (
-                            <span className="text-[11px] text-ink3">{object.header}</span>
+                            <span className="text-[12px] text-ink3">{object.header}</span>
                           ) : null}
                         </div>
                         <ul dir="ltr" className="divide-y divide-edge/50 font-mono text-xs text-ink2">
@@ -672,7 +672,7 @@ export function ClinicTool({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border font-mono text-[11px] font-semibold',
+                    'mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border font-mono text-[12px] font-semibold',
                     isPicked
                       ? correct
                         ? 'border-good bg-good text-[var(--good-contrast)]'

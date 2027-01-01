@@ -57,7 +57,7 @@ export function CodeBlock({
             <TerminalIcon className="size-3.5 shrink-0 text-foreground-muted" aria-hidden="true" />
             {filename ? <span className="truncate font-medium text-ink2">{filename}</span> : null}
             {language ? (
-              <span className="rounded bg-surface-200 px-1.5 py-px text-[10px] uppercase tracking-wider text-foreground-light">
+              <span className="rounded bg-surface-200 px-1.5 py-px text-[12px] uppercase tracking-wider text-foreground-light">
                 {language}
               </span>
             ) : null}

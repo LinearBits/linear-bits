@@ -240,7 +240,7 @@ export function AuthPopoverPanel({
                   >
                     <span
                       aria-hidden
-                      className="grid h-4 w-4 place-items-center rounded-md bg-ink/90 text-[0.5625rem] font-bold text-canvas"
+                      className="grid h-4 w-4 place-items-center rounded-md bg-ink/90 text-[length:var(--fs-xs,12px)] font-bold leading-none text-canvas"
                     >
                       Ξ
                     </span>

@@ -127,18 +127,30 @@ function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () 
             onChange={(event) => set({ capSeats: event.target.value })}
           />
         </FormItemLayout>
-        <FormItemLayout
-          layout="flex-row-reverse"
-          label="Companies can buy this"
+        <label
           htmlFor={`${id}-active`}
+          className="flex max-w-md cursor-pointer items-center justify-between gap-4 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-3 py-2"
         >
-          <input
-            id={`${id}-active`}
-            type="checkbox"
-            checked={draft.active}
-            onChange={(event) => set({ active: event.target.checked })}
-          />
-        </FormItemLayout>
+          <span className="text-xs font-semibold text-ink">Companies can buy this</span>
+          <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
+            <input
+              id={`${id}-active`}
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              checked={draft.active}
+              onChange={(event) => set({ active: event.target.checked })}
+            />
+            <span
+              aria-hidden="true"
+              className="h-5 w-9 rounded-full border border-edge bg-panel2 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4"
+            />
+          </span>
+        </label>
       </FormCardContent>
       <FormCardFooter
         dirty={changed}

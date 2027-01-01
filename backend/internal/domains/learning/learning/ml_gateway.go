@@ -173,16 +173,16 @@ func (h *Handler) mlStore() (mlGatewayStore, bool) {
 
 // --- gates -------------------------------------------------------------------
 
-// mlStaffProfile admits the admin tier (the platform owner or a granted
-// admin). The models inventory and the raw predict console read no account
-// data, but they spend model capacity on arbitrary payloads.
+// mlStaffProfile admits the platform owner or an admin explicitly granted the
+// ML Lab (`ml:view`) module. The models inventory and the raw predict console
+// read no account data, but they spend model capacity on arbitrary payloads.
 func (h *Handler) mlStaffProfile(w http.ResponseWriter, r *http.Request) (*identitykit.Profile, bool) {
 	p, ok := h.ownerProfile(w, r)
 	if !ok {
 		return nil, false
 	}
-	if !p.IsAdminTier() {
-		httputil.WriteErr(w, http.StatusForbidden, "admin required")
+	if !p.CanViewML() {
+		httputil.WriteErr(w, http.StatusForbidden, "ML Lab access required")
 		return nil, false
 	}
 	return p, true

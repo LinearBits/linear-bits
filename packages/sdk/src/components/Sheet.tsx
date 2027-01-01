@@ -97,7 +97,7 @@ export function Sheet({
   shortcutHint,
   sideRail,
   sideRailOpen: controlledRailOpen,
-  defaultSideRailOpen = false,
+  defaultSideRailOpen = true,
   onSideRailOpenChange,
   sideRailToggleLabel = 'Templates',
   sideRailCount,

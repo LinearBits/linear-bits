@@ -778,3 +778,84 @@ func TestAdminOverviewReportsTenantListFailure(t *testing.T) {
 		t.Fatalf("unexpected healthy overview: %+v", okOut)
 	}
 }
+
+type platformWorkspaceStubRuntime struct {
+	stubRuntime
+	platformWS     *erp.WorkspaceSummary
+	quota          erp.WorkspaceCreationQuota
+	lastIdentity   *erp.PadIdentity
+	lastProvision  erp.ProvisionWorkspaceRequest
+}
+
+func (s *platformWorkspaceStubRuntime) EnsurePlatformWorkspace(_ context.Context, id *erp.PadIdentity) (*erp.WorkspaceSummary, error) {
+	s.lastIdentity = id
+	return s.platformWS, nil
+}
+
+func (s *platformWorkspaceStubRuntime) WorkspaceCreationQuotaForIdentity(_ context.Context, id *erp.PadIdentity) (erp.WorkspaceCreationQuota, error) {
+	s.lastIdentity = id
+	return s.quota, nil
+}
+
+func (s *platformWorkspaceStubRuntime) ProvisionWorkspaceForPadUser(_ context.Context, req erp.ProvisionWorkspaceRequest) (*erp.ProvisionWorkspaceResult, error) {
+	s.lastProvision = req
+	return s.provisioned, s.provisionErr
+}
+
+func TestListWorkspacesPrependsPlatformWorkspaceAndUnlimitedOwnerQuota(t *testing.T) {
+	rt := &platformWorkspaceStubRuntime{
+		stubRuntime: stubRuntime{
+			workspaces: []erp.WorkspaceSummary{{TenantID: "t-shop", TenantName: "My Shop", Role: "tenant_admin"}},
+		},
+		platformWS: &erp.WorkspaceSummary{
+			TenantID:   "00000000-0000-4000-8000-000000000001",
+			TenantName: "LinearBits Platform",
+			TenantType: "system",
+			Role:       "tenant_admin",
+		},
+		quota: erp.WorkspaceCreationQuota{Owned: 7, Limit: 0, CanCreate: true, Unlimited: true, BaseDomain: "localhost"},
+	}
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/erp/workspaces", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	var out workspaceDirectoryDTO
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Workspaces) != 2 || out.Workspaces[0].TenantID != "00000000-0000-4000-8000-000000000001" {
+		t.Fatalf("expected LinearBits Platform prepended, got %+v", out.Workspaces)
+	}
+	if !out.CanCreateWorkspace || out.MaxOwnedWorkspaces != 0 || out.OwnedWorkspaceCount != 7 {
+		t.Fatalf("expected unlimited owner quota, got canCreate=%v owned=%d max=%d", out.CanCreateWorkspace, out.OwnedWorkspaceCount, out.MaxOwnedWorkspaces)
+	}
+}
+
+func TestProvisionWorkspaceForwardsEnabledModulesAndOwnerFlag(t *testing.T) {
+	rt := &platformWorkspaceStubRuntime{
+		stubRuntime: stubRuntime{
+			provisioned: &erp.ProvisionWorkspaceResult{TenantID: "t-new", CompanyID: "c-new", Host: "noor-shop", StoreName: "Noor Shop", Status: "provisioned"},
+		},
+	}
+	h := NewHandlerWithRepo(rt, nil, stubSessions{profile: verifiedMember(true)}, WithFeatureGate(stubGate{featureflags.Erp: true}))
+	mux := http.NewServeMux()
+	h.Register(mux)
+
+	body := bytes.NewBufferString(`{"storeName":"Noor Shop","host":"noor-shop","industry":"retail","enabledModules":["loyalty","promotions"]}`)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/erp/workspaces", body))
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status = %d body=%s", rec.Code, rec.Body.String())
+	}
+	if !rt.lastProvision.IsPlatformOwner {
+		t.Fatal("expected IsPlatformOwner=true for platform owner")
+	}
+	if !slices.Equal(rt.lastProvision.EnabledModules, []string{"loyalty", "promotions"}) {
+		t.Fatalf("EnabledModules = %v, want [loyalty promotions]", rt.lastProvision.EnabledModules)
+	}
+}

@@ -54,7 +54,7 @@ func (h *Handler) handleAdminUserWorkspaces(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if !canViewMemberWorkspaces(actor) || h.sessions.IsImpersonating(r.Context()) {
-		httputil.WriteErr(w, http.StatusForbidden, "user or ERP platform console access required")
+		httputil.WriteErr(w, http.StatusForbidden, "ERP platform console access required")
 		return
 	}
 	profileID := strings.TrimSpace(r.PathValue("profileId"))

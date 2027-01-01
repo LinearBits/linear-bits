@@ -141,7 +141,7 @@ export function ComparisonTool({
                           dir="ltr"
                           translate="no"
                           className={cn(
-                            'inline-block rounded-md border border-edge/60 bg-panel2/60 px-1.5 py-0.5 font-mono text-[11px] font-medium leading-snug text-ink',
+                            'inline-block rounded-md border border-edge/60 bg-panel2/60 px-1.5 py-0.5 font-mono text-[12px] font-medium leading-snug text-ink',
                             value.length <= 18 && 'whitespace-nowrap',
                           )}
                         >
@@ -332,7 +332,7 @@ export function ReferenceDeckView({
                 <code
                   dir="ltr"
                   translate="no"
-                  className="block whitespace-pre-wrap break-normal font-mono text-[11.5px] leading-relaxed text-[var(--code-foreground,var(--text-2))]"
+                  className="block whitespace-pre-wrap break-normal font-mono text-[12px] leading-relaxed text-[var(--code-foreground,var(--text-2))]"
                 >
                   {card.signature.split('.').map((part, idx, parts) => (
                     <Fragment key={idx}>
@@ -431,13 +431,13 @@ export function ScenariosTool({
 
             <dl className="divide-y divide-edge/50 text-xs">
               <div className="pb-2.5">
-                <dt className="mb-0.5 text-[11px] font-semibold text-ink3">Problem</dt>
+                <dt className="mb-0.5 text-[12px] font-semibold text-ink3">Problem</dt>
                 <dd className="leading-relaxed text-ink2">
                   <StudyText text={scenario.problem} />
                 </dd>
               </div>
               <div className="py-2.5">
-                <dt className="mb-0.5 text-[11px] font-semibold text-[var(--accent)]">
+                <dt className="mb-0.5 text-[12px] font-semibold text-[var(--accent)]">
                   Course concept
                 </dt>
                 <dd className="font-medium leading-relaxed text-ink">
@@ -445,7 +445,7 @@ export function ScenariosTool({
                 </dd>
               </div>
               <div className="pt-2.5">
-                <dt className="mb-0.5 text-[11px] font-semibold text-ink3">Architecture move</dt>
+                <dt className="mb-0.5 text-[12px] font-semibold text-ink3">Architecture move</dt>
                 <dd className="leading-relaxed text-ink2">
                   <StudyText text={scenario.architectureMove} />
                 </dd>
@@ -457,7 +457,7 @@ export function ScenariosTool({
                 {scenario.metrics.length ? (
                   <div className="flex flex-wrap gap-1.5">
                     {scenario.metrics.map((metric) => (
-                      <Badge key={metric} tone="accent" className="font-mono text-[10.5px]">
+                      <Badge key={metric} tone="accent" className="font-mono text-[12px]">
                         {metric}
                       </Badge>
                     ))}

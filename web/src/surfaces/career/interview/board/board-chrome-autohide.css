@@ -116,16 +116,16 @@ html[data-board-presenting] .board-chrome-reveal {
 
 .board-chrome-coach {
   position: fixed;
-  top: calc(var(--board-chrome-top, 0px) + 18px);
+  top: calc(var(--board-chrome-top, 0px) + 56px);
   left: 50%;
-  z-index: 69;
+  z-index: var(--z-popover, 69);
   max-width: min(460px, calc(100vw - 32px));
   margin: 0;
   padding: 8px 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--panel, #fff);
-  box-shadow: 0 12px 30px rgb(0 0 0 / 0.14);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--surface, var(--panel, #fff));
+  box-shadow: var(--shadow-floating, 0 12px 30px rgb(0 0 0 / 0.14));
   color: var(--text-2);
   font-size: 12px;
   font-weight: 550;

@@ -29,8 +29,11 @@ export function SearchTrigger({
         aria-keyshortcuts="Meta+K Control+K"
       >
         <SearchIcon className="size-3.5 shrink-0 text-foreground-lighter" aria-hidden="true" />
-        <span className="hidden sm:inline">Search…</span>
+        <span dir="auto" className="hidden sm:inline">
+          Search…
+        </span>
         <kbd
+          dir="ltr"
           aria-hidden="true"
           className="ms-auto hidden items-center rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[length:max(12px,var(--fs-xs,0.75rem))] leading-none text-foreground-lighter md:inline-flex"
         >

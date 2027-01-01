@@ -142,7 +142,15 @@ function StudyTopics({ courses }: { courses: readonly Course[] }) {
   );
 }
 
-export function LearnArcade({ guest }: { guest: boolean }) {
+export function LearnArcade({
+  guest,
+  headingLevel = 1,
+  headingId = 'learning-dashboard-title',
+}: {
+  guest: boolean;
+  headingLevel?: 1 | 2;
+  headingId?: string;
+}) {
   const [selected, setSelected] = useState(SCRATCH_PUZZLES[0]!);
   const practice = useRef<HTMLDivElement>(null);
   const binarySearch = SCRATCH_PUZZLES.find((puzzle) => puzzle.pluginId === 'binary-search')!;
@@ -202,8 +210,9 @@ export function LearnArcade({ guest }: { guest: boolean }) {
   return (
     <div className="learn-arcade">
       <WorkspacePageHeader
-        variant="inline"
-        id="learning-dashboard-title"
+        variant={headingLevel === 2 ? 'section' : 'inline'}
+        headingLevel={headingLevel}
+        id={headingId}
         title={guest ? 'Learn algorithms' : 'My learning'}
         titleAccessory={
           <ul className="learn-arcade__telemetry" aria-label="Studio at a glance">

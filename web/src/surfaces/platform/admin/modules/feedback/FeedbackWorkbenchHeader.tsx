@@ -99,6 +99,11 @@ export function FeedbackWorkbenchHeader({
             <ClipboardListIcon className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden xl:inline">Report a task</span>
           </button>
+          {loadedAt && !loading && !listError ? (
+            <span className="hidden text-[12px] text-ink3 xl:inline">
+              Updated {relativeTime(loadedAt)}
+            </span>
+          ) : null}
           <button
             tabIndex={0}
             type="button"
@@ -113,13 +118,7 @@ export function FeedbackWorkbenchHeader({
               aria-hidden="true"
             />
             <span className={listError ? 'text-warn' : 'hidden xl:inline'}>
-              {listError
-                ? 'Degraded'
-                : loading
-                  ? 'Loading…'
-                  : loadedAt
-                    ? relativeTime(loadedAt)
-                    : 'Refresh'}
+              {listError ? 'Degraded' : loading ? 'Loading…' : 'Refresh'}
             </span>
           </button>
         </>

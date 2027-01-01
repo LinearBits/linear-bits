@@ -135,7 +135,7 @@ export function TopBar({
             <BrandMark />
             <div className="leading-none">
               <div className="text-sm font-semibold tracking-tight text-ink">Animation Hub</div>
-              <div className="hidden text-[10px] text-ink3 sm:block">Linear Animations studio</div>
+              <div className="hidden text-[12px] text-ink3 sm:block">Linear Animations studio</div>
             </div>
           </>
         )}
@@ -168,7 +168,7 @@ export function TopBar({
             aria-keyshortcuts="/"
             autoComplete="off"
             spellCheck={false}
-            placeholder="Search…"
+            placeholder="Filter animations…"
             className="h-[var(--studio-control-h,2rem)] min-w-0 flex-1 rounded-md border border-edge bg-bg ps-9 pe-2 text-sm text-ink outline-none transition-colors placeholder:text-ink3 focus:border-accent/60 focus:ring-2 focus:ring-ring/30 [&::-webkit-search-cancel-button]:hidden"
           />
           <div className="flex shrink-0 items-center gap-1 empty:hidden">

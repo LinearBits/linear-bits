@@ -202,7 +202,7 @@ export function SearchField({
       {value ? null : (
         <kbd
           aria-hidden
-          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1 font-mono text-[0.7rem] text-ink2"
+          className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-b-2 border-edge bg-panel2 px-1 font-mono text-[12px] text-ink2"
         >
           /
         </kbd>

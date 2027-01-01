@@ -215,7 +215,7 @@ export function EmbedRoomPage({ slug }: EmbedRoomProps) {
       </div>
 
       <footer className="lb-embed-footer">
-        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
+        <span className="lb-embed-footer-note">
           Interactive visual learning powered by LinearBits
         </span>
         <a

@@ -176,31 +176,48 @@ describe('adminRegistry', () => {
     expect(getAdminModule('/growth')).toBe(growth);
   });
 
-  it('registers ML Lab as an owner-only insights module', () => {
+  it('registers ML Lab as a delegable view-only insights module', () => {
     const ml = adminModules.find((module) => module.id === 'ml');
     expect(ml).toMatchObject({
       title: 'ML Lab',
       group: 'Insights',
-      ownerOnly: true,
       path: 'ml',
     });
+    expect(ml?.ownerOnly).toBeUndefined();
     expect(getAdminModule('/ml')).toBe(ml);
     expect(getAdminRouteModule('/ml')).toBe(ml);
-    // Owner-only rides no catalog row, so no grant can open it.
-    expect(ADMIN_MODULE_CATALOG.some((module) => (module.id as string) === 'ml')).toBe(false);
-    const scopedAdmin = {
+    expect(ADMIN_MODULE_CATALOG.find((module) => module.id === 'ml')).toMatchObject({
+      viewOnly: true,
+    });
+    const ungrantedAdmin = {
       admin_role: 'admin',
       email: 'ops@linearbits.com',
       admin_modules: { analytics: 'manage', feedback: 'manage' },
     } as unknown as Profile;
-    expect(visibleAdminModules(scopedAdmin).some((module) => module.id === 'ml')).toBe(false);
+    expect(visibleAdminModules(ungrantedAdmin).some((module) => module.id === 'ml')).toBe(false);
+    const grantedAdmin = {
+      admin_role: 'admin',
+      email: 'ops@linearbits.com',
+      admin_modules: { ml: 'view' },
+    } as unknown as Profile;
+    expect(visibleAdminModules(grantedAdmin).some((module) => module.id === 'ml')).toBe(true);
   });
 
-  it('keeps internal Docs and Extensions owner-only and directly addressable', () => {
+  it('keeps Extensions owner-only and makes Docs/Audit view-only delegable', () => {
     const docs = adminModules.find((module) => module.id === 'docs');
-    expect(docs).toMatchObject({ title: 'Docs', group: 'Platform', ownerOnly: true, path: 'docs' });
+    expect(docs).toMatchObject({ title: 'Docs', group: 'Platform', path: 'docs' });
+    expect(docs?.ownerOnly).toBeUndefined();
     expect(getAdminRouteModule('/docs')).toBe(docs);
-    expect(ADMIN_MODULE_CATALOG.some((module) => (module.id as string) === 'docs')).toBe(false);
+    expect(ADMIN_MODULE_CATALOG.find((module) => module.id === 'docs')).toMatchObject({
+      viewOnly: true,
+    });
+
+    const audit = adminModules.find((module) => module.id === 'audit');
+    expect(audit).toMatchObject({ title: 'Audit log', group: 'Platform', path: 'audit' });
+    expect(audit?.ownerOnly).toBeUndefined();
+    expect(ADMIN_MODULE_CATALOG.find((module) => module.id === 'audit')).toMatchObject({
+      viewOnly: true,
+    });
 
     const extensions = adminModules.find((module) => module.id === 'extensions');
     expect(extensions).toMatchObject({

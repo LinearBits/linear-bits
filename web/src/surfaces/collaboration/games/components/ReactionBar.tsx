@@ -51,8 +51,8 @@ export function ReactionPicker({ onPick, label, reactions = CHAT_REACTIONS }: Re
       {open ? (
         <div
           className={cn(
-            'absolute bottom-[calc(100%+8px)] start-0 z-50 w-[10.5rem]',
-            'rounded-2xl border border-edge bg-[var(--surface-glass)] p-1.5 shadow-[0_20px_58px_rgba(15,23,42,0.18)] backdrop-blur-xl',
+            'absolute bottom-[calc(100%+8px)] start-0 z-[var(--z-dropdown)] w-[10.5rem]',
+            'rounded-lg border border-edge bg-panel p-1.5 shadow-floating',
             'animate-in fade-in slide-in-from-bottom-1 duration-150 motion-reduce:animate-none',
             'reaction-picker__panel',
           )}

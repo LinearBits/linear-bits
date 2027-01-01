@@ -241,7 +241,7 @@ export function FormItemLayout({
             ) : null}
             {afterLabel}
             {labelOptional ? (
-              <span className="text-[11px] font-normal text-ink3">{labelOptional}</span>
+              <span className="text-[12px] font-normal text-ink3">{labelOptional}</span>
             ) : null}
           </div>
         ) : null}
@@ -536,7 +536,7 @@ export function RadioGroupCardItem({
             {label}
           </span>
           {description ? (
-            <span className="mt-0.5 block text-[11px] leading-snug text-ink3">{description}</span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-ink3">{description}</span>
           ) : null}
         </span>
       </div>

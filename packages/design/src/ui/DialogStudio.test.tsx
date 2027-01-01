@@ -177,8 +177,13 @@ describe('DialogStudio primitives', () => {
       </SidePanel>,
     );
 
-    const railToggle = screen.getByRole('button', { name: 'Show templates' });
-    fireEvent.click(railToggle);
+    // Template rail is open by default and toggles cleanly via the header toggle
+    expect(screen.getByRole('button', { name: 'Read all' })).toBeTruthy();
+    const hideToggle = screen.getByRole('button', { name: 'Hide templates' });
+    fireEvent.click(hideToggle);
+    expect(screen.queryByRole('button', { name: 'Read all' })).toBeNull();
+    const showToggle = screen.getByRole('button', { name: 'Show templates' });
+    fireEvent.click(showToggle);
     expect(screen.getByRole('button', { name: 'Read all' })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Expand panel width' }));

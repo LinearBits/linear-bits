@@ -10,6 +10,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 type listUsersFilter struct {
@@ -161,6 +162,11 @@ type userPatchError struct {
 
 func (e *userPatchError) Error() string { return e.msg }
 
+// Unwrap marks every curated refusal from resolveUserPatch as an explicit
+// client-safe error so WriteClientErr surfaces the actionable policy reason
+// (e.g. unverified email or disallowed domain) instead of a bare "forbidden".
+func (e *userPatchError) Unwrap() error { return httputil.NewClientError(e.msg) }
+
 func userPatchErrorf(status int, format string, args ...any) error {
 	return &userPatchError{status: status, msg: fmt.Sprintf(format, args...)}
 }
@@ -302,9 +308,12 @@ func resolveUserPatch(
 		if len(newGrants) != len(*adminModules) {
 			return userPatchResolved{}, userPatchErrorf(userPatchStatusBadRequest, "invalid module grant: unknown module or level")
 		}
-		for id := range newGrants {
+		for id, level := range newGrants {
 			if !identitykit.IsDelegableAdminModuleID(id) {
 				return userPatchResolved{}, userPatchErrorf(userPatchStatusForbidden, "the %s module is reserved for the platform owner", id)
+			}
+			if identitykit.IsViewOnlyAdminModuleID(id) && level == identitykit.GrantManage {
+				return userPatchResolved{}, userPatchErrorf(userPatchStatusBadRequest, "the %s module only supports view access", id)
 			}
 		}
 	}
@@ -435,7 +444,11 @@ func (h *Handler) patchUserWithAudit(
 	// A role change still force-logs-out the target; a grants-only edit does
 	// not. Revoking a module is not a reason to end someone's session, and the
 	// auth cache invalidation below applies the change within the request.
-	if err := h.h1.Profiles.UpdateProfilePatchTx(ctx, tx, uid, newDisplay, newIsAdmin, newRole, grantsJSON, roleChanged); err != nil {
+	actorID := ""
+	if actor != nil {
+		actorID = actor.ID
+	}
+	if err := h.h1.Profiles.UpdateProfilePatchTx(ctx, tx, uid, newDisplay, newIsAdmin, newRole, grantsJSON, roleChanged, actorID); err != nil {
 		return nil, "", err
 	}
 

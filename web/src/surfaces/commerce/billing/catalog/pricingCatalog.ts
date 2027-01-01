@@ -288,7 +288,7 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
  * names debug traces. `canvas` stays off Learn cards: it is footer-only.
  */
 const LEARN_CARD_FEATURES: Record<string, string[]> = {
-  free: ['premium_content', 'problem_scenes', 'memorization', 'learn'],
+  free: ['premium_content', 'problem_scenes', 'memorization'],
   pro: [
     'personalization',
     'code_execution',

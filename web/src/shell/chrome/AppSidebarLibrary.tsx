@@ -69,7 +69,7 @@ function CourseTopics({
               title={`${cat.title} · ${done}/${total}`}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'app-sidebar__topic flex min-w-0 flex-1 flex-col gap-0.5 text-left transition-colors',
+                'app-sidebar__topic flex min-w-0 flex-1 flex-col gap-0.5 text-start transition-colors',
                 active ? ROW_CURRENT : ROW_IDLE,
               )}
             >
@@ -157,7 +157,7 @@ function CourseLessons({
               aria-label={`${lesson.title}${done ? ', done' : ''}${lock.ariaSuffix}`}
               aria-current={current ? 'page' : undefined}
               className={cn(
-                'app-sidebar__topic flex min-w-0 flex-1 items-center gap-1 text-left transition-colors',
+                'app-sidebar__topic flex min-w-0 flex-1 items-center gap-1 text-start transition-colors',
                 current ? ROW_CURRENT : ROW_IDLE,
               )}
             >

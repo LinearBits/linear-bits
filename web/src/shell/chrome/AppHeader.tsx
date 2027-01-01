@@ -331,7 +331,7 @@ export function AppHeader({
           {desktopNavHidden && !isPhone && (
             <div className="app-header__quick">
               <ErrorBoundary label="header-quick-actions" fallback={null}>
-                <Suspense fallback={null}>
+                <Suspense fallback={<span className="h-7 w-24 shrink-0" aria-hidden="true" />}>
                   <HeaderQuickActions
                     mode={productMode}
                     signedIn={signedIn || canSpeculateSignedInSession(auth)}
@@ -385,7 +385,9 @@ export function AppHeader({
 
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
               {!inErpRoute && !inJobsRoute && route !== 'admin' && (
-                <Suspense fallback={null}>
+                <Suspense
+                  fallback={<span className="app-header__icon-btn shrink-0" aria-hidden="true" />}
+                >
                   <CollabHeaderCapsule
                     compact={isPhone || learnWorkspace}
                     {...(learnWorkspace ? { className: 'app-header__collab' } : {})}

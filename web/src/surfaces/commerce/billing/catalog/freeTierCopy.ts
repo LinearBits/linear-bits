@@ -91,10 +91,10 @@ export function buildFreeTierCopy(
     proBlurb,
     faqAnswer: full
       ? `Open the full problem library, Python reference solutions, lessons, and Memory Rooms free with an account, or explore Easy problems and the Free Practice set without signing in. ${keepsLine} Free also includes ${
-          freeTaste ? `${freeTaste}, ` : ''
+          freeTaste ? `${freeTaste}, and ` : ''
         }one live Canvas board.`
       : `Browse ${library.charAt(0).toLowerCase()}${library.slice(1)}, lessons, and Memory Rooms without an account. You can also preview Medium and Hard problem statements. ${keepsLine} Free also includes ${
-          freeTaste ? `${freeTaste}, ` : ''
+          freeTaste ? `${freeTaste}, and ` : ''
         }one live Canvas board.`,
     heroLede: `${lead}. ${proBlurb}`,
     ctaLede: full

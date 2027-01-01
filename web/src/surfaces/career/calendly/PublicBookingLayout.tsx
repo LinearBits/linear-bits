@@ -168,7 +168,7 @@ export function BookingEventInfo({
           <CalAvatar name={ownerName} seed={ownerName} className="h-7 w-7 text-xs" />
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-ink">{ownerName}</p>
-            <span className="text-[0.625rem] text-ink3">Host</span>
+            <span className="text-[12px] text-ink3">Host</span>
           </div>
         </div>
       ) : null}
@@ -206,7 +206,7 @@ export function BookingEventInfo({
           <p className="flex items-center gap-1 font-semibold text-ink">
             <SparklesIcon className="h-3.5 w-3.5 text-accent" /> Candidate Prep
           </p>
-          <p className="mt-1 text-[0.6875rem] leading-relaxed text-ink3">
+          <p className="mt-1 text-[12px] leading-relaxed text-ink3">
             Live coding environment with multi-language execution and whiteboard canvas.
           </p>
         </div>

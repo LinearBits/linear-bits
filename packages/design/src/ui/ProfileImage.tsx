@@ -41,7 +41,7 @@ export function ProfileImage({ name, src, color, labelled = false, className }: 
       {...(labelled ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true })}
       style={color ? { backgroundColor: color } : undefined}
       className={cn(
-        'inline-flex items-center justify-center text-[0.65rem] font-bold leading-none',
+        'inline-flex items-center justify-center text-xs font-bold leading-none',
         color ? 'text-primary-solid-foreground' : 'bg-surface-300 text-ink2',
         frame,
       )}

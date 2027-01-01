@@ -175,7 +175,7 @@ export function EntriesPanel({
                 className="h-auto min-w-0 flex-col gap-0 px-1 py-1 tabular-nums sm:min-w-11"
                 onClick={() => setDay(activeDay === key ? '' : key)}
               >
-                <span className="text-[11px]">
+                <span className="text-[12px]">
                   {date.toLocaleDateString(undefined, { weekday: 'short' })}
                 </span>
                 <span

@@ -456,7 +456,7 @@ export function SidebarControlMenu({
               className={cx(
                 focusRing,
                 RADIUS_CTRL,
-                'flex w-full items-center gap-2 px-2 py-1.5 text-left text-[0.8125rem] transition-colors',
+                'flex w-full items-center gap-2 px-2 py-1.5 text-start text-[0.8125rem] transition-colors',
                 checked
                   ? 'bg-panel2 font-medium text-ink'
                   : 'text-ink2 hover:bg-panel2 hover:text-ink',
@@ -626,8 +626,8 @@ export function SidebarTooltip({
         <span>{label}</span>
         {keys.map((key, index) => (
           <Fragment key={`${index}:${key}`}>
-            {index > 0 && <span className="text-[10px] font-normal text-ink3">then</span>}
-            <kbd className="rounded border border-edge bg-panel2 px-1 py-px font-mono text-[10px] text-ink3">
+            {index > 0 && <span className="text-[12px] font-normal text-ink3">then</span>}
+            <kbd className="rounded border border-edge bg-panel2 px-1 py-px font-mono text-[12px] text-ink3">
               {key}
             </kbd>
           </Fragment>

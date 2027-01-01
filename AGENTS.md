@@ -16,6 +16,7 @@ These instructions apply to every AI or automation agent working in this reposit
 - Do not rerun a large suite for an unchanged commit when current evidence already exists. Record the tested commit and reuse that evidence.
 - A unit suite is not a release. Customer readiness also requires build, migration/seed, deployed health, public smoke, browser flow, and authenticated persistence evidence where applicable.
 - Use the existing Google release-test account designated by the maintainer. Never create a replacement, expose its cookie or credentials, or use it for destructive, billing, checkout, or payment actions. A harmless learning-progress write is allowed only when the user authorizes release validation.
+- **Local ERP owner workspace testing**: Whenever testing ERP locally as the platform owner or delegated `erp-platform` admins, ALWAYS use the seeded private-repo `LINEARBITS` owner workspace (`3fe04af4-c111-55e1-950d-90b8d9fd3534`) with its default production owner companies — **Noor Shop** (`NOOR-SHOP`), **Totsy Joy** (`TOTSY-JOY`), and **LinearBits Platform** (`LB-PLATFORM`). Local launchers (`make start`, `make backend`, `make community-dev`) and `make seed-owner-erp` (`scripts/seed-owner-erp.sh`) ingest this bundle automatically from `../linear-private/linear-erp/backend/db/seed/data/tenants/LINEARBITS` into loopback PostgreSQL. Never substitute synthetic empty workspaces when validating owner/admin ERP flows locally.
 
 ## Build and deploy
 

@@ -259,7 +259,7 @@ function Tab({
         data-dock-tab={panelId}
         onClick={() => dispatch({ type: 'setActive', slot, panel: panelId })}
         className={cn(
-          'flex h-8 items-center gap-1.5 rounded-md ps-2 text-[11px] font-medium transition-colors',
+          'flex h-8 items-center gap-1.5 rounded-md ps-2 text-[12px] font-medium transition-colors',
           FOCUS_RING,
           active ? 'pe-1 text-ink' : 'pe-2 text-ink3 hover:text-ink2',
         )}

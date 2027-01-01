@@ -22,6 +22,7 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
 import { cn } from '@linearbits/shared/ui/cn';
+import type { FlagDraft } from './flagDrafts';
 import { FlagDetailSheet } from './FlagDetailSheet';
 import { activeFilterCount, FlagFiltersPopover } from './FlagFiltersPopover';
 import { FlagDriftPanel, FlagFleetPanel, FlagHistoryPanel, StagedChangesTable } from './FlagPanels';
@@ -132,6 +133,13 @@ export function FlagsWorkbench() {
     });
   }, []);
 
+  const setDraft = model.setDraft;
+  const handleRowDraft = useCallback(
+    (row: FlagRowModel, draft: FlagDraft | null) => setDraft(row.key, draft),
+    [setDraft],
+  );
+  const handleOpenDetail = useCallback((row: FlagRowModel) => setDetailKey(row.key), []);
+
   // Takes the rows it should act on rather than a group id: the header, its
   // count and its rows are all the FILTERED set, so acting on the unfiltered
   // group staged flags the operator could not see and had no way to review.
@@ -142,10 +150,10 @@ export function FlagsWorkbench() {
         // build never compiled in, and never restage something already off —
         // the batch cap is 50 and every slot counts.
         if (flagInoperable(row) || !row.desired) continue;
-        model.setDraft(row.key, { kind: 'set', enabled: false });
+        setDraft(row.key, { kind: 'set', enabled: false });
       }
     },
-    [model],
+    [setDraft],
   );
 
   const renderSwitchboard = (): ReactNode => (
@@ -259,8 +267,8 @@ export function FlagsWorkbench() {
         <FlagSwitchboardTable
           sections={sections}
           lockReason={lockReason}
-          onDraft={(row, draft) => model.setDraft(row.key, draft)}
-          onOpenDetail={(row) => setDetailKey(row.key)}
+          onDraft={handleRowDraft}
+          onOpenDetail={handleOpenDetail}
           openKey={detailKey}
           onStageGroupOff={stageGroupOff}
         />

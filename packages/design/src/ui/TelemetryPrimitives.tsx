@@ -154,11 +154,12 @@ export function TimestampInfo({
               ref={panelRef}
               id={popoverId}
               role="dialog"
+              aria-modal="false"
               aria-label="Timestamp details"
               style={panelStyle}
               className="fixed z-[var(--z-popover,400)] w-72 rounded-[var(--radius)] border border-edge bg-panel p-1.5 shadow-lg"
             >
-              <div className="mb-1 flex items-center justify-between px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.06em] text-ink3">
+              <div className="mb-1 flex items-center justify-between px-2 py-0.5 text-[12px] font-mono uppercase tracking-[0.06em] text-ink3">
                 <span>Timestamp</span>
                 <span>Click row to copy</span>
               </div>
@@ -208,7 +209,7 @@ export function StatusCode({ code, tone, className, ...props }: StatusCodeProps)
       data-slot="status-code"
       data-tone={resolvedTone}
       className={cn(
-        'inline-flex h-5 items-center rounded-[4px] border px-1.5 font-mono text-[11px] font-medium leading-none tabular-nums',
+        'inline-flex h-5 items-center rounded-[4px] border px-1.5 font-mono text-[12px] font-medium leading-none tabular-nums',
         STATUS_CODE_CLS[resolvedTone],
         className,
       )}

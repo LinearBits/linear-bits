@@ -100,7 +100,7 @@ function SectionView({ section }: { readonly section: CourseStudyCheatsheetSecti
           <Heading id={headingId} className="text-[14px] font-semibold leading-snug text-ink">
             {section.topicTitle}
           </Heading>
-          <div className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-ink3">
+          <div className="flex shrink-0 items-center gap-2 text-[12px] tabular-nums text-ink3">
             {section.definitions.length + section.rules.length}
             <span data-print="hide">
               <CopyButton
@@ -141,7 +141,7 @@ function SectionView({ section }: { readonly section: CourseStudyCheatsheetSecti
           {ruleGroups.map((group, groupIndex) => (
             <div key={`${group.lessonTitle}-${groupIndex}`} className="flex flex-col gap-1">
               {group.lessonTitle ? (
-                <p className="text-[11px] font-medium text-[var(--accent)]">{group.lessonTitle}</p>
+                <p className="text-[12px] font-medium text-[var(--accent)]">{group.lessonTitle}</p>
               ) : null}
               <ul className="list-disc space-y-1 ps-4 text-xs leading-relaxed text-ink2">
                 {group.texts.map((text, idx) => (

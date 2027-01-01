@@ -89,7 +89,7 @@ export function FilterPopover<T extends object, K extends keyof T = keyof T>({
         </span>
         <ChevronDownIcon aria-hidden="true" className="size-3.5 shrink-0 text-ink3" />
       </button>
-      <PopoverMenuPanel menu={menu} role="dialog" aria-label={title}>
+      <PopoverMenuPanel menu={menu} role="dialog" aria-modal="false" aria-label={title}>
         {searchable ? (
           <input
             type="search"

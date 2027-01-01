@@ -35,9 +35,9 @@ export function StagedChangesTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-edge">
-      <table className="w-full min-w-[20rem] border-collapse text-left text-xs">
+      <table className="w-full min-w-[20rem] border-collapse text-start text-xs">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-[10px] uppercase tracking-wider text-ink3">
+        <thead className="bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-[12px] uppercase tracking-wider text-ink3">
           <tr>
             <th scope="col" className="px-2 py-1.5 font-semibold">
               Flag
@@ -59,7 +59,7 @@ export function StagedChangesTable({
               <th scope="row" className="px-2 py-1.5 font-medium text-ink">
                 {change.label}
                 {notes?.get(change.key) ? (
-                  <span className="block text-[10px] font-normal text-ink3">
+                  <span className="block text-[12px] font-normal text-ink3">
                     {notes.get(change.key)}
                   </span>
                 ) : null}
@@ -102,13 +102,13 @@ export function ConflictPanel({ model }: { model: FlagsModel }) {
             className="rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-2"
           >
             <p className="text-xs font-semibold text-ink">{row.label}</p>
-            <p className="text-[11px] text-ink3">
+            <p className="text-[12px] text-ink3">
               Now {row.server.enabled ? 'on' : 'off'}
               {row.reason ? ` — “${row.reason}”` : ''}
               {row.updatedAt ? ` · ${formatDateTime(row.updatedAt)}` : ''}
             </p>
             {row.agreesWithDraft ? (
-              <p className="text-[11px] text-good">
+              <p className="text-[12px] text-good">
                 They already made the change you staged — taking theirs is a no-op.
               </p>
             ) : null}
@@ -191,7 +191,9 @@ export function FlagFleetPanel({
         />
         <StatCard
           label="Storage"
-          value={health === 'healthy' ? 'available' : health}
+          value={
+            health === 'healthy' ? 'Available' : health.charAt(0).toUpperCase() + health.slice(1)
+          }
           icon={ServerCogIcon}
           tone={health === 'healthy' ? 'good' : 'warn'}
           info={{
@@ -238,7 +240,7 @@ function RevertButton({ model, entryId }: { model: FlagsModel; entryId: number }
     <button
       tabIndex={disabled ? -1 : 0}
       type="button"
-      className={cn(btnCls, 'min-h-7 px-2 text-[11px]')}
+      className={cn(btnCls, 'min-h-7 px-2 text-[12px]')}
       disabled={disabled}
       title={title}
       aria-label={`Revert change #${entryId}`}
@@ -277,7 +279,7 @@ function HistoryTable({ model }: { model: FlagsModel }) {
             },
           ]}
         >
-          <p className="mt-2 text-[11px] text-ink3">
+          <p className="mt-2 text-[12px] text-ink3">
             Revert stages the values this change replaced, with a pre-filled reason; nothing goes
             live until the batch is published.
           </p>
@@ -289,9 +291,9 @@ function HistoryTable({ model }: { model: FlagsModel }) {
   });
   return (
     <div className="overflow-x-auto rounded-xl border border-edge">
-      <table className="w-full min-w-[28rem] border-collapse text-left text-[11px]">
+      <table className="w-full min-w-[28rem] border-collapse text-start text-[12px]">
         <caption className="sr-only">Feature flag change history</caption>
-        <thead className="bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-[10px] uppercase tracking-wider text-ink3">
+        <thead className="bg-[color:color-mix(in_srgb,var(--surface-2)_70%,transparent)] text-[12px] uppercase tracking-wider text-ink3">
           <tr>
             <th scope="col" className="px-2.5 py-1.5 font-semibold">
               Change
@@ -392,7 +394,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
       {drift.clientOnly.length > 0 ? (
         <div className={bad}>
           <p className="font-semibold">Switch does nothing</p>
-          <p className="text-[11px]">
+          <p className="text-[12px]">
             {drift.clientOnly.join(', ')} — gated in this build but unknown to the API, so the value
             never reaches a learner and cannot be stored.
           </p>
@@ -401,7 +403,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
       {drift.serverOnly.length > 0 ? (
         <div className={warn}>
           <p className="font-semibold">Live but invisible here</p>
-          <p className="text-[11px]">
+          <p className="text-[12px]">
             {drift.serverOnly.map((state) => state.key).join(', ')} — the API enforces these and
             this build has no entry for them.
           </p>
@@ -410,7 +412,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
       {drift.dependencyMismatch.length > 0 ? (
         <div className={bad}>
           <p className="font-semibold">Dependencies disagree</p>
-          <ul className="text-[11px]">
+          <ul className="text-[12px]">
             {drift.dependencyMismatch.map((entry) => (
               <li key={entry.key}>
                 {entry.key}: console needs [{entry.client.join(', ') || 'nothing'}], API resolves
@@ -418,7 +420,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
               </li>
             ))}
           </ul>
-          <p className="text-[11px]">
+          <p className="text-[12px]">
             Effective values shown here are resolved by the API, so this console can report a flag
             on while the learner&apos;s own resolution blocks the page.
           </p>
@@ -427,7 +429,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
       {drift.defaultMismatch.length > 0 ? (
         <div className={warn}>
           <p className="font-semibold">Shipped defaults disagree</p>
-          <ul className="text-[11px]">
+          <ul className="text-[12px]">
             {drift.defaultMismatch.map((entry) => (
               <li key={entry.key}>
                 {entry.key}: console {entry.client ? 'on' : 'off'}, API{' '}
@@ -437,7 +439,7 @@ export function FlagDriftPanel({ drift }: { drift: FlagDrift }) {
           </ul>
         </div>
       ) : null}
-      <div className="flex items-center gap-1 text-[11px] text-ink3">
+      <div className="flex items-center gap-1 text-[12px] text-ink3">
         <span>How to fix drift</span>
         <InfoButton
           label="How to fix registry drift"

@@ -40,10 +40,10 @@ export function canOpenResumeStudio(profile: Profile | null): boolean {
 }
 
 /**
- * Jobs opens for the admin tier during its preview, and for every account once
- * the `jobs_customers` flag is on. Callers pass `false` for an impersonated
+ * Jobs opens for platform staff during its preview, and for every account once
+ * the `jobs_customers` flag is on. Callers pass `null` for an impersonated
  * session: an admin viewing a member's account sees what that member sees.
  */
 export function canOpenJobs(profile: Profile | null, customersEnabled: boolean): boolean {
-  return customersEnabled || isAdminTier(profile);
+  return customersEnabled || canOpenAdminConsole(profile);
 }

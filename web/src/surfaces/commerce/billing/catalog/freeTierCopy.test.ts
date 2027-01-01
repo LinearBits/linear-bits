@@ -78,7 +78,7 @@ describe('freeTierCopy', () => {
   it('names the free hosted-run taste only from a non-zero catalog allowance', () => {
     const taste = buildFreeTierCopy(90, null, null, null, { limit: 3, period: 'day' });
     expect(taste.freeBlurb).toContain('with 3 hosted runs a day and one live Canvas board');
-    expect(taste.faqAnswer).toContain('3 hosted runs a day, one live Canvas board');
+    expect(taste.faqAnswer).toContain('3 hosted runs a day, and one live Canvas board');
     const none = buildFreeTierCopy(90, null, null, null, { limit: 0, period: 'day' });
     expect(none.freeBlurb).toContain('saved in this browser, with one live Canvas board.');
     expect(none.freeBlurb).not.toMatch(/hosted runs?/);

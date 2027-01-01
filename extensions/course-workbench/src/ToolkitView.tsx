@@ -182,7 +182,7 @@ function ToolRail({
           <div key={group.kind} className="flex flex-col gap-1">
             <p
               id={`${headingId}-${group.kind}`}
-              className="flex items-center gap-1.5 px-2 pb-0.5 text-[11px] font-medium text-ink3"
+              className="flex items-center gap-1.5 px-2 pb-0.5 text-[12px] font-medium text-ink3"
             >
               <GroupIcon className="size-3.5 shrink-0 opacity-75" aria-hidden="true" />
               <span>{meta.heading}</span>
@@ -330,11 +330,11 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
               <header className="flex flex-col gap-1.5 border-b border-edge/60 pb-4">
                 {currentMeta && CurrentIcon ? (
                   <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/28 bg-[var(--accent)]/8 px-2 py-0.5 text-[11px] font-medium text-[var(--accent)]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/28 bg-[var(--accent)]/8 px-2 py-0.5 text-[12px] font-medium text-[var(--accent)]">
                       <CurrentIcon className="size-3 shrink-0" aria-hidden="true" />
                       {currentMeta.prefix}
                     </span>
-                    <span className="text-[11px] tabular-nums text-ink3">
+                    <span className="text-[12px] tabular-nums text-ink3">
                       {currentIndex + 1} of {tools.length}
                     </span>
                   </div>
@@ -377,7 +377,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                         aria-hidden="true"
                       />
                       <span className="min-w-0">
-                        <span className="block text-[10px] text-ink3">Previous tool</span>
+                        <span className="block text-[12px] text-ink3">Previous tool</span>
                         <span className="block truncate font-medium text-ink">
                           {prevTool.title}
                         </span>
@@ -396,7 +396,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                       )}
                     >
                       <span className="min-w-0">
-                        <span className="block text-[10px] text-ink3">Next tool</span>
+                        <span className="block text-[12px] text-ink3">Next tool</span>
                         <span className="block truncate font-medium text-ink">
                           {nextTool.title}
                         </span>

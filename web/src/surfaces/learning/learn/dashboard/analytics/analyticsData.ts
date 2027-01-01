@@ -337,12 +337,12 @@ export function computeDifficultyDistribution(
     if (diff === 'easy') {
       counts.easy.total += 1;
       if (isSolved) counts.easy.solved += 1;
+    } else if (diff === 'medium') {
+      counts.medium.total += 1;
+      if (isSolved) counts.medium.solved += 1;
     } else if (diff === 'hard') {
       counts.hard.total += 1;
       if (isSolved) counts.hard.solved += 1;
-    } else {
-      counts.medium.total += 1;
-      if (isSolved) counts.medium.solved += 1;
     }
   }
 

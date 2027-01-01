@@ -103,7 +103,7 @@ export function CodeBlock({
       {showHeader && headerTitle ? (
         <div
           className={cn(
-            'flex items-center justify-between gap-2 border-b px-3 py-1.5 text-[11px] font-medium',
+            'flex items-center justify-between gap-2 border-b px-3 py-1.5 text-[12px] font-medium',
             CODE_TONE_HEADER[tone],
           )}
         >
@@ -142,7 +142,7 @@ export function CodeBlock({
           {showLines && tone !== 'terminal' ? (
             <div
               aria-hidden="true"
-              className="select-none border-e border-edge/40 px-2.5 py-2.5 text-end font-mono text-[11px] leading-[1.6] tabular-nums text-[var(--code-line-num,var(--text-3))]"
+              className="select-none border-e border-edge/40 px-2.5 py-2.5 text-end font-mono text-[12px] leading-[1.6] tabular-nums text-[var(--code-line-num,var(--text-3))]"
             >
               {lines.map((_, index) => (
                 <div key={index}>{index + 1}</div>
@@ -184,7 +184,7 @@ export function ItemLinks({ ids, className }: { readonly ids: readonly string[];
             onClick={() => host.navigate(host.courseStudy.itemPath(id))}
             className={cn(
               focusRing,
-              'inline-flex max-w-full items-center gap-1.5 rounded-lg border border-edge/70 bg-panel2/45 px-2 py-1 text-start text-[11px] font-medium text-ink2 transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-accent/40 hover:bg-panel2 hover:text-ink active:scale-[0.98] motion-reduce:transition-none',
+              'inline-flex max-w-full items-center gap-1.5 rounded-lg border border-edge/70 bg-panel2/45 px-2 py-1 text-start text-[12px] font-medium text-ink2 transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-accent/40 hover:bg-panel2 hover:text-ink active:scale-[0.98] motion-reduce:transition-none',
             )}
           >
             <BookOpenIcon className="size-3 shrink-0 text-ink3" aria-hidden="true" />

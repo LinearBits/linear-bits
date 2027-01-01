@@ -54,12 +54,12 @@
 }
 
 .cat-mrooms-tab__count {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.1rem 0.45rem;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--edge, #334155) 80%, transparent);
-  color: var(--ink3, #94a3b8);
+  background: color-mix(in srgb, var(--edge, var(--border)) 80%, transparent);
+  color: var(--ink3, var(--text-3));
 }
 
 .cat-mrooms-tab.is-active .cat-mrooms-tab__count {
@@ -83,11 +83,13 @@
   gap: 0.5rem;
   padding: 0.4rem 0.75rem;
   border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--panel, #1e293b) 80%, transparent);
-  border: 1px solid color-mix(in srgb, var(--edge, #334155) 70%, transparent);
-  color: var(--ink, #f8fafc);
+  background: color-mix(in srgb, var(--panel, var(--surface)) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 70%, transparent);
+  color: var(--ink, var(--text));
   font-size: 0.8125rem;
-  min-width: 260px;
+  min-width: 0;
+  flex: 1 1 14rem;
+  max-width: 22rem;
 }
 
 .cat-mrooms-search-box input {

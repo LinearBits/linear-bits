@@ -208,7 +208,7 @@ export function DetailsPanel() {
         <div className="flex flex-col gap-2.5">
           <div>
             <h2 className="text-base font-semibold leading-tight text-ink">{selected.title}</h2>
-            <p className="mt-1 break-all font-mono text-[11px] text-ink3">{selected.id}</p>
+            <p className="mt-1 break-all font-mono text-[12px] text-ink3">{selected.id}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -269,7 +269,7 @@ export function DetailsPanel() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{a.variant ?? a.title}</span>
-                      <span className="block truncate font-mono text-[10px] text-ink3">{a.id}</span>
+                      <span className="block truncate font-mono text-[12px] text-ink3">{a.id}</span>
                     </span>
                     {a.id === defaultAnimationId && <Chip tone="accent">default</Chip>}
                   </button>

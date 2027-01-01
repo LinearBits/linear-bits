@@ -50,14 +50,48 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (!configured) {
     return (
-      <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
-        <div className="w-full max-w-md space-y-3 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
-          <ShieldIcon className="mx-auto h-9 w-9 text-foreground-lighter" />
+      <div
+        data-admin-gate-outage="true"
+        className="grid h-full place-items-center bg-studio p-6 text-center text-ink"
+      >
+        <div className="w-full max-w-md space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
+          <ShieldIcon className="mx-auto h-9 w-9 text-foreground-lighter" aria-hidden="true" />
           <h1 className="heading-section text-ink">Backend unavailable</h1>
           <p className="text-sm text-foreground-light">
-            Set <code className="font-mono text-ink">VITE_API_SERVER_URL</code> and ensure the
-            LinearBits API is running.
+            {import.meta.env.DEV ? (
+              <>
+                The LinearBits API is not reachable. Check that the backend server is running and{' '}
+                <code className="font-mono text-ink">VITE_API_SERVER_URL</code> is configured, then
+                try again.
+              </>
+            ) : (
+              'The LinearBits API could not be reached right now. Please try again in a moment.'
+            )}
           </p>
+          <div className="flex flex-col items-center gap-2">
+            <button
+              tabIndex={sessionRetrying ? -1 : 0}
+              type="button"
+              disabled={sessionRetrying}
+              aria-busy={sessionRetrying}
+              onClick={() => {
+                setSessionRetrying(true);
+                void refreshProfile().finally(() => setSessionRetrying(false));
+              }}
+              className={cn(
+                GATE_PRIMARY_BTN_CLS,
+                'inline-flex items-center justify-center disabled:opacity-60',
+              )}
+            >
+              {sessionRetrying ? 'Retrying…' : 'Retry connection'}
+            </button>
+            <a
+              href={APP_PATH}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius)] text-xs text-foreground-lighter transition-colors hover:text-accent"
+            >
+              Back to LinearBits
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -69,9 +103,12 @@ export function AdminGate({ children }: { children: ReactNode }) {
   // attempt came back as a generic auth error.
   if (authUnavailable && !profile) {
     return (
-      <div className="grid h-full place-items-center bg-studio p-6 text-center text-ink">
+      <div
+        data-admin-gate-outage="true"
+        className="grid h-full place-items-center bg-studio p-6 text-center text-ink"
+      >
         <div className="w-full max-w-md space-y-4 rounded-[var(--radius)] border border-border-default bg-surface-100 p-6 shadow-theme-md">
-          <ShieldOffIcon className="mx-auto h-9 w-9 text-warn" />
+          <ShieldOffIcon className="mx-auto h-9 w-9 text-warn" aria-hidden="true" />
           <h1 className="heading-section text-ink">Admin API unreachable</h1>
           <p className="text-sm text-foreground-light">
             The LinearBits API did not answer, so this console cannot tell whether you are signed

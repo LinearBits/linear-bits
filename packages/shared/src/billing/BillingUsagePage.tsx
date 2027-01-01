@@ -271,12 +271,18 @@ export function BillingUsagePage({
                     background: 'var(--surface-2,transparent)',
                   }}
                 >
-                  {planDisplayName(shownPlanId, ctx.catalog)}
+                  {ctx.isAdmin ? 'Admin access' : planDisplayName(shownPlanId, ctx.catalog)}
                 </span>
               </p>
               <p style={{ margin: '4px 0 0', fontSize: 12, opacity: 0.75 }}>
-                Status: {onTrial ? 'free trial' : subscriptionStatus}
-                {periodDate ? ` · ${periodLabel} ${periodDate}` : null}
+                {ctx.isAdmin ? (
+                  'Full platform staff access · No subscription required'
+                ) : (
+                  <>
+                    Status: {onTrial ? 'free trial' : subscriptionStatus}
+                    {periodDate ? ` · ${periodLabel} ${periodDate}` : null}
+                  </>
+                )}
               </p>
             </div>
             {me?.portal_available ? (
@@ -338,7 +344,7 @@ export function BillingUsagePage({
         </section>
       ) : null}
 
-      {billingEnabled && packOffers.length ? (
+      {billingEnabled && !ctx.isAdmin && packOffers.length ? (
         <section>
           <h3 style={billingHeading}>{packsSectionTitle}</h3>
           <div

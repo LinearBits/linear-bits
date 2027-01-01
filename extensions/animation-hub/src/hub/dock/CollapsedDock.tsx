@@ -60,7 +60,7 @@ export function CollapsedBar({ slot }: { slot: SlotId }) {
           focusAfterLayout(`[data-dock-collapse="${slot}"]`);
         }}
       />
-      <span className="text-[10px] uppercase tracking-wide text-ink3">{SLOT_LABELS[slot]}</span>
+      <span className="text-[12px] uppercase tracking-wide text-ink3">{SLOT_LABELS[slot]}</span>
       <div className="ms-1 flex items-center gap-1">
         {s.panels.map((pid) => {
           const def = getPanel(pid);
@@ -76,7 +76,7 @@ export function CollapsedBar({ slot }: { slot: SlotId }) {
                 focusAfterLayout(tabSelector(pid));
               }}
               className={cn(
-                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] text-ink3 hover:bg-panelup hover:text-ink',
+                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] text-ink3 hover:bg-panelup hover:text-ink',
                 FOCUS_RING,
               )}
             >

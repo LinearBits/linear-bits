@@ -216,7 +216,7 @@
 
 .seesaw-node text {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   fill: var(--text);
 }

@@ -3,7 +3,7 @@
  * Dropdown menu for inserting different block types — Notion-style world-class UX
  */
 
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useCallback } from 'react';
 import { SearchIcon, TerminalIcon } from 'lucide-react';
 import { getMenuCategories } from './slashMenuItems';
 
@@ -84,7 +84,7 @@ const SlashMenu = ({
       el.removeAttribute('aria-autocomplete');
       el.removeAttribute('aria-activedescendant');
     };
-  });
+  }, [isOpen, owner, id, selectedIndex, filter]);
 
   // Clear stale refs whenever the filter changes (items may shift)
   useEffect(() => {
@@ -99,20 +99,25 @@ const SlashMenu = ({
     }
   }, []);
 
+  // Walk the registry once per filter/scope change and derive everything from this single result.
+  const { lowerFilter, categories, filteredItems, filteredIndexByType } = useMemo(() => {
+    const lower = filter.toLowerCase();
+    const cats = getMenuCategories(scope, allowedTypes);
+    const all = cats.flatMap((c) => c.items);
+    const filtered = filter
+      ? all.filter((item) => item.label.toLowerCase().includes(lower))
+      : all;
+    const indexMap = new Map(filtered.map((item, i) => [item.type, i]));
+    return {
+      lowerFilter: lower,
+      categories: cats,
+      filteredItems: filtered,
+      filteredIndexByType: indexMap,
+    };
+  }, [scope, allowedTypes, filter]);
+
   if (!isOpen || !position) return null;
 
-  // Walk the registry once per render and derive everything from this single result.
-  // Avoids a redundant second getMenuCategories() walk and the divergence window
-  // that arose when filteredItems and the rendered list came from independent calls.
-  const lowerFilter = filter.toLowerCase();
-  const categories = getMenuCategories(scope, allowedTypes);
-  const allItems = categories.flatMap((c) => c.items);
-  const filteredItems = filter
-    ? allItems.filter((item) => item.label.toLowerCase().includes(lowerFilter))
-    : allItems;
-  // Bug 21/22: indexOf fails when items come from separate getMenuCategories() calls
-  // (different object references). Use a type→index map built from the same filteredItems array.
-  const filteredIndexByType = new Map(filteredItems.map((item, i) => [item.type, i]));
   const clamped = clampPosition(position.top, position.left);
 
   return (
@@ -138,17 +143,17 @@ const SlashMenu = ({
                 &quot;{filter}&quot;
               </span>
             ) : (
-              <span className="text-slate-400 dark:text-slate-500">Type to filter blocks...</span>
+              <span className="text-slate-600 dark:text-slate-400">Type to filter blocks...</span>
             )}
           </span>
           <div className="flex items-center gap-1 shrink-0">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
               ↑↓
             </kbd>
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
               ↵
             </kbd>
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400">
               Esc
             </kbd>
           </div>
@@ -161,7 +166,7 @@ const SlashMenu = ({
               <SearchIcon className="w-6 h-6 text-slate-300 dark:text-slate-600" />
             </div>
             <p>No blocks match &quot;{filter}&quot;</p>
-            <p className="text-xs font-normal text-slate-400 dark:text-slate-500">
+            <p className="text-xs font-normal text-slate-600 dark:text-slate-400">
               Try a different search or press Esc to close
             </p>
           </div>
@@ -174,7 +179,7 @@ const SlashMenu = ({
 
             return (
               <div key={category.label} className="mb-2 last:mb-0">
-                <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 px-3 py-1.5 uppercase tracking-wider">
+                <div className="text-xs font-bold text-slate-600 dark:text-slate-400 px-3 py-1.5 uppercase tracking-wider">
                   {category.label}
                 </div>
                 {categoryItems.map((item) => {
@@ -189,7 +194,7 @@ const SlashMenu = ({
                       role="option"
                       tabIndex={-1}
                       aria-selected={isSelected}
-                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-100 text-start group ${
+                      className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors duration-100 text-start group ${
                         isSelected
                           ? 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 ring-1 ring-blue-200/50 dark:ring-blue-800/50'
                           : 'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/50'
@@ -199,7 +204,7 @@ const SlashMenu = ({
                       onMouseEnter={() => onIndexChange(globalIndex)}
                     >
                       <div
-                        className={`shrink-0 p-1.5 rounded-xl border transition-all ${
+                        className={`shrink-0 p-1.5 rounded-xl border transition-colors ${
                           isSelected
                             ? 'bg-white dark:bg-slate-900 border-blue-200 dark:border-blue-700 shadow-sm text-blue-600 dark:text-blue-400'
                             : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 group-hover:border-slate-300 dark:group-hover:border-slate-600'
@@ -221,10 +226,10 @@ const SlashMenu = ({
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold leading-tight">{item.label}</div>
                         <div
-                          className={`text-[11px] truncate leading-snug mt-0.5 ${
+                          className={`text-xs truncate leading-snug mt-0.5 ${
                             isSelected
-                              ? 'text-blue-600/80 dark:text-blue-400/80'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-blue-700/90 dark:text-blue-300/90'
+                              : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {item.desc}

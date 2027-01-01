@@ -1,29 +1,32 @@
 /*
- * Lesson editor is rendered as a white "paper" surface inside the dark admin.
+ * Lesson editor adapts to the active LinearBits theme surface via semantic tokens.
  * Tiptap rich blocks use their own `le-*` classes so nothing depends on utility purge config.
  */
 
 .lesson-editor {
-  --le-ink: #0f172a;
-  --le-ink-soft: #475569;
-  --le-muted: #94a3b8;
-  --le-edge: #e2e8f0;
-  --le-edge-strong: #cbd5e1;
-  --le-accent: #6366f1;
-  --le-link: #4f46e5;
-  --le-code-ink: #4338ca;
-  --le-mark-bg: #fef08a;
-  --le-mark-ink: #1e293b;
-  --le-danger: #ef4444;
-  --le-danger-soft: #fca5a5;
-  --le-surface: #f8fafc;
+  --le-ink: var(--text, #0f172a);
+  --le-ink-soft: var(--text-2, #475569);
+  --le-muted: var(--text-3, #64748b);
+  --le-edge: var(--border, #e2e8f0);
+  --le-edge-strong: var(--border-strong, var(--border, #cbd5e1));
+  --le-accent: var(--accent, #6366f1);
+  --le-link: var(--accent, #4f46e5);
+  --le-code-ink: var(--accent-text, var(--accent, #4338ca));
+  --le-code-bg: color-mix(in srgb, var(--accent, #6366f1) 12%, var(--panel, #f1f5f9));
+  --le-mark-bg: color-mix(in srgb, var(--warn, #eab308) 28%, transparent);
+  --le-mark-ink: var(--text, #1e293b);
+  --le-danger: var(--bad, #dc2626);
+  --le-danger-soft: color-mix(in srgb, var(--bad, #dc2626) 45%, transparent);
+  --le-surface: var(--panel2, var(--surface-2, #f8fafc));
+  --le-surface-card: var(--panel, var(--surface, #ffffff));
+  --le-hover-bg: color-mix(in srgb, var(--accent, #6366f1) 12%, transparent);
 
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-ink);
   border: 1px solid var(--le-edge-strong);
   border-radius: 14px;
   padding: 8px 12px 4px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text, #0f172a) 6%, transparent);
   min-width: 0;
 }
 
@@ -75,7 +78,7 @@
 .lesson-editor .ProseMirror code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12.5px;
-  background: #f1f5f9;
+  background: var(--le-code-bg);
   color: var(--le-code-ink);
   padding: 1px 5px;
   border-radius: 5px;
@@ -126,10 +129,10 @@
   gap: 4px;
   border: 1px solid var(--le-edge-strong);
   border-radius: 7px;
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-ink-soft);
   padding: 4px 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -139,7 +142,7 @@
 .lesson-editor .le-insertbtn:hover {
   border-color: var(--le-accent);
   color: var(--le-code-ink);
-  background: #eef2ff;
+  background: var(--le-hover-bg);
 }
 
 .lesson-editor .le-toolbtn:disabled {
@@ -212,7 +215,7 @@
 }
 
 .lesson-editor .le-table__head-row td {
-  background: #eef2ff;
+  background: var(--le-hover-bg);
   font-weight: 600;
 }
 
@@ -230,16 +233,16 @@
 }
 
 .lesson-editor .le-block__title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--le-muted);
   margin-bottom: 8px;
 }
 
 .lesson-editor .le-note {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--le-muted);
   margin-top: 6px;
@@ -256,9 +259,9 @@
 }
 
 .lesson-editor .le-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--le-muted);
 }
@@ -269,7 +272,7 @@
   width: 100%;
   border: 1px solid var(--le-edge-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-ink);
   padding: 7px 9px;
   font-size: 13px;
@@ -299,7 +302,7 @@
 .lesson-editor .le-editable {
   border: 1px solid var(--le-edge-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-ink);
   padding: 7px 9px;
   font-size: 13px;
@@ -318,7 +321,7 @@
 .lesson-editor .le-callout code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86em;
-  background: #eef2ff;
+  background: var(--le-code-bg);
   color: var(--le-code-ink);
   padding: 1px 4px;
   border-radius: 4px;
@@ -328,20 +331,20 @@
 
 .lesson-editor .le-callout {
   border: 1px solid var(--le-edge);
-  border-left-width: 4px;
+  border-inline-start-width: 4px;
   border-radius: 10px;
   padding: 10px 12px;
   background: var(--le-surface);
 }
 
 .lesson-editor .le-callout[data-tone='note'] {
-  border-left-color: #6366f1;
+  border-inline-start-color: var(--accent, #6366f1);
 }
 .lesson-editor .le-callout[data-tone='remember'] {
-  border-left-color: #10b981;
+  border-inline-start-color: var(--good, #10b981);
 }
 .lesson-editor .le-callout[data-tone='warn'] {
-  border-left-color: #f59e0b;
+  border-inline-start-color: var(--warn, #f59e0b);
 }
 
 .lesson-editor .le-bar {
@@ -392,7 +395,7 @@
   gap: 4px;
   border: 1px solid var(--le-edge-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-ink-soft);
   padding: 6px;
   cursor: pointer;
@@ -413,7 +416,7 @@
   margin-top: 10px;
   border: 1px dashed var(--le-edge-strong);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--le-surface-card);
   color: var(--le-accent);
   padding: 6px 10px;
   font-size: 12px;
@@ -423,7 +426,7 @@
 
 .lesson-editor .le-addbtn:hover {
   border-color: var(--le-accent);
-  background: #eef2ff;
+  background: var(--le-hover-bg);
 }
 
 /* Media tools ----------------------------------------------------------- */
@@ -435,7 +438,7 @@
 
 .lesson-editor .cdx-simple-image.le-image-dragging .le-addbtn {
   border-color: var(--le-accent);
-  background: #eef2ff;
+  background: var(--le-hover-bg);
 }
 
 .lesson-editor .le-media {

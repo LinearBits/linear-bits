@@ -129,7 +129,7 @@ export function OpenGameSheet({
             <span className="inline-flex items-center gap-1 rounded-full bg-panelup px-2 py-0.5 text-[length:var(--fs-2xs)] font-black uppercase tracking-wide text-ink3">
               <UsersIcon aria-hidden="true" className="h-3 w-3" />
               {t.picker.playerRange(cap.min, cap.max)}
-              <span aria-hidden="true" className="text-ink3/50">
+              <span aria-hidden="true" className="text-ink3">
                 ·
               </span>
               <ClockIcon aria-hidden="true" className="h-3 w-3" />

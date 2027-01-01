@@ -82,7 +82,7 @@ export function ConsolePanel() {
       <PanelToolbar
         label="Activity controls"
         start={
-          <span className="text-[11px] tabular-nums text-ink3" aria-live="polite">
+          <span className="text-[12px] tabular-nums text-ink3" aria-live="polite">
             {needle ? `${shown.length} of ` : null}
             {countOf(activity.length, 'event')}
           </span>
@@ -157,7 +157,7 @@ export function ConsolePanel() {
       ) : (
         <div
           ref={logRef}
-          className="min-h-0 flex-1 overflow-auto px-(--hub-pad) py-3 font-mono text-[11px] leading-relaxed"
+          className="min-h-0 flex-1 overflow-auto px-(--hub-pad) py-3 font-mono text-[12px] leading-relaxed"
         >
           {shown.map((e) => (
             <div key={e.id}>
@@ -200,7 +200,7 @@ export function ConsolePanel() {
                 )}
               </button>
               {e.detail && expanded === e.id && (
-                <pre className="mx-2 mb-1.5 mt-0.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-edge bg-panel2 p-2 text-[10px] text-ink3">
+                <pre className="mx-2 mb-1.5 mt-0.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-edge bg-panel2 p-2 text-[12px] text-ink3">
                   {e.detail}
                 </pre>
               )}

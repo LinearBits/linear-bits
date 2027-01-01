@@ -19,6 +19,9 @@ import (
 )
 
 func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Profile, offerID string, quantity int, successURL, cancelURL string) (string, string, error) {
+	if p != nil && p.HasStaffEntitlements() {
+		return "", "", ErrStaffAccessIncluded
+	}
 	offerID = strings.TrimSpace(offerID)
 	if offerID == "" || h.engine == nil {
 		return "", "", ErrInvalidPlan

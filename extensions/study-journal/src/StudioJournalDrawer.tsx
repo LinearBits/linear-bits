@@ -206,7 +206,7 @@ export default function StudioJournalDrawer() {
             All notes
           </Button>
         </div>
-        <p role="status" className="min-h-4 text-[11px] text-ink3">
+        <p role="status" className="min-h-4 text-[12px] text-ink3">
           {unsaved ? (
             'Not saved yet'
           ) : draft.savedAt ? (

@@ -13,8 +13,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: color-mix(in srgb, #07111f 72%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
   cursor: pointer;
 }
 
@@ -25,11 +24,11 @@
   max-height: min(92dvh, 40rem);
   overflow: auto;
   padding: 1.25rem 1.35rem 1.1rem;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
-  border-radius: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 0.5rem);
   background: var(--surface);
   color: var(--text);
-  box-shadow: 0 28px 80px rgb(2 8 23 / 42%);
+  box-shadow: var(--shadow-floating, 0 18px 48px rgb(0 0 0 / 28%));
 }
 
 .interview-setup-dialog__header {
@@ -43,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.72rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -128,7 +127,7 @@
   border-radius: 0.75rem;
   background: var(--panel);
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -142,7 +141,7 @@
 }
 
 .interview-setup-dialog__chip span {
-  font-size: 0.7rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 500;
   color: var(--ink3);
 }
@@ -156,7 +155,7 @@
 
 .interview-setup-dialog__sync {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: max(0.75rem, 12px);
   font-weight: 500;
   color: var(--ink3);
 }
@@ -164,7 +163,7 @@
 .interview-setup-dialog__error {
   margin: 0;
   font-size: 0.8rem;
-  color: var(--danger, #b42318);
+  color: var(--bad);
 }
 
 .interview-setup-dialog__foot {

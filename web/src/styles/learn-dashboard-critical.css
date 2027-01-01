@@ -258,7 +258,7 @@
 }
 
 .route-shell-skeleton__notebook-page + .route-shell-skeleton__notebook-page {
-  border-left: 1px solid var(--edge);
+  border-inline-start: 1px solid var(--edge);
 }
 
 .route-shell-skeleton__notebook-page > .route-shell-skeleton__line {
@@ -493,7 +493,7 @@
   }
 
   .route-shell-skeleton__notebook-page + .route-shell-skeleton__notebook-page {
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   .route-shell-skeleton__notebook-masthead {

@@ -77,7 +77,7 @@ export function InspectorPanel() {
     [previous, showState, compact],
   );
   const stateClass = cn(
-    'rounded-lg border border-edge bg-panel2 p-3 font-mono text-[11px] leading-relaxed text-ink2',
+    'rounded-lg border border-edge bg-panel2 p-3 font-mono text-[12px] leading-relaxed text-ink2',
     wrap ? 'whitespace-pre-wrap break-words' : 'overflow-x-auto whitespace-pre',
   );
 
@@ -96,7 +96,7 @@ export function InspectorPanel() {
       <PanelToolbar
         label="Inspector controls"
         start={
-          <span className="text-[11px] tabular-nums text-ink3">
+          <span className="text-[12px] tabular-nums text-ink3">
             Frame {formatCount(player.index + 1)} of {formatCount(frames.length)}
           </span>
         }
@@ -143,7 +143,7 @@ export function InspectorPanel() {
         {showState ? (
           <>
             {frame.move?.caption && (
-              <p className="mb-2 text-[11px] text-ink2">{frame.move.caption}</p>
+              <p className="mb-2 text-[12px] text-ink2">{frame.move.caption}</p>
             )}
             {compare && (
               <div className="mb-3 grid gap-1">

@@ -47,8 +47,8 @@ export const PRESETS: AdminLayoutPreset[] = [
       note: FLAGS_NOTE,
     },
     columns: [
-      { kinds: ['switchboard'], weight: 0.55 },
-      { kinds: ['staged', 'overview'], weight: 0.45 },
+      { kinds: ['switchboard'], weight: 0.68 },
+      { kinds: ['staged', 'overview'], weight: 0.32 },
     ],
   },
   {

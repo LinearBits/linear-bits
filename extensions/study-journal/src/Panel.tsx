@@ -68,13 +68,13 @@ export default function Panel() {
             </p>
             <p className="mt-0.5 text-xs text-ink2">{entry.takeaway}</p>
             {entry.invariantNote ? (
-              <p className="mt-1 text-[11px] text-ink3">Invariant: {entry.invariantNote}</p>
+              <p className="mt-1 text-[12px] text-ink3">Invariant: {entry.invariantNote}</p>
             ) : null}
           </li>
         ))}
       </ul>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] tabular-nums text-ink3">
+        <span className="text-[12px] tabular-nums text-ink3">
           {entries.length > PANEL_LIMIT
             ? `${formatNumber(PANEL_LIMIT)} of ${countOf(entries.length, 'note')}`
             : countOf(entries.length, 'note')}

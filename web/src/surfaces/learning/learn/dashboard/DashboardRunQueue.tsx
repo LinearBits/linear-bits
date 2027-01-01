@@ -324,11 +324,15 @@ export function DashboardRunQueue({
                   </span>
                 ) : null}
                 {step.minutes != null ? (
-                  <span className="learn-runq__minutes">{step.minutes} min</span>
+                  <bdi dir="ltr" className="learn-runq__minutes">
+                    {step.minutes} min
+                  </bdi>
                 ) : null}
                 <span className="sr-only">, {stateText(state, step.cta !== null)}</span>
               </div>
-              <h3 className="learn-runq__title">{step.title}</h3>
+              <h3 className="learn-runq__title" dir="auto">
+                {step.title}
+              </h3>
               {step.itemId && (
                 <CompanyInterviewTags
                   problem={step.itemId}
@@ -337,7 +341,11 @@ export function DashboardRunQueue({
                   className="mt-1.5"
                 />
               )}
-              {step.detail ? <p className="learn-runq__detail">{step.detail}</p> : null}
+              {step.detail ? (
+                <p className="learn-runq__detail" dir="auto">
+                  {step.detail}
+                </p>
+              ) : null}
             </div>
             {active && step.cta ? (
               <button
@@ -415,9 +423,9 @@ export function DashboardRunQueue({
             <div className="learn-runq__body">
               <p className="learn-runq__eyebrow">
                 {leg.kind === 'course' ? 'Course' : 'Topic path'}
-                <span className="learn-runq__minutes">
+                <bdi dir="ltr" className="learn-runq__minutes">
                   {leg.completed}/{leg.total}
-                </span>
+                </bdi>
                 <span className="sr-only">, queued</span>
               </p>
               <h3 className="learn-runq__title">{leg.title}</h3>
@@ -545,14 +553,14 @@ export function DashboardRunQueue({
             tone="good"
             label="Daily practice progress"
           />
-          <span>
+          <bdi dir="ltr">
             {doneCount} / {steps.length}
-          </span>
+          </bdi>
         </div>
         {readyMinutes > 0 ? (
-          <span>
+          <bdi dir="ltr">
             {readyMinutes} min{ready.some((step) => !step.minutes) ? '+' : ''} left
-          </span>
+          </bdi>
         ) : null}
         {canFilterReady ? (
           <button

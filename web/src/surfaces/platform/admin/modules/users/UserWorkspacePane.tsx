@@ -94,14 +94,14 @@ export function UserWorkspacePane({
       ref={workspaceRef}
       data-testid="panel-profile"
       aria-labelledby="account-workspace-title"
-      className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100"
+      className="flex min-w-0 shrink-0 flex-col rounded-[var(--radius)] border border-border-default bg-surface-100 lg:min-h-0 lg:shrink lg:overflow-y-auto"
     >
       <div className="border-b border-border-default bg-surface-75 px-3 py-2">
         <h2 id="account-workspace-title" className="truncate heading-default text-ink">
           Account workspace
         </h2>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3">
+      <div className="flex min-h-0 flex-1 flex-col p-3 lg:overflow-y-auto lg:overscroll-contain">
         {detailLoading ? (
           <LoadingLine>Loading user…</LoadingLine>
         ) : detailError ? (

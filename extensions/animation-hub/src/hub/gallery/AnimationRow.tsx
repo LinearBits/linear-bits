@@ -20,7 +20,7 @@ export function AnimationRowHeader({ showTags }: { showTags: boolean }) {
       aria-hidden
       className={cn(
         columns(showTags),
-        'px-3 pb-2 text-[10px] font-semibold uppercase tracking-wide text-ink3',
+        'px-3 pb-2 text-[12px] font-semibold uppercase tracking-wide text-ink3',
       )}
     >
       <span>Animation</span>
@@ -60,7 +60,7 @@ export const AnimationRow = memo(function AnimationRow({
     >
       <span className="min-w-0">
         <span className="block truncate text-sm font-medium text-ink">{meta.title}</span>
-        <span className="block truncate font-mono text-[10px] text-ink3">{meta.id}</span>
+        <span className="block truncate font-mono text-[12px] text-ink3">{meta.id}</span>
       </span>
       <span className="hidden @md:block">
         <TierBadge tier={meta.tier} />
@@ -69,7 +69,7 @@ export const AnimationRow = memo(function AnimationRow({
         {meta.difficulty ? (
           <Chip tone={difficultyTone(meta.difficulty)}>{meta.difficulty}</Chip>
         ) : (
-          <span className="text-[11px] text-ink3">—</span>
+          <span className="text-[12px] text-ink3">—</span>
         )}
       </span>
       {showTags && (

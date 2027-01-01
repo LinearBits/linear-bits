@@ -49,7 +49,7 @@ export function ConfigToolbarActions({
       <button
         type="button"
         tabIndex={0}
-        className={primaryBtnCls}
+        className={dirty || saving ? primaryBtnCls : btnCls}
         disabled={!canSave}
         onClick={onSave}
         {...(blockedReason ? { title: blockedReason } : {})}

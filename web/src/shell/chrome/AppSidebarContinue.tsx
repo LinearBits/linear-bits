@@ -13,7 +13,7 @@ export function ContinueRow({ rail = false }: { rail?: boolean }) {
       type="button"
       data-sidebar-destination
       onClick={open}
-      className="app-sidebar__continue flex w-full items-center text-left"
+      className="app-sidebar__continue flex w-full items-center text-start"
       aria-label={`Continue ${item.title}${lock.ariaSuffix}`}
       // One element in both presentations (the rail only hides the text), so
       // focus survives the flyout opening and closing around it.

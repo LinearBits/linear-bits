@@ -102,7 +102,7 @@ export const BannerBlock = ({
             key={t}
             aria-pressed={type === t}
             onClick={() => onUpdate({ props: { ...block.props, type: t } })}
-            className={`px-2 py-0.5 text-[11px] rounded-md capitalize font-medium transition-all ${
+            className={`px-2 py-0.5 text-xs rounded-md capitalize font-medium transition-all ${
               type === t
                 ? 'bg-white/70 dark:bg-slate-800/70 shadow-sm'
                 : 'hover:bg-white/40 dark:hover:bg-slate-800/40'
@@ -361,7 +361,7 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
           ) : (
             <div className="text-center">
               <ImageIcon className="w-5 h-5 text-slate-400 dark:text-slate-500 mx-auto mb-1" />
-              <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                 Add
               </span>
             </div>

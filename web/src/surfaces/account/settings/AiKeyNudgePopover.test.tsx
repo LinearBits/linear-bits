@@ -52,9 +52,9 @@ describe('AiKeyNudgePopover', () => {
   });
 
   it('resolves tailored surfaces for AI-enrichable routes and skips non-eligible pages', () => {
-    expect(resolveAiKeyNudgeSurface('/jobs/resumes/123')?.id).toBe('resumes');
+    expect(resolveAiKeyNudgeSurface('/jobs/resumes/123')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=editor&resume=r1')).toBeNull();
-    expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')?.id).toBe('resumes');
+    expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')?.id).toBe('apply');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/ai')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/pipeline')).toBeNull();
@@ -64,7 +64,9 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/r/ada-king-abc123def456')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/interview/session-1')?.id).toBe('interview');
-    expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')?.id).toBe('learn');
+    expect(resolveAiKeyNudgeSurface('/learn/animation-hub')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/learn/studio/two-sum')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/problems/two-sum')?.id).toBe('learn');
 
     expect(resolveAiKeyNudgeSurface('/')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/admin/users')).toBeNull();
@@ -92,7 +94,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 1,
     });
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
     expect(mockGetProfileIntegrations).not.toHaveBeenCalled();
   });
@@ -154,10 +156,10 @@ describe('AiKeyNudgePopover', () => {
       },
     });
 
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     const popover = await screen.findByTestId('ai-key-nudge-popover');
-    expect(popover.getAttribute('data-surface')).toBe('resumes');
-    expect(screen.getByText(/unlock Résumé Intelligence/i)).toBeTruthy();
+    expect(popover.getAttribute('data-surface')).toBe('apply');
+    expect(screen.getByText(/answers, letters and AI Apply/i)).toBeTruthy();
     expect(screen.getByTestId('ai-key-nudge-popover').classList.contains('bg-panel')).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
@@ -193,7 +195,7 @@ describe('AiKeyNudgePopover', () => {
       },
     });
 
-    render(<AiKeyNudgePopover pathnameOverride="/learn/studio/two-sum" />);
+    render(<AiKeyNudgePopover pathnameOverride="/problems/two-sum" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /Remind me later/i }));
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
@@ -212,7 +214,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 1,
     });
-    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^API Key$/i), {
@@ -225,7 +227,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 2,
     });
-    view.rerender(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    view.rerender(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     expect((screen.getByLabelText(/^API Key$/i) as HTMLInputElement).value).toBe('');
@@ -256,7 +258,7 @@ describe('AiKeyNudgePopover', () => {
       localEndpointsAllowed: false,
     });
 
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^AI Provider$/i), { target: { value: 'custom' } });
@@ -280,7 +282,7 @@ describe('AiKeyNudgePopover', () => {
       },
     });
     mockGetProfileIntegrations.mockResolvedValue(answer(false));
-    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     await screen.findByTestId('ai-key-nudge-popover');
     mockGetProfileIntegrations.mockResolvedValue(answer(true));
     act(() => void window.dispatchEvent(new Event(AI_PROVIDER_CHANGED_EVENT)));
@@ -291,7 +293,7 @@ describe('AiKeyNudgePopover', () => {
     resetAiKeyNudgeCache();
     mockGetProfileIntegrations.mockResolvedValue(answer(false));
     mockConnectAIProvider.mockResolvedValue(answer(true));
-    const again = render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    const again = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     fireEvent.click(await screen.findByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^API Key$/i), {
       target: { value: 'sk-ant-api03-test-key-1234567890' },
@@ -299,7 +301,7 @@ describe('AiKeyNudgePopover', () => {
     fireEvent.click(screen.getByRole('button', { name: /Test & Connect/i }));
     await screen.findByText(/connected/i);
     again.unmount();
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/resumes" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
   });

@@ -466,7 +466,7 @@ export function Meter({
           showLabel={showValue && ringSize >= 24}
         />
         {showValue && ringSize < 24 ? (
-          <span className="text-[10px] font-semibold tabular-nums text-ink3">{pctLabel}</span>
+          <span className="text-[12px] font-semibold tabular-nums text-ink3">{pctLabel}</span>
         ) : null}
       </Tag>
     );
@@ -488,7 +488,7 @@ export function Meter({
       >
         <SegmentedBarSvg segments={segments} height={safeHeight} className="w-full" />
         {showValue ? (
-          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-ink3">
+          <span className="shrink-0 text-[12px] font-semibold tabular-nums text-ink3">
             {pctLabel}
           </span>
         ) : null}
@@ -526,7 +526,7 @@ export function Meter({
   return (
     <Tag className={cx('inline-flex w-full items-center gap-1.5', className)}>
       {barEl}
-      <span className="shrink-0 text-[10px] font-semibold tabular-nums text-ink3">{pctLabel}</span>
+      <span className="shrink-0 text-[12px] font-semibold tabular-nums text-ink3">{pctLabel}</span>
     </Tag>
   );
 }
@@ -577,8 +577,8 @@ export function Notice({
               <span
                 data-badge-tone={badgeTone}
                 className={cx(
-                  'inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide',
-                  compact ? '-ml-0.5' : '-ml-0.5 mb-1',
+                  'inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold uppercase tracking-wide',
+                  compact ? '-ms-0.5' : '-ms-0.5 mb-1',
                   BADGE_TONE[badgeTone],
                 )}
               >

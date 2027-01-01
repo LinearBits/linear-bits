@@ -394,7 +394,7 @@ export function TechInterviewBank({
                         {practiced ? (
                           <CheckCircle2Icon className="h-3.5 w-3.5 text-good" aria-hidden />
                         ) : (
-                          <CircleIcon className="h-3.5 w-3.5 text-ink3/50" aria-hidden />
+                          <CircleIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
                         )}
                       </span>
                       <span className="min-w-0 flex-1 text-left">

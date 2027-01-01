@@ -272,15 +272,29 @@ export function PlanCard({
         {lead ? (
           <li className="pcard__lead">
             <CheckIcon aria-hidden />
-            {lead}
+            {free &&
+            visibleBullets.includes('premium_content') &&
+            labelFor('premium_content').startsWith('Full problem library')
+              ? `${labelFor('premium_content')}, lessons & Memory Rooms`
+              : lead}
           </li>
         ) : null}
-        {visibleBullets.map((key) => (
-          <li key={key}>
-            <CheckIcon aria-hidden />
-            {labelFor(key)}
-          </li>
-        ))}
+        {visibleBullets
+          .filter(
+            (key) =>
+              !(
+                free &&
+                lead &&
+                key === 'premium_content' &&
+                labelFor(key).startsWith('Full problem library')
+              ),
+          )
+          .map((key) => (
+            <li key={key}>
+              <CheckIcon aria-hidden />
+              {labelFor(key)}
+            </li>
+          ))}
       </ul>
       {freeNote && !compact ? <p className="pcard__offnote">{freeNote}</p> : null}
 

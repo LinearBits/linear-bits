@@ -208,7 +208,7 @@ export function McpExternalServersPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-ink">{srv.name}</span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                    className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
                       srv.lastStatus === 'connected'
                         ? 'border-border-brand bg-brand-200/40 text-good'
                         : 'border-border-warning bg-warnbg text-warn'
@@ -222,15 +222,13 @@ export function McpExternalServersPanel({
                     {countLabel((srv.prompts ?? []).length, 'prompt')}
                   </span>
                 </div>
-                <code className="mt-1 block truncate rounded border border-border-muted bg-field px-2 py-0.5 font-mono text-[11px] text-foreground-light">
+                <code className="mt-1 block truncate rounded border border-border-muted bg-field px-2 py-0.5 font-mono text-xs text-foreground-light">
                   {srv.endpointUrl}
                 </code>
-                {srv.lastError ? (
-                  <p className="mt-1 text-[11px] text-bad">{srv.lastError}</p>
-                ) : null}
+                {srv.lastError ? <p className="mt-1 text-xs text-bad">{srv.lastError}</p> : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
+                <label className="inline-flex items-center gap-1 text-xs text-ink2">
                   <input
                     type="checkbox"
                     aria-label={`${srv.name} enabled`}
@@ -242,7 +240,7 @@ export function McpExternalServersPanel({
                   />
                   Enabled
                 </label>
-                <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
+                <label className="inline-flex items-center gap-1 text-xs text-ink2">
                   <input
                     type="checkbox"
                     aria-label={`Allow ${srv.name} in AI Coach`}
@@ -321,7 +319,7 @@ export function McpAuditLogPanel({
       ) : (
         <div className="overflow-auto rounded-lg border border-border-default bg-surface-100">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-default bg-surface-75 font-mono text-[11px] uppercase text-foreground-lighter">
+            <thead className="border-b border-border-default bg-surface-75 font-mono text-xs uppercase text-foreground-lighter">
               <tr>
                 <th className="px-3 py-2">When</th>
                 <th className="px-3 py-2">Direction</th>
@@ -337,9 +335,9 @@ export function McpAuditLogPanel({
                   <td className="whitespace-nowrap px-3 py-2 text-foreground-light">
                     {new Date(entry.createdAt).toLocaleString()}
                   </td>
-                  <td className="px-3 py-2 font-mono text-[11px]">{entry.direction}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{entry.direction}</td>
                   <td className="px-3 py-2">{entry.actorName || '—'}</td>
-                  <td className="px-3 py-2 font-mono text-[11px]">
+                  <td className="px-3 py-2 font-mono text-xs">
                     {entry.method} · {entry.target}
                   </td>
                   <td className="px-3 py-2">

@@ -189,7 +189,7 @@ export function ShortcutBadge({ keys, variant = 'pill', platform, className }: S
       <span aria-hidden="true" className="inline-flex items-center gap-1">
         {steps.map((step, i) => (
           <Fragment key={i}>
-            {i > 0 ? <span className="text-[11px] text-ink3">then</span> : null}
+            {i > 0 ? <span className="text-[12px] text-ink3">then</span> : null}
             <KeyboardShortcut
               keys={formatShortcutKeys(step, effective)}
               variant={variant}

@@ -80,15 +80,19 @@ export function BackendStatusToast() {
         <CloudOffIcon aria-hidden className="h-4 w-4 shrink-0 text-warn" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-semibold leading-snug text-ink">{title}</p>
-        <p className="hidden text-xs leading-snug text-ink2 sm:block">{body}</p>
+        <p className="text-[length:var(--fs-xs,12px)] font-semibold leading-snug text-ink">
+          {title}
+        </p>
+        <p className="hidden text-[length:var(--fs-xs,12px)] leading-snug text-ink2 sm:block">
+          {body}
+        </p>
       </div>
       <button
         tabIndex={status.checking ? -1 : 0}
         type="button"
         onClick={() => void probeBackend(runtime)}
         disabled={status.checking}
-        className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-edge2 bg-panel2 px-2.5 text-xs font-medium text-ink transition hover:bg-panelup disabled:opacity-60"
+        className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-edge2 bg-panel2 px-2.5 text-[length:var(--fs-xs,12px)] font-medium text-ink transition hover:bg-panelup disabled:opacity-60 pointer-coarse:min-h-11"
       >
         <RefreshCwIcon aria-hidden className={`h-3 w-3${status.checking ? ' animate-spin' : ''}`} />
         {status.checking ? 'Checking…' : 'Try again'}
@@ -98,7 +102,7 @@ export function BackendStatusToast() {
         type="button"
         onClick={() => setDismissed(true)}
         aria-label="Dismiss connection notice"
-        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panelup hover:text-ink"
+        className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panelup hover:text-ink pointer-coarse:h-11 pointer-coarse:w-11"
       >
         <XIcon aria-hidden className="h-3.5 w-3.5" />
       </button>

@@ -37,7 +37,7 @@ export function CompanyFrequencyMeter({
   if (freq.companyCount === 0) {
     return (
       <span
-        className={cn('font-mono text-[11px] text-ink3/60', className)}
+        className={cn('font-mono text-[12px] text-ink3', className)}
         aria-label="No company reports"
       >
         —

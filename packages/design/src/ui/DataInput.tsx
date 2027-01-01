@@ -113,7 +113,7 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
         </span>
       ) : null}
       {prefix ? (
-        <span className="flex h-full shrink-0 items-center border-e border-edge bg-surface-75 px-2.5 font-mono text-[11px] text-ink3">
+        <span className="flex h-full shrink-0 items-center border-e border-edge bg-surface-75 px-2.5 font-mono text-[12px] text-ink3">
           {prefix}
         </span>
       ) : null}

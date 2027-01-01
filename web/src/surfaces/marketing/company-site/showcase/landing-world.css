@@ -7,13 +7,15 @@
 
 .lbx-stat--emerald,
 .lbx-chip--emerald,
-.lbx-tint--emerald {
-  --lbx-tint: var(--tint-emerald);
-  --lbx-tint-bg: var(--tint-emerald-bg);
-  --lbx-tint-line: var(--tint-emerald-line);
+.lbx-tint--emerald,
+.lbx-stat--sky,
+.lbx-stat--violet,
+.lbx-stat--amber {
+  --lbx-tint: var(--lp-accent);
+  --lbx-tint-bg: var(--surface-100);
+  --lbx-tint-line: var(--border-default);
 }
 
-.lbx-stat--sky,
 .lbx-chip--sky,
 .lbx-tint--sky {
   --lbx-tint: var(--tint-sky);
@@ -21,7 +23,6 @@
   --lbx-tint-line: var(--tint-sky-line);
 }
 
-.lbx-stat--violet,
 .lbx-chip--violet,
 .lbx-tint--violet {
   --lbx-tint: var(--tint-violet);
@@ -29,7 +30,6 @@
   --lbx-tint-line: var(--tint-violet-line);
 }
 
-.lbx-stat--amber,
 .lbx-chip--amber,
 .lbx-tint--amber {
   --lbx-tint: var(--tint-amber);
@@ -90,7 +90,7 @@
   right: -16rem;
   background: radial-gradient(
     closest-side,
-    color-mix(in oklab, var(--tint-violet) 50%, transparent),
+    color-mix(in oklab, var(--lp-accent) 26%, transparent),
     transparent
   );
 }
@@ -101,7 +101,7 @@
   width: 38rem;
   background: radial-gradient(
     closest-side,
-    color-mix(in oklab, var(--tint-sky) 40%, transparent),
+    color-mix(in oklab, var(--lp-accent) 18%, transparent),
     transparent
   );
 }
@@ -112,7 +112,7 @@
   width: 34rem;
   background: radial-gradient(
     closest-side,
-    color-mix(in oklab, var(--tint-coral) 34%, transparent),
+    color-mix(in oklab, var(--lp-accent) 14%, transparent),
     transparent
   );
 }
@@ -234,12 +234,10 @@
   background: linear-gradient(
     100deg,
     var(--lp-accent) 0%,
-    var(--tint-sky) 30%,
-    var(--tint-violet) 58%,
-    var(--tint-coral) 82%,
-    var(--tint-amber) 100%
+    color-mix(in srgb, var(--lp-accent) 68%, var(--tint-sky)) 50%,
+    var(--lp-accent) 100%
   );
-  background-size: 220% 100%;
+  background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

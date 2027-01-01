@@ -210,7 +210,7 @@ export function ProfileIdentityCard({
                   disabled={readOnly}
                   aria-label="Edit display name"
                   className={cn(
-                    'grid h-7 w-7 place-items-center rounded-md border border-border-control bg-control text-foreground-lighter transition hover:border-border-control-hover hover:text-ink disabled:opacity-50',
+                    'grid h-11 w-11 place-items-center rounded-md border border-border-control bg-control text-foreground-lighter transition hover:border-border-control-hover hover:text-ink disabled:opacity-50 sm:h-7 sm:w-7 pointer-coarse:h-11 pointer-coarse:w-11',
                     focusRing,
                   )}
                 >

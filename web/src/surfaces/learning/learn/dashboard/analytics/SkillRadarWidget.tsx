@@ -122,7 +122,7 @@ export function SkillRadarWidget({ catalog, progress, axes: customAxes }: SkillR
               {hoveredAxis.targetBenchmark}%)
             </span>
           ) : (
-            <span>Hover vertices to compare vs FAANG target</span>
+            <span>Hover vertices to compare vs interview target</span>
           )}
         </span>
         <span className="flex items-center gap-2 text-ink3">

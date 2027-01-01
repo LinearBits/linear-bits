@@ -122,7 +122,7 @@ export const MermaidBlock = ({ block, onUpdate }: BlockComponentProps) => {
         <div className="text-center">
           <GitBranchIcon className="w-8 h-8 text-teal-500 mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Click to edit</p>
-          <pre className="text-[11px] text-slate-400 dark:text-slate-500 mt-2 text-left max-w-xs mx-auto overflow-hidden font-mono">
+          <pre className="text-xs text-slate-600 dark:text-slate-400 mt-2 text-left max-w-xs mx-auto overflow-hidden font-mono">
             {code.length > 100 ? `${code.slice(0, 100)}…` : code}
           </pre>
         </div>

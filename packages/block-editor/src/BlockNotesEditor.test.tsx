@@ -571,8 +571,8 @@ describe('BlockNotesEditor', () => {
   it('uses compact padding, hides the status bar in compact mode, and portals the slash menu to document.body', () => {
     const { container } = render(<BlockNotesEditor value="" onChange={() => {}} compact />);
     const editor = container.querySelector('[aria-label="Block editor"]')!;
-    expect(editor.className).toContain('pl-8');
-    expect(editor.className).toContain('pr-3');
+    expect(editor.className).toContain('ps-14');
+    expect(editor.className).toContain('pe-3');
     expect(editor.className).toContain('py-2');
     expect(container.textContent).not.toContain('min read');
 

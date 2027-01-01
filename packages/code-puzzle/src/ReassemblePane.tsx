@@ -43,11 +43,15 @@ export interface ReassemblePaneProps {
 function BarIconButton({
   title,
   active,
+  ariaExpanded,
+  ariaHasPopup,
   onClick,
   children,
 }: {
   title: string;
   active?: boolean;
+  ariaExpanded?: boolean;
+  ariaHasPopup?: 'dialog' | 'menu' | 'listbox' | 'tree' | 'grid' | true;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -57,7 +61,9 @@ function BarIconButton({
         tabIndex={0}
         type="button"
         aria-label={title}
-        aria-pressed={active}
+        aria-pressed={ariaHasPopup ? undefined : active}
+        aria-expanded={ariaExpanded}
+        aria-haspopup={ariaHasPopup}
         className={cn(
           'nodrag reassemble-bar-btn grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors',
           active ? 'bg-accentbg text-accent' : 'text-ink3 hover:bg-panel2 hover:text-ink',
@@ -358,12 +364,19 @@ export function ReassemblePane({
                 <BarIconButton
                   title="Keyboard shortcuts"
                   active={showCheatSheet}
+                  ariaExpanded={showCheatSheet}
+                  ariaHasPopup="dialog"
                   onClick={() => setShowCheatSheet((v) => !v)}
                 >
-                  <KeyboardIcon className="h-3.5 w-3.5" />
+                  <KeyboardIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </BarIconButton>
                 {showCheatSheet && (
-                  <div className="cheat-sheet nodrag" role="dialog" aria-label="Keyboard shortcuts">
+                  <div
+                    className="cheat-sheet nodrag"
+                    role="dialog"
+                    aria-modal="false"
+                    aria-label="Keyboard shortcuts"
+                  >
                     <div className="cheat-row">
                       <kbd>1–9</kbd> select block
                     </div>

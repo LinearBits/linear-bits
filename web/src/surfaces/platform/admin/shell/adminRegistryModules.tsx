@@ -333,8 +333,6 @@ export const builtinLazyModuleMetadata: readonly AdminModuleMetadata[] = [
     capabilities: ['Filter & search', 'Before / after diff', 'CSV export'],
     group: 'Platform',
     resource: 'data',
-    viaModule: 'database',
-    ownerOnly: true,
     icon: ScrollTextIcon,
     path: 'audit',
     accent: '#60a5fa',
@@ -436,11 +434,8 @@ export const builtinLazyModuleMetadata: readonly AdminModuleMetadata[] = [
     description: 'Try study estimates and duplicate checks, and inspect metric anomalies.',
     capabilities: ['Playground', 'Metric anomalies'],
     group: 'Insights',
-    // Nominal only — the /api/learning/ml/staff routes carry their own staff
-    // gate, and `ownerOnly` is what hides the card: churn and upgrade scores
-    // rank customer accounts, which no scoped grant should carry.
+    // Playground is delegable via `ml:view`; platform anomaly trends stay owner-only.
     resource: 'data',
-    ownerOnly: true,
     icon: FlaskConicalIcon,
     path: 'ml',
     accent: '#e879f9',
@@ -453,7 +448,6 @@ export const builtinLazyModuleMetadata: readonly AdminModuleMetadata[] = [
     capabilities: ['ML architecture', 'Model catalog', 'System map', 'Implementation references'],
     group: 'Platform',
     resource: 'data',
-    ownerOnly: true,
     icon: BookOpenTextIcon,
     path: 'docs',
     accent: '#38bdf8',

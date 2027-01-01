@@ -415,7 +415,7 @@ export function PlanTray() {
           ref={sheetRef}
           data-plan-tray-layout={isMobile ? 'phone' : 'tablet'}
           className={cn(
-            'plan-tray-mobile fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-3xl border-t border-edge bg-[var(--surface-glass)] shadow-theme-xl backdrop-blur-xl transition-transform',
+            'plan-tray-mobile fixed inset-x-0 bottom-0 z-[var(--z-overlay)] flex flex-col rounded-t-lg border-t border-edge bg-panel shadow-floating transition-transform',
             mobileOpen ? 'h-[70dvh] translate-y-0' : 'h-auto',
           )}
           {...(mobileOpen

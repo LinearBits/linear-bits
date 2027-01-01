@@ -29,7 +29,7 @@ export function RawJsonView({ data, copyLabel = 'Copy JSON', className }: RawJso
           <CopyButton iconOnly text={json} aria-label={copyLabel} />
         </FloatingPlate>
       </div>
-      <pre className="m-0 w-max min-w-full p-2.5 pe-11 font-mono text-[0.6875rem] leading-relaxed text-ink2">
+      <pre className="m-0 w-max min-w-full p-2.5 pe-11 font-mono text-[12px] leading-relaxed text-ink2">
         {json}
       </pre>
     </div>

@@ -184,12 +184,12 @@ export function DocsWorkbench() {
             <div className="mx-auto max-w-5xl px-4 pb-10 pt-5 sm:px-6">
               <header className="docs-hero relative overflow-hidden rounded-xl border border-edge px-5 py-5 sm:px-6 sm:py-6">
                 <div className="relative z-10 max-w-2xl">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] docs-accent-text">
+                  <p className="text-[12px] font-bold uppercase tracking-[0.12em] docs-accent-text">
                     {activePage.group}
                   </p>
-                  <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  <h2 className="mt-1.5 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                     {activePage.title}
-                  </h1>
+                  </h2>
                   <p className="mt-1.5 max-w-xl text-sm leading-6 text-ink2">
                     {activePage.description}
                   </p>

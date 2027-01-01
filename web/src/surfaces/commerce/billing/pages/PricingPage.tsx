@@ -441,7 +441,7 @@ export function PricingPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="text-sm text-ink">Self-hosted instance</strong>
-                  <span className="rounded-full bg-good/15 px-2.5 py-0.5 font-mono text-2xs font-semibold text-good">
+                  <span className="rounded-full bg-good/15 px-2.5 py-0.5 font-mono text-xs font-semibold text-good">
                     Checkout disabled
                   </span>
                 </div>
@@ -510,7 +510,9 @@ export function PricingPage() {
                 ))}
               </ul>
             ) : null}
-            <BillingValueRoiCard signedIn={checkout.signedIn} className="mt-5" />
+            {!isStaff && !companySeatLive(billingMe, auth?.profile) ? (
+              <BillingValueRoiCard signedIn={checkout.signedIn} className="mt-5" />
+            ) : null}
           </section>
 
           <EnterpriseBand />

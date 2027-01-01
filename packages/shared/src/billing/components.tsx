@@ -118,11 +118,13 @@ export function AddonPurchase({
 }) {
   const { startOfferCheckout, addAddon } = useUpgrade();
   const entitlements = useOptionalEntitlements();
+  const isStaff = entitlements?.isAdmin === true;
   const billingUnreadable = entitlements?.meError === true;
   const planStillUnread = planPayloadUnread(entitlements);
   const checkoutInFlightRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  if (isStaff) return null;
   const onBuy = async () => {
     if (checkoutInFlightRef.current) return;
     if (billingUnreadable || planStillUnread) return;

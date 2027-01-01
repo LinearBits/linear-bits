@@ -172,14 +172,14 @@ export function Hero({ viewer, onStartFreeRoom, onContinue, twoSumRecallHref }: 
             <dl className="lbx-stats lb-hero-stagger lb-hero-stagger--d3">
               <div className="lbx-stat lbx-stat--emerald">
                 <dt>Curriculum</dt>
-                <dd>
-                  <strong>7 courses</strong> + Tech Prep
+                <dd className="whitespace-nowrap">
+                  <strong>7 courses</strong>
                 </dd>
               </div>
               {problemCount > 0 && (
                 <div className="lbx-stat lbx-stat--sky">
                   <dt>Problems</dt>
-                  <dd>
+                  <dd className="whitespace-nowrap">
                     <strong>{countLabel(animatedProblems, 'problem')}</strong>
                   </dd>
                 </div>
@@ -187,14 +187,14 @@ export function Hero({ viewer, onStartFreeRoom, onContinue, twoSumRecallHref }: 
               {city3dDistrictCount > 0 && (
                 <div className="lbx-stat lbx-stat--violet">
                   <dt>BigO City</dt>
-                  <dd>
+                  <dd className="whitespace-nowrap">
                     <strong>{countLabel(animatedCity3dDistricts, '3D district')}</strong>
                   </dd>
                 </div>
               )}
               <div className="lbx-stat lbx-stat--amber">
                 <dt>Languages</dt>
-                <dd>
+                <dd className="whitespace-nowrap">
                   <strong>4</strong> languages
                 </dd>
               </div>

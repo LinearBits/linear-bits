@@ -297,7 +297,7 @@ export function FeatureSelectorPopover({
                             <CheckIcon
                               aria-hidden="true"
                               className={cn(
-                                'feature-selector-card__check absolute right-1 top-1 h-2.5 w-2.5',
+                                'feature-selector-card__check absolute end-1 top-1 h-2.5 w-2.5',
                                 tone.check,
                               )}
                             />
@@ -321,7 +321,7 @@ export function FeatureSelectorPopover({
                               {opt.title}
                             </span>
                             {opt.subtitle && (
-                              <span className={cn('mt-0.5 block truncate text-[10px] text-ink3')}>
+                              <span className={cn('mt-0.5 block truncate text-[12px] text-ink3')}>
                                 {opt.subtitle}
                               </span>
                             )}
@@ -357,7 +357,7 @@ export function FeatureSelectorPopover({
                   {highlighted.detailBadge && (
                     <span
                       className={cn(
-                        'feature-selector-detail__badge shrink-0 rounded border border-edge bg-panel2 px-1 py-px font-mono text-[10px] text-ink3',
+                        'feature-selector-detail__badge shrink-0 rounded border border-edge bg-panel2 px-1 py-px font-mono text-[12px] text-ink3',
                       )}
                     >
                       {highlighted.detailBadge}
@@ -390,9 +390,9 @@ export function ToolbarSegment({
         'toolbar-segment flex items-center',
         // Flatten inner controls; round only the segment ends (buttons or selects).
         '[&_button]:rounded-none [&_select]:rounded-none',
-        '[&>*:first-child_button]:rounded-l-full [&>*:first-child:is(select)]:rounded-l-full',
-        '[&>*:last-child_button]:rounded-r-full [&>*:last-child:is(select)]:rounded-r-full',
-        '[&>*:not(:first-child)_button]:-ml-px [&>*:not(:first-child):is(select)]:-ml-px',
+        '[&>*:first-child_button]:rounded-s-full [&>*:first-child:is(select)]:rounded-s-full',
+        '[&>*:last-child_button]:rounded-e-full [&>*:last-child:is(select)]:rounded-e-full',
+        '[&>*:not(:first-child)_button]:-ms-px [&>*:not(:first-child):is(select)]:-ms-px',
         className,
       )}
     >

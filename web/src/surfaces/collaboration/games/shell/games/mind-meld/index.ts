@@ -6,7 +6,7 @@ import { guardGame } from '../shared/GameBoundary';
 
 const mindMeld: GameDef = {
   id: GAME_ID_MIND_MELD,
-  title: 'نسرين',
+  title: 'Mind Meld',
   tagline: 'Answer this-or-thats and see how in sync you two really are.',
   minutes: '~3 min',
   pace: 'simultaneous',

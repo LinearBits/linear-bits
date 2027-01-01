@@ -22,7 +22,7 @@ function ChartFrame({
     <figure className="flex min-w-0 flex-col gap-2.5 rounded-xl border border-edge/80 bg-[var(--code-bg,var(--surface-2))] p-3.5 sm:p-4">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold text-ink">{title}</span>
-        {legend ? <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink3">{legend}</div> : null}
+        {legend ? <div className="flex flex-wrap items-center gap-3 text-[12px] text-ink3">{legend}</div> : null}
       </figcaption>
       {children}
     </figure>
@@ -330,20 +330,20 @@ function ComplexityBudgetChart({ values }: { readonly values: CalculatorValues }
             ops <= limit ? 'var(--good)' : ops <= limit * 5 ? 'var(--warn)' : 'var(--bad)';
           return (
             <div key={label} className="grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-center gap-2 text-xs">
-              <span className="truncate font-mono text-[11px] font-medium text-ink2">{label}</span>
+              <span className="truncate font-mono text-[12px] font-medium text-ink2">{label}</span>
               <div className="h-2.5 overflow-hidden rounded-full bg-panel2/80">
                 <div
                   className="h-full rounded-full motion-safe:transition-[width] motion-safe:duration-200"
                   style={{ width: `${pct}%`, background: color }}
                 />
               </div>
-              <span className="text-end font-mono text-[11px] tabular-nums text-ink3">
+              <span className="text-end font-mono text-[12px] tabular-nums text-ink3">
                 10^{formatFixed(Math.log10(Math.max(1, ops)), 1)}
               </span>
             </div>
           );
         })}
-        <p className="pt-1 text-[10.5px] text-ink3">
+        <p className="pt-1 text-[12px] text-ink3">
           Exponential O(2^N) is omitted from the log chart because it exceeds the scale ceiling beyond N = 40.
         </p>
       </div>
@@ -384,7 +384,7 @@ function JavaMemoryChart({ values }: { readonly values: CalculatorValues }) {
           const mult = total / baseTotal;
           return (
             <div key={row.label} className="grid gap-1 text-xs @md:grid-cols-[10rem_minmax(0,1fr)_7.5rem] @md:items-center @md:gap-3">
-              <span className="truncate font-mono text-[11px] font-medium text-ink2">{row.label}</span>
+              <span className="truncate font-mono text-[12px] font-medium text-ink2">{row.label}</span>
               <div className="flex h-3 overflow-hidden rounded-full bg-panel2/80">
                 <div
                   style={{ width: `${(row.payload / maxTotal) * 100}%`, background: 'var(--good)' }}
@@ -399,13 +399,13 @@ function JavaMemoryChart({ values }: { readonly values: CalculatorValues }) {
                   title={`Headers: ${formatFixed(row.header / 1024, 1)} KB`}
                 />
               </div>
-              <span className="font-mono text-[11px] tabular-nums text-ink3 @md:text-end">
+              <span className="font-mono text-[12px] tabular-nums text-ink3 @md:text-end">
                 {formatFixed(total / 1024, 1)} KB · {formatFixed(mult, 1)}×
               </span>
             </div>
           );
         })}
-        <p className="pt-1 text-[10.5px] text-ink3">
+        <p className="pt-1 text-[12px] text-ink3">
           Exponential O(2^N) is omitted from the log chart because it exceeds the scale ceiling beyond N = 40.
         </p>
       </div>

@@ -417,7 +417,7 @@ function SubmissionHistoryPanel({
                           >
                             {copiedKey === row.key ? (
                               <>
-                                <CheckIcon className="h-3 w-3 text-emerald-400" aria-hidden />
+                                <CheckIcon className="h-3 w-3 text-good" aria-hidden />
                                 <span>Copied!</span>
                               </>
                             ) : (

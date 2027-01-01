@@ -76,7 +76,7 @@
 .lb-header {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-chrome, 40);
   flex-shrink: 0;
   border-bottom: 1px solid var(--border-muted);
   background: color-mix(in oklab, var(--studio) 86%, transparent);
@@ -164,7 +164,7 @@
 
 .lb-header__mode-title {
   color: var(--mode-ink);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -292,6 +292,22 @@
   display: none;
 }
 
+@media (max-width: 639px), (pointer: coarse) {
+  .lb-header__pill {
+    min-height: 2.75rem;
+  }
+
+  .lb-header__icon-btn {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    height: auto;
+  }
+
+  .lb-btn--sm {
+    min-height: 2.75rem;
+  }
+}
+
 @media (max-width: 639px) {
   .lb-header__utilities {
     display: none;
@@ -359,7 +375,7 @@
 
 .lb-header__kbd {
   display: none;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-family: inherit;
   color: var(--text-3);
   border: 1px solid var(--border-default);
@@ -1016,7 +1032,7 @@
 .lb-deck-table thead th {
   padding: 0.625rem 0.875rem;
   text-align: start;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1077,7 +1093,7 @@
 
   .lb-deck-table tbody tr.lb-deck-row > td[data-col-label]::before {
     content: attr(data-col-label) ': ';
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -1091,7 +1107,7 @@
 }
 
 .lb-tabs__badge {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   padding: 0.0625rem 0.375rem;
   border-radius: 9999px;

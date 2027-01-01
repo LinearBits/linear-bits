@@ -297,7 +297,7 @@ export function ProblemSurfaceBar({
               id={actionsId}
               role="group"
               aria-label="Problem actions"
-              className="absolute right-0 top-full mt-1.5 z-50 flex min-w-[220px] max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-xl border border-edge bg-panel p-3 shadow-theme-lg"
+              className="absolute end-0 top-full mt-1.5 z-[var(--z-dropdown)] flex min-w-[220px] max-w-[calc(100vw-1.5rem)] flex-col gap-2 rounded-lg border border-edge bg-panel p-3 shadow-floating"
             >
               <div className="flex items-center justify-between pb-1.5 border-b border-edge/60">
                 <span

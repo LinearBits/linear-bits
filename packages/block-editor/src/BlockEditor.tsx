@@ -601,8 +601,8 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
           tabIndex={readOnly ? -1 : 0}
           className={`relative flex-1 overflow-y-auto outline-none transition-shadow ${
             compact
-              ? 'pl-8 pr-3 py-2'
-              : 'pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-500/20 focus:ring-inset rounded-lg'
+              ? 'ps-14 pe-3 py-2'
+              : 'ps-14 pe-4 py-3 focus:ring-2 focus:ring-blue-500/20 focus:ring-inset rounded-lg'
           } ${className}`}
           onBlurCapture={(event) => {
             const next = event.relatedTarget as Element | null;

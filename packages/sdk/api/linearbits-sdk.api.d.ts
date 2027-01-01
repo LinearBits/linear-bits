@@ -83,6 +83,8 @@ export interface DataTableColumn<Row> {
     readonly headerHidden?: boolean | undefined;
     /** Let long cell text wrap instead of staying on one line. */
     readonly wrap?: boolean | undefined;
+    /** Pin this column floating at the trailing right edge while scrolling horizontally. */
+    readonly sticky?: 'right' | undefined;
 }
 /** Row ticks for bulk actions; keys come from `rowKey`. */
 export interface DataTableSelection {

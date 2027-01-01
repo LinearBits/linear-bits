@@ -55,7 +55,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
         <LayersIcon className="h-4 w-4 text-accent" aria-hidden />
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink2">Library</h2>
         <span
-          className="ms-auto font-mono text-[11px] tabular-nums text-ink3"
+          className="ms-auto font-mono text-[12px] tabular-nums text-ink3"
           title={countOf(animations.length, 'animation')}
         >
           {formatCount(animations.length)}
@@ -254,7 +254,7 @@ function TierRow({
       <span className="min-w-0 flex-1 truncate">{label}</span>
       <span
         className={cn(
-          'shrink-0 font-mono text-[10px] tabular-nums',
+          'shrink-0 font-mono text-[12px] tabular-nums',
           active ? 'text-ink2' : 'text-ink3',
         )}
       >

@@ -87,6 +87,10 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		}
 	}
 
+	if p != nil && p.HasStaffEntitlements() {
+		return "", "", "", ErrStaffAccessIncluded
+	}
+
 	// Plan changes for an existing Stripe subscription go through the portal.
 	// Check this before resolving a new-checkout price: a catalog outage must not
 	// weaken the double-subscription guard.

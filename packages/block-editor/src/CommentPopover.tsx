@@ -2,6 +2,35 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { MessageSquareIcon, XIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import type { Block } from './types';
 
+interface BlockComment {
+  id: string;
+  text: string;
+  user: string;
+  timestamp: number;
+}
+
+const COMMENT_TIME_FMT = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+function makeCommentId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function clampPopoverPosition(top: number, left: number, width = 288, height = 360) {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const effectiveHeight = Math.min(height, Math.max(200, vh - 24));
+  return {
+    top: Math.max(8, Math.min(top, Math.max(8, vh - effectiveHeight - 12))),
+    left: Math.max(8, Math.min(left, Math.max(8, vw - width - 12))),
+  };
+}
+
 interface CommentPopoverProps {
   block: Block;
   onUpdate: (updates: Partial<Block>) => void;
@@ -35,12 +64,14 @@ export default function CommentPopover({
     return () => document.removeEventListener('pointerdown', onPointerDown, true);
   }, []);
 
-  const comments = (block.props?.comments as any[]) || [];
+  const comments = Array.isArray(block.props?.comments)
+    ? (block.props.comments as BlockComment[])
+    : [];
 
   const handleAdd = () => {
     if (!text.trim()) return;
-    const newComment = {
-      id: Math.random().toString(36).substr(2, 9),
+    const newComment: BlockComment = {
+      id: makeCommentId(),
       text,
       user: 'Anonymous',
       timestamp: Date.now(),
@@ -60,6 +91,8 @@ export default function CommentPopover({
     });
   };
 
+  const clamped = clampPopoverPosition(position.top, position.left);
+
   return (
     <div
       ref={rootRef}
@@ -75,42 +108,37 @@ export default function CommentPopover({
           onClose(true);
         }
       }}
-      className="nodrag fixed z-[200] w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-xl overflow-hidden flex flex-col"
-      style={{ top: position.top, left: position.left }}
+      className="nodrag fixed z-[200] flex w-72 max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border border-edge bg-panel text-ink shadow-2xl"
+      style={{ top: clamped.top, left: clamped.left }}
     >
-      <div className="flex items-center justify-between p-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+      <div className="flex items-center justify-between border-b border-edge bg-panel2/60 p-3">
         <h2
           id={headingId}
-          className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300"
+          className="flex items-center gap-2 text-sm font-semibold text-ink2"
         >
-          <MessageSquareIcon className="w-4 h-4" /> Comments
+          <MessageSquareIcon className="w-4 h-4" aria-hidden="true" /> Comments
         </h2>
         <button
           tabIndex={0}
           type="button"
           aria-label="Close comments"
           onClick={() => onClose(true)}
-          className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded"
+          className="rounded p-1 text-ink3 hover:bg-panel2 hover:text-ink"
         >
-          <XIcon className="w-4 h-4 text-slate-500" />
+          <XIcon className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 max-h-64 min-h-[100px]">
+      <div className="min-h-[100px] max-h-64 flex-1 space-y-3 overflow-y-auto p-3">
         {comments.length === 0 ? (
-          <div className="text-center text-sm text-slate-500 my-4">No comments yet.</div>
+          <div className="my-4 text-center text-sm text-ink3">No comments yet.</div>
         ) : (
           comments.map((c) => (
-            <div key={c.id} className="bg-slate-50 dark:bg-slate-800/50 rounded-lg p-2.5">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {c.user}
-                </span>
-                <span className="ms-auto text-[10px] text-slate-400">
-                  {new Date(c.timestamp).toLocaleString(undefined, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  })}
+            <div key={c.id} className="rounded-lg bg-panel2/70 p-2.5">
+              <div className="mb-1 flex items-center gap-2">
+                <span className="text-xs font-bold text-ink2">{c.user}</span>
+                <span className="ms-auto text-[12px] text-ink3">
+                  {COMMENT_TIME_FMT.format(c.timestamp)}
                 </span>
                 {!readOnly && (
                   <button
@@ -118,26 +146,24 @@ export default function CommentPopover({
                     type="button"
                     aria-label="Delete comment"
                     onClick={() => handleDelete(c.id)}
-                    className="ms-1 p-0.5 rounded text-slate-400 hover:text-red-500"
+                    className="ms-1 rounded p-0.5 text-ink3 hover:text-bad"
                   >
-                    <Trash2Icon className="w-3 h-3" />
+                    <Trash2Icon className="w-3 h-3" aria-hidden="true" />
                   </button>
                 )}
               </div>
-              <p className="text-sm text-slate-600 dark:text-slate-400 whitespace-pre-wrap">
-                {c.text}
-              </p>
+              <p className="whitespace-pre-wrap text-sm text-ink2">{c.text}</p>
             </div>
           ))
         )}
       </div>
 
       {!readOnly && (
-        <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+        <div className="flex gap-2 border-t border-edge p-3">
           <input
             autoFocus
             aria-label="Add a comment"
-            className="flex-1 bg-slate-50 dark:bg-slate-800 border-none rounded-md px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400"
+            className="flex-1 rounded-md border border-edge bg-bg px-3 py-1.5 text-sm text-ink placeholder:text-ink3 focus:outline-none focus:ring-2 focus:ring-accent"
             placeholder="Add a comment..."
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -154,9 +180,9 @@ export default function CommentPopover({
             aria-label="Post comment"
             disabled={!text.trim()}
             onClick={handleAdd}
-            className="p-1.5 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition-colors"
+            className="rounded-md bg-accent p-1.5 text-accent-contrast transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <SendIcon className="w-4 h-4" />
+            <SendIcon className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}

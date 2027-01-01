@@ -48,7 +48,7 @@ export function InnerSideBarTitle({
     <span
       data-slot="inner-sidebar-title"
       className={cn(
-        'flex w-full items-center gap-1 px-3 font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-ink3',
+        'flex w-full items-center gap-1 px-3 font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink3',
         className,
       )}
       {...props}
@@ -175,7 +175,7 @@ export function InnerSideMenuCollapsible({
           onClick={toggle}
           className={cn(
             focusRing,
-            'group flex min-h-6 flex-1 items-center gap-1 rounded px-1.5 py-0.5 text-start font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink3 transition-colors hover:text-ink pointer-coarse:min-h-10',
+            'group flex min-h-6 flex-1 items-center gap-1 rounded px-1.5 py-0.5 text-start font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-ink3 transition-colors hover:text-ink pointer-coarse:min-h-10',
           )}
         >
           <ChevronRightIcon
@@ -188,7 +188,7 @@ export function InnerSideMenuCollapsible({
           />
           <span className="truncate">{title}</span>
           {count !== undefined ? (
-            <span className="ms-1 text-[10px] tabular-nums text-ink3">{count}</span>
+            <span className="ms-1 text-[12px] tabular-nums text-ink3">{count}</span>
           ) : null}
         </button>
         {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}
@@ -274,7 +274,7 @@ export function InnerSideMenuItem({
         ) : null}
         <span className="min-w-0 truncate">{children}</span>
       </span>
-      {trailing ? <span className="shrink-0 text-[11px] text-ink3">{trailing}</span> : null}
+      {trailing ? <span className="shrink-0 text-[12px] text-ink3">{trailing}</span> : null}
     </>
   );
 

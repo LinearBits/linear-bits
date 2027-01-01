@@ -208,7 +208,7 @@ on, depend on `jobs`, and can only narrow it ([pages, API prefixes and paused lo
 
 ### Embedded ERP flags
 
-`erp` (`ga`, `derived: true`) and `erp_self_serve_workspaces` (`preview`) are
+`erp` (`ga`, `derived: true`) and `erp_self_serve_workspaces` (`ga`, `defaultOn: true`) are
 fail-closed `client_server` switches for the embedded Linear ERP runtime
 ([routes](../backend/shared/erpcontract/README.md)).
 
