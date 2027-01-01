@@ -83,7 +83,7 @@ export function InterviewSetupDialog({
 
   useFocusTrap(true, panelRef, {
     onEscape: skip,
-    initialFocusSelector: '.interview-setup-dialog__close',
+    initialFocusSelector: '.interview-setup-dialog__body select',
   });
   useBodyScrollLock(true);
 

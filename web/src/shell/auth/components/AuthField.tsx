@@ -79,7 +79,7 @@ export function AuthField({
       {error ? (
         <p
           id={id ? `${id}-error` : undefined}
-          className="auth-field__error text-[0.6875rem] text-bad"
+          className="auth-field__error text-[length:var(--fs-xs,12px)] text-bad"
         >
           {error}
         </p>

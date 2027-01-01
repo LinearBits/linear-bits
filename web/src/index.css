@@ -502,9 +502,9 @@ canvas {
   --gap: 0.25rem;
   --fs: 0.875rem;
   --fs-sm: 0.8125rem;
-  --fs-xs: 0.75rem;
+  --fs-xs: max(0.75rem, 12px);
   --fs-2xs: max(0.625rem, 10px);
-  --fs-tight: max(0.6875rem, 10.5px);
+  --fs-tight: max(0.75rem, 12px);
   --fs-title: 0.9375rem;
   --lh: 1.4;
   --lh-tight: 1.25;
@@ -526,9 +526,9 @@ canvas {
   --gap: 0.1875rem;
   --fs: 0.875rem;
   --fs-sm: 0.8125rem;
-  --fs-xs: 0.75rem;
-  --fs-2xs: max(0.5625rem, 9px);
-  --fs-tight: max(0.6875rem, 10.5px);
+  --fs-xs: max(0.75rem, 12px);
+  --fs-2xs: max(0.625rem, 10px);
+  --fs-tight: max(0.75rem, 12px);
   --fs-title: 1rem;
   --lh: 1.35;
   --lh-tight: 1.2;

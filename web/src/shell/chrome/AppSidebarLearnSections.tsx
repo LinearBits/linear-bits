@@ -410,7 +410,7 @@ function SidebarSection({
           data-active={active ? 'true' : undefined}
           tabIndex={0}
           {...(showRows ? { 'aria-controls': listId } : {})}
-          className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-left transition-colors"
+          className="app-sidebar__group-btn flex min-w-0 flex-1 items-center gap-1.5 text-start transition-colors"
         >
           {id === 'courses-tracks' && (
             <LibraryBigIcon aria-hidden="true" className="app-sidebar__shelf-icon" />

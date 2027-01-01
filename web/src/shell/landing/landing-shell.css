@@ -76,7 +76,7 @@
 .lb-header {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-chrome, 40);
   flex-shrink: 0;
   border-bottom: 1px solid var(--border-muted);
   background: color-mix(in oklab, var(--studio) 86%, transparent);

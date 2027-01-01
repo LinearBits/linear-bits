@@ -107,7 +107,7 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
       {active && ActiveComponent && typeof document !== 'undefined'
         ? createPortal(
             <div
-              className="fixed inset-0 z-[75] flex justify-end bg-bg/60 backdrop-blur-sm"
+              className="fixed inset-0 z-[var(--z-modal,100)] flex justify-end bg-bg/60"
               {...backdrop}
               role="dialog"
               aria-modal="true"
@@ -116,11 +116,11 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
               <div
                 ref={drawerRef}
                 onClick={(event) => event.stopPropagation()}
-                className="flex h-full w-full max-w-md flex-col border-l border-edge bg-panel text-ink shadow-2xl"
+                className="flex h-full w-full max-w-md flex-col border-s border-edge bg-panel text-ink shadow-2xl"
               >
                 <header className="flex items-center justify-between gap-2 border-b border-edge px-4 py-3">
                   <div className="min-w-0">
-                    <p className="text-[length:var(--fs-tight,11px)] font-semibold uppercase tracking-wider text-ink3">
+                    <p className="text-[length:var(--fs-tight,12px)] font-semibold uppercase tracking-wider text-ink3">
                       Extension · {active.owner}
                     </p>
                     <h2 id={titleId} className="truncate text-sm font-semibold text-ink">

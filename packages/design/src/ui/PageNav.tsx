@@ -178,7 +178,7 @@ export function PageNav({
           <div
             className={cn(
               'flex items-stretch gap-0.5 sm:gap-1',
-              scrollEdge.right && 'pr-6 sm:pr-0',
+              scrollEdge.right && 'pe-6 sm:pe-0',
             )}
           >
             {children}
@@ -220,7 +220,7 @@ export function PageNavItem({
       {icon ? <span className="[&>svg]:size-3.5 shrink-0">{icon}</span> : null}
       <span>{children}</span>
       {count !== undefined ? (
-        <span className="rounded-full bg-panel2 px-1.5 py-px font-mono text-[10px] leading-tight tabular-nums text-ink3">
+        <span className="rounded-full bg-panel2 px-1.5 py-px font-mono text-[12px] leading-tight tabular-nums text-ink3">
           {count}
         </span>
       ) : null}

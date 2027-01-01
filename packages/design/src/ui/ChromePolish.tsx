@@ -83,7 +83,7 @@ export function KeyboardShortcut({
       <span
         data-slot="keyboard-shortcut"
         className={cn(
-          'inline-flex shrink-0 items-center gap-0.5',
+          'hidden shrink-0 items-center gap-0.5 sm:inline-flex pointer-coarse:hidden',
           pendingPlatform && 'invisible',
           className,
         )}
@@ -91,7 +91,7 @@ export function KeyboardShortcut({
         {resolved.map((label, index) => (
           <kbd
             key={`${label}-${index}`}
-            className="inline-flex h-4 min-w-4 items-center justify-center rounded-[3px] border border-edge bg-panel2 px-1 font-mono text-[10px] font-medium leading-none text-ink2"
+            className="inline-flex h-5 min-w-5 items-center justify-center rounded-[3px] border border-edge bg-panel2 px-1 font-mono text-[12px] font-medium leading-none text-ink2"
           >
             {label}
           </kbd>
@@ -111,11 +111,11 @@ export function KeyboardShortcut({
     <kbd
       data-slot="keyboard-shortcut"
       className={cn(
-        'inline-flex shrink-0 whitespace-nowrap font-mono',
+        'hidden shrink-0 whitespace-nowrap font-mono sm:inline-flex pointer-coarse:hidden',
         pendingPlatform && 'invisible',
         variant === 'pill'
-          ? 'items-center rounded-[4px] border border-edge bg-panel2/80 px-1.5 py-0.5 text-[10px] font-medium leading-none tracking-tight text-ink3'
-          : 'items-baseline text-[11px] leading-[inherit] text-ink3',
+          ? 'items-center rounded-[4px] border border-edge bg-panel2/80 px-1.5 py-0.5 text-[12px] font-medium leading-none tracking-tight text-ink3'
+          : 'items-baseline text-[12px] leading-[inherit] text-ink3',
         className,
       )}
     >

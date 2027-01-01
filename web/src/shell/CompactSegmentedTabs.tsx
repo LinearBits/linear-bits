@@ -102,7 +102,7 @@ export function CompactSegmentedTabs<T extends CompactSegmentedTab>({
               }
             }}
             className={cn(
-              'relative flex min-w-0 items-start gap-1.5 border-r border-edge px-2 py-1 text-left last:border-r-0 transition-colors',
+              'relative flex min-w-0 items-start gap-1.5 border-e border-edge px-2 py-1 text-start last:border-e-0 transition-colors',
               !grid && 'flex-1 basis-0',
               selected ? selectedClassName : idleClassName,
               tabClassName,

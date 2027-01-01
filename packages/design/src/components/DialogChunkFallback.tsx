@@ -9,7 +9,7 @@ import { Loader2Icon } from 'lucide-react';
 export function DialogChunkFallback({ label }: Readonly<{ label: string }>) {
   return (
     <div
-      className="pointer-events-none fixed inset-0 z-[95] flex items-center justify-center"
+      className="pointer-events-none fixed inset-0 z-[var(--z-modal,100)] flex items-center justify-center"
       data-testid="dialog-chunk-fallback"
     >
       <p

@@ -46,7 +46,7 @@ const ADMONITION_LABEL: Record<AdmonitionType, string> = {
 };
 
 const ADMONITION_BODY_CLS =
-  'text-xs leading-relaxed text-ink2 [&_code]:rounded [&_code]:bg-panel2 [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[11px] [&_p]:my-0 [&_p+p]:mt-1.5 [&_ul]:my-1.5 [&_ul]:list-none [&_ul]:ps-4 [&_ul>li]:relative [&_ul>li]:before:absolute [&_ul>li]:before:-start-3.5 [&_ul>li]:before:top-2 [&_ul>li]:before:h-0.5 [&_ul>li]:before:w-2 [&_ul>li]:before:rounded [&_ul>li]:before:bg-edge2/60 [&_ul>li]:before:content-[""]';
+  'text-xs leading-relaxed text-ink2 [&_code]:rounded [&_code]:bg-panel2 [&_code]:px-1 [&_code]:py-px [&_code]:font-mono [&_code]:text-[12px] [&_p]:my-0 [&_p+p]:mt-1.5 [&_ul]:my-1.5 [&_ul]:list-none [&_ul]:ps-4 [&_ul>li]:relative [&_ul>li]:before:absolute [&_ul>li]:before:-start-3.5 [&_ul>li]:before:top-2 [&_ul>li]:before:h-0.5 [&_ul>li]:before:w-2 [&_ul>li]:before:rounded [&_ul>li]:before:bg-edge2/60 [&_ul>li]:before:content-[""]';
 
 export function AdmonitionTypeIcon({
   type,

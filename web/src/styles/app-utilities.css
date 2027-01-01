@@ -85,6 +85,6 @@ body:has(.wdock) .ai-key-nudge {
 
 @media (40rem <= width < 72rem) {
   body:has(.ai-key-nudge, .wdock) :is(.app-toast-stack, .connection-notice-frame) {
-    right: calc(24rem + env(safe-area-inset-right));
+    inset-inline-end: calc(24rem + env(safe-area-inset-right));
   }
 }

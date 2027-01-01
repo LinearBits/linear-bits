@@ -147,8 +147,8 @@ export function NotificationPreferences({
                 className={cn(
                   'mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60',
                   enabled
-                    ? 'border-accent bg-accent justify-end pr-0.5'
-                    : 'border-edge bg-panel2 justify-start pl-0.5',
+                    ? 'border-accent bg-accent justify-end pe-0.5'
+                    : 'border-edge bg-panel2 justify-start ps-0.5',
                 )}
               >
                 <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-panel text-accent shadow-xs">

@@ -62,7 +62,7 @@ export function Pager({
         <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>
       <span
-        className="min-w-[5.25rem] px-2 text-center text-[11px] font-medium tabular-nums text-ink2"
+        className="min-w-[5.25rem] px-2 text-center text-[12px] font-medium tabular-nums text-ink2"
         aria-live="polite"
       >
         Page {page + 1} of {pageCount}
@@ -72,7 +72,7 @@ export function Pager({
           aria-label="Jump to page"
           value={page}
           onChange={(e) => onPageChange(Number(e.target.value))}
-          className="h-7 border-s border-edge/60 bg-panel2/60 px-1 text-[10px] font-medium tabular-nums text-ink3 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 pointer-coarse:h-11"
+          className="h-7 border-s border-edge/60 bg-panel2/60 px-1 text-[12px] font-medium tabular-nums text-ink3 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 pointer-coarse:h-11"
         >
           {Array.from({ length: pageCount }, (_, idx) => (
             <option key={idx} value={idx}>

@@ -7,7 +7,7 @@
 }
 .design-tooltip__bubble {
   position: absolute;
-  z-index: 60;
+  z-index: var(--z-dropdown, 60);
   pointer-events: none;
   visibility: hidden;
   white-space: nowrap;
@@ -79,7 +79,7 @@
 /* Portaled bubbles live on document.body — escape overflow/isolate ancestors. */
 .design-tooltip__bubble--portal {
   position: fixed;
-  z-index: 400;
+  z-index: var(--z-popover, 400);
   top: auto;
   right: auto;
   bottom: auto;

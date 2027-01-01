@@ -21,9 +21,7 @@ import { lazyOf } from './preloadableLazy';
 import {
   hasPageTour,
   hasSeenLearnTour,
-  hasSeenPageTour,
   isTourRoute,
-  pageToursMuted,
   tourSurfaceOf,
   useLearnTourReplayRequests,
   usePageTourRequests,
@@ -157,10 +155,14 @@ export function LearnTourGate({ ready }: { ready: boolean }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
     if (mounted || !ready) return;
+    // Never race a blocking tour overlay against InterviewSetupDialog on first entry.
+    if (typeof document !== 'undefined' && document.body.dataset.interviewSetupOpen === 'true') {
+      return;
+    }
     const walkthrough = isTourRoute(route) && (replayRequests > 0 || !hasSeenLearnTour());
-    const pageTour =
-      hasPageTour(surface) &&
-      (pageTourRequests > 0 || (!pageToursMuted() && !hasSeenPageTour(surface)));
+    // Per-page tours stay opt-in (Help / Tour button) unless explicitly requested so
+    // workspace routes never auto-dim on first visit.
+    const pageTour = hasPageTour(surface) && pageTourRequests > 0;
     if (walkthrough || pageTour) setMounted(true);
   }, [mounted, ready, route, surface, replayRequests, pageTourRequests]);
   if (!mounted) return null;

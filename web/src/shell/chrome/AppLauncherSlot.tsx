@@ -166,11 +166,12 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
               ref={panelRef}
               id={menuId}
               role="dialog"
+              aria-modal="false"
               aria-label="Apps switcher"
               onKeyDown={(event) => {
                 if (event.key === 'Escape') anchorRef.current?.focus();
               }}
-              className="fixed z-[var(--z-popover,400)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-[1.25rem] border border-edge bg-panel p-3 shadow-theme-xl ring-1 ring-edge/40"
+              className="fixed z-[var(--z-popover,400)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-edge bg-panel p-3 shadow-theme-xl"
               style={panelStyle}
             >
               <div className="grid grid-cols-3 gap-2">
@@ -183,10 +184,10 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
                       type="button"
                       onClick={() => go(item.href)}
                       title={item.description}
-                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
+                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-md px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                      <span className="wrap-anywhere text-[11px] font-medium text-ink">
+                      <span className="wrap-anywhere text-[length:var(--fs-xs,12px)] font-medium text-ink">
                         {item.label}
                       </span>
                     </button>
@@ -201,10 +202,10 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
                       key={mod.id}
                       type="button"
                       onClick={() => go(href)}
-                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
+                      className="flex min-w-0 flex-col items-center gap-1.5 rounded-md px-2 py-2.5 text-center transition-colors hover:bg-panel2 focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <Icon className="h-5 w-5 text-ink2" aria-hidden="true" />
-                      <span className="wrap-anywhere text-[11px] font-medium text-ink">
+                      <span className="wrap-anywhere text-[length:var(--fs-xs,12px)] font-medium text-ink">
                         {mod.title}
                       </span>
                     </button>
@@ -216,7 +217,7 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
                   tabIndex={0}
                   type="button"
                   onClick={() => go('/ext')}
-                  className="flex min-h-11 w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                  className="flex min-h-11 w-full items-center justify-between rounded-md px-2 py-1.5 text-[length:var(--fs-xs,12px)] font-medium text-ink2 transition-colors hover:bg-panel2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   <span>All Apps &amp; Extensions</span>
                   <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />

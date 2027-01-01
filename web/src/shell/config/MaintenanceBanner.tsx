@@ -164,7 +164,7 @@ export function MaintenanceBanner({ belowHeader = false }: { belowHeader?: boole
     <div
       data-status-rail
       data-below-header={belowHeader || undefined}
-      className="relative z-[60] flex shrink-0 flex-col"
+      className="relative z-[var(--z-dropdown,60)] flex shrink-0 flex-col"
     >
       <MaintenanceNotice />
       <AnnouncementBanner />

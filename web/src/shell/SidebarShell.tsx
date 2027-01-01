@@ -52,7 +52,7 @@ export function MobileDrawer({
   return createPortal(
     <div
       ref={drawerRef}
-      className="mobile-drawer fixed inset-0 z-[55] flex"
+      className="mobile-drawer fixed inset-0 z-[var(--z-overlay,80)] flex"
       role="dialog"
       aria-modal="true"
       aria-label={label}
@@ -68,8 +68,8 @@ export function MobileDrawer({
         className={cn(
           'mobile-drawer__panel relative flex h-full max-w-[92vw] flex-col overflow-hidden bg-panel text-ink shadow-[var(--shadow-xl)]',
           side === 'left'
-            ? 'mr-auto border-r border-edge mobile-drawer-left'
-            : 'ml-auto border-l border-edge mobile-drawer-right',
+            ? 'me-auto border-e border-edge mobile-drawer-left'
+            : 'ms-auto border-s border-edge mobile-drawer-right',
         )}
         style={{ width: width ?? 'min(86vw, 300px)' }}
       >
@@ -119,7 +119,7 @@ export function SidebarSection({
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
-          'sidebar-section__trigger flex w-full shrink-0 items-center gap-[var(--gap)] px-[var(--hpad)] py-[var(--gap)] text-left text-ink3 transition-colors hover:text-ink2',
+          'sidebar-section__trigger flex w-full shrink-0 items-center gap-[var(--gap)] px-[var(--hpad)] py-[var(--gap)] text-start text-ink3 transition-colors hover:text-ink2',
         )}
       >
         <span className="sidebar-section__icon grid h-3 w-3 shrink-0 place-items-center text-ink3">
@@ -144,7 +144,7 @@ export function SidebarSection({
           ))}
         <ChevronDownIcon
           className={cn(
-            'sidebar-section__chevron ml-auto h-3 w-3 shrink-0 transition-transform',
+            'sidebar-section__chevron ms-auto h-3 w-3 shrink-0 transition-transform',
             !open && '-rotate-90',
           )}
         />

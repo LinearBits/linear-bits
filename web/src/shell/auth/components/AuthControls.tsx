@@ -116,8 +116,7 @@ function TabChip({
 
 export function PasswordStrengthMeter({ strength }: { strength: 'weak' | 'fair' | 'strong' }) {
   const bars = strength === 'weak' ? 1 : strength === 'fair' ? 2 : 4;
-  const tone =
-    strength === 'weak' ? 'bg-bad' : strength === 'fair' ? 'bg-[var(--edge-active)]' : 'bg-good';
+  const tone = strength === 'weak' ? 'bg-bad' : strength === 'fair' ? 'bg-warn' : 'bg-good';
   return (
     <div className="auth-password-strength mt-1.5 space-y-1.5">
       <div className="auth-password-strength__bars flex gap-1" aria-hidden>
@@ -131,7 +130,7 @@ export function PasswordStrengthMeter({ strength }: { strength: 'weak' | 'fair' 
           />
         ))}
       </div>
-      <p className="auth-password-strength__label text-[0.6875rem] text-ink3">
+      <p className="auth-password-strength__label text-[length:var(--fs-xs,12px)] text-ink3">
         {s.passwordStrength[strength]}
       </p>
     </div>

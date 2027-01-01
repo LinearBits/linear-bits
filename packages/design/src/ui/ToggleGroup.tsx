@@ -198,7 +198,9 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
       const items = enabledItems(containerRef.current);
       const current = items.findIndex((el) => el === event.target);
       if (current === -1 || items.length === 0) return;
-      const rtl = containerRef.current?.closest('[dir]')?.getAttribute('dir') === 'rtl';
+      const rtl = containerRef.current
+        ? getComputedStyle(containerRef.current).direction === 'rtl'
+        : false;
       let next: number;
       switch (event.key) {
         case 'ArrowDown':
@@ -255,6 +257,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             data-slot="toggle-group-indicator"
             style={indicator.style}
             className={cn(
+              // Physical `left-0` pairs with `el.offsetLeft` inside `useTabIndicator` for both LTR and RTL.
               'pointer-events-none absolute inset-y-0.5 left-0 rounded-[calc(var(--radius)-4px)] border border-border-strong bg-surface-200 shadow-xs',
               indicator.animate &&
                 'motion-safe:transition-[transform,width] motion-safe:duration-200 motion-safe:ease-out',

@@ -13,13 +13,13 @@ import {
 const PRICING_PATH = pagePath('pricing');
 
 const PRIMARY_BTN_CLASS =
-  'inline-flex h-8 items-center justify-center rounded-lg bg-accent px-3 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-xs transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-panel touch-manipulation';
+  'inline-flex h-8 items-center justify-center rounded-lg bg-accent px-3 text-[length:var(--fs-xs,12px)] font-semibold text-[var(--accent-contrast)] shadow-theme-xs transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-90 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-panel touch-manipulation pointer-coarse:h-11';
 
 const SECONDARY_LINK_CLASS =
-  'rounded-sm text-xs font-medium text-ink3 underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
+  'inline-flex items-center rounded-sm text-[length:var(--fs-xs,12px)] font-medium text-ink3 underline-offset-4 transition-colors duration-150 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 pointer-coarse:min-h-11 pointer-coarse:px-1';
 
 const CLOSE_BTN_CLASS =
-  'h-6 w-6 shrink-0 place-items-center rounded-md text-ink3 transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-panel2 hover:text-ink active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50';
+  'h-6 w-6 shrink-0 place-items-center rounded-md text-ink3 transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-panel2 hover:text-ink active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 pointer-coarse:h-11 pointer-coarse:w-11';
 
 function normalizeFeature(feature: string): string {
   return feature.trim().replace(/^Your\b/, 'your');
@@ -101,8 +101,8 @@ export function LocalSaveNotice({
         'local-save-notice',
         floating
           ? cn(
-              'pointer-events-none fixed right-4 z-40 w-[min(21.5rem,calc(100vw-2rem))]',
-              floatingClassName ?? 'bottom-4',
+              'pointer-events-none fixed end-4 z-[var(--z-chrome,40)] w-[min(21.5rem,calc(100vw-2rem))]',
+              floatingClassName ?? 'bottom-[var(--toast-stack-offset,var(--notice-bottom,1rem))]',
             )
           : 'px-4 py-3 sm:px-6',
         className,
@@ -159,7 +159,7 @@ export function LocalSaveNotice({
                 <p
                   className={cn(
                     'font-semibold leading-5 tracking-[-0.01em] text-ink',
-                    !floating && dismissible && 'pr-7 sm:pr-0',
+                    !floating && dismissible && 'pe-7 sm:pe-0',
                     compactBar
                       ? 'truncate text-xs sm:text-[length:var(--fs-sm,13px)]'
                       : 'text-[length:var(--fs-sm,13px)]',
@@ -182,7 +182,7 @@ export function LocalSaveNotice({
                     onClick={handleDismiss}
                     aria-label="Close notice"
                     className={cn(
-                      '-mr-1 -mt-0.5',
+                      '-me-1 -mt-0.5',
                       CLOSE_BTN_CLASS,
                       compactBar ? 'hidden sm:grid' : 'grid',
                     )}
@@ -223,7 +223,7 @@ export function LocalSaveNotice({
           </div>
 
           {!floating ? (
-            <div className="flex shrink-0 flex-wrap items-center gap-3 pl-11 sm:pl-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-3 ps-11 sm:ps-2">
               <button
                 tabIndex={0}
                 ref={signInRef}
@@ -243,7 +243,7 @@ export function LocalSaveNotice({
                   onClick={handleDismiss}
                   aria-label="Close notice"
                   className={cn(
-                    'absolute right-2.5 top-2.5 grid sm:static sm:-mr-1',
+                    'absolute end-2.5 top-2.5 grid sm:static sm:-me-1',
                     CLOSE_BTN_CLASS,
                   )}
                 >

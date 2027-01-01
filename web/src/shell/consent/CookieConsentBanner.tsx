@@ -31,7 +31,7 @@ export function CookieConsentBanner() {
       role="dialog"
       aria-modal="false"
       aria-label="Cookie preferences"
-      className="cookie-consent-shell pointer-events-none fixed inset-x-0 bottom-0 z-[90] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      className="cookie-consent-shell pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-overlay,80)] flex justify-center px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
       <div className="pointer-events-auto flex w-full max-w-3xl items-center gap-2.5 rounded-xl border border-edge/80 bg-panel px-2.5 py-1.5 shadow-theme-lg animate-scale-in">
         <p className="min-w-0 flex-1 text-[length:var(--fs-tight)] leading-tight text-ink2">

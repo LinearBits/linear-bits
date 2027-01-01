@@ -178,10 +178,11 @@ function WorkspaceHeaderTabList({
     if (pos < 0) return;
 
     let nextIdx: number | undefined;
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
     if (event.key === 'ArrowRight') {
-      nextIdx = enabledIndices[(pos + 1) % enabledIndices.length];
+      nextIdx = enabledIndices[(pos + (rtl ? -1 : 1) + enabledIndices.length) % enabledIndices.length];
     } else if (event.key === 'ArrowLeft') {
-      nextIdx = enabledIndices[(pos - 1 + enabledIndices.length) % enabledIndices.length];
+      nextIdx = enabledIndices[(pos + (rtl ? 1 : -1) + enabledIndices.length) % enabledIndices.length];
     } else if (event.key === 'Home') {
       nextIdx = enabledIndices[0];
     } else if (event.key === 'End') {
@@ -236,7 +237,7 @@ function WorkspaceHeaderTabList({
             ) : null}
             <span>{item.label}</span>
             {item.badge !== undefined ? (
-              <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[10px] leading-none tabular-nums text-ink3">
+              <span className="rounded-full bg-panel2 px-1.5 py-0.5 text-[12px] leading-none tabular-nums text-ink3">
                 {item.badge}
               </span>
             ) : null}
@@ -323,7 +324,7 @@ export function WorkspacePageHeader({
     >
       <div
         className={cn(
-          'flex min-w-0 items-center gap-2.5',
+          'flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1',
           tabs == null && children == null && 'flex-1 basis-48',
           identityClassName,
         )}
@@ -387,7 +388,9 @@ export function WorkspacePageHeader({
           ) : null}
         </div>
 
-        {meta ? <div className="flex min-w-0 shrink-0 items-center gap-1.5">{meta}</div> : null}
+        {meta ? (
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">{meta}</div>
+        ) : null}
       </div>
 
       {tabs != null ? (

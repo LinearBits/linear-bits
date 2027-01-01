@@ -483,7 +483,7 @@ export function NotificationCenter({
             aria-hidden="true"
             className={cn(
               chromeText.tight,
-              'absolute -right-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-accent px-1 font-bold tabular-nums leading-4 text-accent-contrast shadow-xs',
+              'absolute -end-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-accent px-1 font-bold tabular-nums leading-4 text-accent-contrast shadow-xs',
             )}
           >
             {badgeCount > 99 ? '99+' : badgeCount}
@@ -497,6 +497,7 @@ export function NotificationCenter({
               ref={panelRef}
               id={panelId}
               role="dialog"
+              aria-modal="false"
               aria-label="Notification center"
               tabIndex={-1}
               style={position}
@@ -507,7 +508,7 @@ export function NotificationCenter({
                 triggerRef.current?.focus({ preventScroll: true });
                 setOpen(false);
               }}
-              className="fixed z-50 flex max-w-[calc(100dvw-1.5rem)] flex-col overflow-y-auto overscroll-contain rounded-lg border border-edge bg-panel text-ink shadow-lg outline-none"
+              className="fixed z-[var(--z-popover,400)] flex max-w-[calc(100dvw-1.5rem)] flex-col overflow-y-auto overscroll-contain rounded-lg border border-edge bg-panel text-ink shadow-lg outline-none"
             >
               <NotificationInboxHeader
                 unreadCount={
