@@ -229,4 +229,56 @@ describe('DialogStudio primitives', () => {
     fireEvent.click(btn);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
+
+  it('supports saving, sharing, and deleting templates directly from DialogTemplateRail', () => {
+    const onSaveCurrent = vi.fn();
+    const onShare = vi.fn();
+    const onDelete = vi.fn();
+    render(
+      <DialogTemplateRail
+        title="Product templates"
+        items={[
+          {
+            id: 'saved-1',
+            title: 'Bulk Spice Pack',
+            badge: 'SAVED',
+            badgeTone: 'accent',
+            removable: true,
+            shareable: true,
+          },
+        ]}
+        onSelect={vi.fn()}
+        onShare={onShare}
+        onDelete={onDelete}
+        onSaveCurrent={onSaveCurrent}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Share Bulk Spice Pack with company/i }));
+    expect(onShare).toHaveBeenCalledWith(expect.objectContaining({ id: 'saved-1' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Bulk Spice Pack/i }));
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ id: 'saved-1' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Save current as template/i }));
+    expect(onSaveCurrent).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers save CTA inside empty DialogTemplateRail', () => {
+    const onSaveCurrent = vi.fn();
+    render(
+      <DialogTemplateRail
+        title="Category templates"
+        items={[]}
+        emptyLabel="No templates yet."
+        onSelect={vi.fn()}
+        onSaveCurrent={onSaveCurrent}
+        saveCurrentLabel="Save form as template"
+      />,
+    );
+    const buttons = screen.getAllByRole('button', { name: /Save form as template/i });
+    expect(buttons.length).toBeGreaterThanOrEqual(1);
+    fireEvent.click(buttons[0]!);
+    expect(onSaveCurrent).toHaveBeenCalledTimes(1);
+  });
 });

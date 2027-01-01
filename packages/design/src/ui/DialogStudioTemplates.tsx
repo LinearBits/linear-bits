@@ -8,8 +8,11 @@ import {
   CheckIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
+  PlusIcon,
   SearchIcon,
+  Share2Icon,
   SparklesIcon,
+  Trash2Icon,
   XIcon,
 } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -111,6 +114,10 @@ export interface DialogTemplateItem {
   readonly category?: string | undefined;
   readonly meta?: string | undefined;
   readonly keywords?: readonly string[] | undefined;
+  /** Whether this template can be removed directly from the rail (e.g. saved user/company template). */
+  readonly removable?: boolean | undefined;
+  /** Whether this personal template can be promoted/shared to the company from the rail. */
+  readonly shareable?: boolean | undefined;
 }
 
 export interface DialogTemplateRailProps {
@@ -119,6 +126,11 @@ export interface DialogTemplateRailProps {
   readonly items: readonly DialogTemplateItem[];
   readonly activeId?: string | null | undefined;
   readonly onSelect: (item: DialogTemplateItem) => void;
+  readonly onDelete?: ((item: DialogTemplateItem) => void) | undefined;
+  readonly onShare?: ((item: DialogTemplateItem) => void) | undefined;
+  readonly onSaveCurrent?: (() => void) | undefined;
+  readonly saveCurrentLabel?: string | undefined;
+  readonly saveCurrentDisabled?: boolean | undefined;
   readonly searchPlaceholder?: string | undefined;
   readonly emptyLabel?: string | undefined;
   readonly showCategories?: boolean | undefined;
@@ -145,6 +157,11 @@ export function DialogTemplateRail({
   items,
   activeId,
   onSelect,
+  onDelete,
+  onShare,
+  onSaveCurrent,
+  saveCurrentLabel = 'Save current as template',
+  saveCurrentDisabled = false,
   searchPlaceholder = 'Search templates…',
   emptyLabel = 'No matching templates.',
   showCategories = true,
@@ -296,6 +313,15 @@ export function DialogTemplateRail({
                 >
                   Clear filters
                 </Btn>
+              ) : onSaveCurrent ? (
+                <Btn
+                  size="xs"
+                  disabled={saveCurrentDisabled}
+                  onClick={onSaveCurrent}
+                >
+                  <PlusIcon className="size-3" aria-hidden="true" />
+                  {saveCurrentLabel}
+                </Btn>
               ) : null}
             </div>
           ) : (
@@ -303,8 +329,10 @@ export function DialogTemplateRail({
               {filtered.map((item) => {
                 const active = activeId === item.id;
                 const badgeTone = item.badgeTone ?? 'muted';
+                const canShare = Boolean(item.shareable && onShare);
+                const canDelete = Boolean(item.removable && onDelete);
                 return (
-                  <li key={item.id}>
+                  <li key={item.id} className="group/item relative">
                     <button
                       tabIndex={0}
                       type="button"
@@ -315,6 +343,7 @@ export function DialogTemplateRail({
                         focusRing,
                         RADIUS_CTRL,
                         'group flex w-full min-w-0 flex-col gap-1 border p-2.5 text-start transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] pointer-coarse:min-h-11',
+                        (canShare || canDelete) && 'pe-14',
                         active
                           ? 'border-border-brand bg-accent/8 text-ink'
                           : 'border-border-default bg-panel hover:border-border-control-hover hover:bg-surface-200/50',
@@ -353,6 +382,40 @@ export function DialogTemplateRail({
                         <p className="m-0 text-[12px] leading-snug text-ink3">{item.description}</p>
                       ) : null}
                     </button>
+                    {canShare || canDelete ? (
+                      <div className="absolute end-1.5 top-1.5 flex items-center gap-0.5 opacity-80 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
+                        {canShare ? (
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            aria-label={`Share ${item.title} with company`}
+                            title="Share with company"
+                            onClick={() => onShare?.(item)}
+                            className={cn(
+                              focusRing,
+                              'grid size-6 place-items-center rounded text-ink3 hover:bg-panel2 hover:text-ink pointer-coarse:size-9',
+                            )}
+                          >
+                            <Share2Icon className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {canDelete ? (
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            aria-label={`Delete ${item.title}`}
+                            title="Delete template"
+                            onClick={() => onDelete?.(item)}
+                            className={cn(
+                              focusRing,
+                              'grid size-6 place-items-center rounded text-ink3 hover:bg-bad/12 hover:text-bad pointer-coarse:size-9',
+                            )}
+                          >
+                            <Trash2Icon className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </li>
                 );
               })}
@@ -365,7 +428,22 @@ export function DialogTemplateRail({
         />
       </div>
 
-      {footer ? <div className="shrink-0 border-t border-edge px-3 py-2">{footer}</div> : null}
+      {onSaveCurrent || footer ? (
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-edge px-3 py-2">
+          {onSaveCurrent ? (
+            <Btn
+              size="xs"
+              disabled={saveCurrentDisabled}
+              onClick={onSaveCurrent}
+              className="w-full justify-center"
+            >
+              <PlusIcon className="size-3" aria-hidden="true" />
+              {saveCurrentLabel}
+            </Btn>
+          ) : null}
+          {footer}
+        </div>
+      ) : null}
     </aside>
   );
 }
