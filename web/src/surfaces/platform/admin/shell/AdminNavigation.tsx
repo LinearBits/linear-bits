@@ -4,6 +4,7 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ArrowLeftIcon,
   CircleHelpIcon,
+  ClockIcon,
   GaugeIcon,
   HouseIcon,
   KeyboardIcon,
@@ -42,6 +43,7 @@ export type AdminNavigationProps = {
   role: string;
   visibleModules: typeof adminModules;
   pinnedModules: typeof adminModules;
+  recentModules?: typeof adminModules;
   environment: AdminEnvironment;
   headerSlot?: React.ReactNode;
   onNavigate?: () => void;
@@ -176,6 +178,7 @@ export function AdminNavigation({
   role,
   visibleModules,
   pinnedModules,
+  recentModules = [],
   environment,
   headerSlot,
   onNavigate,
@@ -196,6 +199,9 @@ export function AdminNavigation({
   const matchesFilter = (module: (typeof adminModules)[number]) =>
     !needle || module.title.toLowerCase().includes(needle);
   const filteredPinned = pinnedModules.filter(matchesFilter);
+  const filteredRecent = needle ? [] : recentModules.filter(matchesFilter);
+  const roleLabel =
+    role === 'owner' ? 'Platform owner' : role.charAt(0).toUpperCase() + role.slice(1);
   // Only intercepts when there is something to lose: a clean click keeps
   // `NavLink`'s own navigation, and a modified click keeps the browser's.
   const guardLink = (to: string) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -290,6 +296,26 @@ export function AdminNavigation({
           </label>
         ) : null
       }
+      belowNav={
+        !rail && !needle ? (
+          <div className="flex items-center justify-between gap-2 text-xs text-ink3">
+            <span className="min-w-0 truncate font-medium text-foreground-light">
+              {roleLabel} · {environment.label}
+            </span>
+            <button
+              type="button"
+              tabIndex={0}
+              onClick={onOpenShortcuts ?? openAdminKeyboardShortcuts}
+              aria-label="Open keyboard shortcuts"
+              title="Keyboard shortcuts (?)"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
+            >
+              <KeyboardIcon aria-hidden="true" className="size-3 shrink-0" />
+              <kbd className="font-mono text-xs leading-none">?</kbd>
+            </button>
+          </div>
+        ) : undefined
+      }
       footer={
         <>
           {sidebarBehavior && onChangeSidebarBehavior ? (
@@ -325,6 +351,16 @@ export function AdminNavigation({
           collapsed={rail}
         >
           {moduleList(filteredPinned)}
+        </SidebarGroup>
+      ) : null}
+      {filteredRecent.length ? (
+        <SidebarGroup
+          label="Recent"
+          icon={ClockIcon}
+          headingId={`${idPrefix}-group-recent`}
+          collapsed={rail}
+        >
+          {moduleList(filteredRecent)}
         </SidebarGroup>
       ) : null}
       {ADMIN_MODULE_GROUPS.map((group) => {

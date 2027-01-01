@@ -36,6 +36,10 @@ import { GROUP_LABEL } from './appSidebarRow';
 import { NavRow, TreeNode } from './appSidebarTree';
 import { buildToolSections, splitTrackSections } from './sidebarSections';
 import { useLearnMapPresence } from '@/shell/learnMapPresence';
+import { SidebarPulsePortal } from '@/shell/AppHeaderContext';
+import { useDueCount } from '@/store/study';
+import { KeyboardIcon, Repeat2Icon } from 'lucide-react';
+import { useStartReview } from './useStartReview';
 import { LearnPageFinder } from './LearnPageFinder';
 
 import './appSidebar.css';
@@ -332,6 +336,44 @@ function FinderOnly() {
   return <LearnPageFinder prefs={prefs} patchPrefs={patchPrefs} />;
 }
 
+function LearnRailPulse() {
+  const dueCount = useDueCount();
+  const startReview = useStartReview();
+  const triggerJump = () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+  };
+  return (
+    <div className="flex items-center justify-between gap-2 text-xs text-ink3">
+      {dueCount > 0 ? (
+        <button
+          type="button"
+          tabIndex={0}
+          onClick={() => void startReview()}
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-2 py-1 text-xs font-medium text-ink transition-colors hover:border-border-control-hover hover:bg-surface-200"
+        >
+          <Repeat2Icon aria-hidden="true" className="size-3 shrink-0 text-accent" />
+          <span className="truncate tabular-nums">
+            {dueCount} due {dueCount === 1 ? 'card' : 'cards'}
+          </span>
+        </button>
+      ) : (
+        <span className="truncate text-foreground-light">All caught up</span>
+      )}
+      <button
+        type="button"
+        tabIndex={0}
+        onClick={triggerJump}
+        aria-label="Open keyboard jump hints"
+        title="Press g to jump between spaces"
+        className="inline-flex shrink-0 items-center gap-1 rounded-[var(--radius)] border border-border-muted bg-surface-100 px-1.5 py-0.5 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-200 hover:text-ink"
+      >
+        <KeyboardIcon aria-hidden="true" className="size-3 shrink-0" />
+        <kbd className="font-mono text-xs leading-none">g</kbd>
+      </button>
+    </div>
+  );
+}
+
 export function AppSidebarLearnSections({
   onNavigate,
   finderOnly = false,
@@ -361,6 +403,9 @@ export function AppSidebarLearnSections({
       className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
     >
       {finderOnly ? <FinderOnly /> : <LearnSidebarSections rail={false} showExpanded jumpBack />}
+      <SidebarPulsePortal>
+        <LearnRailPulse />
+      </SidebarPulsePortal>
     </div>
   );
 }

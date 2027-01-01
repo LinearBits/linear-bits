@@ -50,6 +50,7 @@ interface AppHeaderApi {
   setActionsHost: (node: HTMLDivElement | null) => void;
   setContextHost: (node: HTMLDivElement | null) => void;
   setContextMounted: (mounted: boolean) => void;
+  setSidebarPulseHost: (node: HTMLDivElement | null) => void;
   setExtraNotificationsHost: (node: HTMLDivElement | null) => void;
   setExtraNotificationCount: (count: number) => void;
   registerExtraNotificationsClose: (fn: (() => void) | null) => void;
@@ -82,6 +83,7 @@ const AppHeaderHostContext = createContext<HTMLDivElement | null>(null);
 /** Leading-row host for workspace/product context breadcrumbs & pickers. */
 const AppHeaderContextHostContext = createContext<HTMLDivElement | null>(null);
 const AppHeaderContextMountedContext = createContext<boolean>(false);
+const SidebarPulseHostContext = createContext<HTMLDivElement | null>(null);
 const AppHeaderExtraNotificationsContext = createContext<ExtraNotificationsState>(
   DEFAULT_EXTRA_NOTIFICATIONS,
 );
@@ -92,6 +94,7 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
   const [contextHost, setContextHost] = useState<HTMLDivElement | null>(null);
   const [contextMountCount, setContextMountCount] = useState(0);
+  const [sidebarPulseHost, setSidebarPulseHost] = useState<HTMLDivElement | null>(null);
   const [extraHost, setExtraHost] = useState<HTMLDivElement | null>(null);
   const [extraCount, setExtraCount] = useState(0);
   const [extraClose, setExtraClose] = useState<(() => void) | null>(null);
@@ -132,6 +135,7 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
       setActionsHost,
       setContextHost,
       setContextMounted,
+      setSidebarPulseHost,
       setExtraNotificationsHost: setExtraHost,
       setExtraNotificationCount,
       registerExtraNotificationsClose,
@@ -157,9 +161,11 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
         <AppHeaderHostContext.Provider value={actionsHost}>
           <AppHeaderContextHostContext.Provider value={contextHost}>
             <AppHeaderContextMountedContext.Provider value={contextMountCount > 0}>
-              <AppHeaderExtraNotificationsContext.Provider value={extra}>
-                {children}
-              </AppHeaderExtraNotificationsContext.Provider>
+              <SidebarPulseHostContext.Provider value={sidebarPulseHost}>
+                <AppHeaderExtraNotificationsContext.Provider value={extra}>
+                  {children}
+                </AppHeaderExtraNotificationsContext.Provider>
+              </SidebarPulseHostContext.Provider>
             </AppHeaderContextMountedContext.Provider>
           </AppHeaderContextHostContext.Provider>
         </AppHeaderHostContext.Provider>
@@ -187,6 +193,18 @@ export function useAppHeaderActionHostRefs(): Pick<
 > {
   const { setActionsHost, setContextHost } = useAppHeaderApi();
   return { setActionsHost, setContextHost };
+}
+
+/** Optional setter for the expanded sidebar's bottom pulse/status slot. */
+export function useSidebarPulseHostSetter(): ((node: HTMLDivElement | null) => void) | null {
+  return useContext(AppHeaderApiContext)?.setSidebarPulseHost ?? null;
+}
+
+/** Portals a quiet status/pulse widget into the expanded sidebar's bottom slot. */
+export function SidebarPulsePortal({ children }: AppHeaderActionsProps) {
+  const host = useContext(SidebarPulseHostContext);
+  if (!host) return null;
+  return createPortal(children, host);
 }
 
 /** True when the global AppHeader is mounted and hosting trailing actions. */

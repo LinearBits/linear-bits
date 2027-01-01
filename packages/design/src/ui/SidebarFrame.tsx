@@ -22,6 +22,8 @@ export interface SidebarFrameProps {
   readonly header?: ReactNode;
   /** Command button and filters pinned under the identity. */
   readonly tools?: ReactNode;
+  /** Quiet status or shortcut dock anchored above the footer when expanded. */
+  readonly belowNav?: ReactNode;
   /** Sidebar Control first, then the product's own footer controls. */
   readonly footer?: ReactNode;
   readonly footerLabel?: string | undefined;
@@ -35,6 +37,7 @@ export function SidebarFrame({
   navRef,
   header,
   tools,
+  belowNav,
   footer,
   footerLabel = 'Sidebar controls',
   footerClassName,
@@ -67,6 +70,14 @@ export function SidebarFrame({
       >
         {children}
       </nav>
+      {!collapsed && belowNav ? (
+        <div
+          data-slot="sidebar-below-nav"
+          className="shrink-0 border-t border-border-muted bg-dash-sidebar px-2 py-2 has-[>:empty]:hidden"
+        >
+          {belowNav}
+        </div>
+      ) : null}
       {footer ? (
         <footer
           aria-label={footerLabel}

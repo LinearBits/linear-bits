@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
 import { EagleMark } from '@/shell/EagleMark';
+import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import {
@@ -49,6 +50,7 @@ export function AdminShell() {
     requestAnimationFrame(action);
   };
   const isOverview = adminSubpath(location.pathname) === 'overview';
+  const isWideHeader = useMediaQuery('(min-width: 1024px)');
   const activeModule = getAdminModule(location.pathname);
   const visibleModules = useMemo(() => visibleAdminModules(profile), [profile]);
   const notice = (location.state as { adminNotice?: unknown } | null)?.adminNotice;
@@ -89,6 +91,14 @@ export function AdminShell() {
         .filter((module): module is (typeof visibleModules)[number] => Boolean(module)),
     [launcherPreferences.favorites, visibleModules],
   );
+  const recentModules = useMemo(() => {
+    const pinnedIds = new Set(launcherPreferences.favorites);
+    return launcherPreferences.recent
+      .filter((id) => id !== activeModule?.id && !pinnedIds.has(id))
+      .map((id) => visibleModules.find((module) => module.id === id))
+      .filter((module): module is (typeof visibleModules)[number] => Boolean(module))
+      .slice(0, 3);
+  }, [activeModule?.id, launcherPreferences.favorites, launcherPreferences.recent, visibleModules]);
   const environment = useMemo(currentAdminEnvironment, []);
   const [sidebarBehavior, setSidebarBehavior] = useAdminSidebarBehavior();
   const [openPopovers, setOpenPopovers] = useState(0);
@@ -126,6 +136,7 @@ export function AdminShell() {
     role: headerRole,
     visibleModules,
     pinnedModules,
+    recentModules,
     environment,
   };
   const activeBreadcrumb = activeModule
@@ -187,17 +198,22 @@ export function AdminShell() {
             <span aria-hidden className="studio-path-divider hidden sm:block" />
             <span className="hidden text-xs font-semibold text-ink sm:inline">Admin</span>
             <EnvironmentChip environment={environment} />
-            <span aria-hidden className="studio-path-divider hidden sm:block" />
+            <span aria-hidden className="studio-path-divider" />
             <span
-              className="hidden min-w-0 truncate text-xs font-medium text-ink2 sm:inline"
+              className="min-w-0 truncate text-xs font-medium text-ink2"
               aria-current="page"
               title={activeBreadcrumb}
             >
               {activeBreadcrumb}
             </span>
           </div>
+          {isWideHeader ? (
+            <div className="flex flex-1 justify-center px-3">
+              <AdminSearchButton centered />
+            </div>
+          ) : null}
           <div className="flex shrink-0 items-center gap-1.5">
-            <AdminSearchButton />
+            {!isWideHeader ? <AdminSearchButton /> : null}
             <AdminHeaderAccountMenu
               email={headerEmail}
               role={headerRole}

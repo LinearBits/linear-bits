@@ -599,6 +599,22 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
   });
 
+  it('centers the wide command bar in the empty header center on signed-in ERP desktop', () => {
+    window.history.replaceState(null, '', '/erp/workspace');
+    authState.profile = { id: 'u-1' };
+    authState.userId = 'u-1';
+    authState.isAnonymous = false;
+    viewport.width = 1440;
+    const { container } = render(
+      <AppHeaderProvider>
+        <AppHeader desktopNavHidden unifiedRail="apps" workspaceLabel="Linear ERP" />
+      </AppHeaderProvider>,
+    );
+    expect(container.querySelector('.app-header__command-center')).toBeTruthy();
+    expect(container.querySelector('.app-header__quick')).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Search trigger' })).toHaveLength(1);
+  });
+
   it('names the page and keeps Learn navigation centered when the rail is hidden (e.g. Studio / Memory)', () => {
     window.history.replaceState(null, '', '/learn/studio?item=prep-arrays-trap-most-water');
     const { container } = render(

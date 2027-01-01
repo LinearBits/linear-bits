@@ -133,8 +133,23 @@
 }
 
 .app-header__utility-cluster .app-header__search {
-  inline-size: clamp(8.25rem, 11vw, 12rem);
+  inline-size: clamp(10rem, 15vw, 15.5rem);
   margin-inline-end: 0.25rem;
+}
+
+/* Wide centered command bar occupying the empty header center on signed-in ERP. */
+.app-header__command-center {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline: 0.75rem;
+}
+
+.app-header__search--center {
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  justify-content: start;
 }
 
 /* The quick actions load after the header, so their column is reserved here. */

@@ -149,12 +149,19 @@ describe('AdminShell', () => {
     expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
   });
 
-  it('keeps the header free of recent-module quick actions and focus timer pills', () => {
+  it('keeps the header free of recent-module quick actions and moves Recent into the sidebar', () => {
     renderShell('/content');
     expect(
       within(screen.getByRole('banner')).queryByRole('group', { name: 'Quick actions' }),
     ).toBeNull();
     expect(screen.queryByRole('button', { name: /focus timer/i })).toBeNull();
+
+    const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
+    fireEvent.click(within(navigation).getByRole('link', { name: 'Home' }));
+    const recent = within(navigation).getByRole('region', { name: 'Recent' });
+    expect(within(recent).getByRole('link', { name: 'Content Studio' }).getAttribute('href')).toBe(
+      '/admin/content',
+    );
   });
 
   it('shows launcher and overview destinations on a module route for admins', () => {

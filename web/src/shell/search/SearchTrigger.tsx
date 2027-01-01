@@ -8,9 +8,11 @@ import { warmGlobalSearch } from './globalSearchChunk';
 export function SearchTrigger({
   onOpen,
   className,
+  placeholder = 'Search…',
 }: {
   onOpen: MouseEventHandler<HTMLButtonElement>;
   className?: string;
+  placeholder?: string;
 }) {
   const shortcut = shortcutHint('K');
   return (
@@ -29,8 +31,8 @@ export function SearchTrigger({
         aria-keyshortcuts="Meta+K Control+K"
       >
         <SearchIcon className="size-3.5 shrink-0 text-foreground-lighter" aria-hidden="true" />
-        <span dir="auto" className="hidden sm:inline">
-          Search…
+        <span dir="auto" className="hidden min-w-0 truncate sm:inline">
+          {placeholder}
         </span>
         <kbd
           dir="ltr"

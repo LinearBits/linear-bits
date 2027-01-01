@@ -186,6 +186,18 @@ export function AppHeader({
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
   const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+  const showCenteredErpCommand =
+    searchEnabled &&
+    !isPhone &&
+    !isNarrowControls &&
+    desktopNavHidden &&
+    inErpRoute &&
+    (signedIn || canSpeculateSignedInSession(auth));
+  const searchPlaceholder = inErpRoute
+    ? 'Search screens & records…'
+    : inJobsRoute
+      ? 'Search jobs & résumés…'
+      : 'Search courses & problems…';
   const surface =
     route === 'jobs' ? 'jobs' : isMarketingSurface && !unifiedRail ? 'landing' : 'app';
   const staticWorkspaceLabel =
@@ -337,7 +349,7 @@ export function AppHeader({
             </div>
           )}
 
-          {desktopNavHidden && !isPhone && (
+          {desktopNavHidden && !isPhone && !showCenteredErpCommand && (
             <div className="app-header__quick">
               <ErrorBoundary label="header-quick-actions" fallback={null}>
                 <Suspense fallback={<span className="h-7 w-24 shrink-0" aria-hidden="true" />}>
@@ -350,11 +362,22 @@ export function AppHeader({
             </div>
           )}
 
+          {showCenteredErpCommand && (
+            <div className="app-header__command-center">
+              <SearchTrigger
+                onOpen={openSearchFromHeader}
+                placeholder={searchPlaceholder}
+                className="app-header__search app-header__search--center"
+              />
+            </div>
+          )}
+
           <div ref={setActionsHost} className="app-header__page-actions" />
 
           <div className="app-header__actions">
             <div className="app-header__utility-cluster">
               {searchEnabled &&
+                !showCenteredErpCommand &&
                 (isNarrowControls || isPhone ? (
                   <button
                     tabIndex={0}
@@ -368,7 +391,11 @@ export function AppHeader({
                     <SearchIcon className="size-4" aria-hidden="true" />
                   </button>
                 ) : (
-                  <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
+                  <SearchTrigger
+                    onOpen={openSearchFromHeader}
+                    placeholder={searchPlaceholder}
+                    className="app-header__search"
+                  />
                 ))}
 
               {showDesktopTools && !signedIn && (
