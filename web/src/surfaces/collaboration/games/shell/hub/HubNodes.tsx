@@ -114,11 +114,11 @@ export function HubGameNode({ data }: NodeProps<HubGameNodeType>) {
             {game.category ? <CategoryBadge category={game.category} /> : null}
             <span className="inline-flex items-center gap-1 rounded-full bg-panelup px-2 py-0.5 text-[length:var(--fs-2xs)] font-black uppercase tracking-wide text-ink3">
               {t.picker.playerRange(cap.min, cap.max)}
-              <span aria-hidden="true" className="text-ink3/50">
+              <span aria-hidden="true" className="text-ink3">
                 ·
               </span>
               {game.minutes}
-              <span aria-hidden="true" className="text-ink3/50">
+              <span aria-hidden="true" className="text-ink3">
                 ·
               </span>
               {paceLabel}

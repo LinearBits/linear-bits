@@ -197,9 +197,9 @@ export function PatternFlowchartView({
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <span className="font-mono font-semibold text-ink">{rule.bound}</span>
-                  <span className="font-mono text-[10px] text-accent">{rule.targetBigO}</span>
+                  <span className="font-mono text-[12px] text-accent">{rule.targetBigO}</span>
                 </div>
-                <div className="line-clamp-2 text-[11px] leading-snug text-ink3">
+                <div className="line-clamp-2 text-[12px] leading-snug text-ink3">
                   {rule.likelyPatterns.join(' · ')}
                 </div>
               </div>
@@ -211,7 +211,7 @@ export function PatternFlowchartView({
         {currentNode.kind === 'question' ? (
           <section className="space-y-4 rounded-lg border border-border-default bg-surface-100 p-5">
             <div>
-              <span className="font-mono text-[11px] uppercase tracking-wider text-ink3">
+              <span className="font-mono text-[12px] uppercase tracking-wider text-ink3">
                 Step {trail.length} of 2
               </span>
               <h3 className="m-0 mt-1 text-base font-semibold text-ink">{currentNode.prompt}</h3>
@@ -249,10 +249,10 @@ export function PatternFlowchartView({
             <div className="space-y-4 lg:col-span-7">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                  <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-wider text-accent">
                     Recommended pattern
                   </span>
-                  <span className="rounded border border-border-default bg-studio px-2 py-0.5 font-mono text-[11px] text-ink2">
+                  <span className="rounded border border-border-default bg-studio px-2 py-0.5 font-mono text-[12px] text-ink2">
                     {currentNode.complexity}
                   </span>
                 </div>
@@ -261,7 +261,7 @@ export function PatternFlowchartView({
               </div>
 
               <div className="space-y-1.5">
-                <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                <div className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
                   How to spot it
                 </div>
                 <ul className="m-0 list-none space-y-1 p-0 text-xs text-ink2">
@@ -279,14 +279,14 @@ export function PatternFlowchartView({
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                  <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
                     Reusable skeleton template
                   </span>
                   <button
                     tabIndex={0}
                     type="button"
                     onClick={() => void copyTemplate(currentNode)}
-                    className="inline-flex items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[11px] text-ink2 transition hover:border-border-stronger hover:text-ink"
+                    className="inline-flex min-h-8 items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[12px] text-ink2 transition hover:border-border-stronger hover:text-ink pointer-coarse:min-h-11"
                   >
                     {copiedId === currentNode.id ? (
                       <>
@@ -321,7 +321,7 @@ export function PatternFlowchartView({
             <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+                  <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
                     Drill this pattern ({sampleItems.length})
                   </span>
                   {onJumpToRoadmapTopic ? (
@@ -371,7 +371,7 @@ export function PatternFlowchartView({
                             />
                           ) : (
                             <CircleIcon
-                              className="h-3.5 w-3.5 shrink-0 text-ink3/50"
+                              className="h-3.5 w-3.5 shrink-0 text-ink3"
                               aria-hidden="true"
                             />
                           )}
@@ -386,7 +386,7 @@ export function PatternFlowchartView({
                           {item.difficulty ? (
                             <span
                               className={cn(
-                                'shrink-0 rounded border px-1.5 py-0.5 font-mono text-[10px]',
+                                'shrink-0 rounded border px-1.5 py-0.5 font-mono text-[12px]',
                                 DIFF_TONE[item.difficulty],
                               )}
                             >
@@ -411,7 +411,7 @@ export function PatternFlowchartView({
 
         {/* All Patterns Quick Jump Index */}
         <div className="space-y-2 rounded-lg border border-border-default bg-surface-100 p-4">
-          <div className="font-mono text-[10px] font-semibold uppercase tracking-wider text-ink3">
+          <div className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
             Jump to pattern ({ALL_RESULTS.length})
           </div>
           <div className="flex flex-wrap gap-1.5">

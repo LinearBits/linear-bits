@@ -238,20 +238,18 @@ export function AnalyticsPage() {
           tabIndex={0}
         >
           {activeSection === 'suite' && (
-            <div className="flex flex-col gap-5">
-              <div className="rounded-lg border border-edge bg-panel p-4 sm:p-5">
-                <DashboardAnalyticsSuite
-                  catalog={catalog}
-                  progress={progress}
-                  assessments={assessments}
-                  {...(reviewDeck ? { srs: reviewDeck } : {})}
-                  {...(dueReviewsCount !== undefined ? { dueReviewsCount } : {})}
-                  weekDone={weekDone}
-                  weeklyGoal={weeklyGoal}
-                  onOpenProblem={openProblem}
-                  {...(reviewsVisible ? { onOpenReviews: openReviews } : {})}
-                />
-              </div>
+            <div className="flex flex-col gap-6">
+              <DashboardAnalyticsSuite
+                catalog={catalog}
+                progress={progress}
+                assessments={assessments}
+                {...(reviewDeck ? { srs: reviewDeck } : {})}
+                {...(dueReviewsCount !== undefined ? { dueReviewsCount } : {})}
+                weekDone={weekDone}
+                weeklyGoal={weeklyGoal}
+                onOpenProblem={openProblem}
+                {...(reviewsVisible ? { onOpenReviews: openReviews } : {})}
+              />
 
               {catalog && (
                 <div

@@ -112,7 +112,7 @@ export function ImportProblemPreview({
                 value={problemSearchQuery}
                 onChange={(e) => onProblemSearchQueryChange(e.target.value)}
                 placeholder="Search canonical interview problems..."
-                className="w-full h-7 rounded border border-edge bg-bg px-2.5 text-xs text-ink placeholder:text-ink3/60 outline-none focus:border-accent"
+                className="w-full h-7 rounded border border-edge bg-bg px-2.5 text-[12px] text-ink placeholder:text-ink3 outline-none focus:border-accent"
               />
             </div>
             <div className="max-h-36 overflow-y-auto space-y-1 rounded border border-edge/60 bg-bg/80 p-1">

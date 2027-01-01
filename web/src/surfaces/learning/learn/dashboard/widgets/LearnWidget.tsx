@@ -106,7 +106,11 @@ export function LearnWidget({
             {title}
           </h2>
           {badge ?? null}
-          {stat != null ? <span className="lw__stat">{stat}</span> : null}
+          {stat != null ? (
+            <span className="lw__stat">
+              <bdi dir="ltr">{stat}</bdi>
+            </span>
+          ) : null}
           {action ? <span className="lw__action">{action}</span> : null}
           {canFold ? (
             <button

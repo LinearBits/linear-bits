@@ -276,7 +276,7 @@ export function RoadmapTopicDrawer({
                     ) : isAttempted ? (
                       <CircleDotIcon className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                     ) : (
-                      <CircleIcon className="h-3.5 w-3.5 text-ink3/50" aria-hidden="true" />
+                      <CircleIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
                     )}
                   </span>
 

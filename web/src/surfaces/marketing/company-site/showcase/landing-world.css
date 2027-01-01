@@ -234,12 +234,10 @@
   background: linear-gradient(
     100deg,
     var(--lp-accent) 0%,
-    var(--tint-sky) 30%,
-    var(--tint-violet) 58%,
-    var(--tint-coral) 82%,
-    var(--tint-amber) 100%
+    color-mix(in srgb, var(--lp-accent) 68%, var(--tint-sky)) 50%,
+    var(--lp-accent) 100%
   );
-  background-size: 220% 100%;
+  background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

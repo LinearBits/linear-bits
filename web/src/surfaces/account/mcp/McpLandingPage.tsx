@@ -256,7 +256,7 @@ export function McpLandingPage() {
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-semibold text-ink">{sc.label}</h3>
-                        <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[11px] text-ink">
+                        <code className="rounded border border-border-muted bg-field px-1.5 py-0.5 font-mono text-[12px] text-ink">
                           {sc.scope}
                         </code>
                       </div>

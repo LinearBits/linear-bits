@@ -361,11 +361,9 @@ export function PlanningPokerTool({
       {!revealed ? facilitatorBar : null}
 
       {discussInfo ? (
-        <div className="flex items-center gap-2 rounded-2xl border border-amber-300/50 bg-amber-50/90 px-3 py-2 shadow-sm gn-fadein dark:border-amber-300/25 dark:bg-amber-500/15">
-          <MessagesSquareIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
-          <span className="text-xs font-bold text-amber-900 dark:text-amber-100">
-            {discussInfo}
-          </span>
+        <div className="flex items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 gn-fadein">
+          <MessagesSquareIcon className="h-4 w-4 shrink-0 text-warn" />
+          <span className="text-[12px] font-semibold text-ink">{discussInfo}</span>
         </div>
       ) : null}
 
@@ -429,8 +427,11 @@ export function PlanningPokerTool({
       </div>
 
       {toastMsg ? (
-        <div className="absolute top-14 left-1/2 z-50 -translate-x-1/2 flex items-center gap-2 rounded-2xl border border-cyan-300/80 bg-white/95 px-4 py-2 text-xs font-black text-slate-800 shadow-2xl backdrop-blur-xl animate-bounce dark:border-cyan-500/30 dark:bg-slate-950/95 dark:text-white">
-          <BellIcon className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
+        <div
+          role="status"
+          className="absolute top-14 left-1/2 z-[var(--z-popover)] -translate-x-1/2 flex items-center gap-2 rounded-lg border border-edge bg-panel px-4 py-2 text-[12px] font-semibold text-ink shadow-floating"
+        >
+          <BellIcon className="h-4 w-4 text-accent" aria-hidden="true" />
           <span>{toastMsg}</span>
         </div>
       ) : null}

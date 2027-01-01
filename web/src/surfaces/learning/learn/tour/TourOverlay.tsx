@@ -71,9 +71,15 @@ export function TourOverlay({
   onMute,
 }: TourOverlayProps) {
   const cardRef = useRef<HTMLDivElement>(null);
+  const hadRectRef = useRef(false);
   const [placement, setPlacement] = useState<TourPlacement | null>(null);
   const titleId = useId();
   const bodyId = useId();
+  const instantSpot = rect !== null && !hadRectRef.current;
+
+  useEffect(() => {
+    hadRectRef.current = rect !== null;
+  }, [rect]);
 
   // Measured after paint, because where the card goes depends on how tall this
   // step's copy made it.
@@ -164,6 +170,7 @@ export function TourOverlay({
       <div
         className="tour__spot"
         data-empty={rect === null ? 'true' : undefined}
+        data-instant={instantSpot ? 'true' : undefined}
         style={spotlightStyle(rect)}
         aria-hidden="true"
       />
@@ -201,15 +208,15 @@ export function TourOverlay({
         </button>
 
         <p className="tour__kicker">
-          {step.kicker}
-          <span className="tour__count">
+          <span>{step.kicker}</span>
+          <bdi dir="ltr" className="tour__count">
             {index + 1} / {total}
-          </span>
+          </bdi>
         </p>
-        <h2 id={titleId} className="tour__title">
+        <h2 id={titleId} className="tour__title" dir="auto">
           {step.title}
         </h2>
-        <div id={bodyId}>
+        <div id={bodyId} dir="auto">
           {step.body.map((paragraph, line) => (
             <p key={`${step.id}-${line}`} className="tour__body">
               {paragraph}

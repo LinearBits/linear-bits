@@ -42,8 +42,8 @@ import {
 import { firstMenuItem, onMenuArrowKeys } from './menuKeys';
 
 const PANES = [1, 2, 3] as const;
-const PANE_HOVER = ['hover:bg-accent/15', 'hover:bg-amber-500/15', 'hover:bg-cyan-500/15'];
-const PANE_ICON = ['text-accent', 'text-amber-400', 'text-cyan-400'];
+const PANE_HOVER = ['hover:bg-accent/15', 'hover:bg-warn/15', 'hover:bg-accent/15'];
+const PANE_ICON = ['text-accent', 'text-warn', 'text-ink2'];
 
 export interface TabContextMenuPosition {
   x: number;
@@ -422,7 +422,7 @@ export function ScratchTabContextMenu({
         role="menuitem"
         tabIndex={0}
         disabled={totalTabs <= 1 || scratch.id === DEFAULT_SCRATCH_NOTE_ID}
-        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-ink hover:bg-red-500/15 hover:text-red-300 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-start text-ink hover:bg-bad/15 hover:text-bad disabled:opacity-40 disabled:pointer-events-none transition-colors"
         onClick={() => {
           const target = scratch;
           onClose(true);
@@ -431,7 +431,7 @@ export function ScratchTabContextMenu({
           });
         }}
       >
-        <XIcon className="h-3.5 w-3.5 text-red-400" aria-hidden="true" />
+        <XIcon className="h-3.5 w-3.5 text-bad" aria-hidden="true" />
         <span>Delete scratch</span>
       </button>
 

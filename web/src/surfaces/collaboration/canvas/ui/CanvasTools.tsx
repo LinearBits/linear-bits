@@ -365,7 +365,7 @@ export function ContextMenu({
   };
   return (
     <div
-      className="context-menu-layer absolute inset-0 z-50"
+      className="context-menu-layer absolute inset-0 z-[var(--z-popover)]"
       onClick={onClose}
       onContextMenu={(e) => {
         e.preventDefault();

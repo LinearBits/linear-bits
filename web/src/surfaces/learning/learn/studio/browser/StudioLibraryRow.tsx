@@ -331,7 +331,7 @@ export const LibraryRow = memo(function LibraryRow({
       {isMobile ? null : (
         <td className="studio-library-table__topic">
           {blindMode ? (
-            <span className="text-xs text-ink3/60">Hidden</span>
+            <span className="text-[12px] text-ink3">Hidden</span>
           ) : topicId && onPickTopic ? (
             <LibraryHoverCard disabled={hoverOff} content={<p>{`Filter the table to ${topic}`}</p>}>
               <button

@@ -135,7 +135,7 @@ function ProblemListPickerDialog({
       ref={panelRef}
       role="dialog"
       aria-labelledby={titleId}
-      className="fixed z-50 max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg border border-edge bg-panel p-3 text-ink shadow-xl"
+      className="fixed z-[var(--z-popover)] max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg border border-edge bg-panel p-3 text-ink shadow-floating"
       style={position}
       onClick={(event) => event.stopPropagation()}
     >

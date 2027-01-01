@@ -131,7 +131,7 @@ export function FavoriteStarButton({
       className={cn(
         focusRing,
         'grid h-8 w-8 shrink-0 touch-manipulation place-items-center rounded-lg transition motion-reduce:transition-none',
-        favorite ? 'text-amber-500' : 'text-ink3/60 hover:text-amber-500',
+        favorite ? 'text-warn' : 'text-ink3 hover:text-warn',
         !favorite &&
           reveal &&
           'opacity-0 [@media(hover:none)]:opacity-100 focus-visible:opacity-100 group-hover:opacity-100',

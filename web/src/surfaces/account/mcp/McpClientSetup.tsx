@@ -10,7 +10,7 @@ export function CopyButton({ value, label = 'Copy' }: { value: string; label?: s
   return (
     <Button
       variant="ghost"
-      className="border border-border-control bg-control hover:border-border-control-hover"
+      className="min-h-11 border border-border-control bg-control hover:border-border-control-hover sm:min-h-9"
       onClick={() => void copy(value)}
     >
       {copied ? (
@@ -52,7 +52,7 @@ export function McpClientSetup({
       </div>
 
       <div
-        className="flex flex-wrap gap-1.5"
+        className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0"
         role="tablist"
         aria-label="Your assistant"
         onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
@@ -67,7 +67,7 @@ export function McpClientSetup({
             aria-selected={s.id === active.id}
             aria-controls={panelId}
             onClick={() => setClientId(s.id)}
-            className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 py-1.5 text-[12px] font-medium transition-colors sm:min-h-8 ${
               s.id === active.id
                 ? 'border-border-default bg-surface-200 text-ink shadow-xs'
                 : 'border-transparent text-foreground-light hover:text-ink'

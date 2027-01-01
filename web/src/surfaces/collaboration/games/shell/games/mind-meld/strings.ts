@@ -49,7 +49,7 @@ const STRINGS: Record<GameLocale, MindMeldStrings> = {
   },
   en: {
     ...getGameCommonStrings('en'),
-    title: 'نسرين',
+    title: 'Mind Meld',
     tagline: 'Answer this-or-thats and see how in sync you all really are.',
     thisOrThat: 'This or that?',
     inSyncTitle: (score, total) => `In sync ${score} / ${total}`,

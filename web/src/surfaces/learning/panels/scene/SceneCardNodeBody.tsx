@@ -196,10 +196,10 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
       {/* Studio Telemetry & Narrative Subheader */}
       <div className="nodrag flex flex-wrap items-center justify-between gap-2 border-b border-edge/60 bg-panel2/50 px-3 py-2 text-xs">
         <div className="flex min-w-0 items-center gap-2">
-          {/* Studio HUD pill */}
-          <div className="flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono text-2xs font-bold text-indigo-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>RADAR LOCI</span>
+          {/* Studio status pill */}
+          <div className="flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 font-mono text-[12px] font-semibold text-accent">
+            <span className="h-1.5 w-1.5 rounded-full bg-good" />
+            <span>LOCI</span>
           </div>
           <p className="line-clamp-1 truncate text-ink2 text-xs italic">
             &ldquo;{sceneDef.blurb}&rdquo;
@@ -256,9 +256,9 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
             onClick={() => setIsWalking((w) => !w)}
             aria-pressed={isWalking}
             className={cn(
-              'flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition shadow-xs',
+              'flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-semibold transition',
               isWalking
-                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white animate-pulse'
+                ? 'bg-warn text-accent-contrast'
                 : 'border border-edge bg-panel2 text-ink2 hover:text-ink hover:border-accent',
             )}
             title="Automated walkthrough across memory loci"
@@ -274,7 +274,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
       </div>
 
       {/* Visual Room Scene Viewport */}
-      <div className="nodrag relative flex-1 min-h-[190px] overflow-hidden bg-gradient-to-b from-[#070b14] via-[#0d1527] to-[#080d1a]">
+      <div className="nodrag relative flex-1 min-h-[190px] overflow-hidden bg-bg">
         {/* Radar Blueprint Schematic SVG View */}
         {viewMode === 'radar' ? (
           <SceneRadarSvg svgId={svgId} activeLocus={activeLocus} />
@@ -323,10 +323,10 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
               }}
               style={{ left: `${locus.xPct}%`, top: `${locus.yPct}%` }}
               className={cn(
-                'absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full font-mono text-xs font-bold shadow-xl transition-all duration-200 hover:scale-110 focus:outline-none',
+                'absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full font-mono text-[12px] font-bold transition-transform duration-150 hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 isActive
-                  ? 'h-8 w-8 ring-4 ring-indigo-500/50 bg-gradient-to-tr from-indigo-500 to-purple-500 text-white scale-110 z-10 shadow-indigo-500/40'
-                  : 'h-6 w-6 border border-white/50 bg-slate-900/80 text-white backdrop-blur-md hover:border-accent hover:text-accent',
+                  ? 'h-8 w-8 bg-accent text-accent-contrast ring-2 ring-surface scale-110 z-10'
+                  : 'h-6 w-6 border border-border-strong bg-surface text-ink hover:border-accent hover:text-accent',
               )}
               title={`${locus.label}: ${locus.rule}`}
               aria-label={`Locus ${locus.id}: ${locus.label}`}
@@ -336,15 +336,13 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           );
         })}
 
-        {/* Telemetry Corner Readout HUD */}
-        <div className="pointer-events-none absolute bottom-2 left-3 flex items-center gap-2 rounded-md bg-black/60 px-2 py-0.5 text-2xs font-mono text-slate-300 backdrop-blur-md border border-white/10">
-          <span className="text-indigo-400 font-bold">LOC-{activeLocus.id}</span>
-          <span className="text-slate-500">|</span>
-          <span>
+        {/* Coordinate readout */}
+        <div className="pointer-events-none absolute bottom-2 start-3 flex items-center gap-2 rounded-md border border-edge bg-surface px-2 py-0.5 text-[12px] font-mono text-ink2">
+          <span className="text-accent font-semibold">LOC-{activeLocus.id}</span>
+          <span className="text-ink3">|</span>
+          <span className="tabular-nums">
             {activeLocus.xPct}%X {activeLocus.yPct}%Y
           </span>
-          <span className="text-slate-500">|</span>
-          <span className="text-emerald-400 font-bold">99.4% RETENTION</span>
         </div>
       </div>
 
@@ -384,7 +382,7 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
       <div className="nodrag border-t border-edge bg-panel2/70 p-3 text-xs space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="flex h-5 w-5 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+            <div className="flex h-5 w-5 items-center justify-center rounded-md border border-accent/30 bg-accent/10 text-accent">
               <MapPinIcon size={12} />
             </div>
             <span className="font-bold text-ink">
@@ -426,8 +424,8 @@ export const SceneCardNodeBody = memo(function SceneCardNodeBody({
           {activeLocus.mnemonic}
         </p>
 
-        <div className="flex items-center gap-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-mono text-indigo-300 shadow-inner">
-          <span className="text-indigo-400 font-sans font-bold text-2xs uppercase tracking-wider shrink-0">
+        <div className="flex items-center gap-2 rounded-md border border-edge bg-panel px-2.5 py-1.5 text-[12px] font-mono text-ink">
+          <span className="text-accent font-sans font-semibold text-[12px] uppercase tracking-wider shrink-0">
             Rule:
           </span>
           <span className="truncate">{activeLocus.rule}</span>

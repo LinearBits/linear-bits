@@ -147,7 +147,7 @@ export const BisectBoard = memo(function BisectBoard() {
                   <span>MID</span>
                 </div>
               ) : isCandidate ? (
-                <div className="bisect-mid-indicator text-amber-400">
+                <div className="bisect-mid-indicator text-warn">
                   <span className="bisect-beam-icon">▲</span>
                   <span>1st?</span>
                 </div>

@@ -450,7 +450,7 @@ const ActiveFollowBanner = memo(function ActiveFollowBanner({
 
   return (
     <div
-      className="active-follow-banner pointer-events-auto absolute top-3.5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-full border border-border/80 bg-panel px-3.5 py-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.36)] motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-200"
+      className="active-follow-banner pointer-events-auto absolute top-3.5 left-1/2 -translate-x-1/2 z-[var(--z-chrome)] flex items-center gap-2.5 rounded-lg border border-border bg-panel px-3.5 py-1.5 shadow-floating motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2 motion-safe:duration-200"
       role="status"
       aria-live="polite"
       data-testid="active-follow-banner"
