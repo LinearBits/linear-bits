@@ -48,37 +48,55 @@ export function FlagRow({
           <p className="text-xs font-semibold text-ink">{entry.label}</p>
           <FlagStateChips row={row} />
         </div>
-        <label className="inline-flex shrink-0 items-center pt-0.5">
+        <label
+          title={flagSwitchTitle(row, lockReason)}
+          className={cn(
+            'inline-flex min-h-8 min-w-11 shrink-0 cursor-pointer items-center justify-end gap-1.5 pt-0.5 text-xs font-semibold text-ink3',
+            (disabled || flagInoperable(row)) && 'cursor-not-allowed opacity-50',
+          )}
+        >
           <span className="sr-only">{entry.label}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={row.desired}
-            disabled={disabled || flagInoperable(row)}
-            onChange={(event) => onDraft(flagSwitchDraft(row, event.target.checked))}
-            title={flagSwitchTitle(row, lockReason)}
-          />
+          <span className="relative inline-flex h-5 w-9 shrink-0 items-center">
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              aria-label={entry.label}
+              checked={row.desired}
+              disabled={disabled || flagInoperable(row)}
+              onChange={(event) => onDraft(flagSwitchDraft(row, event.target.checked))}
+              title={flagSwitchTitle(row, lockReason)}
+            />
+            <span
+              aria-hidden="true"
+              className="h-5 w-9 rounded-full border border-edge bg-panel2 transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]"
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute start-0.5 size-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4 rtl:peer-checked:-translate-x-4"
+            />
+          </span>
         </label>
       </div>
-      <p className="mt-1 line-clamp-2 text-[11px] text-ink3">{entry.description}</p>
-      <p className="mt-0.5 break-words text-[10px] text-ink3">
+      <p className="mt-1 line-clamp-2 text-xs text-ink3">{entry.description}</p>
+      <p className="mt-0.5 break-words text-xs text-ink3">
         <code>{entry.key}</code> · {entry.app} · {entry.enforcement} · {entry.lifecycle} · fails{' '}
         {entry.failureMode}
       </p>
       {changedAt ? (
-        <p className="text-[10px] text-ink3">
+        <p className="text-xs text-ink3">
           Changed {formatDateTime(changedAt)}
           {server.reason ? ` — “${server.reason}”` : ''}
         </p>
       ) : null}
-      {derivedNote ? <p className="text-[10px] text-ink3">{derivedNote}</p> : null}
+      {derivedNote ? <p className="text-xs text-ink3">{derivedNote}</p> : null}
       {row.state === 'blocked' ? (
-        <p className="mt-1 text-[11px] text-warn">
+        <p className="mt-1 text-xs text-warn">
           Turning this on has no effect until {row.blockedBy} is on.
         </p>
       ) : null}
       {row.state === 'build_blocked' ? (
-        <p className="mt-1 text-[11px] text-ink3">
+        <p className="mt-1 text-xs text-ink3">
           Not compiled into this build — an override here stores a value and an audit row nothing
           reads.
         </p>

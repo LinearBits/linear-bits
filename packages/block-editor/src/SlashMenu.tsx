@@ -138,17 +138,17 @@ const SlashMenu = ({
                 &quot;{filter}&quot;
               </span>
             ) : (
-              <span className="text-slate-400 dark:text-slate-500">Type to filter blocks...</span>
+              <span className="text-slate-600 dark:text-slate-400">Type to filter blocks...</span>
             )}
           </span>
           <div className="flex items-center gap-1 shrink-0">
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
               ↑↓
             </kbd>
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400 hidden sm:inline">
               ↵
             </kbd>
-            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800/80 text-xs font-mono text-slate-600 dark:text-slate-400">
               Esc
             </kbd>
           </div>
@@ -161,7 +161,7 @@ const SlashMenu = ({
               <SearchIcon className="w-6 h-6 text-slate-300 dark:text-slate-600" />
             </div>
             <p>No blocks match &quot;{filter}&quot;</p>
-            <p className="text-xs font-normal text-slate-400 dark:text-slate-500">
+            <p className="text-xs font-normal text-slate-600 dark:text-slate-400">
               Try a different search or press Esc to close
             </p>
           </div>
@@ -174,7 +174,7 @@ const SlashMenu = ({
 
             return (
               <div key={category.label} className="mb-2 last:mb-0">
-                <div className="text-[10px] font-bold text-slate-400 dark:text-slate-500 px-3 py-1.5 uppercase tracking-wider">
+                <div className="text-xs font-bold text-slate-600 dark:text-slate-400 px-3 py-1.5 uppercase tracking-wider">
                   {category.label}
                 </div>
                 {categoryItems.map((item) => {
@@ -221,10 +221,10 @@ const SlashMenu = ({
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-semibold leading-tight">{item.label}</div>
                         <div
-                          className={`text-[11px] truncate leading-snug mt-0.5 ${
+                          className={`text-xs truncate leading-snug mt-0.5 ${
                             isSelected
-                              ? 'text-blue-600/80 dark:text-blue-400/80'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'text-blue-700/90 dark:text-blue-300/90'
+                              : 'text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {item.desc}

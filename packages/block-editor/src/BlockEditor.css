@@ -47,7 +47,7 @@
 .block-editor-root .group\/block > .block-side-controls,
 .block-editor-root .group\/block > div.absolute:first-child {
   position: absolute !important;
-  inset-inline-start: -50px !important;
+  inset-inline-start: -52px !important;
   top: 1px !important;
   display: flex !important;
   align-items: center !important;

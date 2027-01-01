@@ -35,14 +35,16 @@ export function MiniStage({ meta, className }: { meta: AnimationMeta; className?
           resetKeys={[meta.id, inputIdx, previewNonce]}
           fallback={posterOnly}
         >
-          <FitBox key={meta.id} className="absolute inset-0 p-3">
-            <div className="animate-fade-in motion-reduce:animate-none">
-              <View
-                frame={frame}
-                previousFrame={player.index > 0 ? (frames[player.index - 1] ?? null) : null}
-              />
-            </div>
-          </FitBox>
+          <div className="absolute inset-0 overflow-hidden p-3">
+            <FitBox key={meta.id} className="h-full w-full">
+              <div className="animate-fade-in motion-reduce:animate-none">
+                <View
+                  frame={frame}
+                  previousFrame={player.index > 0 ? (frames[player.index - 1] ?? null) : null}
+                />
+              </div>
+            </FitBox>
+          </div>
         </PanelBoundary>
       )}
 

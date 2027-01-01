@@ -177,7 +177,7 @@ export const CodeBlock = ({
                 tabIndex={0}
                 type="button"
                 aria-label={`Language: ${selectedLang.label}`}
-                className="flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-700 rounded-md transition-all"
+                className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-700 rounded-md transition-all"
               >
                 <div
                   className="w-1.5 h-1.5 rounded-full"
@@ -209,7 +209,7 @@ export const CodeBlock = ({
             aria-label={showLineNumbers ? 'Hide line numbers' : 'Show line numbers'}
             aria-pressed={showLineNumbers}
             onClick={() => onUpdate({ props: { ...block.props, lineNumbers: !showLineNumbers } })}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all ${
+            className={`px-2 py-0.5 text-xs font-medium rounded-md transition-all ${
               showLineNumbers
                 ? 'bg-slate-700 text-white'
                 : 'text-slate-400 hover:text-white hover:bg-slate-700'
@@ -225,7 +225,7 @@ export const CodeBlock = ({
             type="button"
             aria-label={copied ? 'Copied' : 'Copy code'}
             onClick={handleCopy}
-            className={`px-2 py-0.5 text-[11px] font-medium rounded-md transition-all flex items-center gap-1 ${
+            className={`px-2 py-0.5 text-xs font-medium rounded-md transition-all flex items-center gap-1 ${
               copied
                 ? 'bg-emerald-500 text-white'
                 : 'text-slate-400 hover:text-white hover:bg-slate-700'
@@ -242,14 +242,14 @@ export const CodeBlock = ({
         suggestion={pasteLanguage.suggestion}
         onAccept={pasteLanguage.accept}
         onDismiss={pasteLanguage.dismiss}
-        className="flex flex-wrap items-center gap-1.5 px-3 py-1 text-[11px] text-slate-300 bg-slate-800 border-b border-slate-700/50 [&>[role=status]]:mr-auto"
+        className="flex flex-wrap items-center gap-1.5 px-3 py-1 text-xs text-slate-300 bg-slate-800 border-b border-slate-700/50 [&>[role=status]]:mr-auto"
         actionClassName="px-2 py-0.5 rounded-md font-medium text-slate-300 hover:text-white hover:bg-slate-700 transition-all"
       />
 
       {/* Code content - Enhanced */}
       <div className="relative bg-gradient-to-br from-slate-900 via-slate-900 to-slate-950 dark:from-black dark:via-slate-950 dark:to-black">
         {showLineNumbers && (
-          <div className="absolute left-0 top-0 bottom-0 w-12 bg-slate-950/60 border-r border-slate-700/50 text-right pr-3 pt-3 pb-3 text-xs text-slate-600 select-none font-mono leading-[1.7] backdrop-blur-sm">
+          <div className="absolute left-0 top-0 bottom-0 w-12 bg-slate-950/60 border-r border-slate-700/50 text-right pr-3 pt-3 pb-3 text-xs text-slate-400 select-none font-mono leading-[1.7] backdrop-blur-sm">
             {Array.from({ length: codeLineCount(block.content || '') }, (_, i) => (
               <div key={i}>{i + 1}</div>
             ))}

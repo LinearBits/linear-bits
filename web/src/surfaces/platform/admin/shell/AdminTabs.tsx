@@ -88,7 +88,9 @@ export function AdminTabs<T extends string>({
       aria-label={label}
       className={cn(
         'flex min-w-0 items-stretch gap-1 overflow-x-auto border-b border-border-default',
-        info ? 'min-w-0' : className,
+        info
+          ? 'min-w-0 pe-5 [mask-image:linear-gradient(to_right,black_calc(100%-1.75rem),transparent_100%)] rtl:[mask-image:linear-gradient(to_left,black_calc(100%-1.75rem),transparent_100%)]'
+          : className,
       )}
     >
       {tabs.map((tab) => {
@@ -134,7 +136,7 @@ export function AdminTabs<T extends string>({
   if (!info || !selectedTab) return tablist;
   const SelectedIcon = selectedTab.icon;
   return (
-    <div className={cn('flex min-w-0 items-center gap-0.5', className)}>
+    <div className={cn('flex min-w-0 items-center gap-1.5', className)}>
       {tablist}
       <InfoButton
         info={info}

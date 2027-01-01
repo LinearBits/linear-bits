@@ -434,12 +434,12 @@ export function UsersWorkbench() {
             id="users-page-panel-accounts"
             role="tabpanel"
             aria-labelledby="users-page-tab-accounts"
-            className="admin-split-scroll grid min-h-0 flex-1 items-start gap-3 lg:grid-cols-[minmax(0,1.65fr)_minmax(20rem,0.85fr)]"
+            className="admin-split-scroll flex flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(20rem,0.85fr)]"
           >
             <section
               data-testid="panel-list"
               aria-labelledby="accounts-directory-title"
-              className="flex min-h-[30rem] min-w-0 flex-col overflow-y-auto rounded-[var(--radius)] border border-border-default bg-surface-100"
+              className="flex min-w-0 shrink-0 flex-col rounded-[var(--radius)] border border-border-default bg-surface-100 lg:min-h-0 lg:shrink lg:overflow-y-auto"
             >
               <AccountFilters
                 rangeStart={rangeStart}
@@ -489,7 +489,7 @@ export function UsersWorkbench() {
                 onOpenCredentials={openCredentialsForUser}
               />
 
-              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default bg-surface-75 px-3 py-2 text-[11px] text-foreground-lighter">
+              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default bg-surface-75 px-3 py-2 text-xs text-foreground-lighter">
                 <span>
                   Page {page + 1} of {pageCount} · {PAGE_SIZE} per page
                 </span>

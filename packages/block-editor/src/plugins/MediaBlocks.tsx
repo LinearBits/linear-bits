@@ -158,7 +158,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
           <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
             Upload Image
           </span>
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">
+          <span className="text-xs text-slate-600 dark:text-slate-400">
             Drag & drop or click · up to 1 MB
           </span>
         </div>
@@ -275,7 +275,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
       />
       <input
         aria-label="Image alt text"
-        className="w-full mt-1 text-[11px] text-center text-slate-500 dark:text-slate-400 bg-transparent border-none focus:ring-0 placeholder:text-slate-300 dark:placeholder:text-slate-600"
+        className="w-full mt-1 text-xs text-center text-slate-600 dark:text-slate-400 bg-transparent border-none focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-500"
         placeholder="Alt text (what the image shows)..."
         value={typeof block.props?.alt === 'string' ? block.props.alt : ''}
         onChange={(e) => onUpdate({ props: { ...block.props, alt: e.target.value } })}
@@ -366,7 +366,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
             }}
             onBlur={saveUrl}
           />
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
             YouTube, Vimeo, Loom
           </p>
         </div>
@@ -452,7 +452,7 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             Upload Audio
           </span>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             MP3, WAV, OGG · up to 1 MB
           </p>
         </div>
@@ -575,7 +575,7 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             Upload File
           </span>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
             Any file type · up to 1 MB
           </p>
         </div>

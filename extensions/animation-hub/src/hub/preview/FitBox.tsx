@@ -19,10 +19,13 @@ export function FitBox({ children, className }: { children: ReactNode; className
     const i = inner.current;
     if (!o || !i) return;
     const apply = () => {
-      const ow = o.clientWidth;
-      const oh = o.clientHeight;
-      const iw = i.offsetWidth;
-      const ih = i.offsetHeight;
+      const style = window.getComputedStyle(o);
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      const ow = Math.max(0, o.clientWidth - padX);
+      const oh = Math.max(0, o.clientHeight - padY);
+      const iw = Math.max(i.offsetWidth, i.scrollWidth);
+      const ih = Math.max(i.offsetHeight, i.scrollHeight);
       if (!iw || !ih || !ow || !oh) return;
       const s = Math.min(ow / iw, oh / ih, 1);
       i.style.transform = `scale(${s > 0 && Number.isFinite(s) ? s : 1})`;

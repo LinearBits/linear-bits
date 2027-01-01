@@ -10,7 +10,7 @@ import { AccessTeamTable, TEAM_CSV_COLUMNS } from './AccessTeamPanel';
 import type { AdminAccessRow } from './accessApi';
 
 vi.mock('./accessApi', () => ({
-  auditActivityHref: (email: string) => `/audit?actor_email=${encodeURIComponent(email)}`,
+  auditActivityHref: (email: string) => `/admin/audit?actor_email=${encodeURIComponent(email)}`,
 }));
 const downloadCsvMock = vi.hoisted(() => vi.fn());
 vi.mock('@admin/lib/csv', async () => ({

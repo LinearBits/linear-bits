@@ -204,7 +204,7 @@ export function ExtensionsWorkbench() {
         {error ? (
           <div
             role="alert"
-            className="mb-4 rounded-2xl border border-red-500/35 bg-red-500/10 p-4 text-xs text-red-400"
+            className="mb-4 rounded-2xl border border-border-destructive bg-badbg/50 p-4 text-xs text-bad"
           >
             {error}
           </div>

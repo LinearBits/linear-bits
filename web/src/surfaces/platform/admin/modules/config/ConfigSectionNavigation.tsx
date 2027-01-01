@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { SearchIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon } from 'lucide-react';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 import { CHANNELS } from './configWorkbenchModel';
 
@@ -67,10 +67,10 @@ export function ConfigSectionNavigation({
       className="space-y-2 border-b border-edge px-3 py-2"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <label className="min-w-36 flex-1 sm:max-w-56">
+        <label className="relative min-w-36 flex-1 sm:max-w-56">
           <span className="sr-only">Settings section</span>
           <select
-            className={inputCls}
+            className={`${inputCls} appearance-none pe-8`}
             value={visible.some(({ kind }) => kind === current) ? current : ''}
             onChange={(event) => go(event.target.value)}
           >
@@ -92,6 +92,10 @@ export function ConfigSectionNavigation({
               </optgroup>
             ))}
           </select>
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 end-2.5 my-auto h-3.5 w-3.5 text-ink3"
+          />
         </label>
         <form onSubmit={submit} role="search" className="relative min-w-36 flex-1 sm:max-w-72">
           <input

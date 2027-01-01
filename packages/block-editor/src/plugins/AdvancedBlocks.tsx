@@ -492,7 +492,7 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
               className="flex items-center gap-1.5 bg-white dark:bg-slate-900/50 rounded-lg px-2.5 py-1.5 border border-slate-200/50 dark:border-slate-700/50 shadow-sm"
             >
               <div
-                className={`w-5 h-5 rounded-full ${avatar.color} text-white flex items-center justify-center text-[9px] font-bold`}
+                className={`w-6 h-6 rounded-full ${avatar.color} text-white flex items-center justify-center text-xs font-bold`}
               >
                 {getInitials(avatar.name)}
               </div>

@@ -40,7 +40,7 @@ vi.mock('./accessApi', () => ({
   fetchAccessPolicy: vi.fn(),
   saveAdminAccess: vi.fn(),
   fetchRoleHistory: vi.fn(async () => ({ ok: true, rows: [], total: 0 })),
-  auditActivityHref: (email: string) => `/audit?actor_email=${encodeURIComponent(email)}`,
+  auditActivityHref: (email: string) => `/admin/audit?actor_email=${encodeURIComponent(email)}`,
   grantsOf: (row: { admin_modules?: Record<string, string> }) => ({ ...(row.admin_modules ?? {}) }),
 }));
 
@@ -314,7 +314,7 @@ describe('AccessWorkbench', () => {
       await screen.findByRole('button', { name: 'Edit access for admin@linearbits.com' }),
     );
     const grid = within(screen.getByTestId('panel-grid'));
-    expect(grid.getByText(/only platform admin account/)).toBeTruthy();
+    expect(grid.getByText(/Platform owner/)).toBeTruthy();
     expect(grid.queryByRole('radio', { name: 'Admin' })).toBeNull();
     expect(grid.queryAllByRole('checkbox')).toHaveLength(0);
     expect((grid.getByRole('button', { name: 'Save access' }) as HTMLButtonElement).disabled).toBe(
@@ -366,7 +366,7 @@ describe('AccessWorkbench', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for sam@linearbits.com' }));
     const menu = await screen.findByRole('menu', { name: 'Actions for sam@linearbits.com' });
     const activity = within(menu).getByRole('menuitem', { name: 'Activity' });
-    expect(activity.getAttribute('href')).toBe('/audit?actor_email=sam%40linearbits.com');
+    expect(activity.getAttribute('href')).toBe('/admin/audit?actor_email=sam%40linearbits.com');
   });
 
   it("shows the selected member's role-change history", async () => {
@@ -392,7 +392,7 @@ describe('AccessWorkbench', () => {
     expect(grid.getByText(/by admin@linearbits.com/)).toBeTruthy();
     expect(
       grid.getByRole('link', { name: 'All activity by this teammate' }).getAttribute('href'),
-    ).toBe('/audit?actor_email=sam%40linearbits.com');
+    ).toBe('/admin/audit?actor_email=sam%40linearbits.com');
   });
 
   it('guards a teammate switch until a dirty permission draft is discarded', async () => {

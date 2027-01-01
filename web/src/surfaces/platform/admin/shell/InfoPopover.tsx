@@ -129,7 +129,7 @@ export function InfoButton({
         title={label}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          'admin-info-button grid size-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)]',
+          'admin-info-button grid size-7 shrink-0 place-items-center rounded-md text-ink3 transition hover:bg-panel2 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:size-9 max-sm:size-8',
           open && 'bg-[color:color-mix(in_srgb,var(--accent)_12%,transparent)] text-accent',
           className,
         )}

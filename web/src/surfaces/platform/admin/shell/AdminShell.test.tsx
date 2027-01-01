@@ -560,7 +560,7 @@ describe('AdminShell', () => {
     renderShell('/content');
     const trigger = screen.getByRole('button', { name: /Account and settings/ });
     expect(trigger.textContent).toContain('admin@linearbits.com');
-    expect(trigger.textContent).toContain('Platform admin');
+    expect(trigger.textContent).toContain('Platform owner');
     fireEvent.click(trigger);
     const menu = screen.getByRole('menu', { name: 'Account and settings' });
     expect(

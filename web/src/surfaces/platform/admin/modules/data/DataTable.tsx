@@ -159,7 +159,7 @@ function DataTableView({
       className="min-h-0 flex-1 overflow-auto overscroll-contain"
       aria-busy={loading}
     >
-      <table className="w-full min-w-[30rem] border-collapse text-left text-xs sm:min-w-max">
+      <table className="w-full min-w-[30rem] border-collapse text-start text-xs sm:min-w-max">
         <caption className="sr-only">{meta.label} records</caption>
         <thead className="sticky top-0 z-10 bg-panel">
           <tr className="border-b border-edge">
@@ -197,7 +197,7 @@ function DataTableView({
                     )}
                     title={`Sort by ${f.name}`}
                   >
-                    <span className="text-[10px]">{fieldLabel(f.name)}</span>
+                    <span className="text-xs">{fieldLabel(f.name)}</span>
                     {active ? (
                       order === 'asc' ? (
                         <ArrowUpIcon className="h-3 w-3" />
@@ -210,7 +210,10 @@ function DataTableView({
               );
             })}
             {rowsClickable ? (
-              <th scope="col" className="sticky right-0 w-10 bg-panel px-1.5 py-1.5 text-right">
+              <th
+                scope="col"
+                className="sticky end-0 w-10 border-s border-edge/60 bg-panel px-1.5 py-1.5 text-end"
+              >
                 <span className="sr-only">Actions</span>
               </th>
             ) : null}
@@ -313,7 +316,7 @@ function DataTableView({
                   <td
                     // Opaque, not `bg-inherit`: the rows' hover/selection tints are
                     // translucent, so cells scrolled under this one showed through.
-                    className="sticky right-0 w-10 bg-panel px-1.5 py-0.5 text-right"
+                    className="sticky end-0 w-10 border-s border-edge/60 bg-panel px-1.5 py-0.5 text-end"
                     onClick={(event) => event.stopPropagation()}
                   >
                     <button

@@ -112,12 +112,13 @@ export function RefreshButton({
     <button
       tabIndex={busy ? -1 : 0}
       type="button"
-      className={btnCls}
+      className={cn(btnCls, 'size-8 px-0')}
       aria-label={label}
+      title={label}
       disabled={busy}
       onClick={onClick}
     >
-      <RefreshCwIcon className={cn('h-3.5 w-3.5', busy && 'animate-spin')} /> Refresh
+      <RefreshCwIcon className={cn('h-3.5 w-3.5', busy && 'animate-spin')} aria-hidden="true" />
     </button>
   );
 }

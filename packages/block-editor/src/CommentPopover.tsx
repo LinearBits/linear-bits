@@ -178,7 +178,7 @@ export default function CommentPopover({
             aria-label="Post comment"
             disabled={!text.trim()}
             onClick={handleAdd}
-            className="rounded-md bg-accent p-1.5 text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-accent p-1.5 text-accent-contrast transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <SendIcon className="w-4 h-4" aria-hidden="true" />
           </button>

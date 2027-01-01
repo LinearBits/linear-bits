@@ -43,16 +43,19 @@ export function FlagSwitchboardTable({
         <caption className="sr-only">Feature flag switchboard</caption>
         <thead className="sticky top-0 z-10 bg-panel text-[12px] uppercase tracking-wider text-ink3">
           <tr className="border-b border-edge">
-            <th scope="col" className="px-2.5 py-1.5 font-semibold">
+            <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">
               Flag
             </th>
-            <th scope="col" className="px-2.5 py-1.5 font-semibold">
+            <th scope="col" className="px-2.5 py-1.5 text-start font-semibold">
               Effective state
             </th>
-            <th scope="col" className="hidden px-2.5 py-1.5 font-semibold xl:table-cell">
+            <th scope="col" className="hidden px-2.5 py-1.5 text-start font-semibold xl:table-cell">
               Source
             </th>
-            <th scope="col" className="hidden px-2.5 py-1.5 font-semibold 2xl:table-cell">
+            <th
+              scope="col"
+              className="hidden px-2.5 py-1.5 text-start font-semibold 2xl:table-cell"
+            >
               Last change
             </th>
             <th scope="col" className="sticky end-0 bg-panel px-2.5 py-1.5 text-end font-semibold">
@@ -63,7 +66,7 @@ export function FlagSwitchboardTable({
         {sections.map((section) => (
           <tbody key={section.group}>
             <tr className="border-t border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_55%,transparent)]">
-              <th scope="rowgroup" colSpan={5} className="px-2.5 py-1">
+              <th scope="rowgroup" colSpan={5} className="px-2.5 py-1 text-start">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className={consoleChrome.metaLabel}>{section.label}</span>
                   <span className="flex items-center gap-2">
@@ -150,7 +153,7 @@ function SwitchboardRow({
             : 'hover:bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)]',
       )}
     >
-      <th scope="row" className="min-w-[16rem] px-2.5 py-1.5 font-normal">
+      <th scope="row" className="min-w-[16rem] px-2.5 py-1.5 text-start font-normal">
         <p className="font-semibold text-ink">{row.entry.label}</p>
         <p className="line-clamp-2 text-[12px] text-ink3">{row.entry.description}</p>
         <p className="break-words text-[12px] text-ink3">

@@ -214,7 +214,7 @@ const Block = ({
                   align="start"
                   className="w-52 p-1.5 block-editor-root block-editor-context-menu"
                 >
-                  <DropdownMenuLabel className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
+                  <DropdownMenuLabel className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider px-2 py-1">
                     Actions
                   </DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => onDuplicate?.()} className="cursor-pointer">
