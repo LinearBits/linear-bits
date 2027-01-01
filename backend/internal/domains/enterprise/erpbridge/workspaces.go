@@ -1,15 +1,15 @@
 package erpbridge
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
 
-	"golang.org/x/sync/errgroup"
-
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 type workspaceDTO struct {
@@ -79,9 +79,9 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		canCreate  bool
 	)
 
-	g, gctx := errgroup.WithContext(r.Context())
+	g, _ := safe.NewErrGroup(r.Context())
 
-	g.Go(func() error {
+	g.Go("erpbridge:list-workspaces", func(gctx context.Context) error {
 		ws, err := h.runtime.ListWorkspacesForProfile(gctx, p.ID, p.Email)
 		if err != nil {
 			return err
@@ -107,7 +107,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 
-	g.Go(func() error {
+	g.Go("erpbridge:list-invitations", func(gctx context.Context) error {
 		list, err := h.runtime.ListInvitationsForEmail(gctx, p.Email)
 		if err != nil {
 			slog.WarnContext(gctx, "erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
@@ -118,7 +118,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	})
 
 	if recovery := h.recoveryPort(); recovery != nil && !impersonating {
-		g.Go(func() error {
+		g.Go("erpbridge:list-deleted-workspaces", func(gctx context.Context) error {
 			list, err := recovery.DeletedWorkspacesForProfile(gctx, p.ID, p.Email)
 			if err != nil {
 				slog.WarnContext(gctx, "erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
@@ -130,7 +130,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
-		g.Go(func() error {
+		g.Go("erpbridge:workspace-quota", func(gctx context.Context) error {
 			var q erp.WorkspaceCreationQuota
 			var err error
 			if port, ok := h.runtime.(erp.PlatformWorkspacePort); ok {
