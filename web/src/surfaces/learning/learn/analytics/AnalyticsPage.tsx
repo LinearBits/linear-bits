@@ -126,14 +126,33 @@ export function AnalyticsPage() {
   // Catalog problems only, the same set the difficulty breakdown below sums:
   // the stats blob also holds lessons and checkpoints (a right quiz answer is
   // `correct`) and items that have left the catalog.
-  const solvedCount = useMemo(() => {
-    const stats = progress?.stats ?? {};
-    return catalog.items.filter((item) => {
-      if (!item.pluginId) return false;
-      const stat = stats[item.id];
-      return (stat?.correct ?? 0) > 0 || stat?.runPassed === true;
-    }).length;
+  const { solvedCount, problemCount, accuracy, unsolvedFirst } = useMemo(() => {
+    let solvedCount = 0;
+    let problemCount = 0;
+    let attempts = 0;
+    let correct = 0;
+    let unsolvedFirst: (typeof catalog.items)[number] | undefined;
+    for (const item of catalog.items) {
+      if (!item.pluginId) continue;
+      problemCount++;
+      const stat = progress?.stats?.[item.id];
+      attempts += stat?.attempts ?? 0;
+      correct += stat?.correct ?? 0;
+      if ((stat?.correct ?? 0) > 0 || stat?.runPassed === true) solvedCount++;
+      else unsolvedFirst ??= item;
+    }
+    return {
+      solvedCount,
+      problemCount,
+      accuracy: attempts > 0 ? correct / attempts : null,
+      unsolvedFirst,
+    };
   }, [catalog, progress]);
+  const { score: readinessScore, label: readinessTier } = computeCanonicalReadiness({
+    coverage: problemCount ? solvedCount / problemCount : 0,
+    accuracy,
+    cadence: weeklyGoal > 0 ? weekDone / weeklyGoal : 0,
+  });
 
   // The deck a learner can be sent to: the raw store also holds memory-house
   // loci, orphans whose item left the catalog, and legacy-id twins of one card,
@@ -283,92 +302,63 @@ export function AnalyticsPage() {
                 }}
               />
 
-              {(() => {
-                const statsMap = progress?.stats ?? {};
-                const trackableItems = catalog.items.filter((it) => it.pluginId);
-                let totalAttempts = 0;
-                let totalCorrect = 0;
-                for (const it of trackableItems) {
-                  const st = statsMap[it.id];
-                  if (!st) continue;
-                  totalAttempts += st.attempts;
-                  totalCorrect += st.correct;
-                }
-                const coverage =
-                  trackableItems.length > 0 ? solvedCount / trackableItems.length : 0;
-                const accuracy = totalAttempts > 0 ? totalCorrect / totalAttempts : null;
-                const cadence = weeklyGoal > 0 ? weekDone / weeklyGoal : 0;
-                const { score: readinessScore, label: readinessTier } = computeCanonicalReadiness({
-                  coverage,
-                  accuracy,
-                  cadence,
-                });
-
-                return (
-                  <section
-                    data-testid="interview-readiness-radar-card"
-                    aria-label="Interview Readiness and Weak-Pattern Radar"
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
+              <section
+                data-testid="interview-readiness-radar-card"
+                aria-label="Interview Readiness and Weak-Pattern Radar"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-ink">
+                    Interview Readiness &amp; Weak-Pattern Radar Report
+                  </p>
+                  <p className="text-ink3">
+                    Readiness score:{' '}
+                    <strong className="font-mono text-ink">{readinessScore}%</strong> (
+                    {readinessTier}) · {solvedCount}/{problemCount}{' '}
+                    {plural(problemCount, 'problem')} across{' '}
+                    {countLabel(catalog.courses.length, 'track')} · Markdown brief for self-review
+                    or mock interviews
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    data-testid="export-readiness-report-btn"
+                    onClick={() => {
+                      const md = [
+                        '# LinearBits Interview Readiness & Weak-Pattern Radar',
+                        `Generated: ${new Date().toISOString()}`,
+                        `- Readiness Score: ${readinessScore}% (${readinessTier})`,
+                        `- Catalog Problems Completed: ${solvedCount}/${problemCount}`,
+                        `- Attempt Accuracy: ${accuracy === null ? 'Not enough data' : `${Math.round(accuracy * 100)}%`}`,
+                        `- Weekly Pace: ${weekDone}/${weeklyGoal}`,
+                        `- Consecutive Study Streak: ${streak}d`,
+                        `- Next Priority Gap: ${unsolvedFirst ? `${unsolvedFirst.title} (${unsolvedFirst.id})` : 'All catalog problems complete'}`,
+                      ].join('\n');
+                      downloadText(
+                        'linearbits-interview-readiness.md',
+                        md,
+                        'text/markdown;charset=utf-8;',
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
-                    <div className="space-y-0.5">
-                      <p className="font-semibold text-ink">
-                        Interview Readiness &amp; Weak-Pattern Radar Report
-                      </p>
-                      <p className="text-ink3">
-                        Readiness score:{' '}
-                        <strong className="font-mono text-ink">{readinessScore}%</strong> (
-                        {readinessTier}) · {solvedCount}/{trackableItems.length}{' '}
-                        {plural(trackableItems.length, 'problem')} across{' '}
-                        {countLabel(catalog.courses.length, 'track')} · Markdown brief for
-                        self-review or mock interviews
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        data-testid="export-readiness-report-btn"
-                        onClick={() => {
-                          const unsolvedFirst = catalog.items.find(
-                            (it) =>
-                              it.pluginId &&
-                              !((statsMap[it.id]?.correct ?? 0) > 0 || statsMap[it.id]?.runPassed),
-                          );
-                          const md = [
-                            '# LinearBits Interview Readiness & Weak-Pattern Radar',
-                            `Generated: ${new Date().toISOString()}`,
-                            `- Readiness Score: ${readinessScore}% (${readinessTier})`,
-                            `- Catalog Problems Completed: ${solvedCount}/${trackableItems.length}`,
-                            `- Attempt Accuracy: ${accuracy === null ? 'Not enough data' : `${Math.round(accuracy * 100)}%`}`,
-                            `- Weekly Pace: ${weekDone}/${weeklyGoal}`,
-                            `- Consecutive Study Streak: ${streak}d`,
-                            `- Next Priority Gap: ${unsolvedFirst ? `${unsolvedFirst.title} (${unsolvedFirst.id})` : 'All catalog problems complete'}`,
-                          ].join('\n');
-                          downloadText(
-                            'linearbits-interview-readiness.md',
-                            md,
-                            'text/markdown;charset=utf-8;',
-                          );
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
-                      >
-                        <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
-                        Export Readiness Report (.md)
-                      </button>
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        data-testid="open-verified-credentials-tab-btn"
-                        onClick={() => enterLearn('certifications')}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-accent-bg px-2.5 py-1.5 font-semibold text-accent transition-colors hover:border-accent"
-                      >
-                        <AwardIcon className="h-3.5 w-3.5" aria-hidden />
-                        Verified Portfolio &amp; Diplomas
-                      </button>
-                    </div>
-                  </section>
-                );
-              })()}
+                    <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
+                    Export Readiness Report (.md)
+                  </button>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    data-testid="open-verified-credentials-tab-btn"
+                    onClick={() => enterLearn('certifications')}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-accent-bg px-2.5 py-1.5 font-semibold text-accent transition-colors hover:border-accent"
+                  >
+                    <AwardIcon className="h-3.5 w-3.5" aria-hidden />
+                    Verified Portfolio &amp; Diplomas
+                  </button>
+                </div>
+              </section>
 
               <section
                 data-testid="personal-telemetry-export"
