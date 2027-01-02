@@ -182,6 +182,7 @@ export function createRevocationController({
   }
 
   async function recheckDocument(documentName) {
+    if (!authz) return;
     const seq = bumpRecheckSeq();
     if (admittingDocs.has(documentName) || pendingDocSockets.has(documentName)) {
       documentRechecks.set(documentName, seq);

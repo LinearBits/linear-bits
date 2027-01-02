@@ -125,7 +125,7 @@ export function AuthButton({
     if (isHeader && guestMenu) {
       return (
         <span className={cn('relative inline-flex text-ink3', className)} aria-hidden>
-          <span className="auth-button-combo auth-button-combo--header invisible inline-flex h-8 items-stretch overflow-hidden rounded-full bg-accent text-[var(--accent-contrast)]">
+          <span className="auth-button-combo auth-button-combo--header invisible inline-flex h-8 items-stretch overflow-hidden rounded-full bg-primary-solid text-primary-solid-foreground">
             <span className="auth-button-combo__menu grid w-9 shrink-0 place-items-center">
               <CircleUserRoundIcon className="h-4 w-4" />
             </span>
@@ -256,7 +256,7 @@ export function AuthButton({
         <div
           ref={comboRef}
           className={cn(
-            'auth-button-combo inline-flex items-stretch overflow-hidden rounded-full bg-accent text-[var(--accent-contrast)] shadow-theme-xs transition-shadow hover:shadow-theme-sm',
+            'auth-button-combo inline-flex items-stretch overflow-hidden rounded-full bg-primary-solid text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-colors hover:bg-primary-solid-hover',
             isHeader && 'auth-button-combo--header h-8',
           )}
           role="group"
@@ -320,13 +320,12 @@ export function AuthButton({
           }
           onClick={openSignInPanel}
           className={cn(
-            'auth-button auth-button--signin inline-flex items-center gap-1.5 bg-accent text-[var(--accent-contrast)] transition-[color,background-color,box-shadow,opacity,transform] touch-manipulation',
+            'auth-button auth-button--signin inline-flex items-center gap-1.5 border-0 bg-primary-solid text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-[color,background-color,box-shadow,opacity,transform] hover:bg-primary-solid-hover touch-manipulation',
             isHeader
-              ? 'auth-button--header h-8 shrink-0 rounded-full px-2.5 text-[length:max(12px,var(--fs-xs,0.75rem))] font-medium hover:opacity-90 sm:gap-1.5 sm:px-3 sm:text-sm'
+              ? 'auth-button--header h-8 shrink-0 rounded-full px-2.5 text-[length:max(12px,var(--fs-xs,0.75rem))] font-medium sm:gap-1.5 sm:px-3 sm:text-sm'
               : cn(
                   'min-h-9 rounded-xl text-sm font-semibold',
-                  'shadow-[0_1px_2px_hsl(0_0%_0%/0.1),0_2px_8px_color-mix(in_srgb,var(--accent)_20%,transparent)]',
-                  'hover:opacity-95 active:scale-[0.98]',
+                  'active:scale-[0.98]',
                   compact ? 'h-9 w-9 justify-center px-0 lg:h-auto lg:w-auto lg:px-2.5' : 'px-3.5',
                 ),
             authOpen &&

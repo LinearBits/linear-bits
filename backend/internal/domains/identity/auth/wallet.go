@@ -291,7 +291,11 @@ func parseSIWE(message string) (siweFields, error) {
 		case strings.HasPrefix(line, "Nonce: "):
 			f.Nonce = strings.TrimSpace(strings.TrimPrefix(line, "Nonce: "))
 		case strings.HasPrefix(line, "Chain ID: "):
-			f.ChainID = strings.TrimSpace(strings.TrimPrefix(line, "Chain ID: "))
+			cid := strings.TrimSpace(strings.TrimPrefix(line, "Chain ID: "))
+			if cid == "" || len(cid) > 32 || strings.IndexFunc(cid, func(r rune) bool { return r < '0' || r > '9' }) >= 0 {
+				return siweFields{}, errors.New("bad chain id")
+			}
+			f.ChainID = cid
 		case strings.HasPrefix(line, "Expiration Time: "):
 			// An unparseable expiry must not read as "never expires".
 			t, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(strings.TrimPrefix(line, "Expiration Time: ")))

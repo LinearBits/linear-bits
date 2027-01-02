@@ -77,6 +77,7 @@ export function SolutionReviewSection({
   return (
     <SolutionReviewCard
       key={`${itemId}:${language ?? ''}`}
+      itemId={itemId}
       review={review}
       runPassed={verifiedCode !== undefined && verifiedCode === draft?.code}
       onShowAccepted={

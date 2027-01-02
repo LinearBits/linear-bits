@@ -1,3 +1,4 @@
+import { memoizeByObject } from '@/lib/utils/pureMemo';
 import type { SearchDocument, SearchFacets } from './types';
 
 /** Title tie-break shared by every ranked list; `localeCompare` re-resolves the locale per call. */
@@ -58,25 +59,28 @@ function fieldBlob(doc: SearchDocument): FieldBlob {
 
 /** Lowercase+compacted title, for callers that rank on exact title hits. */
 export function compactDocumentTitle(doc: SearchDocument): string {
-  return fieldBlob(doc).compactTitle;
+  return compactSearchText(doc.title);
 }
 
-function compactTerms(terms: string[]): string[] {
-  return terms.map(compactSearchText);
-}
+const catalogFields = memoizeByObject(fieldBlob);
 
-/**
- * Multi-term AND score. Higher is better. Returns 0 when any term fails to match.
- * Weights: title prefix > title contains > compact title > subtitle/keywords/id.
- */
-export function scoreDocument(doc: SearchDocument, terms: string[]): number {
-  if (terms.length === 0) return 1;
+/** Only for immutable catalog documents. Live results can change in place. */
+export function catalogScorer(terms: string[]): (doc: SearchDocument) => number {
   const folded = terms.map(foldSearchText);
-  const fields = fieldBlob(doc);
-  const compacted = compactTerms(terms);
+  const compacted = terms.map(compactSearchText);
+  return (doc) => (folded.length ? scoreFields(catalogFields(doc), folded, compacted) : 1);
+}
+
+export function scoreDocument(doc: SearchDocument, terms: string[]): number {
+  if (!terms.length) return 1;
+  return scoreFields(fieldBlob(doc), terms.map(foldSearchText), terms.map(compactSearchText));
+}
+
+/** Every term must match. Rank title prefixes ahead of other matches. */
+function scoreFields(fields: FieldBlob, folded: string[], compacted: string[]): number {
   let score = 0;
 
-  for (let index = 0; index < terms.length; index += 1) {
+  for (let index = 0; index < folded.length; index += 1) {
     const term = folded[index]!;
     // `c++` and `c#` compact to `c`. A one-character compact token matches almost every doc.
     const compactTerm = compacted[index]!.length >= 2 ? compacted[index]! : '';

@@ -85,6 +85,27 @@ export function readAccountLocalItem(
 
 const pendingTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
+function clearPendingTimers(): void {
+  for (const timer of pendingTimers.values()) {
+    clearTimeout(timer);
+  }
+  pendingTimers.clear();
+}
+
+function syncPendingEpoch(epoch: number): void {
+  const prefix = `${epoch}:`;
+  for (const key of pendingTimers.keys()) {
+    if (!key.startsWith(prefix)) {
+      clearPendingTimers();
+      return;
+    }
+  }
+}
+
+subscribeAccountSession(() => {
+  syncPendingEpoch(currentAccountSession().identityEpoch);
+});
+
 function storedKey(extensionId: string, key: string, signal?: AbortSignal): StoredKey {
   const session = currentAccountSession();
   const safeKey = sanitizeCloudKey(key);
@@ -179,6 +200,7 @@ export function scheduleAccountCloudWrite(
   const session = currentAccountSession();
   if (!session.accountId) return;
   const safeKey = sanitizeCloudKey(key);
+  syncPendingEpoch(session.identityEpoch);
   const timerKey = `${session.identityEpoch}:${extensionId}:${safeKey}`;
   const existing = pendingTimers.get(timerKey);
   if (existing !== undefined) {
@@ -265,6 +287,9 @@ export function hydrateFromAccountCloud<T>(options: {
         hydrationRetryTimers.add(timer);
         return;
       }
+      if (read.status !== undefined && read.status !== 200 && read.status !== 404) {
+        return;
+      }
       hydratedEpochs.add(epochKey);
       if (read.value !== null && read.value !== undefined) {
         options.applyRemote(read.value, accountId);
@@ -291,10 +316,7 @@ export async function flushAccountCloudHydrationsForTests(): Promise<void> {
 
 /** Clears internal hydration and timer caches between unit tests. */
 export function resetAccountCloudStorageForTests(): void {
-  for (const timer of pendingTimers.values()) {
-    clearTimeout(timer);
-  }
-  pendingTimers.clear();
+  clearPendingTimers();
   for (const timer of hydrationRetryTimers) {
     clearTimeout(timer);
   }

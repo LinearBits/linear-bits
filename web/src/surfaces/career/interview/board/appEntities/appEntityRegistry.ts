@@ -178,9 +178,14 @@ function roomFromUrl(url: URL): IdeaBoardEntityRef | null {
   const worldsMatch = url.pathname.match(/\/learn\/memory\/worlds(?:\/([^/]+))?\/?$/);
   if (worldsMatch) {
     const chamber = url.searchParams.get('chamber');
-    const palace = worldsMatch[1]
-      ? decodeURIComponent(worldsMatch[1])
-      : (url.searchParams.get('world') ?? url.searchParams.get('palace'));
+    let palace = url.searchParams.get('world') ?? url.searchParams.get('palace');
+    if (worldsMatch[1]) {
+      try {
+        palace = decodeURIComponent(worldsMatch[1]);
+      } catch {
+        palace = worldsMatch[1];
+      }
+    }
     return chamber ? { kind: 'room', id: chamber, ...(palace ? { palaceId: palace } : {}) } : null;
   }
   const overlay = url.searchParams.get('memroom');

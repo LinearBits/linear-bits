@@ -54,6 +54,7 @@ describe('RubricTemplates', () => {
     open('browse');
     fireEvent.click(screen.getByRole('button', { name: 'New scorecard' }));
     type(/^Name/, 'Platform team');
+    fireEvent.click(screen.getByRole('button', { name: /Next: Criteria/i }));
     type('Criterion 1 name', 'Reads the runbook');
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Criterion 1 weight' }), {
       target: { value: '4' },
@@ -75,6 +76,7 @@ describe('RubricTemplates', () => {
       { label: 'Impact', weight: 1 },
     ]);
     type(/^Name/, 'Our behavioral');
+    fireEvent.click(screen.getByRole('button', { name: /Next: Criteria/i }));
     type('Criterion 2 name', 'Ownership');
     fireEvent.click(screen.getByRole('button', { name: 'Save template' }));
     expect(screen.getByRole('alert').textContent).toContain('same name');
@@ -94,6 +96,7 @@ describe('RubricTemplates', () => {
     fireEvent.change(within(editor).getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'Enterprise sales' },
     });
+    fireEvent.click(within(editor).getByRole('button', { name: /Next: Criteria/i }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Move criterion 1 down' }));
     fireEvent.click(within(editor).getByRole('button', { name: 'Save template' }));
     expect(document.querySelector('output')?.textContent).toBe('Enterprise sales');

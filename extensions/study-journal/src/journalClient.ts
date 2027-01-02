@@ -105,13 +105,26 @@ export function searchCachedEntries(host: JournalHost, query: string): JournalEn
  * Sends the notes written while the journal API was off, now that it answers. One the journal
  * will not take stays on this device; one the journal holds a newer version of is dropped.
  */
+function isJournalEntry(value: unknown): value is JournalEntry {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as JournalEntry).itemId === 'string' &&
+    typeof (value as JournalEntry).takeaway === 'string'
+  );
+}
+
 async function sendUnsent(host: JournalHost, cloud: JournalEntry[]): Promise<JournalEntry[]> {
   let entries = cloud;
   for (const note of readLocalEntries(host).filter((entry) => entry.unsent)) {
     const held = cloud.find((entry) => entry.itemId === note.itemId);
     if (held && Date.parse(held.updatedAt) >= Date.parse(note.updatedAt)) continue;
     const sent = await putEntry(host, note).catch(() => null);
-    const kept = sent?.ok ? ((await sent.json()) as { entry: JournalEntry }).entry : note;
+    let kept: JournalEntry = note;
+    if (sent?.ok) {
+      const parsed = (await sent.json().catch(() => null)) as { entry?: unknown } | null;
+      if (isJournalEntry(parsed?.entry)) kept = parsed.entry;
+    }
     entries = [kept, ...entries.filter((entry) => entry.itemId !== note.itemId)];
   }
   return entries;
@@ -149,8 +162,11 @@ export async function listJournalEntriesWithSync(
       syncMode: 'local-fallback',
     };
   }
-  const body = (await res.json()) as { entries?: JournalEntry[] };
-  const cloud = Array.isArray(body.entries) ? body.entries : [];
+  const body = (await res.json().catch(() => null)) as { entries?: unknown } | null;
+  if (!body || typeof body !== 'object' || !Array.isArray(body.entries)) {
+    throw new JournalRefused(res.status, 'read');
+  }
+  const cloud = body.entries.filter(isJournalEntry);
   if (itemId) {
     const unsent = readLocalEntries(host).find((entry) => entry.unsent && entry.itemId === itemId);
     const newer =
@@ -188,7 +204,10 @@ export async function saveJournalEntryWithSync(
       language: trimmedLanguage,
     });
     if (res.ok) {
-      const body = (await res.json()) as { entry: JournalEntry };
+      const body = (await res.json().catch(() => null)) as { entry?: unknown } | null;
+      if (!isJournalEntry(body?.entry)) {
+        throw new JournalRefused(res.status, 'entry');
+      }
       const next = [
         body.entry,
         ...readLocalEntries(host).filter((entry) => entry.itemId !== trimmedItem),

@@ -8,8 +8,11 @@ import {
   CheckIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
+  PlusIcon,
   SearchIcon,
+  Share2Icon,
   SparklesIcon,
+  Trash2Icon,
   XIcon,
 } from 'lucide-react';
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -78,8 +81,8 @@ export function DialogTemplateToggle({
         RADIUS_CTRL,
         'inline-flex h-7 shrink-0 items-center gap-1.5 border px-2 text-[12px] font-medium transition-colors active:scale-[0.97] pointer-coarse:h-11 pointer-coarse:px-3',
         open
-          ? 'border-accent/50 bg-accent/12 text-ink'
-          : 'border-edge bg-panel2/60 text-ink2 hover:border-border-control-hover hover:bg-panel2 hover:text-ink',
+          ? 'border-border-brand bg-accent/10 text-ink'
+          : 'border-border-default bg-surface-200/50 text-ink2 hover:border-border-control-hover hover:bg-surface-200 hover:text-ink',
         className,
       )}
     >
@@ -111,6 +114,10 @@ export interface DialogTemplateItem {
   readonly category?: string | undefined;
   readonly meta?: string | undefined;
   readonly keywords?: readonly string[] | undefined;
+  /** Whether this template can be removed directly from the rail (e.g. saved user/company template). */
+  readonly removable?: boolean | undefined;
+  /** Whether this personal template can be promoted/shared to the company from the rail. */
+  readonly shareable?: boolean | undefined;
 }
 
 export interface DialogTemplateRailProps {
@@ -119,6 +126,11 @@ export interface DialogTemplateRailProps {
   readonly items: readonly DialogTemplateItem[];
   readonly activeId?: string | null | undefined;
   readonly onSelect: (item: DialogTemplateItem) => void;
+  readonly onDelete?: ((item: DialogTemplateItem) => void) | undefined;
+  readonly onShare?: ((item: DialogTemplateItem) => void) | undefined;
+  readonly onSaveCurrent?: (() => void) | undefined;
+  readonly saveCurrentLabel?: string | undefined;
+  readonly saveCurrentDisabled?: boolean | undefined;
   readonly searchPlaceholder?: string | undefined;
   readonly emptyLabel?: string | undefined;
   readonly showCategories?: boolean | undefined;
@@ -145,6 +157,11 @@ export function DialogTemplateRail({
   items,
   activeId,
   onSelect,
+  onDelete,
+  onShare,
+  onSaveCurrent,
+  saveCurrentLabel = 'Save current as template',
+  saveCurrentDisabled = false,
   searchPlaceholder = 'Search templates…',
   emptyLabel = 'No matching templates.',
   showCategories = true,
@@ -190,7 +207,7 @@ export function DialogTemplateRail({
       id={id}
       aria-label={title}
       data-slot="dialog-template-rail"
-      className={cn('flex min-h-0 flex-col bg-surface-75 text-ink', className)}
+      className={cn('flex h-full min-h-0 flex-1 flex-col bg-surface-75 text-ink', className)}
     >
       <div className="flex shrink-0 flex-col gap-2 border-b border-edge px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
@@ -250,10 +267,10 @@ export function DialogTemplateRail({
               onClick={() => setCategory('all')}
               className={cn(
                 focusRing,
-                'rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
+                'shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
                 category === 'all'
-                  ? 'border-accent/50 bg-accent/12 text-ink'
-                  : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
+                  ? 'border-border-brand bg-accent/10 text-ink'
+                  : 'border-border-default bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
               )}
             >
               All
@@ -267,10 +284,10 @@ export function DialogTemplateRail({
                 onClick={() => setCategory(cat)}
                 className={cn(
                   focusRing,
-                  'rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
+                  'shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[12px] font-medium transition-colors active:scale-[0.97]',
                   category === cat
-                    ? 'border-accent/50 bg-accent/12 text-ink'
-                    : 'border-edge bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
+                    ? 'border-border-brand bg-accent/10 text-ink'
+                    : 'border-border-default bg-panel text-ink2 hover:border-border-control-hover hover:text-ink',
                 )}
               >
                 {cat}
@@ -280,82 +297,156 @@ export function DialogTemplateRail({
         ) : null}
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5">
-        {filtered.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-3 py-8 text-center">
-            <p className="m-0 text-[12px] text-ink3">{emptyLabel}</p>
-            {query || category !== 'all' ? (
-              <Btn
-                size="xs"
-                variant="quiet"
-                onClick={() => {
-                  setQuery('');
-                  setCategory('all');
-                }}
-              >
-                Clear filters
-              </Btn>
-            ) : null}
-          </div>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
-            {filtered.map((item) => {
-              const active = activeId === item.id;
-              const badgeTone = item.badgeTone ?? 'muted';
-              return (
-                <li key={item.id}>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onSelect(item)}
-                    data-template-id={item.id}
-                    className={cn(
-                      focusRing,
-                      RADIUS_CTRL,
-                      'group flex w-full min-w-0 flex-col gap-1.5 border p-2.5 text-start transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] pointer-coarse:min-h-11',
-                      active
-                        ? 'border-accent/60 bg-accent/10 text-ink shadow-xs'
-                        : 'border-edge bg-panel hover:border-border-control-hover hover:bg-panel2/70',
-                    )}
-                  >
-                    <div className="flex w-full items-start gap-2">
-                      {item.badge ? (
-                        <span
-                          className={cn(
-                            'mt-px shrink-0 rounded-[4px] border px-1.5 py-px font-mono text-[12px] font-semibold uppercase tracking-wide',
-                            BADGE_TONE_CLS[badgeTone],
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 pb-6">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-3 py-8 text-center">
+              <p className="m-0 text-[12px] text-ink3">{emptyLabel}</p>
+              {query || category !== 'all' ? (
+                <Btn
+                  size="xs"
+                  variant="quiet"
+                  onClick={() => {
+                    setQuery('');
+                    setCategory('all');
+                  }}
+                >
+                  Clear filters
+                </Btn>
+              ) : onSaveCurrent ? (
+                <Btn
+                  size="xs"
+                  disabled={saveCurrentDisabled}
+                  onClick={onSaveCurrent}
+                >
+                  <PlusIcon className="size-3" aria-hidden="true" />
+                  {saveCurrentLabel}
+                </Btn>
+              ) : null}
+            </div>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {filtered.map((item) => {
+                const active = activeId === item.id;
+                const badgeTone = item.badgeTone ?? 'muted';
+                const canShare = Boolean(item.shareable && onShare);
+                const canDelete = Boolean(item.removable && onDelete);
+                return (
+                  <li key={item.id} className="group/item relative">
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelect(item)}
+                      data-template-id={item.id}
+                      className={cn(
+                        focusRing,
+                        RADIUS_CTRL,
+                        'group flex w-full min-w-0 flex-col gap-1 border p-2.5 text-start transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] pointer-coarse:min-h-11',
+                        (canShare || canDelete) && 'pe-14',
+                        active
+                          ? 'border-border-brand bg-accent/8 text-ink'
+                          : 'border-border-default bg-panel hover:border-border-control-hover hover:bg-surface-200/50',
+                      )}
+                    >
+                      {item.badge || active || item.meta ? (
+                        <div className="flex w-full items-center justify-between gap-2">
+                          {item.badge ? (
+                            <span
+                              className={cn(
+                                'shrink-0 rounded-[4px] border px-1.5 py-px font-mono text-[12px] font-semibold uppercase leading-tight tracking-wide',
+                                BADGE_TONE_CLS[badgeTone],
+                              )}
+                            >
+                              {item.badge}
+                            </span>
+                          ) : (
+                            <span />
                           )}
-                        >
-                          {item.badge}
-                        </span>
+                          {active ? (
+                            <CheckIcon
+                              className="size-3.5 shrink-0 text-accent"
+                              aria-hidden="true"
+                            />
+                          ) : item.meta ? (
+                            <span
+                              title={item.meta}
+                              className="min-w-0 truncate font-mono text-[12px] tabular-nums text-ink3"
+                            >
+                              {item.meta}
+                            </span>
+                          ) : null}
+                        </div>
                       ) : null}
-                      <span className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-ink">
+                      <span className="min-w-0 text-[12.5px] font-semibold leading-snug text-ink">
                         {item.title}
                       </span>
-                      {active ? (
-                        <CheckIcon
-                          className="mt-0.5 size-3.5 shrink-0 text-accent"
-                          aria-hidden="true"
-                        />
-                      ) : item.meta ? (
-                        <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink3">
-                          {item.meta}
-                        </span>
+                      {item.description ? (
+                        <p className="m-0 text-[12px] leading-snug text-ink3">{item.description}</p>
                       ) : null}
-                    </div>
-                    {item.description ? (
-                      <p className="m-0 text-[12px] leading-snug text-ink3">{item.description}</p>
+                    </button>
+                    {canShare || canDelete ? (
+                      <div className="absolute end-1.5 top-1.5 flex items-center gap-0.5 opacity-80 transition-opacity group-hover/item:opacity-100 focus-within:opacity-100">
+                        {canShare ? (
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            aria-label={`Share ${item.title} with company`}
+                            title="Share with company"
+                            onClick={() => onShare?.(item)}
+                            className={cn(
+                              focusRing,
+                              'grid size-6 place-items-center rounded text-ink3 hover:bg-panel2 hover:text-ink pointer-coarse:size-9',
+                            )}
+                          >
+                            <Share2Icon className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                        {canDelete ? (
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            aria-label={`Delete ${item.title}`}
+                            title="Delete template"
+                            onClick={() => onDelete?.(item)}
+                            className={cn(
+                              focusRing,
+                              'grid size-6 place-items-center rounded text-ink3 hover:bg-bad/12 hover:text-bad pointer-coarse:size-9',
+                            )}
+                          >
+                            <Trash2Icon className="size-3" aria-hidden="true" />
+                          </button>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-surface-75 to-transparent"
+        />
       </div>
 
-      {footer ? <div className="shrink-0 border-t border-edge px-3 py-2">{footer}</div> : null}
+      {onSaveCurrent || footer ? (
+        <div className="flex shrink-0 flex-col gap-1.5 border-t border-edge px-3 py-2">
+          {onSaveCurrent ? (
+            <Btn
+              size="xs"
+              disabled={saveCurrentDisabled}
+              onClick={onSaveCurrent}
+              className="w-full justify-center"
+            >
+              <PlusIcon className="size-3" aria-hidden="true" />
+              {saveCurrentLabel}
+            </Btn>
+          ) : null}
+          {footer}
+        </div>
+      ) : null}
     </aside>
   );
 }

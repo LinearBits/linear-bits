@@ -36,6 +36,7 @@ export {
 } from './learningEventFormat';
 
 const SYNC_STATUS_STORE = 'learning-events';
+const MAX_SERVER_RETRY_ATTEMPTS = 8;
 const SESSION_KEY = STORAGE_KEYS.LEARNING_SESSION;
 const DEFAULT_SCOPE = 'guest';
 
@@ -224,6 +225,7 @@ function runReplayFlush(): void {
 
 function scheduleReplay(retryAt?: number): void {
   if (typeof window === 'undefined' || retryAt === undefined || authPaused) return;
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
   if (replayTimer) clearTimeout(replayTimer);
   const delay = Math.max(0, retryAt - Date.now());
   replayTimer = setTimeout(runReplayFlush, delay);
@@ -472,7 +474,11 @@ async function flushQueue(options: FlushOptions): Promise<FlushOutcome> {
   const updated = latest.events.map((entry) => {
     if (!dueIds.has(entry.event.eventId)) return entry;
     const attempts = entry.attempts + 1;
-    return { ...entry, attempts, nextAttemptAt: now + learningEventRetryDelay(attempts - 1) };
+    const backoff =
+      attempts >= MAX_SERVER_RETRY_ATTEMPTS
+        ? LOCKED_PARK_MS
+        : learningEventRetryDelay(attempts - 1);
+    return { ...entry, attempts, nextAttemptAt: now + backoff };
   });
   writeQueue(updated);
   const retryAt = earliestRetryAt(updated);

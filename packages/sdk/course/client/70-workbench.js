@@ -318,6 +318,7 @@ if (wbMount && courseData?.toolkit) {
 
   function drawCalculusPlotCanvas(plotCanvas, plot) {
     const ctx = plotCanvas.getContext('2d');
+    if (!ctx) return;
     const { width, height } = plotCanvas;
     ctx.clearRect(0, 0, width, height);
     const xMap = (v) => 45 + ((v + 3) / 6) * (width - 70);
@@ -378,7 +379,11 @@ if (wbMount && courseData?.toolkit) {
   for (const btn of document.querySelectorAll('[data-wb-tab]')) {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.wbTab;
-      history.replaceState(null, '', `#${activeTab}`);
+      if (location.protocol !== 'file:') {
+        try {
+          history.replaceState(null, '', `#${activeTab}`);
+        } catch {}
+      }
       renderWorkbench();
     });
   }

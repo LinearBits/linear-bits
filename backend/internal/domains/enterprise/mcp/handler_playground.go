@@ -287,8 +287,12 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 			httputil.WriteErr(w, http.StatusBadRequest, msg)
 			return
 		}
+		resContents := envelope.Result.Contents
+		if resContents == nil {
+			resContents = []mcp.ResourceContents{}
+		}
 		httputil.WriteJSON(w, http.StatusOK, playgroundResourceResponse{
-			Contents:   envelope.Result.Contents,
+			Contents:   resContents,
 			DurationMs: int(time.Since(start).Milliseconds()),
 		})
 		return
@@ -325,6 +329,9 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 		Direction: "playground", ActorName: rec.Name, Method: "resources/read",
 		Target: body.URI, OK: true, DurationMs: dur,
 	})
+	if contents == nil {
+		contents = []mcp.ResourceContents{}
+	}
 	httputil.WriteJSON(w, http.StatusOK, playgroundResourceResponse{
 		Contents:   contents,
 		DurationMs: dur,

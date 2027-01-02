@@ -46,7 +46,7 @@ export function Chip({
   return (
     <span
       className={cx(
-        'design-chip inline-flex items-center gap-1 rounded-full px-[calc(var(--node-px,0.75rem)*0.5)] py-[calc(var(--node-py,0.5625rem)*0.35)] font-medium leading-none',
+        'design-chip inline-flex items-center gap-1 rounded-full px-2 py-[3px] font-medium leading-none ring-1 ring-inset ring-current/15',
         nodeText.xs,
         `design-chip--${safeTone}`,
         mono && 'design-chip--mono font-mono tabular-nums',

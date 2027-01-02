@@ -517,6 +517,16 @@ export const STORAGE_KEYS = {
   DOJO_MUTED: k('dojo', 'muted'),
   DOJO_THEME: k('dojo', 'theme'),
   DOJO_ACCENT: k('dojo', 'accent'),
+  /** Dojo pattern duel personal best score, streak, accuracy and speed. */
+  DOJO_DUEL_STATS: k('dojo', 'duel-stats', 'v1'),
+
+  // Interview prep triage, mind-map mastery, and behavioral story bank
+  /** Per-problem interview confidence triage (`solid` | `shaky` | `revisit` | `tricky-edge`) + gotcha cue. */
+  PROBLEM_CONFIDENCE: k('problem-confidence', 'v1'),
+  /** Persisted Mind Map recall completion and puzzle completion state. */
+  MIND_MAP_PROGRESS: k('mind-map-progress', 'v1'),
+  /** Personal STAR behavioral & technical leadership story bank in Scratch. */
+  STAR_STORIES: k('star-stories', 'v1'),
 } as const;
 
 /** Namespace prefix for every persisted key. */

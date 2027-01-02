@@ -11,7 +11,13 @@ function scenePalette() {
 }
 
 function draw(canvas) {
-  const scene = JSON.parse(canvas.dataset.scene);
+  let scene;
+  try {
+    scene = JSON.parse(canvas.dataset.scene || '');
+  } catch {
+    return;
+  }
+  if (!scene || typeof scene !== 'object' || !Array.isArray(scene.frames)) return;
   const context = canvas.getContext('2d');
   if (!context) return;
   const frame = scene.frames[0] || {};

@@ -167,4 +167,23 @@ values
 	if rows := ledger(inviteEmail); rows != 1 || mailer.invited != 1 {
 		t.Errorf("invitation retry: rows=%d emails=%d, want 1 and 1", rows, mailer.invited)
 	}
+
+	code, replacement := post("dialog-4", invite)
+	if code != http.StatusOK || replacement["id"] == sent["id"] || replacement["status"] != "pending" {
+		t.Fatalf("replacement = %d %v, want a new pending invitation", code, replacement)
+	}
+	code, retry = post("dialog-4", invite)
+	if code != http.StatusOK || retry["id"] != replacement["id"] || retry["replayed"] != true || mailer.invited != 2 {
+		t.Fatalf("replacement retry = %d %v, emails=%d, want one replacement", code, retry, mailer.invited)
+	}
+	var oldRevoked, newPending int
+	if err := pool.QueryRow(ctx, `
+select count(*) filter (where id = $2 and revoked_at is not null),
+       count(*) filter (where id = $3 and revoked_at is null and redeemed_at is null)
+from platform.comp_invitations where email = $1`, inviteEmail, sent["id"], replacement["id"]).Scan(&oldRevoked, &newPending); err != nil {
+		t.Fatal(err)
+	}
+	if oldRevoked != 1 || newPending != 1 || ledger(inviteEmail) != 2 {
+		t.Fatalf("replacement ledger: old revoked=%d new pending=%d, want 1 each", oldRevoked, newPending)
+	}
 }

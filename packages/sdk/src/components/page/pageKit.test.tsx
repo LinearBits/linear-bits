@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ToggleSwitch } from './PageKitControls';
 import {
   createLocalPagePrefsStore,
+  KpiRow,
   PageFrame,
   PageKitProvider,
   PanelBoundary,
@@ -23,12 +24,33 @@ function Folded() {
 }
 
 describe('page kit host', () => {
+  it('keeps the summary toggle beside its own label and restores the figures on demand', () => {
+    const prefs = createLocalPagePrefsStore('test.figures');
+    render(
+      <PageKitProvider value={{ prefs }}>
+        <KpiRow label="Stock figures">
+          <dt>Products</dt>
+          <dd>376</dd>
+        </KpiRow>
+      </PageKitProvider>,
+    );
+    const hide = screen.getByRole('button', { name: 'Hide stock figures' });
+    expect(screen.getByText('Stock figures').parentElement?.contains(hide)).toBe(true);
+    expect(hide.classList.contains('absolute')).toBe(false);
+    fireEvent.click(hide);
+    expect(prefs.getSnapshot().showKpis).toBe(false);
+    expect(screen.queryByText('Products')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show stock figures' }));
+    expect(prefs.getSnapshot().showKpis).toBe(true);
+    expect(document.activeElement).toBe(screen.getByLabelText('Stock figures'));
+  });
+
   it('uses host colors outside a module and keeps a saving switch focusable', () => {
     const change = vi.fn();
     const { rerender } = render(<ToggleSwitch label="Show archived" checked onChange={change} />);
     const toggle = screen.getByRole('switch', { name: 'Show archived' });
     expect(toggle.className).toContain('var(--eh,var(--accent))');
-    expect(toggle.firstElementChild?.className).toContain('var(--accent-contrast,');
+    expect(toggle.firstElementChild?.className).toContain('from-white');
     toggle.focus();
     fireEvent.click(toggle);
     expect(change).toHaveBeenCalledWith(false);

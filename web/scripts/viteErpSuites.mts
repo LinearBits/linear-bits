@@ -151,6 +151,7 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
     const rel = path.relative(erpAppDir, current).replace(/\\/g, '/');
     if (files.has(rel) || !existsSync(current)) continue;
     files.add(rel);
+    if (!/\.tsx?$/.test(current)) continue;
     const source = readFileSync(current, 'utf8');
     const specs = Array.from(source.matchAll(STATIC_APP_IMPORT_RE), (match) => match[1]!);
     if (current === entry) {
@@ -166,7 +167,7 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
         `${base}.tsx`,
         path.join(base, 'index.ts'),
         path.join(base, 'index.tsx'),
-      ].find((candidate) => /\.tsx?$/.test(candidate) && isFile(candidate));
+      ].find((candidate) => /\.(?:tsx?|css)$/.test(candidate) && isFile(candidate));
       if (next) queue.push(next);
     }
   }
@@ -183,7 +184,6 @@ const RECORD_PARTS = new Set(
     'CashAccountSelect',
     'DepositFields',
     'DownloadPdfButton',
-    'InlineCreateSheet',
     'LogsBarChart',
     'OnlinePaymentList',
     'OpenTillField',
@@ -216,13 +216,17 @@ const RECORD_SCREENS = new Set([
   'components/DownloadResultsButton.tsx',
   'components/EditPaginationBar.tsx',
   'components/EntityDetailBody.tsx',
+  'components/EntityFieldInput.tsx',
   'components/EntityFilterBar.tsx',
   'components/EntityForm.tsx',
+  'components/EntityFormSheetDialog.tsx',
   'components/EntityFormTemplates.tsx',
   'components/EntityRevisions.tsx',
   'components/EntityTablePage.tsx',
   'components/EntityTableSheets.tsx',
   'components/EntityTableToolbar.tsx',
+  'components/InlineCreateSheet.tsx',
+  'components/InlineEditSheet.tsx',
   'components/OperatorSymbolBadge.tsx',
   'components/RelatedRecords.tsx',
   'components/RowsField.tsx',
@@ -231,6 +235,7 @@ const RECORD_SCREENS = new Set([
   'components/StatusPipeline.tsx',
   'components/TypedFilterForm.tsx',
   'components/UnitValuePicker.tsx',
+  'components/entityFormSections.ts',
   'components/entityTablePresentation.tsx',
   'components/relatedRecordLinks.ts',
   'components/useEntityRowActions.ts',

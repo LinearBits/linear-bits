@@ -261,21 +261,23 @@ export function AppHeaderMobileDrawer({
         </nav>
 
         <div className="app-header-drawer__footer">
-          <div className="app-header-drawer__utilities">
-            <button
-              tabIndex={0}
-              type="button"
-              className="app-header-drawer__utility"
-              onClick={onToggleTheme}
-            >
-              {theme === 'dark' ? (
-                <SunIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <MoonIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
-              <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
-            </button>
-          </div>
+          {!signedIn && (
+            <div className="app-header-drawer__utilities">
+              <button
+                tabIndex={0}
+                type="button"
+                className="app-header-drawer__utility"
+                onClick={onToggleTheme}
+              >
+                {theme === 'dark' ? (
+                  <SunIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <MoonIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>
+              </button>
+            </div>
+          )}
 
           {!signedIn && showGuestCta && onStartRoom && (
             <button

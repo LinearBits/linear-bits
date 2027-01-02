@@ -338,6 +338,10 @@ func (w *deadlineResponseWriter) Write(payload []byte) (int, error) {
 	return w.ResponseWriter.Write(payload)
 }
 
+func (w *deadlineResponseWriter) Flush() {
+	_ = w.FlushError()
+}
+
 func (w *deadlineResponseWriter) FlushError() error {
 	if w.timedOut {
 		return http.ErrHandlerTimeout

@@ -1,6 +1,10 @@
 import { useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { canOpenAdminConsole } from '@/lib/adminAccess';
+import { profileCanAccessModule } from '@linearbits/shared/permissions';
+import { getAdminUrl } from '@/lib/adminUrl';
 import {
   ArrowUpRightIcon,
   BlocksIcon,
@@ -8,6 +12,8 @@ import {
   BriefcaseIcon,
   Building2Icon,
   LayoutGridIcon,
+  ServerCogIcon,
+  ShieldCheckIcon,
 } from 'lucide-react';
 import { useAnchoredPopover } from '@linearbits/design/ui/useAnchoredPopover';
 import { moduleHomePath, isPersonalReady, type PlatformModule } from '@linearbits/sdk';
@@ -61,6 +67,10 @@ function iconForAppId(id: string) {
       return BriefcaseIcon;
     case 'erp':
       return Building2Icon;
+    case 'admin':
+      return ShieldCheckIcon;
+    case 'platform-admin':
+      return ServerCogIcon;
     default:
       return BlocksIcon;
   }
@@ -68,6 +78,7 @@ function iconForAppId(id: string) {
 
 function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undefined }) {
   const runtime = useAppRuntime();
+  const auth = useAuthOptional();
   const [open, setOpen] = useState(false);
   const access = useExtensionViewerAccess();
   const menuId = useId();
@@ -111,18 +122,32 @@ function CoreAppLauncher({ onOpen }: { onOpen?: ((href: string) => void) | undef
   );
 
   const coreApps = useMemo(() => {
-    if (catalog?.remoteApps && catalog.remoteApps.length > 0) return catalog.remoteApps;
-    return DEFAULT_LAUNCHER_APPS.filter((item) => {
-      if (item.id === 'learn') return access.isFlagEnabled('learn');
-      if (item.id === 'jobs') {
-        return access.isFlagEnabled('jobs') && canAccessExtension('jobs', access.viewer);
-      }
-      if (item.id === 'erp') {
-        return access.isFlagEnabled('erp') && access.viewer.signedIn;
-      }
-      return true;
-    });
-  }, [access, catalog]);
+    const base =
+      catalog?.remoteApps && catalog.remoteApps.length > 0
+        ? [...catalog.remoteApps]
+        : DEFAULT_LAUNCHER_APPS.filter((item) => {
+            if (item.id === 'learn') return access.isFlagEnabled('learn');
+            if (item.id === 'jobs') {
+              return access.isFlagEnabled('jobs') && canAccessExtension('jobs', access.viewer);
+            }
+            if (item.id === 'erp') {
+              return access.isFlagEnabled('erp') && access.viewer.signedIn;
+            }
+            return true;
+          });
+    const profile = auth?.isAnonymous ? null : (auth?.profile ?? null);
+    if (profile && canOpenAdminConsole(profile) && !base.some((app) => app.id === 'admin')) {
+      base.push({ id: 'admin', label: 'Admin', href: getAdminUrl() });
+    }
+    if (
+      profile &&
+      profileCanAccessModule(profile, 'erp-platform') &&
+      !base.some((app) => app.id === 'platform-admin')
+    ) {
+      base.push({ id: 'platform-admin', label: 'ERP Platform', href: getAdminUrl('erp') });
+    }
+    return base;
+  }, [access, auth?.isAnonymous, auth?.profile, catalog]);
 
   const modules = useMemo(() => {
     if (!catalog) return [];

@@ -10,7 +10,8 @@ off the account, gifts stacked after it move earlier by the same amount, and the
 Free only when no gift remains. The Free Access ledger is paged newest first. The console sends an
 `Idempotency-Key` with each gift. Confirming again after a lost response returns the first result
 (`replayed`) without a second period, ledger row, or email; a new gift is a new key and still
-stacks.
+stacks. For an unclaimed invitation, a new gift replaces the previous link only after the mail
+provider accepts the new message. If delivery fails, the original link remains valid.
 
 - **Free Access.** Rows carry `source` (admin / referral) with a Referrer link into Accounts when
   the viewer holds Users view, a client-side Source filter, and Revoke selected (one audited revoke

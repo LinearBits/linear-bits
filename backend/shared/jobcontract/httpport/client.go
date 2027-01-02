@@ -120,6 +120,8 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 				return resp.StatusCode, jobcontract.ErrUserFileKeyOwnedElsewhere
 			case "allowance_unavailable":
 				return resp.StatusCode, jobcontract.ErrAllowanceUnavailable
+			case "too_many_prep_skills":
+				return resp.StatusCode, jobcontract.ErrTooManyPrepSkills
 			}
 			if p.Detail != "" {
 				return resp.StatusCode, &StatusError{Status: resp.StatusCode, Code: p.Code, Message: p.Detail}

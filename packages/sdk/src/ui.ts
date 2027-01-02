@@ -37,6 +37,11 @@ export {
   type SpotIllustrationProps,
 } from '@linearbits/design/ui/feedback';
 export {
+  HoverStack,
+  type HoverStackItem,
+  type HoverStackProps,
+} from '@linearbits/design/ui/HoverStack';
+export {
   Btn,
   Button,
   Field,
@@ -66,6 +71,7 @@ export {
   type SortValue,
 } from './components/DataTable';
 export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
+export type { SheetSize } from './components/Sheet';
 export {
   ModuleScreenScope,
   useModuleScreen,
@@ -184,6 +190,19 @@ export {
   type QuickFillOption,
   type SyntaxClauseChipProps,
 } from '@linearbits/design/ui/DialogStudio';
+export {
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
+  useDialogTabs,
+  type DialogStepFooterProps,
+  type DialogStepTabItem,
+  type DialogStepTabsProps,
+  type DialogStepTabsSurface,
+  type DialogStepTabStatus,
+  type UseDialogTabsOptions,
+  type UseDialogTabsResult,
+} from '@linearbits/design/ui/DialogStudioTabs';
 export {
   DialogFooter,
   DialogHeader,

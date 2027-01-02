@@ -491,11 +491,15 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               <div className="mb-1 flex items-center justify-end gap-2 text-xs text-foreground-light">
                 <span className="tabular-nums">{resourceResult.durationMs} ms</span>
                 <ResultCopyButton
-                  text={resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
+                  text={(Array.isArray(resourceResult.contents) ? resourceResult.contents : [])
+                    .map((c) => c.text ?? c.blob ?? '')
+                    .join('\n\n')}
                 />
               </div>
               <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-border-muted bg-field p-2.5 font-mono text-xs text-ink">
-                {resourceResult.contents.map((c) => c.text ?? c.blob ?? '').join('\n\n')}
+                {(Array.isArray(resourceResult.contents) ? resourceResult.contents : [])
+                  .map((c) => c.text ?? c.blob ?? '')
+                  .join('\n\n')}
               </pre>
             </div>
           ) : null}

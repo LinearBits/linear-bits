@@ -32,8 +32,18 @@ import {
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
 import { interviewCountdown } from '../dashboard/interviewCountdown';
 import { formatInterviewDay, markInterviewSetupSkipped } from './interviewSetup';
-import type { InterviewSetupRequest } from './interviewSetupStore';
+import type { InterviewSetupRequest } from '@/store/learn/interviewSetupStore';
 import './interview-setup-dialog.css';
+
+const LEVEL_OPTIONS: readonly {
+  id: LearningProfile['experienceLevel'];
+  label: string;
+  sub: string;
+}[] = [
+  { id: 'early', label: 'L3 · New Grad', sub: 'Core patterns & clean code' },
+  { id: 'mid', label: 'L4 · Mid-Level', sub: 'Optimal DSA & trade-offs' },
+  { id: 'senior', label: 'L5+ · Senior / Staff', sub: 'Hard follow-ups & design' },
+];
 
 function whenForMinutes(minutes: number): WhenId | '' {
   return WHEN_OPTIONS.find((option) => option.dailyMinutes === minutes)?.id ?? '';
@@ -64,8 +74,10 @@ export function InterviewSetupDialog({
   const [companyEdit, setCompanyId] = useState<string | null>(null);
   const [dateEdit, setInterviewDate] = useState<string | null>(null);
   const [whenEdit, setWhen] = useState<WhenId | null>(null);
+  const [levelEdit, setLevelEdit] = useState<LearningProfile['experienceLevel'] | null>(null);
   const companyId = companyEdit ?? profile.targetCompanyId;
   const interviewDate = dateEdit ?? profile.interviewDate;
+  const level = levelEdit ?? profile.experienceLevel;
   const validDate = !interviewDate || formatInterviewDay(interviewDate) !== null;
   const countdown = validDate
     ? interviewCountdown(daysUntilInterview(interviewDate), 'sentence')
@@ -108,6 +120,9 @@ export function InterviewSetupDialog({
       edit.targetCompanyId = companyEdit;
     }
     if (dateEdit !== null && dateEdit !== profile.interviewDate) edit.interviewDate = dateEdit;
+    if (levelEdit !== null && levelEdit !== profile.experienceLevel) {
+      edit.experienceLevel = levelEdit;
+    }
     if (load) {
       edit.dailyMinutes = load.dailyMinutes;
       edit.prepWindow = load.id;
@@ -234,6 +249,35 @@ export function InterviewSetupDialog({
             </p>
           ) : null}
           <fieldset className="interview-setup-dialog__minutes">
+            <legend>Target level</legend>
+            <div
+              className="interview-setup-dialog__chips"
+              role="radiogroup"
+              aria-label="Target interview level"
+              onKeyDown={(event) => rovingKeyDown(event, '[role="radio"]')}
+            >
+              {LEVEL_OPTIONS.map((option) => {
+                const selected = level === option.id;
+                return (
+                  <button
+                    tabIndex={selected || (!level && option === LEVEL_OPTIONS[1]) ? 0 : -1}
+                    disabled={busy}
+                    key={option.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    className="interview-setup-dialog__chip"
+                    data-selected={selected ? 'true' : undefined}
+                    onClick={() => setLevelEdit(option.id)}
+                  >
+                    <strong>{option.label}</strong>
+                    <span>{option.sub}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <fieldset className="interview-setup-dialog__minutes">
             <legend>Daily minutes</legend>
             <div
               className="interview-setup-dialog__chips"
@@ -315,7 +359,13 @@ export function InterviewSetupDialog({
             onClick={() => void save()}
           >
             <Building2Icon aria-hidden />
-            {busy ? 'Saving…' : request.source === 'chip' ? 'Save interview' : 'Use this interview'}
+            {busy
+              ? 'Saving…'
+              : request.source === 'chip' ||
+                  request.source === 'dashboard' ||
+                  request.source === 'plans'
+                ? 'Save interview target'
+                : 'Use this interview'}
           </button>
         </footer>
       </div>

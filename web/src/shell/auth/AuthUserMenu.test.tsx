@@ -298,11 +298,11 @@ describe('AuthUserMenu account destinations', () => {
     expect(mocks.enterAbout).toHaveBeenCalledOnce();
   });
 
-  it('keeps the header theme control out of the desktop menu', () => {
+  it('keeps the theme control inside the desktop account menu for signed-in users', () => {
     renderMenu(true);
     openSubmenu('Appearance');
 
-    expect(screen.queryByRole('button', { name: 'Dark' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: /color-blind palette/i })).toBeTruthy();
   });
 

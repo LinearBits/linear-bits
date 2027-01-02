@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
@@ -368,6 +369,10 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
 			return
 		}
+		if strings.IndexFunc(label, unicode.IsControl) >= 0 {
+			httputil.WriteErr(w, http.StatusBadRequest, "invalid provider label")
+			return
+		}
 		if err := h.validateAICredentialWithConfig(r.Context(), provider, body.APIKey, model, baseURL); err != nil {
 			writeAICredentialErr(w, err)
 			return
@@ -447,6 +452,10 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			label = strings.TrimSpace(*body.Label)
 			if utf8.RuneCountInString(label) > 80 {
 				httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
+				return
+			}
+			if strings.IndexFunc(label, unicode.IsControl) >= 0 {
+				httputil.WriteErr(w, http.StatusBadRequest, "invalid provider label")
 				return
 			}
 		}

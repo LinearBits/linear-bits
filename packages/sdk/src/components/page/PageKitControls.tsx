@@ -141,19 +141,21 @@ export function ToggleSwitch({
         }}
         className={cn(
           focusRing,
-          'erp-switch relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors motion-reduce:transition-none disabled:opacity-50',
+          'erp-switch relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border p-0.5 transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50',
           hint && 'mt-0.5',
           busy && 'cursor-progress opacity-60',
-          checked ? 'border-transparent bg-[var(--eh,var(--accent))]' : 'border-edge2 bg-panel2',
+          checked
+            ? 'border-transparent bg-[var(--eh,var(--accent))]'
+            : 'border-border-default bg-border-strong dark:bg-surface-200',
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
-            'inline-block size-3.5 rounded-full shadow transition-transform motion-reduce:transition-none',
+            'inline-block size-3.5 rounded-full bg-gradient-to-b from-white to-neutral-100 shadow-sm ring-1 ring-black/10 transition-transform motion-reduce:transition-none',
             checked
-              ? 'translate-x-[1.1rem] bg-[var(--eh-contrast,var(--accent-contrast,var(--surface)))] rtl:-translate-x-[1.1rem]'
-              : 'translate-x-0.5 bg-ink3 rtl:-translate-x-0.5',
+              ? 'translate-x-4 rtl:-translate-x-4'
+              : 'translate-x-0 rtl:translate-x-0',
           )}
         />
       </button>

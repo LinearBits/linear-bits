@@ -44,7 +44,11 @@ import {
   useWorkspaceAppearance,
   useWorkspaceNavigation,
 } from '@/store/workspace';
-import { useAppHeaderActionHostRefs, useAppHeaderState } from '@/shell/AppHeaderContext';
+import {
+  useAppHeaderActionHostRefs,
+  useAppHeaderContextMounted,
+  useAppHeaderState,
+} from '@/shell/AppHeaderContext';
 import { toggleAiCoachDrawer, useAiCoachDrawerState } from '@/store/study/aiCoachDrawerStore';
 import { HeaderNavigationMark } from './HeaderWayfindingIcons';
 const AppHeaderMobileDrawer = preloadableLazy(() =>
@@ -114,7 +118,8 @@ export function AppHeader({
   appLauncher?: ReactNode;
 }) {
   const { title, onBack, backLabel, variant = 'full' } = useAppHeaderState();
-  const { setActionsHost } = useAppHeaderActionHostRefs();
+  const { setActionsHost, setContextHost } = useAppHeaderActionHostRefs();
+  const contextMounted = useAppHeaderContextMounted();
   const coachDrawer = useAiCoachDrawerState();
   const nav = useNavRegistry();
   const chrome = useOptionalWorkspaceChrome();
@@ -181,6 +186,18 @@ export function AppHeader({
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
   const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
+  const showCenteredErpCommand =
+    searchEnabled &&
+    !isPhone &&
+    !isNarrowControls &&
+    desktopNavHidden &&
+    inErpRoute &&
+    (signedIn || canSpeculateSignedInSession(auth));
+  const searchPlaceholder = inErpRoute
+    ? 'Search screens & records…'
+    : inJobsRoute
+      ? 'Search jobs…'
+      : 'Search courses & problems…';
   const surface =
     route === 'jobs' ? 'jobs' : isMarketingSurface && !unifiedRail ? 'landing' : 'app';
   const staticWorkspaceLabel =
@@ -263,10 +280,12 @@ export function AppHeader({
                 </span>
                 <BrandWordmark suffix="Bits" className="shrink-0" />
               </a>
-              {appLauncher}
+              {!isPhone && appLauncher}
             </div>
 
-            {!onBack && learnWorkspace && sidebarHidden && !isPhone && (
+            <div ref={setContextHost} className="app-header__context" />
+
+            {!onBack && !contextMounted && learnWorkspace && !isPhone && (
               <nav aria-label="Breadcrumb" className="app-header__crumbs">
                 <a
                   href={learnHomeHref}
@@ -290,9 +309,11 @@ export function AppHeader({
               </nav>
             )}
 
-            {!onBack && staticWorkspaceLabel && (!learnWorkspace || !sidebarHidden || isPhone) && (
+            {!onBack && !contextMounted && staticWorkspaceLabel && (!learnWorkspace || isPhone) && (
               <>
-                {appLauncher ? <span className="studio-path-divider" aria-hidden="true" /> : null}
+                {!isPhone && appLauncher ? (
+                  <span className="studio-path-divider" aria-hidden="true" />
+                ) : null}
                 <span
                   className="app-header__location app-header__product-name"
                   title={staticWorkspaceLabel}
@@ -328,7 +349,7 @@ export function AppHeader({
             </div>
           )}
 
-          {desktopNavHidden && !isPhone && (
+          {desktopNavHidden && !isPhone && !showCenteredErpCommand && (
             <div className="app-header__quick">
               <ErrorBoundary label="header-quick-actions" fallback={null}>
                 <Suspense fallback={<span className="h-7 w-24 shrink-0" aria-hidden="true" />}>
@@ -341,11 +362,22 @@ export function AppHeader({
             </div>
           )}
 
+          {showCenteredErpCommand && (
+            <div className="app-header__command-center">
+              <SearchTrigger
+                onOpen={openSearchFromHeader}
+                placeholder={searchPlaceholder}
+                className="app-header__search app-header__search--center"
+              />
+            </div>
+          )}
+
           <div ref={setActionsHost} className="app-header__page-actions" />
 
           <div className="app-header__actions">
             <div className="app-header__utility-cluster">
               {searchEnabled &&
+                !showCenteredErpCommand &&
                 (isNarrowControls || isPhone ? (
                   <button
                     tabIndex={0}
@@ -359,10 +391,14 @@ export function AppHeader({
                     <SearchIcon className="size-4" aria-hidden="true" />
                   </button>
                 ) : (
-                  <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
+                  <SearchTrigger
+                    onOpen={openSearchFromHeader}
+                    placeholder={searchPlaceholder}
+                    className="app-header__search"
+                  />
                 ))}
 
-              {showDesktopTools && !workspaceHeader && (
+              {showDesktopTools && !signedIn && (
                 <button
                   tabIndex={0}
                   type="button"
@@ -384,7 +420,7 @@ export function AppHeader({
               )}
 
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
-              {!inErpRoute && !inJobsRoute && route !== 'admin' && (
+              {isLearnMode && route !== 'admin' && (
                 <Suspense
                   fallback={<span className="app-header__icon-btn shrink-0" aria-hidden="true" />}
                 >
@@ -395,7 +431,7 @@ export function AppHeader({
                 </Suspense>
               )}
 
-              {signedIn && route !== 'admin' && (
+              {signedIn && isLearnMode && route !== 'admin' && (
                 <button
                   tabIndex={0}
                   type="button"
@@ -426,7 +462,7 @@ export function AppHeader({
               <button
                 tabIndex={0}
                 type="button"
-                className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast shadow-sm transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="app-header__cta inline-flex shrink-0 items-center gap-1.5 rounded-lg border-0 bg-primary-solid px-3 py-1.5 text-xs font-semibold text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition hover:bg-primary-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 onClick={() => startFreeRoom(runtime, navigateToAppUrl)}
               >
                 <SparklesIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />

@@ -13,6 +13,7 @@ import { PlanCompanyTags } from './cards/PlanCompanyTags';
 import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
 import { companyForPlanTemplate } from './data/companyPlanTemplates';
 import { PlanDetailStudyTools } from './PlanDetailStudyTools';
+import { PlanConfidenceSummaryBar } from './PlanConfidenceSummaryBar';
 import { PlanPacingLine } from './PlanPacingLine';
 import { PlanPrintActions } from './PlanPrintActions';
 import { PlanDetailCompanyLoopBar } from './companyLoops/PlanDetailCompanyLoopBar';
@@ -143,6 +144,12 @@ export function PlanDetailView({
           ) : null}
 
           <PlanDetailStudyTools />
+
+          <PlanConfidenceSummaryBar
+            itemIds={itemIds}
+            unreachableIds={unreachableIds}
+            onOpenProblem={openProblem}
+          />
 
           <section className="studio-surface-card">
             <div className="studio-surface-card__head">

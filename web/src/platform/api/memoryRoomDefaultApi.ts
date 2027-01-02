@@ -24,10 +24,10 @@ export async function setPlatformDefaultMemoryRoom(
     `/api/admin/memory-rooms/${encodeURIComponent(itemId)}/${encodeURIComponent(roomId)}/default`,
     {
       method: 'POST',
-      body: JSON.stringify({ reason, expectedVersion: metadata.data.version ?? 0 }),
+      body: JSON.stringify({ reason, expectedVersion: metadata.data?.version ?? 0 }),
     },
   );
   if (!saved.ok) throw new Error(saved.error);
-  if (!Array.isArray(saved.data.overrides)) throw new Error('Room update returned no room state');
+  if (!Array.isArray(saved.data?.overrides)) throw new Error('Room update returned no room state');
   replaceMemoryRoomOverridesForItem(itemId, saved.data.overrides, runtime);
 }

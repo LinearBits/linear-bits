@@ -1,11 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRightIcon,
@@ -96,7 +90,6 @@ export function KpiRow({
   if (!showKpis) {
     return (
       <button
-        tabIndex={0}
         type="button"
         onClick={() => {
           focusRow.current = true;
@@ -118,24 +111,32 @@ export function KpiRow({
       </button>
     );
   }
+  const labelClass = cn(chromeText.xs, 'truncate font-medium text-ink2 md:pointer-fine:hidden');
   return (
     <div className="group/kpis relative">
       {!essential && (
-        <button
-          tabIndex={0}
-          type="button"
+        <div
           data-print="hide"
-          onClick={() => prefs.setFlag('showKpis', false)}
-          aria-label={`Hide ${label.toLowerCase()}`}
-          title={`Hide ${label.toLowerCase()} (Shift K)`}
-          className={cn(
-            focusRing,
-            'absolute -top-2 end-1.5 z-10 inline-flex items-center gap-1 rounded-full border border-edge bg-panel px-1.5 py-0.5 text-[12px] font-medium text-ink3 opacity-0 shadow-xs transition-opacity group-hover/kpis:opacity-100 focus-visible:opacity-100 hover:border-[var(--eh-line)] hover:text-ink pointer-coarse:opacity-100 pointer-coarse:min-h-11 pointer-coarse:px-2.5',
-          )}
+          className="mb-1 flex min-w-0 items-center justify-between gap-2 md:pointer-fine:contents"
         >
-          <EyeOffIcon aria-hidden="true" className="size-2.5" />
-          <span>Hide</span>
-        </button>
+          <span aria-hidden="true" className={labelClass}>
+            {label}
+          </span>
+          <button
+            type="button"
+            onClick={() => prefs.setFlag('showKpis', false)}
+            aria-label={`Hide ${label.toLowerCase()}`}
+            title={`Hide ${label.toLowerCase()} (Shift K)`}
+            className={cn(
+              focusRing,
+              'inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border border-edge bg-panel px-2.5 py-0.5 text-[12px] font-medium text-ink3 shadow-xs transition-opacity hover:border-[var(--eh-line)] hover:text-ink',
+              'md:pointer-fine:absolute md:pointer-fine:-top-2 md:pointer-fine:end-1.5 md:pointer-fine:z-10 md:pointer-fine:min-h-0 md:pointer-fine:px-1.5 md:pointer-fine:opacity-0 group-hover/kpis:opacity-100 focus-visible:opacity-100',
+            )}
+          >
+            <EyeOffIcon aria-hidden="true" className="size-2.5" />
+            <span>Hide</span>
+          </button>
+        </div>
       )}
       <dl
         ref={attachRow}

@@ -1,10 +1,12 @@
 import {
+  CalculatorIcon,
   CompassIcon,
   FileSpreadsheetIcon,
   GitCompareArrowsIcon,
   GraduationCapIcon,
   LayersIcon,
   LayoutGridIcon,
+  LayoutTemplateIcon,
   MessageSquareTextIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -15,7 +17,15 @@ import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 
 export type EncyclopediaHubMode =
-  'browse' | 'prep' | 'questions' | 'compare' | 'stacks' | 'roadmaps' | 'adr';
+  | 'browse'
+  | 'prep'
+  | 'questions'
+  | 'compare'
+  | 'stacks'
+  | 'roadmaps'
+  | 'capacity'
+  | 'blueprint'
+  | 'adr';
 
 export function normalizeHubMode(raw: string | null): EncyclopediaHubMode {
   switch (raw) {
@@ -24,6 +34,8 @@ export function normalizeHubMode(raw: string | null): EncyclopediaHubMode {
     case 'compare':
     case 'stacks':
     case 'roadmaps':
+    case 'capacity':
+    case 'blueprint':
     case 'adr':
       return raw;
     default:
@@ -58,6 +70,8 @@ export function TechHubModeBar({
     { id: 'compare', label: `Compare (${TECH_COMPARISONS.length})`, icon: GitCompareArrowsIcon },
     { id: 'stacks', label: `Stacks (${REFERENCE_STACKS.length})`, icon: LayersIcon },
     { id: 'roadmaps', label: `Roadmaps (${CAREER_ROADMAPS.length})`, icon: CompassIcon },
+    { id: 'capacity', label: 'Capacity Math', icon: CalculatorIcon },
+    { id: 'blueprint', label: 'Design Blueprint', icon: LayoutTemplateIcon },
     { id: 'adr', label: 'ADR', icon: FileSpreadsheetIcon },
   ];
 

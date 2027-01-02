@@ -34,64 +34,64 @@
 
 :root:has(.mk),
 .mk {
-  /* ground */
-  --mk-bg: light-dark(#fcfcfc, #171717);
-  --mk-bg-2: light-dark(#f3f3f3, #1c1c1c);
-  --mk-paper: light-dark(#ffffff, #1f1f1f);
-  --mk-paper-2: light-dark(#f7f7f7, #262626);
+  /* ground — Supabase Studio OKLCH neutral surfaces */
+  --mk-bg: light-dark(#fdfdfd, #131413);
+  --mk-bg-2: light-dark(#f3f3f3, #181a19);
+  --mk-paper: light-dark(#ffffff, #181a19);
+  --mk-paper-2: light-dark(#f3f3f3, #1e201f);
 
   /* ink */
-  --mk-ink: light-dark(#171717, #f2f2f2);
-  --mk-ink-2: light-dark(#454545, #b4b4b4);
-  --mk-ink-3: light-dark(#5e5e5e, #a3a3a3);
-  --mk-line: light-dark(#dedede, #333333);
-  --mk-line-2: light-dark(#e6e6e6, #2e2e2e);
-  --mk-link: light-dark(#06734d, #3ecf8e);
-  --mk-focus: light-dark(#087550, #3ecf8e);
+  --mk-ink: light-dark(#030303, #edefee);
+  --mk-ink-2: light-dark(#4b4b4b, #bcbdbc);
+  --mk-ink-3: light-dark(#6e6e6e, #989a99);
+  --mk-line: light-dark(oklch(0.1 0 0 / 14.6%), oklch(0.95 0.0015 157.5 / 13.5%));
+  --mk-line-2: light-dark(oklch(0.1 0 0 / 8.1%), oklch(0.95 0.0015 157.5 / 7.5%));
+  --mk-link: light-dark(#0e7e4e, #4acd8b);
+  --mk-focus: light-dark(#0e7e4e, #4acd8b);
 
-  /* call to action (green) */
-  --mk-cta: light-dark(#06734d, #3ecf8e);
-  --mk-cta-hi: light-dark(#055f3f, #65dda7);
-  --mk-cta-ink: light-dark(#ffffff, #09271a);
-  --mk-cta-soft: light-dark(#d5ece2, #16342c);
-  --mk-cta-soft-line: light-dark(#a9d9c6, #2b5a4a);
-  --mk-cta-soft-ink: light-dark(#256b53, #a9e6cf);
-  --mk-cta-glow: color-mix(in srgb, var(--mk-cta) 32%, transparent);
+  /* call to action (Supabase emerald) */
+  --mk-cta: light-dark(#0e7e4e, #006338);
+  --mk-cta-hi: light-dark(#0a6a41, #076e43);
+  --mk-cta-ink: light-dark(#ffffff, #edefee);
+  --mk-cta-soft: light-dark(#d4f7e4, #00311c);
+  --mk-cta-soft-line: light-dark(#a9efc7, #006239);
+  --mk-cta-soft-ink: light-dark(#097c4f, #86e4b8);
+  --mk-cta-glow: color-mix(in srgb, var(--mk-cta) 28%, transparent);
 
   /* accents — brand constants, identical in both themes */
-  --mk-mint: #3ecf8e;
-  --mk-coral: #f2685b;
-  --mk-amber: #f6c453;
-  --mk-violet: #6d6ef2;
+  --mk-mint: #4acd8b;
+  --mk-coral: #ea6a64;
+  --mk-amber: #f2af48;
+  --mk-violet: #7866ff;
   --mk-sky: #5aa9f5;
-  --mk-coral-soft: light-dark(#ffe6e3, #3a1613);
-  --mk-amber-soft: light-dark(#fff2d9, #3a2c0a);
-  --mk-violet-soft: light-dark(#e9e9ff, #23245a);
-  --mk-good: light-dark(#1e6b50, #7fe0bb);
-  --mk-good-soft: light-dark(#eafaf3, #12352a);
-  --mk-bad: light-dark(#9c3025, #ffb3aa);
-  --mk-bad-soft: light-dark(#fdeeed, #3b1512);
-  --mk-bad-line: light-dark(#e8a49d, #7a3a33);
+  --mk-coral-soft: light-dark(#ffefed, #3b1813);
+  --mk-amber-soft: light-dark(#fff2d5, #342000);
+  --mk-violet-soft: light-dark(#e9e9ff, #110d2b);
+  --mk-good: light-dark(#0e7e4e, #4acd8b);
+  --mk-good-soft: light-dark(#d4f7e4, #002917);
+  --mk-bad: light-dark(#ab413e, #ea6a64);
+  --mk-bad-soft: light-dark(#ffefed, #3b1813);
+  --mk-bad-line: light-dark(#f3aea0, #7f2315);
 
-  /* dark product cards (fixed Supabase Studio neutral dark — they picture the app UI) */
-  --mk-dark: #171717;
-  --mk-dark-2: #1f1f1f;
-  --mk-dark-3: #262626;
-  --mk-card-ink: #f2f2f2;
-  --mk-card-ink-2: #b4b4b4;
-  --mk-card-ink-3: #898989;
-  --mk-card-cell: #1c1c1c;
-  --mk-card-cell-2: #242424;
-  --mk-card-cell-3: #2a2a2a;
-  --mk-card-dot: #383838;
-  --mk-card-line: rgba(255, 255, 255, 0.08);
-  --mk-card-dash: #474747;
-  --mk-card-mint-ink: #09271a;
-  --mk-card-coral-ink: #3a0f0b;
-  --mk-cite-rule: #2e2e2e;
-  --mk-cite-ink: #b4b4b4;
-  --mk-cite-ink-2: #898989;
-  --mk-cite-ink-3: #707070;
+  /* dark product cards (fixed Supabase Studio obsidian dark — they picture the app UI) */
+  --mk-dark: #131413;
+  --mk-dark-2: #181a19;
+  --mk-dark-3: #1e201f;
+  --mk-card-ink: #edefee;
+  --mk-card-ink-2: #bcbdbc;
+  --mk-card-ink-3: #989a99;
+  --mk-card-cell: #181a19;
+  --mk-card-cell-2: #1b1d1c;
+  --mk-card-cell-3: #1e201f;
+  --mk-card-dot: #303231;
+  --mk-card-line: oklch(0.95 0.0015 157.5 / 7.5%);
+  --mk-card-dash: #393a39;
+  --mk-card-mint-ink: #0a2417;
+  --mk-card-coral-ink: #2a0806;
+  --mk-cite-rule: oklch(0.95 0.0015 157.5 / 7.5%);
+  --mk-cite-ink: #bcbdbc;
+  --mk-cite-ink-2: #989a99;
+  --mk-cite-ink-3: #787a79;
 
   /* radii — aligned with Unified Crisp Studio (Supabase geometry) */
   --mk-r: 10px;

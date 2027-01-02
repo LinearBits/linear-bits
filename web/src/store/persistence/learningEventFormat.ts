@@ -207,7 +207,12 @@ function parseQueueEvents(raw: LearningEventQueueState): QueuedLearningEvent[] {
       if (!event) return null;
       return {
         event,
-        attempts: optionalFinite(entry.attempts, 0, 1000) ?? 0,
+        attempts:
+          typeof entry.attempts === 'number' &&
+          Number.isFinite(entry.attempts) &&
+          entry.attempts >= 0
+            ? Math.min(Math.floor(entry.attempts), 1000)
+            : 0,
         nextAttemptAt: optionalFinite(entry.nextAttemptAt, 0, Number.MAX_SAFE_INTEGER) ?? 0,
       };
     })

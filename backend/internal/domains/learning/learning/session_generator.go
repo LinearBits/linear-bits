@@ -115,7 +115,7 @@ func GenerateSession(
 		return focus == nil || slices.Contains(focus, c.CategoryID)
 	}
 	strictEligible := func(items []SessionCandidate) []SessionCandidate {
-		out := []SessionCandidate{}
+		out := make([]SessionCandidate, 0, len(items))
 		for _, c := range items {
 			if len(exclusionsOf(c)) == 0 {
 				out = append(out, c)
@@ -124,10 +124,13 @@ func GenerateSession(
 		return out
 	}
 
-	scope := []SessionCandidate{}
-	for _, c := range pool {
-		if inFocus(c) {
-			scope = append(scope, c)
+	scope := pool
+	if focus != nil {
+		scope = nil
+		for _, c := range pool {
+			if inFocus(c) {
+				scope = append(scope, c)
+			}
 		}
 	}
 	masteryBaseline := strictEligible(scope)
@@ -299,10 +302,6 @@ func GenerateSession(
 		}
 	}
 
-	rankCoverage := func(items []SessionCandidate, target string) []SessionCandidate {
-		return rankSessionCandidates(items, target, coldStart, mlScores, diffOf, scoreOf)
-	}
-
 	// Step 4 — greedy fill.
 	picked := []sessionPick{}
 	pickedIDs := map[string]bool{}
@@ -317,7 +316,7 @@ func GenerateSession(
 		total += minutes
 	}
 
-	working := slices.Clone(masteryBaseline)
+	working := masteryBaseline
 	cats := computeCats(working)
 
 	// Phase A — warmup.
@@ -326,53 +325,34 @@ func GenerateSession(
 		for _, id := range signals.DueReviewItemIDs {
 			dueIDs[id] = true
 		}
-		warmups := []SessionCandidate{}
-		for _, c := range working {
-			if diffOf(c) == sessionDiffEasy && minutesOf(c) <= sessionWarmupMaxMinutes &&
-				!dueIDs[c.ItemID] && fits(minutesOf(c)) {
-				warmups = append(warmups, c)
+		best := bestSessionItem(working, func(c SessionCandidate) (sessionRank, bool) {
+			minutes := minutesOf(c)
+			if diffOf(c) != sessionDiffEasy || minutes > sessionWarmupMaxMinutes || dueIDs[c.ItemID] || !fits(minutes) {
+				return sessionRank{}, false
 			}
-		}
-		candidates := warmups
-		if len(cats) > 0 {
-			primary := []SessionCandidate{}
-			for _, c := range warmups {
-				if c.CategoryID == cats[0] {
-					primary = append(primary, c)
-				}
+			var rank sessionRank
+			if len(cats) > 0 && c.CategoryID != cats[0] {
+				rank.priority = 1
 			}
-			if len(primary) > 0 {
-				candidates = primary
-			}
-		}
-		if len(candidates) > 0 {
-			best := append([]SessionCandidate(nil), candidates...)
 			if coldStart {
-				sort.SliceStable(best, func(i, j int) bool {
-					if best[i].SortOrder != best[j].SortOrder {
-						return best[i].SortOrder < best[j].SortOrder
-					}
-					return best[i].ItemID < best[j].ItemID
-				})
+				rank.sortOrder = c.SortOrder
 			} else {
-				sort.SliceStable(best, func(i, j int) bool {
-					scoreI := scoreOf(best[i], targetDiffOf(best[i].CategoryID))
-					scoreJ := scoreOf(best[j], targetDiffOf(best[j].CategoryID))
-					if scoreI != scoreJ {
-						return scoreI > scoreJ
-					}
-					return best[i].ItemID < best[j].ItemID
-				})
+				rank.score = scoreOf(c, targetDiffOf(c.CategoryID))
 			}
-			admit(best[0], SessionReasonWarmup)
+			return rank, true
+		})
+		if best != nil {
+			admit(*best, SessionReasonWarmup)
 		}
 	}
 
 	// Phase B — due reviews (ignore mastered/recentPass/locked; first pick is
 	// budget-only, later picks also respect the review cap).
-	scopeByID := map[string]SessionCandidate{}
-	for _, c := range scope {
-		scopeByID[c.ItemID] = c
+	scopeByID := map[string]*SessionCandidate{}
+	if len(signals.DueReviewItemIDs) > 0 {
+		for i := range scope {
+			scopeByID[scope[i].ItemID] = &scope[i]
+		}
 	}
 	reviewMinutes := 0
 	for _, itemID := range signals.DueReviewItemIDs {
@@ -383,18 +363,37 @@ func GenerateSession(
 		if !ok || pickedIDs[itemID] {
 			continue
 		}
-		minutes := minutesOf(candidate)
+		minutes := minutesOf(*candidate)
 		if !fits(minutes) {
 			continue
 		}
 		if reviewMinutes > 0 && reviewMinutes+minutes > reviewCap {
 			continue
 		}
-		admit(candidate, SessionReasonOverdueReview)
+		admit(*candidate, SessionReasonOverdueReview)
 		reviewMinutes += minutes
 	}
 
 	// Phase C — coverage rounds.
+	bestCoverage := func(categoryID string, stretchRank *int) *SessionCandidate {
+		target := targetDiffOf(categoryID)
+		return bestSessionItem(working, func(c SessionCandidate) (sessionRank, bool) {
+			if c.CategoryID != categoryID || pickedIDs[c.ItemID] || !fits(minutesOf(c)) {
+				return sessionRank{}, false
+			}
+			if stretchRank != nil && sessionDiffRank[diffOf(c)] != *stretchRank {
+				return sessionRank{}, false
+			}
+			if coldStart {
+				return sessionRank{priority: sessionDiffRank[diffOf(c)], sortOrder: c.SortOrder}, true
+			}
+			ml, ok := mlScores["coverage:"+c.ItemID]
+			if !ok {
+				ml = math.Inf(-1)
+			}
+			return sessionRank{ml: ml, score: scoreOf(c, target)}, true
+		})
+	}
 	coverageFill := func() {
 		for round := 0; round < sessionCoverageRounds; round++ {
 			for _, categoryID := range cats {
@@ -404,20 +403,7 @@ func GenerateSession(
 				if perCategory[categoryID] >= sessionMaxPerCategory {
 					continue
 				}
-				unpicked := []SessionCandidate{}
-				for _, c := range working {
-					if c.CategoryID == categoryID && !pickedIDs[c.ItemID] {
-						unpicked = append(unpicked, c)
-					}
-				}
-				var choice *SessionCandidate
-				for _, c := range rankCoverage(unpicked, targetDiffOf(categoryID)) {
-					if fits(minutesOf(c)) {
-						chosen := c
-						choice = &chosen
-						break
-					}
-				}
+				choice := bestCoverage(categoryID, nil)
 				if choice == nil {
 					continue
 				}
@@ -461,6 +447,9 @@ func GenerateSession(
 				break
 			}
 			relaxed[stage.flag] = true
+			if len(working) == len(scope) {
+				continue
+			}
 			expanded := []SessionCandidate{}
 			for _, c := range scope {
 				if relaxedOnly(c) {
@@ -487,7 +476,7 @@ func GenerateSession(
 				// Continue the same RNG stream for newly visible items, itemId asc.
 				assignJitter(added)
 				focus = nil
-				scope = append([]SessionCandidate(nil), pool...)
+				scope = pool
 				attemptedCats = buildAttemptedCats(scope)
 				masteryBaseline = strictEligible(scope)
 				working = []SessionCandidate{}
@@ -545,21 +534,7 @@ func GenerateSession(
 			if perCategory[entry.id] >= sessionMaxPerCategory {
 				continue
 			}
-			unpicked := []SessionCandidate{}
-			for _, c := range working {
-				if c.CategoryID == entry.id && !pickedIDs[c.ItemID] {
-					unpicked = append(unpicked, c)
-				}
-			}
-			var choice *SessionCandidate
-			for _, c := range rankCoverage(unpicked, targetDiffOf(entry.id)) {
-				if sessionDiffRank[diffOf(c)] == stretchRank && fits(minutesOf(c)) {
-					chosen := c
-					choice = &chosen
-					break
-				}
-			}
-			if choice != nil {
+			if choice := bestCoverage(entry.id, &stretchRank); choice != nil {
 				admit(*choice, SessionReasonStretch)
 				break
 			}
@@ -568,14 +543,13 @@ func GenerateSession(
 
 	// Step 5 — degenerate fallback, warnings, ordering, output.
 	if len(picked) == 0 && len(scope) > 0 {
-		cheapest := append([]SessionCandidate(nil), scope...)
-		sort.SliceStable(cheapest, func(i, j int) bool {
-			if mi, mj := minutesOf(cheapest[i]), minutesOf(cheapest[j]); mi != mj {
-				return mi < mj
+		cheapest := slices.MinFunc(scope, func(a, b SessionCandidate) int {
+			if ma, mb := minutesOf(a), minutesOf(b); ma != mb {
+				return cmp.Compare(ma, mb)
 			}
-			return cheapest[i].ItemID < cheapest[j].ItemID
+			return strings.Compare(a.ItemID, b.ItemID)
 		})
-		admit(cheapest[0], SessionReasonCoverage)
+		admit(cheapest, SessionReasonCoverage)
 		if total > budget+slack {
 			warnings = append(warnings, SessionWarningOverflow)
 		}

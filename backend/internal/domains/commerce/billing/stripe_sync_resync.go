@@ -38,6 +38,10 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 	if p == nil {
 		return
 	}
+	if h.secret == "" {
+		httputil.WriteErr(w, http.StatusServiceUnavailable, ErrBillingNotConfigured.Error())
+		return
+	}
 	targetID := r.PathValue("id")
 	state, err := h.repo.GetByProfileID(r.Context(), targetID)
 	if err != nil {

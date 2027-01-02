@@ -380,4 +380,53 @@ describe('studyLists store', () => {
     expect(await deleteStudyList('cloud-r-1')).toBe(false);
     expect(getStudyListsSnapshot().lists.map((l) => l.id)).toEqual(['cloud-r-1']);
   });
+
+  it('rolls back only the failed item delta without clobbering a concurrent toggle', async () => {
+    publishAccountSession({ id: 'user-c', anonymous: false });
+    setMarksSyncActive(true);
+    const original: StudyListRecord = {
+      id: 'cloud-c-1',
+      title: 'Concurrent',
+      description: '',
+      color: 'blue',
+      itemIds: ['item-a'],
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    };
+    apiMocks.fetchStudyLists.mockResolvedValueOnce({ ok: true, data: { lists: [original] } });
+    await syncStudyLists(false, 'user-c:1');
+
+    let rejectB!: (err: Error) => void;
+    let resolveC!: (val: { ok: boolean; data: { list: StudyListRecord } }) => void;
+    apiMocks.mutateStudyListItemApi
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectB = reject;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveC = resolve;
+          }),
+      );
+
+    const pendingB = toggleStudyListItem('cloud-c-1', 'item-b', 'add');
+    const pendingC = toggleStudyListItem('cloud-c-1', 'item-c', 'add');
+    expect(getStudyListsSnapshot().lists[0]?.itemIds).toEqual(['item-a', 'item-b', 'item-c']);
+
+    rejectB(new Error('network down'));
+    expect(await pendingB).toBeNull();
+    expect(getStudyListsSnapshot().lists[0]?.itemIds).toEqual(['item-a', 'item-c']);
+
+    resolveC({
+      ok: true,
+      data: {
+        list: { ...original, itemIds: ['item-a', 'item-c'], updatedAt: '2026-01-02T00:00:00.000Z' },
+      },
+    });
+    await pendingC;
+    expect(getStudyListsSnapshot().lists[0]?.itemIds).toEqual(['item-a', 'item-c']);
+  });
 });

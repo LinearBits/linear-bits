@@ -179,6 +179,10 @@ func (h *Handler) handleCreateAICoachThread(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, "contextMeta must be 8 KiB or smaller")
 		return
 	}
+	if strings.ContainsRune(body.Title, 0) || strings.ContainsRune(body.ContextItemID, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid control character in conversation fields")
+		return
+	}
 	var itemPtr *string
 	if trimmed := strings.TrimSpace(body.ContextItemID); trimmed != "" {
 		itemPtr = &trimmed
@@ -231,6 +235,11 @@ func (h *Handler) handleUpdateAICoachThread(w http.ResponseWriter, r *http.Reque
 	}
 	if len(body.ContextMeta) > coachChatMaxContextMeta {
 		httputil.WriteErr(w, http.StatusBadRequest, "contextMeta must be 8 KiB or smaller")
+		return
+	}
+	if (body.Title != nil && strings.ContainsRune(*body.Title, 0)) ||
+		(body.ContextItemID != nil && strings.ContainsRune(*body.ContextItemID, 0)) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid control character in conversation fields")
 		return
 	}
 	threadID := strings.TrimSpace(r.PathValue("id"))
@@ -300,8 +309,7 @@ func wantsSSE(r *http.Request) bool {
 }
 
 type sseWriter struct {
-	w       http.ResponseWriter
-	flusher http.Flusher
+	w http.ResponseWriter
 }
 
 func startSSE(w http.ResponseWriter) *sseWriter {
@@ -310,11 +318,8 @@ func startSSE(w http.ResponseWriter) *sseWriter {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("X-Accel-Buffering", "no")
 	w.WriteHeader(http.StatusOK)
-	flusher, _ := w.(http.Flusher)
-	if flusher != nil {
-		flusher.Flush()
-	}
-	return &sseWriter{w: w, flusher: flusher}
+	_ = http.NewResponseController(w).Flush()
+	return &sseWriter{w: w}
 }
 
 func (s *sseWriter) send(event string, payload any) {
@@ -326,9 +331,7 @@ func (s *sseWriter) send(event string, payload any) {
 		return
 	}
 	_, _ = fmt.Fprintf(s.w, "event: %s\ndata: %s\n\n", event, raw)
-	if s.flusher != nil {
-		s.flusher.Flush()
-	}
+	_ = http.NewResponseController(s.w).Flush()
 }
 
 func (h *Handler) resolveCoachClient(ctx context.Context, owner *identitykit.Profile) (*resumeopenai.Client, AIProviderStatus, error) {

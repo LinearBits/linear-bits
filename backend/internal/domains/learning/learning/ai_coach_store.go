@@ -11,6 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
+	"github.com/LinearBits/linear-bits/shared/pgtext"
 )
 
 // AICoachThread is a persisted conversational AI Coach thread.
@@ -73,7 +74,21 @@ func normalizeCoachThreadJSONObject(raw json.RawMessage) []byte {
 	if trimmed == "" || !json.Valid([]byte(trimmed)) || !strings.HasPrefix(trimmed, "{") {
 		return []byte("{}")
 	}
-	return []byte(trimmed)
+	safe, err := database.JSONBSafe(json.RawMessage(trimmed))
+	if err != nil || len(safe) == 0 {
+		return []byte("{}")
+	}
+	return []byte(safe)
+}
+
+func safeCoachJSONB(raw []byte) []byte {
+	if len(raw) == 0 {
+		return raw
+	}
+	if safe, err := database.JSONBSafe(json.RawMessage(raw)); err == nil {
+		return []byte(safe)
+	}
+	return raw
 }
 
 func scanAICoachThread(row pgx.Row) (AICoachThread, error) {
@@ -141,15 +156,15 @@ func (r *Repository) CreateAICoachThread(
 	if err != nil {
 		return AICoachThread{}, err
 	}
-	title = strings.TrimSpace(title)
+	title = strings.TrimSpace(pgtext.Text(title))
 	if title == "" {
 		title = "New conversation"
 	}
 	title = clipUTF8(title, 160)
 	contextKind = normalizeCoachContextKind(contextKind)
 	var itemVal any
-	if contextItemID != nil && strings.TrimSpace(*contextItemID) != "" {
-		clipped := clipUTF8(strings.TrimSpace(*contextItemID), 200)
+	if contextItemID != nil && strings.TrimSpace(pgtext.Text(*contextItemID)) != "" {
+		clipped := clipUTF8(strings.TrimSpace(pgtext.Text(*contextItemID)), 200)
 		itemVal = clipped
 	}
 	meta := normalizeCoachThreadJSONObject(contextMeta)
@@ -274,8 +289,8 @@ func (r *Repository) UpdateAICoachThread(
 		return nil, err
 	}
 	nextTitle := cur.Title
-	if title != nil && strings.TrimSpace(*title) != "" {
-		nextTitle = clipUTF8(strings.TrimSpace(*title), 160)
+	if title != nil && strings.TrimSpace(pgtext.Text(*title)) != "" {
+		nextTitle = clipUTF8(strings.TrimSpace(pgtext.Text(*title)), 160)
 	}
 	nextKind := cur.ContextKind
 	if contextKind != nil {
@@ -285,7 +300,7 @@ func (r *Repository) UpdateAICoachThread(
 	if clearContextItem {
 		nextItem = nil
 	} else if contextItemID != nil {
-		trimmed := strings.TrimSpace(*contextItemID)
+		trimmed := strings.TrimSpace(pgtext.Text(*contextItemID))
 		if trimmed == "" {
 			nextItem = nil
 		} else {
@@ -427,7 +442,7 @@ func (r *Repository) AppendAICoachMessages(
 	appended := make([]AICoachMessage, 0, len(msgs))
 	for _, m := range msgs {
 		maxSeq++
-		content := clipUTF8(m.Content, 32000)
+		content := clipUTF8(pgtext.Text(m.Content), 32000)
 		var (
 			callsJSON any
 			traceJSON any
@@ -435,15 +450,15 @@ func (r *Repository) AppendAICoachMessages(
 		)
 		if len(m.ToolCalls) > 0 {
 			raw, _ := json.Marshal(m.ToolCalls)
-			callsJSON = raw
+			callsJSON = safeCoachJSONB(raw)
 		}
 		if len(m.ToolTrace) > 0 {
 			raw, _ := json.Marshal(m.ToolTrace)
-			traceJSON = raw
+			traceJSON = safeCoachJSONB(raw)
 		}
 		if len(m.Citations) > 0 {
 			raw, _ := json.Marshal(m.Citations)
-			citesJSON = raw
+			citesJSON = safeCoachJSONB(raw)
 		}
 		var out AICoachMessage
 		var callID, toolName, provider, model *string
@@ -456,9 +471,9 @@ func (r *Repository) AppendAICoachMessages(
 			returning id::text, thread_id::text, seq, role, content, tool_call_id, tool_name, provider, model, is_error, created_at
 		`,
 			tid, uid, maxSeq, m.Role, content,
-			learningAINullableText(m.ToolCallID), learningAINullableText(m.ToolName),
+			learningAINullableText(pgtext.Text(m.ToolCallID)), learningAINullableText(pgtext.Text(m.ToolName)),
 			callsJSON, traceJSON, citesJSON,
-			learningAINullableText(m.Provider), learningAINullableText(m.Model), m.IsError,
+			learningAINullableText(pgtext.Text(m.Provider)), learningAINullableText(pgtext.Text(m.Model)), m.IsError,
 		).Scan(
 			&out.ID, &out.ThreadID, &out.Seq, &out.Role, &out.Content,
 			&callID, &toolName, &provider, &model, &out.IsError, &out.CreatedAt,
@@ -485,20 +500,20 @@ func (r *Repository) AppendAICoachMessages(
 	}
 
 	nextTitle := cur.Title
-	if cur.Title == "New conversation" && strings.TrimSpace(autoTitle) != "" {
-		nextTitle = clipUTF8(strings.TrimSpace(autoTitle), 160)
+	if cur.Title == "New conversation" && strings.TrimSpace(pgtext.Text(autoTitle)) != "" {
+		nextTitle = clipUTF8(strings.TrimSpace(pgtext.Text(autoTitle)), 160)
 	}
 	var pendingArg any
 	if setPending {
 		if pending != nil {
 			raw, _ := json.Marshal(pending)
-			pendingArg = raw
+			pendingArg = safeCoachJSONB(raw)
 		} else {
 			pendingArg = nil
 		}
 	} else if cur.PendingConfirmation != nil {
 		raw, _ := json.Marshal(cur.PendingConfirmation)
-		pendingArg = raw
+		pendingArg = safeCoachJSONB(raw)
 	}
 	updated, err := scanAICoachThread(tx.QueryRow(ctx, `
 		update learn.ai_coach_threads

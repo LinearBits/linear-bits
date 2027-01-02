@@ -7,7 +7,7 @@ import { walkFiles } from '@linearbits/arch-tools/walkFiles';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = join(root, 'src');
-const generatedThemesPath = join(src, 'styles/themes/index.css');
+const generatedThemesPath = join(src, '../../packages/design/src/components/theme-presets.css');
 const mintBootPath = join(src, 'styles/themes/mint-saas.css');
 const tokenLayerPath = join(src, 'styles/tokens.css');
 const colorBlindLayerPath = join(src, 'styles/theme-cb-layer.css');
@@ -239,20 +239,20 @@ const REQUIRED_SEMANTIC_TOKENS = [
 
 const EXPECTED_SEMANTICS = Object.freeze({
   light: Object.freeze({
-    good: '#18794e',
+    good: '#0e7e4e',
     'good-contrast': '#ffffff',
-    warn: '#875d00',
+    warn: '#ac5800',
     'warn-contrast': '#ffffff',
-    bad: '#b42318',
+    bad: '#ab413e',
     'bad-contrast': '#ffffff',
   }),
   dark: Object.freeze({
-    good: '#6ce9a6',
-    'good-contrast': '#063321',
-    warn: '#fec84b',
-    'warn-contrast': '#2b1d00',
-    bad: '#f97066',
-    'bad-contrast': '#3b0a07',
+    good: '#4acd8b',
+    'good-contrast': '#0a2417',
+    warn: '#f2af48',
+    'warn-contrast': '#1f1400',
+    bad: '#ea6a64',
+    'bad-contrast': '#2a0806',
   }),
 });
 

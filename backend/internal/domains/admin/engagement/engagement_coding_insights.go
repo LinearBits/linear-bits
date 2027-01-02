@@ -115,11 +115,13 @@ where e.name='run_completed'
 		if err != nil {
 			return fmt.Errorf("coding attempts before solve: %w", err)
 		}
-		sum := 0
-		for _, c := range counts {
-			sum += c
+		if len(counts) > 0 {
+			sum := 0
+			for _, c := range counts {
+				sum += c
+			}
+			out.Coding.AverageReportedAttemptsBeforeFirstSolve = float64(sum) / float64(len(counts))
 		}
-		out.Coding.AverageReportedAttemptsBeforeFirstSolve = float64(sum) / float64(len(counts))
 	}
 
 	repRows, err := h.db.Pool().Query(ctx, `
@@ -268,7 +270,8 @@ from openers o`, w.From, w.To, w.ProblemID, w.Pattern, patternProblemIDs)
 		}
 		if !o.firstOpen.After(maturedCutoff) {
 			out.Problems[index].MaturedOpeners++
-			if !o.followedEvent && !followedSub[i] && !followedSolve {
+			hasFollowedSub := i < len(followedSub) && followedSub[i]
+			if !o.followedEvent && !hasFollowedSub && !followedSolve {
 				out.Problems[index].AbandonedOpeners++
 			}
 		}

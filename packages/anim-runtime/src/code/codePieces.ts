@@ -97,11 +97,6 @@ function firstMeaningfulLine(code: string): string {
   return (code.split('\n').find((l) => l.trim()) ?? '').trim();
 }
 
-/** Prefer keeping post-`}` statement chunks as their own tray pieces when capping. */
-function isProtectedStatementHead(code: string): boolean {
-  return isPostCloseStatement(firstMeaningfulLine(code));
-}
-
 function isSplitBoundary(trimmed: string, prevTrimmed = ''): boolean {
   if (RE_FUNC.test(trimmed)) return true;
   if (RE_FOR.test(trimmed)) return true;
@@ -215,20 +210,23 @@ export function foldLeadingCloseBraces(pieces: CodePiece[]): CodePiece[] {
 export function capToMaxPieces(pieces: CodePiece[]): CodePiece[] {
   if (pieces.length <= MAX_PIECES) return pieces;
 
-  let current = pieces.map((p) => ({ ...p }));
+  const current = pieces.map((piece) => {
+    const head = firstMeaningfulLine(piece.code);
+    return {
+      piece: { ...piece },
+      lines: piece.code.split('\n').length,
+      protectedHead: head ? isPostCloseStatement(head) : undefined,
+    };
+  });
   while (current.length > MAX_PIECES) {
     let bestI = 0;
     let bestScore = Number.POSITIVE_INFINITY;
     for (let i = 0; i < current.length - 1; i++) {
       const left = current[i]!;
       const right = current[i + 1]!;
-      const leftLines = left.code.split('\n').length;
-      const rightLines = right.code.split('\n').length;
-      let score = leftLines + rightLines;
-      // Keep post-close statement chunks as their own tray pieces when possible.
-      if (isProtectedStatementHead(right.code)) score += 200;
-      if (isProtectedStatementHead(left.code) && rightLines <= 2) score += 40;
-      score += Math.min(leftLines, rightLines);
+      let score = left.lines + right.lines + Math.min(left.lines, right.lines);
+      if (right.protectedHead) score += 200;
+      if (left.protectedHead && right.lines <= 2) score += 40;
       if (score < bestScore) {
         bestScore = score;
         bestI = i;
@@ -236,17 +234,12 @@ export function capToMaxPieces(pieces: CodePiece[]): CodePiece[] {
     }
     const left = current[bestI]!;
     const right = current[bestI + 1]!;
-    current = [
-      ...current.slice(0, bestI),
-      {
-        id: left.id,
-        code: `${left.code}\n${right.code}`,
-        role: left.role,
-      },
-      ...current.slice(bestI + 2),
-    ];
+    left.piece.code += `\n${right.piece.code}`;
+    left.lines += right.lines;
+    left.protectedHead ??= right.protectedHead;
+    current.splice(bestI + 1, 1);
   }
-  return current;
+  return current.map(({ piece }) => piece);
 }
 
 function finalizeReassemblePieces(source: string, pieces: CodePiece[]): CodePiece[] | null {

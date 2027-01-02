@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -40,7 +41,7 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clientID, clientSecret, credConflict := extractClientCredentials(r)
-	if credConflict || strings.TrimSpace(clientID) == "" {
+	if credConflict || strings.TrimSpace(clientID) == "" || !utf8.ValidString(clientID) || strings.ContainsRune(clientID, 0) {
 		writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "invalid or missing client credentials")
 		return
 	}
@@ -194,7 +195,7 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	clientID, clientSecret, credConflict := extractClientCredentials(r)
-	if credConflict {
+	if credConflict || (clientID != "" && (!utf8.ValidString(clientID) || strings.ContainsRune(clientID, 0))) {
 		writeOAuthError(w, http.StatusUnauthorized, "invalid_client", "invalid client credentials")
 		return
 	}
@@ -310,6 +311,10 @@ func (h *Handler) handleRevokeConnectedApp(w http.ResponseWriter, r *http.Reques
 	}
 	if clientID == "" {
 		httputil.WriteErr(w, http.StatusBadRequest, "client_id is required")
+		return
+	}
+	if !utf8.ValidString(clientID) || strings.ContainsRune(clientID, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid client_id")
 		return
 	}
 	revoked, err := h.svc.store.RevokeConnectedApp(r.Context(), p.ID, clientID)

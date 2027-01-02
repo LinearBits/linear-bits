@@ -143,18 +143,36 @@
     transform: none;
   }
 
-  /* The page sizes to its widgets. The deck above is the scrollport, so a
-     fitted grid here would swallow the overflow and nothing would move. */
   .learning-studio-canvas__flow
     .panel-node--studio[data-panel-kind='overview']
     .nb-problem-skin
     .problem-panel__column--aside
-    .aside-widget-deck__page,
+    > .aside-widget-deck:has(
+      :is([data-aside-stack='scene'], [data-aside-stack='code'], [data-aside-stack='scene-code'])
+    ) {
+    overflow: hidden;
+  }
+
+  /* Mixed widget stacks size to their children and scroll in the deck. Single
+     widget and Scene+Code stacks stay bounded inside the leaf above. */
   .learning-studio-canvas__flow
     .panel-node--studio[data-panel-kind='overview']
     .nb-problem-skin
     .problem-panel__column--aside
-    .aside-widget-deck__stack {
+    .aside-widget-deck__page:not(
+      [data-aside-stack='scene'],
+      [data-aside-stack='code'],
+      [data-aside-stack='scene-code']
+    ),
+  .learning-studio-canvas__flow
+    .panel-node--studio[data-panel-kind='overview']
+    .nb-problem-skin
+    .problem-panel__column--aside
+    .aside-widget-deck__stack:not(
+      [data-aside-stack='scene'],
+      [data-aside-stack='code'],
+      [data-aside-stack='scene-code']
+    ) {
     display: flex;
     flex: 0 0 auto;
     flex-direction: column;
@@ -169,6 +187,11 @@
     .panel-node--studio[data-panel-kind='overview']
     .nb-problem-skin
     .problem-panel__column--aside
+    .aside-widget-deck__page:not(
+      [data-aside-stack='scene'],
+      [data-aside-stack='code'],
+      [data-aside-stack='scene-code']
+    )
     .aside-widget-deck__slot {
     flex: 0 0 auto;
     height: auto;
@@ -176,7 +199,7 @@
     overflow: visible;
   }
 
-  /* The code's only frame: clip the corners without trapping its sticky dock. */
+  /* The code's only frame: clip the corners without trapping its dock. */
   .learning-studio-canvas__flow
     .panel-node--studio[data-panel-kind='overview']
     .nb-problem-skin
@@ -204,7 +227,7 @@
     .problem-panel__column--aside
     .aside-widget-deck__page[data-aside-stack='scene-code']
     .illustration-photo-gallery__scene-frame {
-    max-height: clamp(13rem, min(58cqw, 34vh), 16.5rem);
+    max-height: clamp(10rem, min(48cqw, 28vh), 16.5rem);
   }
 
   .learning-studio-canvas__flow
@@ -840,16 +863,24 @@
 }
 
 /* Corner tabs and the centered pager stay in a clear strip. Sticky pinned the
-   tabs over the last lines once the stage book filled the window. */
+   tabs over the last lines once the stage book filled the window. Give the
+   brief scroller breathing room above that strip plus readable scrollbar contrast. */
 .problem-studio-book .problem-panel__column.problem-panel__column--brief,
 .problem-studio-book .problem-panel__column.problem-panel__column--aside {
   position: relative;
   padding-bottom: 2.15rem;
 }
 
-/* The strip above already clears the tab, so the scroller needs no tail. */
 .problem-studio-book .problem-panel__brief-scroll {
-  padding-bottom: 0.15rem;
+  padding-bottom: 1.15rem;
+  scroll-padding-bottom: 1.5rem;
+  scrollbar-color: color-mix(in srgb, var(--book-edge, var(--border)) 85%, var(--ink) 18%)
+    transparent;
+}
+
+.problem-studio-book .aside-widget-deck__page {
+  scrollbar-color: color-mix(in srgb, var(--book-edge, var(--border)) 85%, var(--ink) 18%)
+    transparent;
 }
 
 .problem-studio-book .problem-panel__brief-scroll::after,

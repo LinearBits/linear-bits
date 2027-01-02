@@ -80,14 +80,15 @@ export function ResourceExplorerDialogs({
           icon={resourceIcon(meta.icon)}
           title={editingLabel}
           description={meta.name}
-        >
-          {editing ? (
-            <div className="mb-2 flex justify-end">
+          bodyClassName="flex flex-col overflow-hidden p-0"
+          headerActions={
+            editing ? (
               <button tabIndex={0} type="button" className={btnCls} onClick={onCopyRowJson}>
-                <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" /> Copy row as JSON
+                <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" /> Copy JSON
               </button>
-            </div>
-          ) : null}
+            ) : undefined
+          }
+        >
           <ResourceForm
             key={editing ? `${meta.name}:${rowKey(meta, editing)}` : `${meta.name}:new`}
             meta={meta}

@@ -157,6 +157,12 @@ export type OverlayProps = {
   description?: string | undefined;
   accent?: string;
   headerActions?: ReactNode;
+  /** Optional flush tab bar rendered sticky directly below the header (e.g. `DialogStepTabs`). */
+  tabs?: ReactNode;
+  /** Changing this value scrolls the overlay body back to the top (e.g. active tab id). */
+  scrollResetKey?: unknown;
+  /** Optional class overrides for the scrollable overlay body (e.g. `"flex flex-col p-0"` for flush tabs). */
+  bodyClassName?: string | undefined;
   children?: ReactNode;
   footer?: ReactNode;
   shortcutHint?: ReactNode;

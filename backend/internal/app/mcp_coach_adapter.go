@@ -39,6 +39,9 @@ func (a aiCoachMCPAdapter) CoachTools(ctx context.Context, owner *identitykit.Pr
 }
 
 func (a aiCoachMCPAdapter) ExecuteCoachTool(ctx context.Context, owner *identitykit.Profile, source, name string, args map[string]any, confirmed bool) (learning.LearningAIMCPCallResult, error) {
+	if a.svc == nil {
+		return learning.LearningAIMCPCallResult{}, nil
+	}
 	res, err := a.svc.ExecuteCoachTool(ctx, owner, source, name, args, confirmed)
 	if err != nil {
 		return learning.LearningAIMCPCallResult{}, err

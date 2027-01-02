@@ -153,6 +153,10 @@
       "types": "./dist/ui/DialogStudioChoices.d.ts",
       "import": "./dist/ui/DialogStudioChoices.js"
     },
+    "./ui/DialogStudioTabs": {
+      "types": "./dist/ui/DialogStudioTabs.d.ts",
+      "import": "./dist/ui/DialogStudioTabs.js"
+    },
     "./ui/DialogStudioTemplates": {
       "types": "./dist/ui/DialogStudioTemplates.d.ts",
       "import": "./dist/ui/DialogStudioTemplates.js"
@@ -196,6 +200,10 @@
     "./ui/FormCard": {
       "types": "./dist/ui/FormCard.d.ts",
       "import": "./dist/ui/FormCard.js"
+    },
+    "./ui/HoverStack": {
+      "types": "./dist/ui/HoverStack.d.ts",
+      "import": "./dist/ui/HoverStack.js"
     },
     "./ui/InnerSideMenu": {
       "types": "./dist/ui/InnerSideMenu.d.ts",
@@ -429,9 +437,15 @@
       "types": "./dist/vizText.d.ts",
       "import": "./dist/vizText.js"
     },
+    "./components/landing-controls.css": "./dist/components/landing-controls.css",
+    "./components/landing-frame.css": "./dist/components/landing-frame.css",
+    "./components/landing-layout.css": "./dist/components/landing-layout.css",
+    "./components/landing-shell.css": "./dist/components/landing-shell.css",
     "./components/ml-badge.css": "./dist/components/ml-badge.css",
     "./components/pro-lock-badge.css": "./dist/components/pro-lock-badge.css",
+    "./components/product-auth-gate.css": "./dist/components/product-auth-gate.css",
     "./components/tailwind-theme.css": "./dist/components/tailwind-theme.css",
+    "./components/theme-presets.css": "./dist/components/theme-presets.css",
     "./components/tokens.css": "./dist/components/tokens.css",
     "./components/tooltip.css": "./dist/components/tooltip.css",
     "./ui/*": {
@@ -452,7 +466,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "npm run typecheck",
     "test": "vitest run",
-    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of ['ml-badge.css','pro-lock-badge.css','tailwind-theme.css','tokens.css','tooltip.css'])fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of fs.readdirSync('src/components').filter(name=>name.endsWith('.css')))fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
     "gen:exports": "node scripts/update-exports.mjs",
     "check:exports": "node scripts/update-exports.mjs --check",
     "prepack": "npm run build"

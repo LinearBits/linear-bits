@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/aispend"
 )
@@ -274,7 +275,7 @@ func similarItems(target ItemEmbedded, candidates []ItemEmbedded, topK int) []sc
 // parseUUIDForContent is a small guard so item-id handlers reject junk early.
 func looksLikeItemID(id string) bool {
 	id = strings.TrimSpace(id)
-	return id != "" && len(id) <= 200
+	return id != "" && len(id) <= 200 && utf8.ValidString(id) && !strings.ContainsRune(id, 0)
 }
 
 // spendCeilingReached reports the two aispend refusals a background pass

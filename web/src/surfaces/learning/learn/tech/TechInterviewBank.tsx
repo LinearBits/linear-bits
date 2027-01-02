@@ -24,6 +24,7 @@ import { pagePath, pushAppUrl } from '@/lib/navigation/appRoute';
 import type { TopicReviewCard } from '@/hooks/techPrep/topicReviewCards';
 import type { TechPrepRating } from '@/platform/api/techPrepApi';
 import { AddToInterviewSet, InterviewerSet } from './InterviewerSet';
+import { OralAnswerTimer } from './OralAnswerTimer';
 import { TechAnswerScore } from './TechAnswerScore';
 import { TechSkillIcon } from './TechSkillIcon';
 import type { TechPrepController } from './useTechPrepController';
@@ -503,6 +504,8 @@ export function TechInterviewBank({
                       {activeResumeMatch.evidence[0].snippet}
                     </div>
                   ) : null}
+
+                  <OralAnswerTimer key={`oral:${active.id}`} />
 
                   <PracticePanel
                     key={controller.viewerScope + ':' + active.id}

@@ -301,6 +301,8 @@ func decodeBody(r *http.Request, v any) error {
 }
 
 func clampStr(s string, max int) string {
+	s = strings.ToValidUTF8(s, "")
+	s = strings.ReplaceAll(s, "\x00", "")
 	s = strings.TrimSpace(s)
 	if utf8.RuneCountInString(s) > max {
 		s = string([]rune(s)[:max])

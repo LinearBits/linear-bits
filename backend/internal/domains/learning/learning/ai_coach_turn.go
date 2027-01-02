@@ -114,9 +114,14 @@ func (h *Handler) handleSendAICoachMessage(w http.ResponseWriter, r *http.Reques
 	}
 	toAppendUser = append(toAppendUser, AICoachMessageInput{Role: "user", Content: content})
 	userAppended, updatedThread, err := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, toAppendUser, nil, true, autoThreadTitle(content))
-	if err != nil || updatedThread == nil {
+	if err != nil {
 		refund()
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not save message")
+		return
+	}
+	if updatedThread == nil {
+		refund()
+		httputil.WriteErr(w, http.StatusNotFound, "conversation not found")
 		return
 	}
 	thread = updatedThread
@@ -325,9 +330,14 @@ func (h *Handler) handleConfirmAICoachTool(w http.ResponseWriter, r *http.Reques
 		})
 	}
 	appended, updatedThread, err := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, toAppend, nil, false, "")
-	if err != nil || updatedThread == nil {
+	if err != nil {
 		refund()
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not record confirmation result")
+		return
+	}
+	if updatedThread == nil {
+		refund()
+		httputil.WriteErr(w, http.StatusNotFound, "conversation not found")
 		return
 	}
 	fullHistory := append(history, appended...)
@@ -541,10 +551,18 @@ func (h *Handler) executeCoachChatTurn(
 	}
 
 	saved, finalThread, saveErr := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, persistMsgs, pending, true, "")
-	if saveErr != nil {
+	if saveErr != nil || finalThread == nil {
 		refund()
 		if stream {
-			sse.send("error", map[string]any{"error": "could not save reply"})
+			if saveErr == nil {
+				sse.send("error", map[string]any{"error": "conversation not found"})
+			} else {
+				sse.send("error", map[string]any{"error": "could not save reply"})
+			}
+			return
+		}
+		if saveErr == nil {
+			httputil.WriteErr(w, http.StatusNotFound, "conversation not found")
 			return
 		}
 		h.writeErr(w, r, saveErr, http.StatusInternalServerError, "could not save reply")

@@ -3,6 +3,7 @@ import { SearchXIcon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useWrittenNoteCount } from '@/store/persistence/notes';
+import { useStarStories } from '@/store/persistence/starStories';
 import type { ScratchViewKey } from '@/store/persistence/scratchViews';
 import { ScratchCommentsPanel } from '../ScratchCommentsPanel';
 import { ScratchRoomsPanel, useScratchRoomRows } from '../ScratchRoomsPanel';
@@ -17,6 +18,12 @@ import { ScratchViewFrame } from './ScratchViewFrame';
 const NotesLibraryPanel = lazy(() =>
   import('@/surfaces/learning/learn/notes/NotesLibraryPanel').then((module) => ({
     default: module.NotesLibraryPanel,
+  })),
+);
+
+const StarStoryBuilder = lazy(() =>
+  import('../StarStoryBuilder').then((module) => ({
+    default: module.StarStoryBuilder,
   })),
 );
 
@@ -139,6 +146,21 @@ function NotesView() {
   );
 }
 
+function StoriesView() {
+  const stories = useStarStories();
+  return (
+    <ScratchViewFrame
+      view="stories"
+      hint={stories.length > 0 ? countLabel(stories.length, 'story', 'stories') : undefined}
+      sensitive
+    >
+      <Suspense fallback={<div role="status">Loading STAR story bank…</div>}>
+        <StarStoryBuilder />
+      </Suspense>
+    </ScratchViewFrame>
+  );
+}
+
 function RoomsView() {
   const enabled = useFeatureFlag('memory_rooms');
   const { openRoom } = useScratchActions();
@@ -192,6 +214,8 @@ export const ScratchLibraryView = memo(function ScratchLibraryView({
       return <TagsView />;
     case 'notes':
       return <NotesView />;
+    case 'stories':
+      return <StoriesView />;
     case 'rooms':
       return <RoomsView />;
     case 'comments':

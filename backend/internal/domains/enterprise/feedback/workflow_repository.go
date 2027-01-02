@@ -203,10 +203,16 @@ for update`, arg).Scan(&parentID, &parentRef, &parentDup); err != nil {
 		return nil, err
 	}
 	if parentDup != nil && *parentDup != "" {
+		var rootID, rootRef string
 		if err := tx.QueryRow(ctx,
 			`select id::text, coalesce(reference, '') from platform.feedback_tickets where id = $1 for update`, *parentDup,
-		).Scan(&parentID, &parentRef); err != nil {
-			return nil, err
+		).Scan(&rootID, &rootRef); err != nil {
+			if !database.IsNoRows(err) {
+				return nil, err
+			}
+			// Parent was deleted; treat the matched target ticket as the root.
+		} else {
+			parentID, parentRef = rootID, rootRef
 		}
 	}
 	if strings.EqualFold(parentID, childStr) {

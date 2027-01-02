@@ -141,7 +141,10 @@ describe('notebook readability contract', () => {
       /:has\(\.aside-widget-deck__slot:nth-child\(3\)\)[\s\S]*?\.tal-surface[\s\S]*?max-height:\s*min\(22rem, 55vh\);/,
     );
     expect(memoryWidgetCss).toMatch(
-      /\[data-widget-id='sample-code'\]\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*auto;/,
+      /:is\(\[data-aside-stack='code'\],\s*\[data-aside-stack='scene-code'\]\)[\s\S]*?\[data-widget-id='sample-code'\][\s\S]*?\.tal-surface\s*\{[\s\S]*?flex:\s*1 1 auto;[\s\S]*?min-height:\s*0;[\s\S]*?overflow:\s*auto;/,
+    );
+    expect(memoryWidgetCss).toMatch(
+      /:is\(\[data-aside-stack='code'\],\s*\[data-aside-stack='scene-code'\]\)[\s\S]*?\[data-widget-id='sample-code'\][\s\S]*?\.tal-snippet__run-dock\s*\{[\s\S]*?position:\s*static;/,
     );
     expect(themeCss).toMatch(/\.problem-aside-sample-code__snippet\s*\{[\s\S]*?min-height:\s*0;/);
     expect(themeCss).not.toMatch(
@@ -290,6 +293,21 @@ describe('notebook readability contract', () => {
     expect(midBand).toMatch(/\.lesson-book-masthead__leaf--right\s*\{[\s\S]*?grid-column:\s*2;/);
     expect(midBand).toMatch(
       /\.lesson-book-masthead__binding\s*\{[\s\S]*?grid-column:\s*1 \/ -1;[\s\S]*?grid-row:\s*2;/,
+    );
+  });
+
+  it('uses the spread pages as a unified scrollport on narrow lesson screens', () => {
+    const narrowIdx = lessonSurfaceCss.indexOf('@container lesson-surface (max-width: 48rem)');
+    expect(narrowIdx).toBeGreaterThan(-1);
+    const narrowBand = lessonSurfaceCss.slice(narrowIdx);
+    expect(narrowBand).toMatch(
+      /\.lesson-surface--book-pages \.overview-book-spread__pages\s*\{[\s\S]*?overflow-y:\s*auto;/,
+    );
+    expect(narrowBand).toMatch(
+      /\.lesson-surface--book-pages \.lesson-surface__scroll\s*\{[\s\S]*?overflow:\s*visible;/,
+    );
+    expect(narrowBand).toMatch(
+      /\.lesson-surface--book-pages \.lesson-guide--book-fallback\s*\{[\s\S]*?position:\s*relative;[\s\S]*?overflow:\s*hidden;/,
     );
   });
 });

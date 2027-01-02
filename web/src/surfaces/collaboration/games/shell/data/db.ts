@@ -1,4 +1,4 @@
-import { platformFetch } from '../../platform/api/platformClient';
+import { platformFetch, platformFetchResult } from '../../platform/api/platformClient';
 import type {
   Achievement,
   GameStats,
@@ -23,17 +23,25 @@ function encodePathPart(value: string): string {
   return encodeURIComponent(value);
 }
 
+async function fetchArcadeList<T>(path: string, options?: { auth?: boolean }): Promise<T[]> {
+  const res = await platformFetchResult<T[]>(path, options);
+  if (!res.ok) {
+    throw new Error(res.error ?? 'Could not load arcade data');
+  }
+  return Array.isArray(res.data) ? res.data : [];
+}
+
 // ---- stats & history ------------------------------------------------------
 
 export async function getGameStats(profileId: string): Promise<GameStats[]> {
   void profileId;
-  return (await platformFetch<GameStats[]>('/api/stats/me')) ?? [];
+  return fetchArcadeList<GameStats>('/api/stats/me');
 }
 
 export async function getMatchHistory(profileId: string, limit = 25): Promise<MatchHistoryEntry[]> {
   void profileId;
   const params = new URLSearchParams({ limit: String(safeLimit(limit, 25)) });
-  return (await platformFetch<MatchHistoryEntry[]>(`/api/matches/me?${params}`)) ?? [];
+  return fetchArcadeList<MatchHistoryEntry>(`/api/matches/me?${params}`);
 }
 
 export async function submitMatchResult(
@@ -63,21 +71,17 @@ export async function submitMatchResult(
 
 export async function leaderboardGame(gameId: string, limit = 50): Promise<LeaderboardEntry[]> {
   const params = new URLSearchParams({ limit: String(safeLimit(limit)) });
-  return (
-    (await platformFetch<LeaderboardEntry[]>(
-      `/api/leaderboard/game/${encodePathPart(gameId)}?${params}`,
-      { auth: false },
-    )) ?? []
+  return fetchArcadeList<LeaderboardEntry>(
+    `/api/leaderboard/game/${encodePathPart(gameId)}?${params}`,
+    { auth: false },
   );
 }
 
 export async function leaderboardGlobal(limit = 50): Promise<LeaderboardEntry[]> {
   const params = new URLSearchParams({ limit: String(safeLimit(limit)) });
-  return (
-    (await platformFetch<LeaderboardEntry[]>(`/api/leaderboard/global?${params}`, {
-      auth: false,
-    })) ?? []
-  );
+  return fetchArcadeList<LeaderboardEntry>(`/api/leaderboard/global?${params}`, {
+    auth: false,
+  });
 }
 
 export async function leaderboardRecent(
@@ -87,20 +91,18 @@ export async function leaderboardRecent(
 ): Promise<LeaderboardEntry[]> {
   const params = new URLSearchParams({ since: sinceIso, limit: String(safeLimit(limit)) });
   if (gameId) params.set('game', gameId);
-  return (
-    (await platformFetch<LeaderboardEntry[]>(`/api/leaderboard/recent?${params}`, {
-      auth: false,
-    })) ?? []
-  );
+  return fetchArcadeList<LeaderboardEntry>(`/api/leaderboard/recent?${params}`, {
+    auth: false,
+  });
 }
 
 // ---- achievements ---------------------------------------------------------
 
 export async function listAchievements(): Promise<Achievement[]> {
-  return (await platformFetch<Achievement[]>('/api/achievements', { auth: false })) ?? [];
+  return fetchArcadeList<Achievement>('/api/achievements', { auth: false });
 }
 
 export async function listUnlockedAchievementIds(profileId: string): Promise<string[]> {
   void profileId;
-  return (await platformFetch<string[]>('/api/achievements?unlocked=1')) ?? [];
+  return fetchArcadeList<string>('/api/achievements?unlocked=1');
 }

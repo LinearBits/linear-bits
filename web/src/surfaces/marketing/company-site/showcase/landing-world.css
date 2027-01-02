@@ -71,7 +71,7 @@
   width: 46rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  opacity: 0.85;
+  opacity: 0.3;
   will-change: transform;
 }
 
@@ -253,38 +253,7 @@
 }
 
 .lbx-btn-glow {
-  position: relative;
-  isolation: isolate;
   padding-inline: 1.25rem;
-  transition: transform 180ms var(--lb-ease-out);
-}
-
-.lbx-btn-glow::before {
-  content: '';
-  position: absolute;
-  inset: -3px;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(
-    100deg,
-    var(--lp-accent),
-    var(--tint-sky),
-    var(--tint-violet),
-    var(--lp-accent)
-  );
-  background-size: 300% 100%;
-  filter: blur(12px);
-  opacity: 0.55;
-  transition: opacity 180ms var(--lb-ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lbx-btn-glow:hover {
-    transform: translateY(-1px);
-  }
-  .lbx-btn-glow:hover::before {
-    opacity: 0.85;
-  }
 }
 
 .lbx-stats {
@@ -1498,8 +1467,7 @@
 
 /* ── Page-wide polish ────────────────────────────────────────────────────── */
 
-.lbx-world .lb-sechead__title,
-.lbx-world .lb-section-title {
+.lbx-world .lb-sechead__title {
   font-size: clamp(1.75rem, 3.2vw, 2.625rem);
   line-height: 1.08;
   letter-spacing: -0.035em;
@@ -1534,9 +1502,6 @@
   }
   .lbx-gradient-text {
     animation: lbx-gradient-pan 7s ease-in-out infinite alternate;
-  }
-  .lbx-btn-glow::before {
-    animation: lbx-gradient-pan 5s ease-in-out infinite alternate;
   }
   .lbx-console__caret {
     animation: lbx-blink 1s steps(1) infinite;
@@ -1595,7 +1560,6 @@
 .lbx-hero.is-motion-paused .lbx-aurora__blob,
 .lbx-hero.is-motion-paused .lbx-pill__dot::after,
 .lbx-hero.is-motion-paused .lbx-gradient-text,
-.lbx-hero.is-motion-paused .lbx-btn-glow::before,
 .lbx-hero.is-motion-paused .lbx-console__live-dot,
 .lbx-hero.is-motion-paused .lbx-console__float,
 .lbx-hero.is-motion-paused .lbx-marquee__track,

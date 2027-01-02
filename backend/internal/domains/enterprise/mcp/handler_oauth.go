@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -341,6 +342,10 @@ func (h *Handler) handleOAuthClientInfo(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusBadRequest, "client_id is required")
 		return
 	}
+	if !utf8.ValidString(clientID) || strings.ContainsRune(clientID, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid client_id")
+		return
+	}
 	if isCIMDClientID(clientID) && !h.hubLimiter.allow("cimd|"+p.ID, 60, time.Hour, time.Now()) {
 		httputil.WriteErr(w, http.StatusTooManyRequests, "too many client metadata lookups; try later")
 		return
@@ -418,6 +423,10 @@ func (h *Handler) handleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	if !decodeLimitedJSON(r, &body, 16*1024) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if !utf8.ValidString(body.ClientID) || strings.ContainsRune(body.ClientID, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid client_id")
 		return
 	}
 	if isCIMDClientID(body.ClientID) && !h.hubLimiter.allow("cimd|"+p.ID, 60, time.Hour, time.Now()) {

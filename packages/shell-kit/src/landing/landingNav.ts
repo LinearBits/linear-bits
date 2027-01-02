@@ -13,7 +13,9 @@ export function normalizeLandingBasePath(rawBase?: string): string {
 }
 
 export function landingHref(path: string, baseOverride?: string): string {
-  const base = normalizeLandingBasePath(baseOverride);
+  const assetBase = normalizeLandingBasePath(baseOverride);
+  // The standalone routers already include the product segment in every route.
+  const base = assetBase === '/erp' || assetBase === '/jobs' ? '' : assetBase;
   if (!path) return base || '/';
   if (/^(?:https?:|mailto:|#)/.test(path)) return path;
   const normalized = path.startsWith('/') ? path : `/${path}`;
@@ -28,7 +30,15 @@ export function handleLandingLinkClick(
   if (!isPlainLeftClick(event)) return;
   if (href.startsWith('#')) {
     const id = href.slice(1);
-    const target = id ? document.getElementById(decodeURIComponent(id)) : null;
+    let decoded = id;
+    if (id) {
+      try {
+        decoded = decodeURIComponent(id);
+      } catch {
+        decoded = id;
+      }
+    }
+    const target = decoded ? document.getElementById(decoded) : null;
     if (target) {
       event.preventDefault();
       target.scrollIntoView({ block: 'start', behavior: 'smooth' });

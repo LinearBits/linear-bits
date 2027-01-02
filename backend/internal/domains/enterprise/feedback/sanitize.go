@@ -81,6 +81,8 @@ func oneOf(value string, allowed []string) bool {
 // slicing would split a multi-byte rune and produce invalid UTF-8 that Postgres
 // rejects outright.
 func clip(s string, n int) string {
+	s = strings.ToValidUTF8(s, "")
+	s = strings.ReplaceAll(s, "\x00", "")
 	s = strings.TrimSpace(s)
 	if utf8.RuneCountInString(s) <= n {
 		return s

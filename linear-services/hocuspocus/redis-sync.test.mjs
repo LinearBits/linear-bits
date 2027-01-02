@@ -144,3 +144,31 @@ test('RedisSyncExtension unsubscribes and skips listener when unloaded during su
   assert.equal(events.includes('pub'), false);
   await ext.onDestroy();
 });
+
+test('RedisSyncExtension catches rejecting control callbacks without unhandled rejection', async () => {
+  const bus = createFakeBus();
+  const errors = [];
+  const a = new RedisSyncExtension({ instanceId: 'a', prefix: 'test:err', clientFactory: bus });
+  const b = new RedisSyncExtension({
+    instanceId: 'b',
+    prefix: 'test:err',
+    clientFactory: bus,
+    log: { error: (...args) => errors.push(args) },
+    onEvict: async () => {
+      throw new Error('evict boom');
+    },
+    onRecheck: async () => {
+      throw new Error('recheck boom');
+    },
+  });
+  await a.onConfigure();
+  await b.onConfigure();
+
+  await a.publishControl('evict', 'room-err');
+  await a.publishControl('recheck', 'room-err');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(errors.length, 2);
+
+  await a.onDestroy();
+  await b.onDestroy();
+});

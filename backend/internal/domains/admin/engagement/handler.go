@@ -145,10 +145,13 @@ func (h *Handler) loadPlatformReportConfig(ctx context.Context) (platformSchedul
 		if err != nil {
 			return platformSchedule{}, err
 		}
+		if recipients == nil {
+			recipients = []string{}
+		}
 		return platformSchedule{Recipients: recipients, SendTime: sendTime, Timezone: timezone}, nil
 	}
 	if h == nil {
-		return platformSchedule{}, nil
+		return platformSchedule{Recipients: []string{}}, nil
 	}
-	return platformSchedule{SendTime: "08:00", Timezone: "UTC"}, nil
+	return platformSchedule{Recipients: []string{}, SendTime: "08:00", Timezone: "UTC"}, nil
 }

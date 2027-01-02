@@ -29,6 +29,7 @@ import { FeaturePlanGate } from '@/surfaces/learning/learn/premium/FeaturePlanGa
 import { PracticeDetailSheet } from './PracticeDetailSheet';
 import { PracticeTemplateSheet } from './PracticeTemplateSheet';
 import { PlansHubMasthead, type PracticeView } from './PlansHubMasthead';
+import { MockInterviewQuickLauncher } from './MockInterviewQuickLauncher';
 import { CompanyShelf, ShelfHead } from './PlansHubShelves';
 import './plans-hub.css';
 import './practice-collections.css';
@@ -178,6 +179,11 @@ export function PlansHub({
             onOpenFree={freeTemplate ? () => selectTemplate(freeTemplate) : undefined}
             hasCompanies={hasCompanies}
             sessionCount={activePlans.length}
+          />
+          <MockInterviewQuickLauncher
+            catalog={catalog}
+            progressStats={progressStats}
+            verdictFor={verdictFor}
           />
           {hasCompanies && (
             <div id="practice-companies" tabIndex={-1} hidden={view !== 'companies'}>

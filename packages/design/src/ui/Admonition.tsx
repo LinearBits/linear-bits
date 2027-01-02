@@ -28,8 +28,8 @@ const ADMONITION_SURFACE: Record<AdmonitionType, string> = {
 };
 
 const ADMONITION_ICON_TILE: Record<AdmonitionType, string> = {
-  note: 'bg-panel2 text-ink2 border border-edge',
-  tip: 'bg-accent text-[var(--accent-contrast)]',
+  note: 'bg-surface-200 text-ink2 border border-border-default',
+  tip: 'bg-primary-solid text-primary-solid-foreground',
   success: 'bg-good text-[var(--good-contrast)]',
   warning: 'bg-warn text-[var(--warn-contrast)]',
   caution: 'bg-warn text-[var(--warn-contrast)]',

@@ -163,14 +163,21 @@ func (h *Handler) inviteCompByEmailTx(
 		return "", expiresIn, nil, errors.Join(errCompSaveFailed, err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	// Only one pending row is allowed per address. Stage a replacement as
+	// inactive until delivery, remembering exactly which link it supersedes.
+	var previousID *string
 	if err := tx.QueryRow(ctx, `
+with pending as (
+  select id from platform.comp_invitations
+  where lower(email) = $1 and redeemed_at is null and revoked_at is null
+)
 insert into platform.comp_invitations
-  (email, plan_id, duration, note, token_hash, granted_by_profile_id, expires_at, operation_ref)
-values ($1, $2, $3, $4, $5, $6::uuid, $7, $8)
-returning id::text`,
+  (email, plan_id, duration, note, token_hash, granted_by_profile_id, expires_at, operation_ref, revoked_at)
+values ($1, $2, $3, $4, $5, $6::uuid, $7, $8, case when exists (select 1 from pending) then now() end)
+returning id::text, (select id::text from pending)`,
 		email, planID, duration, note, hashCompToken(raw), actor.ID,
 		expiresAt, nullableRef(opRef),
-	).Scan(&id); err != nil {
+	).Scan(&id, &previousID); err != nil {
 		// Two requests with one key raced past the lookup; the index let one in.
 		// Nothing has been mailed yet on this side, so answer from the winner.
 		if database.IsUniqueViolation(err) && opRef != "" {
@@ -208,26 +215,34 @@ delete from platform.comp_invitations where id = $1::uuid and redeemed_at is nul
 	finalTx, err := h.db.Pool().Begin(commitCtx)
 	if err != nil {
 		slog.ErrorContext(ctx, "admin: comp invitation mailed but finalize begin failed", "id", id, "error", err)
-		return id, expiresIn, nil, nil
+		return "", expiresIn, nil, errors.Join(errCompReplaceFailed, err)
 	}
 	defer finalTx.Rollback(commitCtx) //nolint:errcheck
-	if _, err := finalTx.Exec(commitCtx, `
+	if previousID != nil {
+		// A redemption, revocation or newer replacement during delivery wins.
+		old, err := finalTx.Exec(commitCtx, `
 update platform.comp_invitations set revoked_at = now(), revoked_by_profile_id = $2::uuid
-where lower(email) = $1 and id <> $3::uuid and redeemed_at is null and revoked_at is null`,
-		email, actor.ID, id,
-	); err != nil {
-		slog.ErrorContext(ctx, "admin: comp invitation mailed but prior invitation revoke failed", "id", id, "error", err)
-		return id, expiresIn, nil, nil
+where id = $1::uuid and redeemed_at is null and revoked_at is null`, *previousID, actor.ID)
+		if err != nil || old.RowsAffected() != 1 {
+			return "", expiresIn, nil, errors.Join(errCompReplaceFailed, err)
+		}
+		next, err := finalTx.Exec(commitCtx, `
+update platform.comp_invitations set revoked_at = null
+where id = $1::uuid and redeemed_at is null and revoked_at is not null and revoked_by_profile_id is null`, id)
+		if err != nil || next.RowsAffected() != 1 {
+			return "", expiresIn, nil, errors.Join(errCompReplaceFailed, err)
+		}
 	}
 	if err := insertAudit(commitCtx, finalTx, actor, r, auditEntry{
 		Action: auditBilling, Resource: "comp_invitations", RecordID: id,
 		Summary: fmt.Sprintf("Invited %s to %s of %s", email, compDurationLabel(duration), planID),
 	}); err != nil {
 		slog.ErrorContext(ctx, "admin: comp invitation mailed but audit write failed", "id", id, "error", err)
-		return id, expiresIn, nil, nil
+		return "", expiresIn, nil, errors.Join(errCompAuditFailed, err)
 	}
 	if err := finalTx.Commit(commitCtx); err != nil {
 		slog.ErrorContext(ctx, "admin: comp invitation mailed but finalize commit failed", "id", id, "error", err)
+		return "", expiresIn, nil, errors.Join(errCompSaveFailed, err)
 	}
 	return id, expiresIn, nil, nil
 }

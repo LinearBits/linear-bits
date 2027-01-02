@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/crypto"
 	"github.com/LinearBits/linear-bits/shared/mcp"
@@ -264,6 +265,18 @@ func (s *Service) SyncExternalServer(ctx context.Context, profileID, serverID st
 		"protocolVersion": disc.ProtocolVersion,
 		"instructions":    disc.Instructions,
 	})
+	if safeTools, err := database.JSONBSafe(toolsJSON); err == nil {
+		toolsJSON = safeTools
+	}
+	if safeRes, err := database.JSONBSafe(resJSON); err == nil {
+		resJSON = safeRes
+	}
+	if safePrompts, err := database.JSONBSafe(promptsJSON); err == nil {
+		promptsJSON = safePrompts
+	}
+	if safeInfo, err := database.JSONBSafe(infoJSON); err == nil {
+		infoJSON = safeInfo
+	}
 	if err := s.store.UpdateExternalServerCache(ctx, profileID, serverID, toolsJSON, resJSON, promptsJSON, infoJSON, "connected", ""); err != nil {
 		return nil, err
 	}

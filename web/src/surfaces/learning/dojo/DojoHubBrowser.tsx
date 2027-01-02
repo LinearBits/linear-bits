@@ -38,6 +38,12 @@ import {
   type DojoSort,
 } from './browse';
 import { DojoDeviceLeaderboard } from './DojoDeviceLeaderboard';
+import {
+  DojoInterviewPills,
+  filterDojoByInterviewLens,
+  INTERVIEW_ESSENTIAL_15_IDS,
+  type DojoInterviewLens,
+} from './DojoInterviewPills';
 import { useCurrentPatternGameId } from './currentPatternGame';
 import { useDojoHubStats, type DojoGameStats } from './useDojoHubStats';
 import { DojoProgressBar } from './ui/shared';
@@ -215,6 +221,7 @@ export function DojoHubBrowser() {
   const [selectedRealm, setRealm] = useState('all');
   const realm = realms.some((item) => item.id === selectedRealm) ? selectedRealm : 'all';
   const [status, setStatus] = useState<DojoStatusFilter>('all');
+  const [interviewLens, setInterviewLens] = useState<DojoInterviewLens>('all');
   const [layout, setLayout] = useState<'grid' | 'list'>(() =>
     safeLocal.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'grid',
   );
@@ -236,9 +243,20 @@ export function DojoHubBrowser() {
     () => hubFacetCounts(games, { terms, realm, status }, byGame),
     [byGame, games, realm, status, terms],
   );
-  const matches = useMemo(
-    () => filterHubGames(ordered, { terms, realm, status }, byGame),
-    [ordered, terms, realm, status, byGame],
+  const matches = useMemo(() => {
+    const base = filterHubGames(ordered, { terms, realm, status }, byGame);
+    return [...filterDojoByInterviewLens(base, interviewLens, (game) => statsFor(game, byGame))];
+  }, [ordered, terms, realm, status, byGame, interviewLens]);
+
+  const essentialCount = useMemo(
+    () => games.filter((g) => INTERVIEW_ESSENTIAL_15_IDS.has(g.id)).length,
+    [games],
+  );
+  const unmasteredEssentialCount = useMemo(
+    () =>
+      games.filter((g) => INTERVIEW_ESSENTIAL_15_IDS.has(g.id) && !statsFor(g, byGame).mastered)
+        .length,
+    [byGame, games],
   );
 
   const visible = useMemo(() => sortHubGames(matches, sort, byGame), [matches, sort, byGame]);
@@ -246,7 +264,8 @@ export function DojoHubBrowser() {
     () => upNextGame(matches, byGame, currentPatternGameId),
     [byGame, currentPatternGameId, matches],
   );
-  const filtered = terms.length > 0 || realm !== 'all' || status !== 'all';
+  const filtered =
+    terms.length > 0 || realm !== 'all' || status !== 'all' || interviewLens !== 'all';
   const dojoSearchId = useId();
   const dojoMobileSearchId = useId();
 
@@ -254,6 +273,7 @@ export function DojoHubBrowser() {
     setQuery('');
     setRealm('all');
     setStatus('all');
+    setInterviewLens('all');
   };
 
   const renderSearchBox = (id: string) => (
@@ -382,6 +402,15 @@ export function DojoHubBrowser() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <DojoInterviewPills
+              lens={interviewLens}
+              essentialCount={essentialCount}
+              unmasteredEssentialCount={unmasteredEssentialCount}
+              onChange={setInterviewLens}
+            />
           </div>
 
           <div className="mb-3 flex flex-wrap items-center gap-2">

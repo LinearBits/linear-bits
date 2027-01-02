@@ -161,6 +161,10 @@ describe('ConnectAppPage', () => {
     // Empty / passthrough-only scope exposes write scopes as opt-in (unchecked initially)
     const learnWrite = screen.getByRole('checkbox', { name: /learn:write/i }) as HTMLInputElement;
     expect(learnWrite.checked).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Select all (read & write)' }));
+    expect(learnWrite.checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Read-only only' }));
+    expect(learnWrite.checked).toBe(false);
     fireEvent.click(learnWrite);
     expect(learnWrite.checked).toBe(true);
 
@@ -172,6 +176,11 @@ describe('ConnectAppPage', () => {
           redirectUri: 'cursor://anysphere.cursor-mcp/oauth/callback',
           scope: expect.stringContaining('learn:write'),
         }),
+      ),
+    );
+    await waitFor(() =>
+      expect(assignSpy).toHaveBeenCalledWith(
+        'cursor://anysphere.cursor-mcp/oauth/callback?code=code-2&state=st-2',
       ),
     );
   });

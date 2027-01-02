@@ -295,8 +295,8 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 	if err != nil {
 		return false, 0, err
 	}
-	nid := strings.TrimSpace(notificationID)
-	if nid == "" {
+	nid, ok := database.ResourceUUID(strings.TrimSpace(notificationID))
+	if !ok {
 		return false, 0, nil
 	}
 	var found bool

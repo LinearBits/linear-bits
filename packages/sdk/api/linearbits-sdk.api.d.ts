@@ -77,6 +77,8 @@ export interface DataTableColumn<Row> {
     readonly key: string;
     readonly header: string;
     readonly render: (row: Row) => ReactNode;
+    /** Applied to the column header and its body cells. */
+    readonly className?: string | undefined;
     readonly align?: 'left' | 'right' | undefined;
     readonly sortable?: boolean | undefined;
     /** Header read by screen readers only (an actions column). */
@@ -287,6 +289,20 @@ export declare function RecordInspector({ docked, trigger, record, title, subtit
 }): import("react").JSX.Element;
 //# sourceMappingURL=RecordReview.d.ts.map
 
+// --- components/SdkFieldInput.d.ts ---
+import type { PlatformHost } from '../host';
+import type { EntityField } from '../module';
+import { type SdkRowInputProps } from './EntityRowsField';
+export declare function fieldClauseChip(field: EntityField): import("react").JSX.Element | undefined;
+export declare function fieldQuickFill(field: EntityField, value: string | boolean, onChange: (next: string | boolean) => void, disabled: boolean): import("react").JSX.Element | undefined;
+export declare function pillEnumOptions(field: EntityField, value: string | boolean): import("..").EntityFieldOption[] | null;
+export declare function SdkFieldInputInner({ host, field, value, onChange, disabled, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, 'aria-required': ariaRequired, nested, }: SdkRowInputProps & {
+    readonly host: PlatformHost | null;
+    readonly id?: string | undefined;
+    readonly nested?: boolean;
+}): import("react").JSX.Element;
+//# sourceMappingURL=SdkFieldInput.d.ts.map
+
 // --- components/Sheet.d.ts ---
 import { type ReactNode, type RefObject } from 'react';
 import { type BtnSize } from '@linearbits/design/ui/formControls';
@@ -301,20 +317,27 @@ export declare function SheetCancel({ size, onLeave, children, }: {
     readonly onLeave?: (() => void) | undefined;
     readonly children?: ReactNode;
 }): import("react").JSX.Element;
+export type SheetSize = 'md' | 'lg' | 'xl';
 /**
  * A side panel. Give it `dirty` when it holds a form: Escape, the backdrop, the
  * close icon and `SheetCancel` then ask before the edits are dropped. `busy`
  * keeps it open while a save runs.
  */
-export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, footer, shortcutHint, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
+export declare function Sheet({ open, onClose, title, subtitle, leading, headerActions, tabs, scrollResetKey, footer, shortcutHint, size, sideRail, sideRailOpen: controlledRailOpen, defaultSideRailOpen, onSideRailOpenChange, sideRailToggleLabel, sideRailCount, sideRailPersistKey, onSubmitShortcut, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
     readonly open: boolean;
     readonly onClose: () => void;
     readonly title: string;
     readonly subtitle?: string | undefined;
     readonly leading?: ReactNode;
     readonly headerActions?: ReactNode;
+    /** Optional flush tab bar rendered sticky directly below the header (e.g. `DialogStepTabs`). */
+    readonly tabs?: ReactNode;
+    /** Changing this value scrolls the sheet body back to the top (e.g. active tab id). */
+    readonly scrollResetKey?: unknown;
     readonly footer?: ReactNode;
     readonly shortcutHint?: ReactNode;
+    /** Base panel width preset (`md` = 34rem, `lg` = 52rem, `xl` = 62rem). */
+    readonly size?: SheetSize | undefined;
     /** Optional collapsible side-by-side rail (e.g. searchable `DialogTemplateRail`). */
     readonly sideRail?: ReactNode;
     readonly sideRailOpen?: boolean | undefined;
@@ -338,6 +361,19 @@ export declare function Sheet({ open, onClose, title, subtitle, leading, headerA
     readonly children: ReactNode;
 }): import("react").JSX.Element;
 //# sourceMappingURL=Sheet.d.ts.map
+
+// --- components/entityFormSections.d.ts ---
+import type { DialogStepTabItem } from '@linearbits/design/ui/DialogStudioTabs';
+import type { EntityField } from '../module';
+export interface SdkFormSection {
+    readonly id: string;
+    readonly label: string;
+    readonly fields: readonly EntityField[];
+}
+export declare function isSdkFieldFilled(field: EntityField, value: string | boolean | undefined): boolean;
+export declare function buildSdkFormSections(editableFields: readonly EntityField[]): readonly SdkFormSection[];
+export declare function summarizeSdkFormSections(sections: readonly SdkFormSection[], draft: Readonly<Record<string, string | boolean>>, errors: Readonly<Record<string, string>>): readonly DialogStepTabItem<string>[];
+//# sourceMappingURL=entityFormSections.d.ts.map
 
 // --- components/entityRows.d.ts ---
 import type { EntityField, EntityRecord, EntityRowField, EntityRows } from '../module';
@@ -4415,6 +4451,7 @@ export { focusRing, measure, nodeIconGlyph, nodeText, nodeTextWrap, RADIUS_CTRL,
 export { normalizeUiTone, UI_TONES, type UiTone } from '@linearbits/design/ui/tone';
 export { Chip, EmptyState, Meter, Notice, Skeleton, SkeletonText, type NoticeProps, } from '@linearbits/design/ui/feedback';
 export { MiniBarHistogramSvg, ProgressRingSvg, SegmentedBarSvg, SparklineSvg, SpotIllustration, type MiniBarHistogramSvgProps, type ProgressRingSvgProps, type SegmentedBarItem, type SegmentedBarSvgProps, type SparklineSvgProps, type SpotIllustrationName, type SpotIllustrationProps, } from '@linearbits/design/ui/feedback';
+export { HoverStack, type HoverStackItem, type HoverStackProps, } from '@linearbits/design/ui/HoverStack';
 export { Btn, Button, Field, Hint, INPUT_CLS, Label, TextArea, TextInput, type ButtonProps, } from '@linearbits/design/ui/formControls';
 export { Pager } from '@linearbits/design/ui/Pager';
 export { useToast, type Toast, type ToastAction, type ToastApi, type ToastTone, } from '@linearbits/design/ui/toast';
@@ -4424,6 +4461,7 @@ export { announce } from '@linearbits/design/ui/announce';
 export { FOCUSABLE_SELECTOR } from '@linearbits/design/ui/focusable';
 export { DataTable, type DataTableColumn, type DataTableSelection, type SortValue, } from './components/DataTable';
 export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
+export type { SheetSize } from './components/Sheet';
 export { ModuleScreenScope, useModuleScreen, type ModuleScreenInfo, } from './components/screen';
 export { Badge, Callout, Card, Select, StatCard, Tabs, type BadgeProps, type CalloutProps, type CardProps, type SelectOption, type SelectProps, type StatCardProps, type TabItem, type TabsProps, } from './components/primitives';
 export { tabPanelProps } from './components/primitives';
@@ -4437,6 +4475,7 @@ export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilt
 export { Admonition, AdmonitionTypeIcon, type AdmonitionLayout, type AdmonitionProps, type AdmonitionType, } from '@linearbits/design/ui/Admonition';
 export { FormCard, FormCardContent, FormCardFooter, FormCardHeader, FormItemLayout, RadioGroupCard, RadioGroupCardItem, RadioGroupStacked, RadioGroupStackedItem, type FormCardContentProps, type FormCardFooterProps, type FormCardProps, type FormItemLayoutMode, type FormItemLayoutProps, type RadioGroupCardItemProps, type RadioGroupProps, type RadioGroupStackedItemProps, } from '@linearbits/design/ui/FormCard';
 export { DialogDiscardBar, DialogShortcutHint, DialogTemplateRail, DialogTemplateToggle, FormProgressPill, LivePreviewBlock, MultiPillChoiceGroup, PillChoiceGroup, QuickFillChips, SyntaxClauseChip, useDialogSubmitShortcut, type DialogDiscardBarProps, type DialogShortcutHintProps, type DialogTemplateItem, type DialogTemplateRailProps, type DialogTemplateToggleProps, type FormProgressPillProps, type LivePreviewBlockProps, type MultiPillChoiceGroupProps, type PillChoiceGroupProps, type PillChoiceOption, type QuickFillChipsProps, type QuickFillOption, type SyntaxClauseChipProps, } from '@linearbits/design/ui/DialogStudio';
+export { DialogStepFooter, DialogStepTabs, dialogTabPanelProps, useDialogTabs, type DialogStepFooterProps, type DialogStepTabItem, type DialogStepTabsProps, type DialogStepTabsSurface, type DialogStepTabStatus, type UseDialogTabsOptions, type UseDialogTabsResult, } from '@linearbits/design/ui/DialogStudioTabs';
 export { DialogFooter, DialogHeader, DialogSection, DialogSectionSeparator, SectionedDialog, SheetSection, SheetSeparator, TextConfirmDialog, type DialogHeaderProps, type DialogSize, type SectionedDialogProps, type TextConfirmDialogProps, } from '@linearbits/design/ui/SectionedDialog';
 export { SidePanel, type SidePanelProps, type SidePanelSize, } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';

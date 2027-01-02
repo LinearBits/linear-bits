@@ -409,7 +409,7 @@
 .scratch-ws__toast-body svg {
   width: 0.9rem;
   height: 0.9rem;
-  color: var(--good, #18794e);
+  color: var(--good, #0e7e4e);
 }
 
 @keyframes scratchToastIn {
@@ -435,31 +435,9 @@
   background: var(--scr-surface2);
 }
 
-/* ── Quick Scratch drawer ──────────────────────────────────────────────── */
-
-.quick-scratch-drawer-root {
-  animation: scratchDrawerFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.quick-scratch-drawer-panel {
-  max-width: min(76rem, 100%);
-  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.5);
-  /* No fill-mode: a transform left on the panel would make it the containing
-     block of every fixed menu inside it. */
-  animation: scratchDrawerSlideIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes scratchDrawerFadeIn {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes scratchDrawerSlideIn {
-  from {
-    transform: translateX(100%);
-  }
-}
+/* Quick Scratch drawer animations live in drawer/QuickScratchDrawer.css so
+   they load statically with the drawer shell and never replay when this lazy
+   workspace stylesheet arrives. */
 
 /* ── Problem Scratchpad Button ────────────────────────────────────────── */
 
@@ -518,9 +496,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scratch-ws[data-compact] .scratch-ws__nav-shell,
-  .scratch-ws__toast-body,
-  .quick-scratch-drawer-root,
-  .quick-scratch-drawer-panel {
+  .scratch-ws__toast-body {
     animation: none;
   }
 

@@ -718,6 +718,35 @@
     grid-column: 1 / -1;
   }
 
+  .lesson-surface--book-pages .overview-book-spread__pages {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 0;
+  }
+
+  .lesson-surface--book-pages .overview-book-spread__pages > :first-child {
+    margin-top: 0.4rem;
+  }
+
+  .lesson-surface--book-pages .overview-book-spread__pages > * {
+    flex-shrink: 0;
+  }
+
+  .lesson-surface--book-pages .book-section-shelf {
+    position: sticky;
+    top: 0;
+    z-index: 8;
+    background: var(--book-paper);
+  }
+
+  .lesson-surface--book-pages .lesson-surface__scroll {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
   .lesson-surface--book-pages .lesson-book-masthead__leaf--left,
   .lesson-surface--book-pages .lesson-page--left,
   .lesson-surface--book-pages .lesson-page--right {
@@ -776,7 +805,8 @@
 
   .lesson-surface--book-pages .lesson-guide--book-fallback {
     display: block;
-    position: static;
+    position: relative;
+    overflow: hidden;
     padding: calc(0.65rem * var(--book-type-scale, 1));
     border-radius: var(--book-radius);
   }

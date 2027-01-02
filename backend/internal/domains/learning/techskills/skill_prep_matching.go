@@ -128,21 +128,29 @@ func matchSkillNameOrPhrase(snap *catalogSnapshot, raw string) *Skill {
 	return nil
 }
 
+func skillTokenSeparator(r rune) bool {
+	switch {
+	case 'a' <= r && r <= 'z', 'A' <= r && r <= 'Z', '0' <= r && r <= '9':
+		return false
+	case r == '+', r == '#', r == '.', r == '/', r == '-':
+		return false
+	default:
+		// Long s and the Kelvin sign also match the case-insensitive ASCII letter class.
+		return r != 'ſ' && r != 'K'
+	}
+}
+
 func scanTextForSkills(snap *catalogSnapshot, text string, declaredIDs map[string]bool) []textSkillHit {
 	if snap == nil || strings.TrimSpace(text) == "" {
-		return nil
-	}
-	matches := skillTokenRe.FindAllStringIndex(text, -1)
-	if len(matches) == 0 {
 		return nil
 	}
 	type tokenSpan struct {
 		raw   string
 		lower string
 	}
-	tokens := make([]tokenSpan, 0, len(matches))
-	for _, m := range matches {
-		raw := strings.Trim(text[m[0]:m[1]], ".-/")
+	tokens := make([]tokenSpan, 0, min(len(text)/6+1, 512))
+	for field := range strings.FieldsFuncSeq(text, skillTokenSeparator) {
+		raw := strings.Trim(field, ".-/")
 		if raw == "" {
 			continue
 		}

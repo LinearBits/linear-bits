@@ -4,9 +4,23 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Callout, Card, Select, StatCard, Tabs, tabPanelProps, type TabItem } from './primitives';
+import {
+  Badge,
+  Callout,
+  Card,
+  Select,
+  StatCard,
+  Tabs,
+  tabPanelProps,
+  type TabItem,
+} from './primitives';
 
 afterEach(cleanup);
+
+it.each(['good', 'warn', 'bad', 'accent'] as const)('uses theme-aware %s badge ink', (tone) => {
+  const { getByText } = render(<Badge tone={tone}>Status</Badge>);
+  expect(getByText('Status').classList.contains(`text-${tone}`)).toBe(true);
+});
 
 describe('Card', () => {
   it('titles with an h3 by default and takes a heading level', () => {

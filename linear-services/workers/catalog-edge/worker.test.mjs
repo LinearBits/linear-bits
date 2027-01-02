@@ -187,3 +187,15 @@ test('omits fallback content-length, does not forward Accept, and preserves Vary
   assert.equal(await res.text(), 'decompressed-picture-bytes');
   assert.equal(stored.size, 0, 'responses with Vary: Accept must not enter shared caches.default');
 });
+
+test('falls back to Hub when primary catalog worker returns 503', async (t) => {
+  const storage = env();
+  storage.ASSETS.get = async () => {
+    throw new Error('r2 transient outage');
+  };
+  t.mock.method(globalThis, 'fetch', async () => new Response('hub-fallback', { headers: { 'content-type': 'image/webp' } }));
+  const res = await worker.fetch(new Request(url), storage);
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), 'hub-fallback');
+  t.mock.restoreAll();
+});

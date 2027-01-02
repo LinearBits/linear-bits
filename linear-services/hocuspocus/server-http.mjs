@@ -146,7 +146,16 @@ export function createRelayHttpRouter({
     if (!sameSecret(request.headers['x-collab-secret'] ?? '', authSecret)) {
       return reply(401, 'unauthorized');
     }
-    const body = await readBody(request, REVOKE_BODY_LIMIT);
+    let body;
+    try {
+      body = await readBody(request, REVOKE_BODY_LIMIT);
+    } catch (err) {
+      if (err?.code === 'ETIMEDOUT') {
+        if (!response.headersSent && !response.destroyed) return reply(408, 'request timeout');
+        return;
+      }
+      return;
+    }
     if (body === null) return refuseBody(request, response);
     let documentName;
     let evict = false;

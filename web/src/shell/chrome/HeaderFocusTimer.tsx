@@ -1,24 +1,12 @@
-import { useEffect, useId, useState } from 'react';
-import {
-  BellRingIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  PauseIcon,
-  PlayIcon,
-  RotateCcwIcon,
-  TimerIcon,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BellRingIcon, PauseIcon, PlayIcon, TimerIcon } from 'lucide-react';
 import {
   focusTimerPhase,
   focusTimerRemaining,
   formatFocusTime,
-  resetFocusTimer,
-  startFocusTimer,
   toggleFocusTimer,
   useFocusTimer,
 } from '@/store/focusTimer';
-import { HeaderMenuPanel } from './HeaderMenuPanel';
-import { useHeaderSplitMenu } from './useHeaderSplitMenu';
 import './headerQuickActions.css';
 
 export const FOCUS_PRESETS = [
@@ -99,112 +87,6 @@ export function FocusTimerChip({ onCleared }: { onCleared: () => void }) {
       <span className="sr-only" role="status">
         {phase === 'done' ? 'Focus timer finished' : ''}
       </span>
-    </div>
-  );
-}
-
-/** A focus block that keeps counting across pages, reloads and tabs. */
-export function HeaderFocusTimer() {
-  const { timer, phase, name, Icon, time } = useFocusTimerView();
-  const menuId = useId();
-  const canReset = phase !== 'idle';
-  const count = FOCUS_PRESETS.length + (canReset ? 1 : 0);
-  const menu = useHeaderSplitMenu(count, {
-    align: 'right',
-    panelWidth: 224,
-    expandOnHover: false,
-  });
-
-  const choose = (run: () => void) => () => {
-    menu.close();
-    menu.caretRef.current?.focus();
-    run();
-  };
-
-  return (
-    <div
-      ref={menu.shellRef}
-      className="app-header-quick__timer"
-      data-phase={phase}
-      onBlur={menu.onMenuBlur}
-    >
-      <button
-        type="button"
-        tabIndex={0}
-        className="app-header-quick__btn"
-        aria-label={name}
-        title={name}
-        onClick={() => toggleFocusTimer()}
-      >
-        <Icon className="app-header-quick__icon" aria-hidden="true" />
-        {phase === 'idle' ? <span className="app-header-quick__label">Focus</span> : null}
-        <span className="app-header-quick__time">{time}</span>
-      </button>
-      <button
-        ref={menu.caretRef}
-        type="button"
-        tabIndex={0}
-        className="app-header-quick__btn app-header-quick__caret"
-        aria-label="Focus timer length"
-        title="Focus timer length"
-        aria-haspopup="menu"
-        aria-expanded={menu.open}
-        aria-controls={menu.open ? menuId : undefined}
-        onClick={menu.onCaretClick}
-        onKeyDown={menu.onCaretKeyDown}
-      >
-        <ChevronDownIcon aria-hidden="true" />
-      </button>
-      <span className="sr-only" role="status">
-        {phase === 'done' ? 'Focus timer finished' : ''}
-      </span>
-
-      <HeaderMenuPanel
-        open={menu.open && Boolean(menu.panelStyle)}
-        ref={menu.panelRef}
-        id={menuId}
-        aria-label="Focus timer length"
-        className="app-header-memory-menu"
-        style={menu.panelStyle}
-        onKeyDown={menu.onMenuKeyDown}
-      >
-        {FOCUS_PRESETS.map(({ minutes, label }, index) => (
-          <button
-            key={minutes}
-            type="button"
-            data-header-menu-item
-            role="menuitem"
-            tabIndex={index === menu.focusIndex ? 0 : -1}
-            className="app-header-memory-menu__row"
-            data-active={timer.minutes === minutes ? '' : undefined}
-            onClick={choose(() => startFocusTimer(minutes))}
-          >
-            <TimerIcon className="app-header-memory-menu__icon" aria-hidden />
-            <span className="app-header-memory-menu__copy">
-              <span className="app-header-memory-menu__label">{label}</span>
-              <span className="app-header-memory-menu__desc">{minutes} minutes</span>
-            </span>
-            {timer.minutes === minutes ? (
-              <CheckIcon className="app-header-menu__current" aria-hidden="true" />
-            ) : null}
-          </button>
-        ))}
-        {canReset ? (
-          <button
-            type="button"
-            data-header-menu-item
-            role="menuitem"
-            tabIndex={menu.focusIndex === FOCUS_PRESETS.length ? 0 : -1}
-            className="app-header-memory-menu__row"
-            onClick={choose(resetFocusTimer)}
-          >
-            <RotateCcwIcon className="app-header-memory-menu__icon" aria-hidden />
-            <span className="app-header-memory-menu__copy">
-              <span className="app-header-memory-menu__label">Reset timer</span>
-            </span>
-          </button>
-        ) : null}
-      </HeaderMenuPanel>
     </div>
   );
 }

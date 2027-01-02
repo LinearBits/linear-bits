@@ -55,15 +55,42 @@ function readRequest(search: string): ConnectRequest | null {
   };
 }
 
+const CUSTOM_SCHEME_RE = /^[a-z][a-z0-9+.-]{1,63}$/;
+const BLOCKED_REDIRECT_SCHEMES = new Set([
+  'javascript',
+  'data',
+  'vbscript',
+  'file',
+  'blob',
+  'about',
+  'mailto',
+  'tel',
+  'ftp',
+  'ftps',
+  'ws',
+  'wss',
+  'view-source',
+  'chrome',
+  'chrome-extension',
+  'moz-extension',
+  'edge',
+  'safari',
+  'http',
+  'https',
+]);
+
 function safeOAuthRedirectUrl(raw: string): string | null {
+  if (!raw || raw.includes('#') || raw.includes('\\')) return null;
   try {
     const parsed = new URL(raw);
     if (parsed.username || parsed.password) return null;
-    if (parsed.protocol === 'https:') return parsed.toString();
+    const scheme = parsed.protocol.replace(/:$/, '').toLowerCase();
+    if (scheme === 'https') return parsed.host ? parsed.toString() : null;
     const host = parsed.hostname;
     const loopback = host === '127.0.0.1' || host === 'localhost' || host === '[::1]';
-    if (parsed.protocol === 'http:' && loopback) return parsed.toString();
-    return null;
+    if (scheme === 'http') return loopback ? parsed.toString() : null;
+    if (BLOCKED_REDIRECT_SCHEMES.has(scheme) || !CUSTOM_SCHEME_RE.test(scheme)) return null;
+    return parsed.toString();
   } catch {
     return null;
   }
@@ -289,6 +316,16 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
   }
   const { choices, unavailable } = permissions;
   const granted = choices.filter((p) => selected.has(p.scope)).map((p) => p.scope);
+  const hasWriteChoices = choices.some((p) => p.isWrite);
+  const allChoicesSelected = choices.length > 0 && choices.every((p) => selected.has(p.scope));
+
+  const toggleAllScopes = () => {
+    if (allChoicesSelected) {
+      setSelected(new Set(choices.filter((p) => !p.isWrite).map((p) => p.scope)));
+    } else {
+      setSelected(new Set(choices.map((p) => p.scope)));
+    }
+  };
 
   const toggle = (scope: string, checked: boolean, impliesRead?: string) => {
     const next = new Set(selected);
@@ -384,7 +421,18 @@ function Consent({ request, impersonating }: { request: ConnectRequest; imperson
       ) : null}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 heading-meta text-foreground-lighter">Permissions</legend>
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <legend className="heading-meta text-foreground-lighter">Permissions</legend>
+          {hasWriteChoices ? (
+            <button
+              type="button"
+              onClick={toggleAllScopes}
+              className="text-xs font-medium text-brand-500 hover:underline"
+            >
+              {allChoicesSelected ? 'Read-only only' : 'Select all (read & write)'}
+            </button>
+          ) : null}
+        </div>
         {choices.map((perm) => {
           const checked = selected.has(perm.scope);
           return (

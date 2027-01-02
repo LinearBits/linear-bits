@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { catalogScorer } from './score';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { TECH_SKILLS } from '@/content/techSkills.data';
@@ -32,6 +33,25 @@ describe('scoreDocument', () => {
     subtitle: 'Easy',
     keywords: ['hash-map', 'arrays', 'interview'],
   };
+
+  it('reuses catalog text across queries but reads fresh fields for live documents', () => {
+    let reads = 0;
+    const catalog = {
+      ...doc,
+      get title() {
+        reads++;
+        return 'Résumé';
+      },
+    };
+    for (const terms of [['resume'], ['hash', 'easy'], ['absent']]) {
+      expect(catalogScorer(terms)(catalog)).toBe(scoreDocument({ ...doc, title: 'Résumé' }, terms));
+    }
+    expect(reads).toBe(1);
+    const live = { ...doc, keywords: ['new'] };
+    expect(scoreDocument(live, ['new'])).toBeGreaterThan(0);
+    live.keywords[0] = 'old';
+    expect(scoreDocument(live, ['new'])).toBe(0);
+  });
 
   it('returns 0 when any term fails', () => {
     expect(scoreDocument(doc, ['two', 'panel'])).toBe(0);

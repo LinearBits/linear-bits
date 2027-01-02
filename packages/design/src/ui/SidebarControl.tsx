@@ -432,7 +432,7 @@ export function SidebarControlMenu({
       aria-labelledby={labelId}
       onKeyDown={onMenuKeyDown}
       style={{ ...panelStyle, zIndex: 'var(--z-menu, 95)' }}
-      className="fixed min-w-[12.75rem] rounded-lg border border-edge bg-panel p-1 text-ink shadow-theme-lg ring-1 ring-edge/40"
+      className="fixed min-w-[12.75rem] rounded-[var(--card-radius,var(--radius))] bg-overlay p-1 text-ink shadow-floating-panel"
     >
       <div
         id={labelId}
@@ -621,7 +621,7 @@ export function SidebarTooltip({
           transform: 'translateY(-50%)',
           zIndex: 'var(--z-menu, 95)',
         }}
-        className="pointer-events-none fixed inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-edge bg-panel px-2 py-1 text-xs font-medium text-ink shadow-theme-md"
+        className="pointer-events-none fixed inline-flex items-center gap-1.5 whitespace-nowrap rounded-[var(--radius)] bg-overlay px-2 py-1.5 text-xs font-medium text-ink shadow-floating-panel"
       >
         <span>{label}</span>
         {keys.map((key, index) => (

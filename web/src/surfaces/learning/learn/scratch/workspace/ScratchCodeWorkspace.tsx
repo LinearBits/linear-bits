@@ -1,5 +1,4 @@
 import {
-  lazy,
   Suspense,
   useCallback,
   useEffect,
@@ -73,17 +72,18 @@ import {
   ScratchWorkspaceToolbar,
   buildScratchConsoleView,
 } from './ScratchWorkspaceToolbar';
+import { ScratchCodeMirrorEditor } from '../drawer/preloadQuickScratch';
 /* The step trace, diff, and run history keep the lesson runner's styles. */
 import '@/surfaces/learning/learn/studio/lesson-surface.css';
 import './scratch-run.css';
 
-// The editor (CodeMirror and its language packs) loads with the first code pad
-// on screen, not with every scratch workspace.
-const CodeMirrorEditor = lazy(() =>
-  import('@/components/code/CodeMirrorEditor').then((module) => ({
-    default: module.CodeMirrorEditor,
-  })),
-);
+// Warm the runner stylesheet and CodeMirror chunk immediately when the code
+// workspace module loads so they do not trigger a post-paint style reflow or
+// nested Suspense flash.
+if (import.meta.env.MODE !== 'test') {
+  void ensureTypeAlongCssLoaded().catch(() => undefined);
+  void ScratchCodeMirrorEditor.preload().catch(() => undefined);
+}
 
 /**
  * A code scratch: the one place a learner edits and runs a snippet. Every run
@@ -92,9 +92,6 @@ const CodeMirrorEditor = lazy(() =>
  * blank tab run the same way, and none of them has a way around the allowance.
  */
 export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
-  useEffect(() => {
-    void ensureTypeAlongCssLoaded();
-  }, []);
   const { theme, themePreset } = useWorkspaceAppearance();
   const { snippet } = scratch;
   // A snippet is certified in its authored language, so it runs in that one.
@@ -468,7 +465,7 @@ export function ScratchCodeWorkspace({ scratch }: { scratch: ScratchItem }) {
         onPaste={pasteLanguage.onPaste}
       >
         <Suspense fallback={<div className="h-full w-full" aria-hidden="true" />}>
-          <CodeMirrorEditor
+          <ScratchCodeMirrorEditor
             value={draft}
             lang={lang}
             dark={theme === 'dark'}

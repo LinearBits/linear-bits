@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"sort"
 	"strings"
@@ -21,6 +22,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -286,8 +288,26 @@ func isHealthProbe(sub *http.ServeMux, r *http.Request, healthPattern string) bo
 	return pattern == healthPattern
 }
 
+type moduleResponseTracker struct {
+	http.ResponseWriter
+	wroteHeader bool
+}
+
+func (t *moduleResponseTracker) WriteHeader(code int) {
+	t.wroteHeader = true
+	t.ResponseWriter.WriteHeader(code)
+}
+
+func (t *moduleResponseTracker) Write(b []byte) (int, error) {
+	t.wroteHeader = true
+	return t.ResponseWriter.Write(b)
+}
+
+func (t *moduleResponseTracker) Unwrap() http.ResponseWriter { return t.ResponseWriter }
+
 func recoverModule(name string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tracker := &moduleResponseTracker{ResponseWriter: w}
 		defer func() {
 			v := recover()
 			if v == nil {
@@ -296,10 +316,19 @@ func recoverModule(name string, next http.Handler) http.Handler {
 			if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 				panic(v)
 			}
-			slog.ErrorContext(r.Context(), "app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
+			slog.ErrorContext(r.Context(), "app: module handler panic", "module", name, "path", r.URL.Path, "panic", v, "stack", string(debug.Stack()))
+			observability.CapturePanic(v, map[string]string{
+				"source":      "module_panic",
+				"module":      name,
+				"http.route":  observability.RequestRoute(r),
+				"http.method": r.Method,
+			})
+			if tracker.wroteHeader {
+				panic(http.ErrAbortHandler)
+			}
 			httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "module_failed", "module failed")
 		}()
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(tracker, r)
 	})
 }
 

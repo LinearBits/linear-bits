@@ -138,6 +138,80 @@ Give me an outline with four short lines: the idea, why it works, what it costs,
 Then ask me to say it in my own words, and tell me where I would lose a listener.`,
     },
   },
+  {
+    id: 'bar-raiser-griller',
+    title: 'Bar-raiser edge-case & complexity griller',
+    description: 'Attack my working solution like a strict Staff interviewer.',
+    when: 'Your code passes basic tests and you want to stress-test invariants and corner cases.',
+    category: 'interview',
+    tags: ['bar-raiser', 'edge cases', 'complexity', 'staff'],
+    variables: [PROBLEM, LANGUAGE, CODE],
+    payload: {
+      prompt: `Act as a strict Bar-Raiser interviewer reviewing my {{language}} solution to {{problem}}.
+
+{{code}}
+
+Do not rewrite the code for me yet. Instead:
+1. Give me the nastiest adversarial input that could break my code or trigger worst-case runtime.
+2. Challenge my stated time and auxiliary space bounds, including hidden recursion stack or copy costs.
+3. Ask one follow-up scaling twist (streaming input, memory cap, or concurrency) and wait for my response.`,
+    },
+  },
+  {
+    id: 'staff-design-probe',
+    title: 'Staff system design failure-mode prober',
+    description: 'Stress-test an architecture on hot keys, network splits, and traffic spikes.',
+    when: 'Your high-level diagram looks clean and you want senior-level follow-up pressure.',
+    category: 'interview',
+    tags: ['system design', 'failure modes', 'bar-raiser', 'staff'],
+    variables: [
+      {
+        key: 'design_summary',
+        label: 'Your architecture summary',
+        type: 'longText',
+        placeholder: 'API gateway -> Redis cache -> sharded Postgres with Kafka async workers',
+      },
+      {
+        key: 'scale_target',
+        label: 'Peak scale target',
+        placeholder: '100K read QPS and 10K write QPS across two regions',
+      },
+    ],
+    payload: {
+      prompt: `Review my proposed architecture for {{scale_target}}:
+
+{{design_summary}}
+
+Act as a Staff System Design Bar-Raiser. Pick the three riskiest failure modes (hot partitions, cache stampede, split-brain replication, or backpressure cascade) and grill me one by one.
+Wait for my mitigation after each question, then grade whether my fix meets a Senior or Staff hiring bar.`,
+    },
+  },
+  {
+    id: 'behavioral-bar-raiser',
+    title: 'Behavioral bar-raiser follow-up drill',
+    description: 'Pressure-test a STAR story with the tough follow-up questions interviewers ask.',
+    when: 'You drafted a STAR story and want to rehearse handling skepticism smoothly.',
+    category: 'interview',
+    tags: ['behavioral', 'bar-raiser', 'star', 'leadership'],
+    variables: [
+      ROLE,
+      {
+        key: 'star_story',
+        label: 'Your STAR story draft',
+        type: 'longText',
+        placeholder:
+          'Led migration from single Redis instance to sharded cluster, cutting p99 from 400ms to 35ms',
+      },
+    ],
+    payload: {
+      prompt: `I am preparing for a {{role}} behavioral loop with this STAR story:
+
+{{star_story}}
+
+Act as a Bar-Raiser interviewer. First identify any vague “we” phrasing where my personal ownership looks unclear.
+Then ask me three sharp follow-up probes, one at a time, testing trade-offs I rejected, pushback I handled, and what measurable signal proved success.`,
+    },
+  },
 ];
 
 export const PLAN_PROMPTS: readonly CoachPrompt[] = [

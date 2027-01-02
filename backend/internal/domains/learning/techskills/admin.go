@@ -181,7 +181,7 @@ func (h *Handler) handleUpdateSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
-	if id == "" {
+	if id == "" || !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "skill id is required")
 		return
 	}
@@ -225,7 +225,7 @@ func (h *Handler) handleDeleteSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
-	if id == "" {
+	if id == "" || !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "skill id is required")
 		return
 	}
@@ -302,6 +302,10 @@ func (h *Handler) writeCategory(
 	// PUT upserts, so it must not mint an id POST refuses; a category created
 	// before the id rule existed stays editable under its id.
 	if pathID != "" && !techSkillIDPattern.MatchString(in.ID) {
+		if !utf8.ValidString(in.ID) || strings.ContainsRune(in.ID, 0) {
+			httputil.WriteErr(w, http.StatusBadRequest, "id must be lowercase letters, digits, '.', '_', '+' or '-'")
+			return
+		}
 		exists, err := store.CategoryExists(r.Context(), in.ID)
 		if err != nil {
 			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save category")
@@ -333,7 +337,7 @@ func (h *Handler) handleDeleteCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
-	if id == "" {
+	if id == "" || !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "category id is required")
 		return
 	}
@@ -462,7 +466,7 @@ func writeMutationError(w http.ResponseWriter, err error, fallback string) {
 		case "23505":
 			httputil.WriteErr(w, http.StatusConflict, "conflicting catalog entry")
 			return
-		case "22001", "22021", "22P02", "23502", "23514":
+		case "22001", "22021", "22P02", "22P05", "23502", "23514":
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid catalog entry")
 			return
 		}

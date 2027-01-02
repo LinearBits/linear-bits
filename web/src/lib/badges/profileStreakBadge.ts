@@ -61,14 +61,14 @@ export function generateProfileStreakSvg(options: StreakBadgeOptions): string {
 
   const themeStyles = {
     dark: {
-      bgGrad1: '#171717',
-      bgGrad2: '#0f0f0f',
-      border: '#2a2a2a',
-      accent: '#3ecf8e',
-      textMain: '#f3f3f3',
-      textMuted: '#999999',
-      crestGrad1: '#3ecf8e',
-      crestGrad2: '#18864b',
+      bgGrad1: '#181a19',
+      bgGrad2: '#131413',
+      border: '#282a29',
+      accent: '#4acd8b',
+      textMain: '#edefee',
+      textMuted: '#929292',
+      crestGrad1: '#4acd8b',
+      crestGrad2: '#006338',
     },
     cyber: {
       bgGrad1: '#111827',

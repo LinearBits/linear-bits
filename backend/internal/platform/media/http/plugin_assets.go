@@ -42,7 +42,7 @@ func (h *Handler) PutPluginAsset(w http.ResponseWriter, r *http.Request) {
 
 	key := path.Join(tenantID, "plugins", pluginID, safeName)
 	if _, err := h.storage.Upload(r.Context(), key, r.Body, storedContentType(safeName)); err != nil {
-		respondUploadError(w, err)
+		respondUploadError(w, r, err)
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, map[string]string{"key": key})
@@ -69,7 +69,7 @@ func (h *Handler) GetPluginAsset(w http.ResponseWriter, r *http.Request) {
 	key := path.Join(tenantID, "plugins", pluginID, safeName)
 	rc, err := h.openDownload(w, r, key)
 	if err != nil {
-		respondDownloadError(w, key, err)
+		respondDownloadError(w, r, key, err)
 		return
 	}
 	defer rc.Close()
@@ -111,7 +111,10 @@ var storableExt = regexp.MustCompile(`^\.[A-Za-z0-9]{1,9}$`)
 
 // respondDownloadError keeps 404 for a missing object and reports a storage
 // backend failure as one, so an S3 outage is not mistaken for missing files.
-func respondDownloadError(w http.ResponseWriter, key string, err error) {
+func respondDownloadError(w http.ResponseWriter, r *http.Request, key string, err error) {
+	if httputil.IsRequestCanceled(r, err) {
+		return
+	}
 	if errors.Is(err, storage.ErrNotFound) {
 		httputil.WriteErr(w, http.StatusNotFound, "not found")
 		return
@@ -122,7 +125,10 @@ func respondDownloadError(w http.ResponseWriter, key string, err error) {
 
 // respondUploadError answers 413 when the body ran past MaxBytesReader mid
 // stream (no Content-Length up front), not a generic 500.
-func respondUploadError(w http.ResponseWriter, err error) {
+func respondUploadError(w http.ResponseWriter, r *http.Request, err error) {
+	if httputil.IsRequestCanceled(r, err) {
+		return
+	}
 	var maxErr *http.MaxBytesError
 	if errors.As(err, &maxErr) {
 		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "file too large")

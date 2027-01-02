@@ -45,6 +45,8 @@ function choiceOrder(questionId: string, count: number, seed: number | undefined
 
 export interface PlacementDiagnosticPanelProps {
   onOpenProblem: (itemId: string) => void;
+  /** Incrementing this counter re-opens a fresh diagnostic even if skipped or past 5 attempts. */
+  reopenRequest?: number;
 }
 
 function moveChoiceFocus(event: KeyboardEvent<HTMLUListElement>) {
@@ -118,7 +120,10 @@ function AnswerReview({ progress }: { readonly progress: DiagnosticProgress }) {
  * anything: skipping it leaves the product identical. Fully local — no account
  * and no network are involved in asking, scoring, or recommending.
  */
-export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticPanelProps) {
+export function PlacementDiagnosticPanel({
+  onOpenProblem,
+  reopenRequest = 0,
+}: PlacementDiagnosticPanelProps) {
   const catalog = useLiveCatalog();
   const stats = useProgressStats();
   const titleId = useId();
@@ -221,6 +226,14 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       }),
     );
   }, []);
+
+  const lastReopenRef = useRef(reopenRequest);
+  useEffect(() => {
+    if (reopenRequest > 0 && reopenRequest !== lastReopenRef.current) {
+      lastReopenRef.current = reopenRequest;
+      retake();
+    }
+  }, [reopenRequest, retake]);
 
   if (record.status === 'skipped') return null;
 

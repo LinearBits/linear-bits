@@ -211,7 +211,7 @@ function SurfaceInner({
           block: 'center',
           behavior: still ? 'auto' : 'smooth',
         });
-        surfaceRef.current?.focus();
+        surfaceRef.current?.focus({ preventScroll: true });
       }),
     [runtime, sessionId, still],
   );

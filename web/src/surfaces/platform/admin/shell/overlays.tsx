@@ -53,6 +53,9 @@ export function Sheet({
   description,
   accent,
   headerActions,
+  tabs,
+  scrollResetKey,
+  bodyClassName,
   children,
   footer,
   shortcutHint,
@@ -72,8 +75,14 @@ export function Sheet({
     confirmDismiss,
   );
   const railId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  useEffect(() => {
+    if (scrollResetKey !== undefined && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [scrollResetKey]);
   const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
   const showRail = Boolean(sideRail) && railOpen;
   const toggleRail = () => {
@@ -143,13 +152,16 @@ export function Sheet({
               </>
             }
           />
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {tabs}
+          <div ref={bodyRef} className={cn('min-h-0 flex-1 overflow-y-auto p-4', bodyClassName)}>
             <AdminDetailSuppress>{children}</AdminDetailSuppress>
           </div>
           {footer ? (
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-              {shortcutHint ? (
-                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              {shortcutHint !== undefined ? (
+                shortcutHint ? (
+                  <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+                ) : null
               ) : onSubmitShortcut ? (
                 <DialogShortcutHint className="me-auto" />
               ) : null}
@@ -181,6 +193,8 @@ export function Dialog({
   description,
   accent,
   headerActions,
+  tabs,
+  scrollResetKey,
   children,
   footer,
   shortcutHint,
@@ -200,7 +214,13 @@ export function Dialog({
     confirmDismiss,
   );
   const railId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [uncontrolledRailOpen, setUncontrolledRailOpen] = useState(defaultSideRailOpen);
+  useEffect(() => {
+    if (scrollResetKey !== undefined && bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [scrollResetKey]);
   const railOpen = controlledRailOpen ?? uncontrolledRailOpen;
   const showRail = Boolean(sideRail) && railOpen;
   const toggleRail = () => {
@@ -257,15 +277,18 @@ export function Dialog({
               </>
             }
           />
+          {tabs}
           {children ? (
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto p-4">
               <AdminDetailSuppress>{children}</AdminDetailSuppress>
             </div>
           ) : null}
           {footer ? (
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border-default bg-surface-75 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-              {shortcutHint ? (
-                <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+              {shortcutHint !== undefined ? (
+                shortcutHint ? (
+                  <div className="me-auto flex min-w-0 items-center gap-2">{shortcutHint}</div>
+                ) : null
               ) : onSubmitShortcut ? (
                 <DialogShortcutHint className="me-auto" />
               ) : null}

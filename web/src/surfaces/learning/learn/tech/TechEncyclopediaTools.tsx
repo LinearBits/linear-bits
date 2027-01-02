@@ -11,6 +11,8 @@ import type { Item } from '@/content/types';
 import { buildAppUrl, pushAppUrl } from '@/lib/navigation/appRoute';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { prefetchCatalogProvider } from '@/shell/prefetchRoomChunks';
+import { CapacityEstimatorPanel } from './CapacityEstimatorPanel';
+import { SystemDesignBlueprintBuilder } from './SystemDesignBlueprintBuilder';
 import { TechComparisonPanel } from './TechComparisonPanel';
 import { TechStackPanel } from './TechStackPanel';
 export {
@@ -113,7 +115,7 @@ export function TechHubToolPanel({
   onCopyText,
   copied,
 }: {
-  mode: 'compare' | 'stacks' | 'roadmaps' | 'adr';
+  mode: 'compare' | 'stacks' | 'roadmaps' | 'capacity' | 'blueprint' | 'adr';
   skills: readonly TechSkillDef[];
   onSelectSkill: (id: string) => void;
   onCopyText: (text: string) => void;
@@ -165,6 +167,12 @@ export function TechHubToolPanel({
         setCheckedItems={setCheckedItems}
       />
     );
+  }
+  if (mode === 'capacity') {
+    return <CapacityEstimatorPanel onCopyText={onCopyText} copied={copied} />;
+  }
+  if (mode === 'blueprint') {
+    return <SystemDesignBlueprintBuilder onCopyText={onCopyText} copied={copied} />;
   }
 
   if (mode === 'roadmaps') {

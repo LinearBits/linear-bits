@@ -106,9 +106,15 @@ func entitlementGuard(
 				return
 			}
 			ents := engine()
-			active, known := entitlement.FreeLearningPolicyState(r.Context(), ents)
+			active, known, err := entitlement.FreeLearningPolicyStateErr(r.Context(), ents)
+			if err != nil {
+				code, message := entitlementkit.UnavailableFor(r.Context(), err)
+				httputil.WriteErr(w, code, message)
+				return
+			}
 			if !known {
-				httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
+				code, message := entitlementkit.UnavailableFor(r.Context(), r.Context().Err())
+				httputil.WriteErr(w, code, message)
 				return
 			}
 			if !active {
@@ -133,17 +139,18 @@ func entitlementGuard(
 				CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
 			}
 			code, message = entitlement.Require(r.Context(), ents, resolve, opts.Entitlement)
-			if code == http.StatusServiceUnavailable {
+			if code != 0 && code != http.StatusPaymentRequired {
 				httputil.WriteErr(w, code, message)
 				return
 			}
 			if opts.PaidOperation != "" {
-				switch paid, _ := entitlement.RequirePaidPlan(r.Context(), ents, resolve); paid {
-				case http.StatusServiceUnavailable:
-					httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
-					return
+				switch paid, paidMsg := entitlement.RequirePaidPlan(r.Context(), ents, resolve); paid {
+				case 0:
 				case http.StatusPaymentRequired:
 					code, message = http.StatusPaymentRequired, opts.PaidOperation
+				default:
+					httputil.WriteErr(w, paid, paidMsg)
+					return
 				}
 			}
 			if code == http.StatusPaymentRequired && opts.Allowance != "" {
@@ -151,7 +158,12 @@ func entitlementGuard(
 				// route that meters it; the handler enforces the amount.
 				offered, err := ents.AllowanceOffered(r.Context(), resolve, opts.Allowance)
 				if err != nil {
-					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
+					code, message := entitlementkit.UnavailableFor(r.Context(), err)
+					if code != http.StatusServiceUnavailable {
+						httputil.WriteErr(w, code, message)
+						return
+					}
+					httputil.LogAndWriteErrForRequest(w, r, err, code, message)
 					return
 				}
 				if offered {

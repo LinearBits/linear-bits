@@ -60,6 +60,11 @@
   .nb-problem-skin .aside-widget-deck__page::after {
     display: none;
   }
+
+  .nb-problem-skin .aside-widget-deck__slot[data-widget-id='illustrate'],
+  .nb-problem-skin .two-sum-memory-scene__photo-gallery {
+    transform: none;
+  }
 }
 
 @container problem-book (max-width: 1799px) {

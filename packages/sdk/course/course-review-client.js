@@ -189,7 +189,13 @@
   }
 
   function draw(canvas) {
-    const scene = JSON.parse(canvas.dataset.scene);
+    let scene;
+    try {
+      scene = JSON.parse(canvas.dataset.scene || '');
+    } catch {
+      return;
+    }
+    if (!scene || typeof scene !== 'object' || !Array.isArray(scene.frames)) return;
     const context = canvas.getContext('2d');
     if (!context) return;
     const frame = scene.frames[0] || {};
@@ -1665,6 +1671,7 @@
 
     function drawCalculusPlotCanvas(plotCanvas, plot) {
       const ctx = plotCanvas.getContext('2d');
+      if (!ctx) return;
       const { width, height } = plotCanvas;
       ctx.clearRect(0, 0, width, height);
       const xMap = (v) => 45 + ((v + 3) / 6) * (width - 70);
@@ -1725,7 +1732,11 @@
     for (const btn of document.querySelectorAll('[data-wb-tab]')) {
       btn.addEventListener('click', () => {
         activeTab = btn.dataset.wbTab;
-        history.replaceState(null, '', `#${activeTab}`);
+        if (location.protocol !== 'file:') {
+          try {
+            history.replaceState(null, '', `#${activeTab}`);
+          } catch {}
+        }
         renderWorkbench();
       });
     }
@@ -1770,6 +1781,11 @@
       inp.addEventListener('input', paintResults);
       paintResults();
     }
+    if (shortcutsDialog?.open) shortcutsDialog.close();
+    if (paletteDialog.open) {
+      paletteDialog.close();
+      return;
+    }
     paletteDialog.showModal();
     paletteDialog.querySelector('[data-palette-input]')?.focus();
   }
@@ -1789,6 +1805,11 @@
         </ul>`;
       document.body.append(shortcutsDialog);
       shortcutsDialog.querySelector('[data-close-sc]')?.addEventListener('click', () => shortcutsDialog.close());
+    }
+    if (paletteDialog?.open) paletteDialog.close();
+    if (shortcutsDialog.open) {
+      shortcutsDialog.close();
+      return;
     }
     shortcutsDialog.showModal();
   }

@@ -15,7 +15,7 @@ import type { MemoryReaderSection } from '@/lib/memory/memoryHubHosts';
 import { MEMORY_DIORAMA_ASSETS, PALACE_WINGS } from '@/lib/memory/memoryDioramaCatalog';
 import { memoryHubPath, type MemoryHubTab } from '@/lib/navigation/memoryHubRoute';
 
-export const SECTION_ANCHORS: Record<MemoryReaderSection, string> = {
+const SECTION_ANCHORS: Record<MemoryReaderSection, string> = {
   chapters: 'memory-language-quiz-panel',
   cast: 'cast',
   pillars: 'memory-language-pillars-heading',
@@ -32,7 +32,7 @@ export function memorySectionForHash(hash: string): MemoryReaderSection | undefi
   );
 }
 
-export interface MemoryCatalogEntry {
+interface MemoryCatalogEntry {
   label: string;
   href: string;
 }

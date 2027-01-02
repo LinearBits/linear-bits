@@ -128,6 +128,37 @@ interface SessionPick {
   minutes: number;
 }
 
+interface SessionRank {
+  priority: number;
+  sortOrder: number;
+  ml: number;
+  score: number;
+}
+
+function bestSessionItem(
+  items: readonly SessionCandidate[],
+  rank: (item: SessionCandidate) => SessionRank | undefined,
+): SessionCandidate | undefined {
+  let best: SessionCandidate | undefined;
+  let bestRank: SessionRank | undefined;
+  for (const item of items) {
+    const next = rank(item);
+    if (!next) continue;
+    if (best && bestRank) {
+      const order =
+        next.priority - bestRank.priority ||
+        next.sortOrder - bestRank.sortOrder ||
+        bestRank.ml - next.ml ||
+        bestRank.score - next.score ||
+        compareIds(item.itemId, best.itemId);
+      if (order >= 0) continue;
+    }
+    best = item;
+    bestRank = next;
+  }
+  return best;
+}
+
 export function generateSession(
   req: SessionRequest,
   signals: SessionSignals,
@@ -187,7 +218,7 @@ export function generateSession(
   const strictEligible = (items: readonly SessionCandidate[]): SessionCandidate[] =>
     items.filter((c) => exclusionsOf(c).length === 0);
 
-  let scope = pool.filter(inFocus);
+  let scope = focus ? pool.filter(inFocus) : pool;
   let masteryBaseline = strictEligible(scope);
 
   // Step 2 — jitter pre-assignment: the ONLY RNG consumption, itemId-ascending.
@@ -233,8 +264,10 @@ export function generateSession(
     }
   }
 
-  const attemptedCategory = (categoryId: string): boolean =>
-    scope.some((c) => c.categoryId === categoryId && (progressOf(c.itemId)?.attempts ?? 0) > 0);
+  const attemptedCategories = new Set<string>();
+  for (const c of pool) {
+    if ((progressOf(c.itemId)?.attempts ?? 0) > 0) attemptedCategories.add(c.categoryId);
+  }
 
   const computeCats = (eligibleNow: readonly SessionCandidate[]): string[] => {
     if (focus) return focus;
@@ -256,11 +289,13 @@ export function generateSession(
         (e): e is { id: string; mastery: number } =>
           e.mastery !== undefined &&
           e.mastery >= WEAK_SKILL_MASTERY_CEILING &&
-          attemptedCategory(e.id),
+          attemptedCategories.has(e.id),
       )
       .sort((a, b) => a.mastery - b.mastery || compareIds(a.id, b.id))
       .map((e) => e.id);
-    const frontier = COURSE_GROUP_ORDER.filter((id) => present.has(id) && !attemptedCategory(id));
+    const frontier = COURSE_GROUP_ORDER.filter(
+      (id) => present.has(id) && !attemptedCategories.has(id),
+    );
     const ordered: string[] = [];
     for (const id of [...weak, ...inProgress, ...frontier]) {
       if (!ordered.includes(id)) ordered.push(id);
@@ -303,35 +338,6 @@ export function generateSession(
   const mlUsed =
     mlScores !== undefined && pool.some((c) => mlScores[`coverage:${c.itemId}`] !== undefined);
 
-  const rankCoverage = (
-    items: readonly SessionCandidate[],
-    target: SessionDifficulty,
-  ): SessionCandidate[] => {
-    if (coldStart) {
-      return [...items].sort(
-        (a, b) =>
-          DIFF_RANK[diffOf(a)] - DIFF_RANK[diffOf(b)] ||
-          a.sortOrder - b.sortOrder ||
-          compareIds(a.itemId, b.itemId),
-      );
-    }
-    const scored = items.map((c) => ({
-      candidate: c,
-      score: scoreOf(c, target),
-      ml: mlScores?.[`coverage:${c.itemId}`],
-    }));
-    scored.sort((a, b) => {
-      if (a.ml !== undefined || b.ml !== undefined) {
-        const mlA = a.ml ?? Number.NEGATIVE_INFINITY;
-        const mlB = b.ml ?? Number.NEGATIVE_INFINITY;
-        if (mlA !== mlB) return mlA > mlB ? -1 : 1;
-      }
-      if (a.score !== b.score) return a.score > b.score ? -1 : 1;
-      return compareIds(a.candidate.itemId, b.candidate.itemId);
-    });
-    return scored.map((entry) => entry.candidate);
-  };
-
   // Step 4 — greedy fill.
   const picked: SessionPick[] = [];
   const pickedIds = new Set<string>();
@@ -346,36 +352,36 @@ export function generateSession(
     total += minutes;
   };
 
-  let working = strictEligible(scope);
+  let working = masteryBaseline;
   let cats = computeCats(working);
 
   // Phase A — warmup.
   if (budget >= SESSION_WARMUP_MIN_BUDGET) {
     const dueIds = new Set(signals.dueReviewItemIds);
-    const warmups = working.filter(
-      (c) =>
-        diffOf(c) === 'Easy' &&
-        minutesOf(c) <= SESSION_WARMUP_MAX_MINUTES &&
-        !dueIds.has(c.itemId) &&
-        fits(minutesOf(c)),
-    );
-    const primary = cats.length > 0 ? warmups.filter((c) => c.categoryId === cats[0]) : [];
-    const candidates = primary.length > 0 ? primary : warmups;
-    const best = coldStart
-      ? [...candidates].sort(
-          (a, b) => a.sortOrder - b.sortOrder || compareIds(a.itemId, b.itemId),
-        )[0]
-      : [...candidates].sort((a, b) => {
-          const scoreA = scoreOf(a, targetDiffOf(a.categoryId));
-          const scoreB = scoreOf(b, targetDiffOf(b.categoryId));
-          if (scoreA !== scoreB) return scoreA > scoreB ? -1 : 1;
-          return compareIds(a.itemId, b.itemId);
-        })[0];
+    const best = bestSessionItem(working, (c) => {
+      const minutes = minutesOf(c);
+      if (
+        diffOf(c) !== 'Easy' ||
+        minutes > SESSION_WARMUP_MAX_MINUTES ||
+        dueIds.has(c.itemId) ||
+        !fits(minutes)
+      )
+        return undefined;
+      return {
+        priority: cats.length && c.categoryId !== cats[0] ? 1 : 0,
+        sortOrder: coldStart ? c.sortOrder : 0,
+        ml: 0,
+        score: coldStart ? 0 : scoreOf(c, targetDiffOf(c.categoryId)),
+      };
+    });
     if (best) admit(best, 'warmup');
   }
 
   // Phase B — due reviews (ignore mastered/recentPass/locked; first pick is budget-only).
-  const scopeById = new Map(scope.map((c) => [c.itemId, c] as const));
+  const scopeById = new Map<string, SessionCandidate>();
+  if (signals.dueReviewItemIds.length) {
+    for (const c of scope) scopeById.set(c.itemId, c);
+  }
   let reviewMinutes = 0;
   for (const itemId of signals.dueReviewItemIds) {
     if (total >= fillTarget || picked.length >= SESSION_MAX_ITEMS) break;
@@ -389,17 +395,29 @@ export function generateSession(
   }
 
   // Phase C — coverage rounds.
+  const bestCoverage = (categoryId: string, stretchRank?: number) => {
+    const target = targetDiffOf(categoryId);
+    return bestSessionItem(working, (c) => {
+      if (c.categoryId !== categoryId || pickedIds.has(c.itemId) || !fits(minutesOf(c)))
+        return undefined;
+      if (stretchRank !== undefined && DIFF_RANK[diffOf(c)] !== stretchRank) return undefined;
+      if (coldStart) {
+        return { priority: DIFF_RANK[diffOf(c)], sortOrder: c.sortOrder, ml: 0, score: 0 };
+      }
+      return {
+        priority: 0,
+        sortOrder: 0,
+        ml: mlScores?.[`coverage:${c.itemId}`] ?? Number.NEGATIVE_INFINITY,
+        score: scoreOf(c, target),
+      };
+    });
+  };
   const coverageFill = (): void => {
     for (let round = 0; round < SESSION_COVERAGE_ROUNDS; round += 1) {
       for (const categoryId of cats) {
         if (total >= fillTarget || picked.length >= SESSION_MAX_ITEMS) return;
         if ((perCategory.get(categoryId) ?? 0) >= SESSION_MAX_PER_CATEGORY) continue;
-        const unpicked = working.filter(
-          (c) => c.categoryId === categoryId && !pickedIds.has(c.itemId),
-        );
-        const choice = rankCoverage(unpicked, targetDiffOf(categoryId)).find((c) =>
-          fits(minutesOf(c)),
-        );
+        const choice = bestCoverage(categoryId);
         if (!choice) continue;
         // Cold start has zero evidence: catMastery is the all-defaults mean (50,
         // <80), which would mislabel fresh coverage as 'weak_skill'. Force
@@ -428,6 +446,7 @@ export function generateSession(
     for (const stage of ladder) {
       if (total >= halfBudget) break;
       relaxed.add(stage.flag);
+      if (working.length === scope.length) continue;
       const expanded = scope.filter((c) => exclusionsOf(c).every((flag) => relaxed.has(flag)));
       if (expanded.length === working.length) continue;
       warnings.push(stage.warning);
@@ -442,7 +461,7 @@ export function generateSession(
         // Continue the same RNG stream for the newly visible items, itemId asc.
         assignJitter(added);
         focus = undefined;
-        scope = pool.slice();
+        scope = pool;
         masteryBaseline = strictEligible(scope);
         catMasteryMemo.clear();
         working = scope.filter((c) => exclusionsOf(c).every((flag) => relaxed.has(flag)));
@@ -482,10 +501,7 @@ export function generateSession(
       // Stretch is coverage-driven, so it honours the per-category cap (unlike
       // Phase B reviews, which are review-driven and intentionally exempt).
       if ((perCategory.get(id) ?? 0) >= SESSION_MAX_PER_CATEGORY) continue;
-      const unpicked = working.filter((c) => c.categoryId === id && !pickedIds.has(c.itemId));
-      const choice = rankCoverage(unpicked, targetDiffOf(id)).find(
-        (c) => DIFF_RANK[diffOf(c)] === stretchRank && fits(minutesOf(c)),
-      );
+      const choice = bestCoverage(id, stretchRank);
       if (choice) {
         admit(choice, 'stretch');
         break;
@@ -495,9 +511,12 @@ export function generateSession(
 
   // Step 5 — degenerate fallback, warnings, ordering, output.
   if (picked.length === 0 && scope.length > 0) {
-    const cheapest = [...scope].sort(
-      (a, b) => minutesOf(a) - minutesOf(b) || compareIds(a.itemId, b.itemId),
-    )[0];
+    const cheapest = bestSessionItem(scope, (c) => ({
+      priority: minutesOf(c),
+      sortOrder: 0,
+      ml: 0,
+      score: 0,
+    }));
     if (cheapest) {
       admit(cheapest, 'coverage');
       if (total > budget + slack) warnings.push('overflow');

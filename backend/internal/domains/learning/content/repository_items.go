@@ -298,15 +298,14 @@ func (r *Repository) ReorderItem(ctx context.Context, id string, delta int) (*Co
 			}
 		}
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
-	}
-
-	updated, err := r.q.GetItemByID(ctx, id)
+	updated, err := qtx.GetItemByID(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, nil
 	}
 	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	return itemFromFields(

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheckIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { absoluteVerifyUrl } from '@linearbits/shared/api/appLinks';
 import { issueProblemCredential } from '@linearbits/shared/api/credentialsApi';
@@ -42,6 +42,17 @@ export function IssueCredentialButton({ item }: { item: Item }) {
   const [blocked, setBlocked] = useState(false);
   const [slug, setSlug] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  const scope = `${auth?.userId ?? ''}:${item.id}`;
+  const scopeRef = useRef(scope);
+  const issuingRef = useRef(false);
+  scopeRef.current = scope;
+  useEffect(() => {
+    setPhase('idle');
+    setBlocked(false);
+    setSlug(null);
+    setMessage('');
+    issuingRef.current = false;
+  }, [scope]);
   const { copiedKey: copyState, markCopied: flashCopyState } = useKeyedCopyFeedback<
     'copied' | 'failed'
   >();
@@ -56,29 +67,38 @@ export function IssueCredentialButton({ item }: { item: Item }) {
     stat.runPassedVersion === item.contentVersion;
 
   const issue = useCallback(async () => {
-    if (!requireAccount()) return;
+    if (issuingRef.current || !requireAccount()) return;
+    const requestedScope = scopeRef.current;
+    issuingRef.current = true;
     setPhase('issuing');
-    const res = await issueProblemCredential({
-      subjectId: item.id,
-      ...(item.contentVersion ? { contentVersion: item.contentVersion } : {}),
-    });
-    if (res.ok) {
-      setSlug(res.data.publicSlug);
-      setPhase('issued');
-    } else {
-      setBlocked(res.status === 409);
-      setMessage(
-        res.status === 409
-          ? // 409 means the evidence is stale, which retrying cannot change —
-            // say what would.
-            'Run this problem again on the current version, then issue the credential'
-          : res.status === 401
-            ? 'Sign in to issue credentials'
-            : res.status === 402
-              ? 'Credentials are part of Pro'
-              : (res.error ?? 'Could not issue credential'),
-      );
-      setPhase('error');
+    try {
+      const res = await issueProblemCredential({
+        subjectId: item.id,
+        ...(item.contentVersion ? { contentVersion: item.contentVersion } : {}),
+      });
+      if (scopeRef.current !== requestedScope) return;
+      if (res.ok && res.data?.publicSlug) {
+        setSlug(res.data.publicSlug);
+        setPhase('issued');
+      } else {
+        setBlocked(!res.ok && res.status === 409);
+        setMessage(
+          !res.ok && res.status === 409
+            ? // 409 means the evidence is stale, which retrying cannot change —
+              // say what would.
+              'Run this problem again on the current version, then issue the credential'
+            : !res.ok && res.status === 401
+              ? 'Sign in to issue credentials'
+              : !res.ok && res.status === 402
+                ? 'Credentials are part of Pro'
+                : ((!res.ok ? res.error : undefined) ?? 'Could not issue credential'),
+        );
+        setPhase('error');
+      }
+    } finally {
+      if (scopeRef.current === requestedScope) {
+        issuingRef.current = false;
+      }
     }
   }, [item.id, item.contentVersion, requireAccount]);
 

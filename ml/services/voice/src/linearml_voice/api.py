@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import shutil
 import tempfile
@@ -13,7 +14,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from linearml_core.auth import is_production, make_api_key_dependency
 from linearml_core.contracts import ServiceEndpoint, ServiceManifest
 from linearml_core.errors import error_body
@@ -93,7 +94,10 @@ def _check_size(path: Path, maximum: int, label: str) -> None:
 
 
 def _validation_message(error: RequestValidationError) -> str:
-    first = error.errors()[0]
+    errors = error.errors()
+    if not errors:
+        return "invalid request"
+    first = errors[0]
     location = ".".join(str(value) for value in first.get("loc", ()) if value != "body")
     message = first.get("msg", "invalid request")
     return f"{location}: {message}" if location else str(message)
@@ -215,10 +219,11 @@ def create_app(
         )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_error_handler(_: Request, error: RequestValidationError) -> JSONResponse:
-        return JSONResponse(
+    async def validation_error_handler(_: Request, error: RequestValidationError) -> Response:
+        return Response(
+            content=json.dumps(error_body("validation_error", _validation_message(error))),
             status_code=422,
-            content=error_body("validation_error", _validation_message(error)),
+            media_type="application/json",
         )
 
     @app.exception_handler(StarletteHTTPException)
@@ -355,7 +360,11 @@ def create_app(
                 model_id=backend.model_id,
             )
             raw_output = Path(request.output_path)
-            if raw_output.is_symlink():
+            try:
+                is_symlink = raw_output.is_symlink()
+            except (OSError, ValueError) as exc:
+                raise InvalidRequestError("output_path is invalid") from exc
+            if is_symlink:
                 raise InvalidRequestError("output_path must not overwrite an existing file")
             allowed_output_root = resolved.output_root or resolved.data_root
             output = _inside_root(request.output_path, allowed_output_root, must_exist=False)

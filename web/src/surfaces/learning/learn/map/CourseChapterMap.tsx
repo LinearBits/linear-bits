@@ -112,7 +112,7 @@ function buildSingleCourseNodes(course: Course, inputs: GraphInputs): PathNodeMo
     .filter((entry): entry is PathNodeModel => entry !== null);
 }
 
-export function buildMultiTopicNodes(
+function buildMultiTopicNodes(
   topics: readonly CourseSummary[],
   coursesById: ReadonlyMap<string, Course>,
   inputs: GraphInputs,

@@ -15,6 +15,7 @@ import { getContentTracks, type BrowseTrack } from '@/content/taxonomy';
 import { getLiveTechSkills, getTechSkillsGeneration } from '@/content/techSkillsLive';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import {
+  catalogScorer,
   compactDocumentTitle,
   compactSearchText,
   documentMatchesFacets,
@@ -269,6 +270,7 @@ export function searchClient(
     : [base];
 
   const scored: { doc: SearchDocument; score: number }[] = [];
+  const scoreCatalog = catalogScorer(terms);
   for (const pool of pools) {
     for (const doc of pool) {
       if (!kindAllowed(doc.kind, opts.kinds)) continue;
@@ -278,7 +280,7 @@ export function searchClient(
       if (terms.length === 0) {
         score = 1;
       } else {
-        score = scoreDocument(doc, terms);
+        score = pool === base ? scoreCatalog(doc) : scoreDocument(doc, terms);
         if (score <= 0) continue;
       }
       if (compactQuery && compactDocumentTitle(doc) === compactQuery) score += EXACT_TITLE_BOOST;

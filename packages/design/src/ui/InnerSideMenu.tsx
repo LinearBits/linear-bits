@@ -31,7 +31,7 @@ export function InnerSideMenu({
     <nav
       aria-label={label}
       data-slot="inner-side-menu"
-      className={cn('flex min-h-0 min-w-0 flex-col gap-2 bg-surface-75 py-2 text-ink', className)}
+      className={cn('flex min-h-0 min-w-0 flex-col gap-2 bg-dash-sidebar py-2 text-ink', className)}
       {...props}
     >
       {children}
@@ -96,7 +96,7 @@ export const InnerSideBarFilterSearchInput = forwardRef<
         value={value}
         className={cn(
           focusRing,
-          'h-7 w-full min-w-0 rounded-[var(--studio-control,6px)] border border-edge bg-panel ps-7 pe-6 text-xs text-ink placeholder:text-ink3 transition-colors hover:border-border-control focus:border-accent pointer-coarse:h-10',
+          'h-7 w-full min-w-0 rounded-[var(--studio-control,6px)] border border-border-control bg-field ps-7 pe-6 text-xs text-ink placeholder:text-ink3 transition-colors hover:border-border-control-hover focus:border-border-control-hover pointer-coarse:h-10',
           className,
         )}
         {...props}
@@ -226,7 +226,7 @@ export interface InnerSideMenuItemProps {
     | undefined;
 }
 
-/** 28px Studio sidebar row with active left accent rail (`w-0.5 bg-accent`) and hover/selected stepping. */
+/** 28px Studio sidebar row with calm neutral active pill matching Supabase Studio. */
 export function InnerSideMenuItem({
   active = false,
   icon,
@@ -247,26 +247,20 @@ export function InnerSideMenuItem({
   const baseClass = cn(
     focusRing,
     'group relative flex min-h-7 w-full items-center justify-between gap-2 rounded-[var(--studio-control,6px)] ps-2.5 pe-2 text-start text-xs font-medium transition-colors pointer-coarse:min-h-11',
-    active ? 'bg-selection text-ink' : 'text-ink2 hover:bg-surface-200 hover:text-ink',
+    active ? 'bg-surface-200 text-ink' : 'text-ink2 hover:bg-surface-200/65 hover:text-ink',
     disabled && 'pointer-events-none opacity-50',
     className,
   );
 
   const inner = (
     <>
-      {active ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-y-1 start-0 w-0.5 rounded-full bg-accent"
-        />
-      ) : null}
       <span className="flex min-w-0 flex-1 items-center gap-2">
         {icon ? (
           <span
             aria-hidden="true"
             className={cn(
               'shrink-0 [&>svg]:size-3.5',
-              active ? 'text-accent' : 'text-ink3 group-hover:text-ink2',
+              active ? 'text-ink' : 'text-ink3 group-hover:text-ink2',
             )}
           >
             {icon}

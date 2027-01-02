@@ -7,6 +7,7 @@ import {
   resetAuthDialogForTests,
 } from '@/platform/session/authDialogStore';
 import { QuickScratchDrawer } from './QuickScratchDrawer';
+import { QuickScratchDrawerBody } from './preloadQuickScratch';
 
 vi.mock('@/store/learn/quickScratchStore', () => ({
   useQuickScratchState: () => ({ open: true, problemTitle: 'Binary Search' }),
@@ -48,4 +49,11 @@ it('suspends the scratch dialog while account entry is open and restores its foc
   expect(drawer.getAttribute('aria-modal')).toBe('true');
   expect(drawer.getAttribute('aria-hidden')).toBeNull();
   expect(document.activeElement).toBe(trigger);
+});
+
+it('renders the drawer body immediately without the loading fallback once preloaded', async () => {
+  await QuickScratchDrawerBody.preload();
+  render(<QuickScratchDrawer />);
+  expect(screen.queryByText('Opening your scratch pad…')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Sign in to run' })).toBeTruthy();
 });

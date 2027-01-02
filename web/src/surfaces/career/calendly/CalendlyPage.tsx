@@ -337,7 +337,7 @@ export function CalendlyPage({ embedded = false }: { embedded?: boolean } = {}) 
                       tabIndex={0}
                       type="button"
                       onClick={() => openAuthDialog({ tab: 'signup', source: 'scheduling' })}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-theme border border-edge2 bg-accent px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-theme border border-border-brand bg-accent px-3 py-1.5 text-xs font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90"
                     >
                       <LogInIcon className="h-3.5 w-3.5" aria-hidden /> Sign in free
                     </button>

@@ -143,6 +143,7 @@ describe('ConsoleSettingsSheet', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), {
       target: { value: 'Sales scorecard' },
     });
+    fireEvent.click(screen.getByRole('button', { name: /Next: Configuration/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Console features' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Length and focus' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Scorecard template' }), {

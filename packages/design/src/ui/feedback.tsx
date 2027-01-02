@@ -357,20 +357,21 @@ export function EmptyState({
     </span>
   ) : null;
 
+  const titleClass = cx(nodeText.sm, 'design-empty-state__title tracking-[-0.01em]');
+  const actionClass =
+    'design-empty-state__action min-w-0 max-w-full [&_:is(button,a)]:max-w-full [&_:is(button,a)]:whitespace-normal [&_:is(button,a)]:wrap-anywhere';
   if (layout === 'inline') {
     return (
       <div
         className={cx(
-          'design-empty-state design-empty-state--inline flex min-w-0 flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 text-start wrap-anywhere',
+          'design-empty-state design-empty-state--inline rounded-[var(--card-radius,var(--radius))] border border-edge bg-surface-75 flex min-w-0 flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 text-start wrap-anywhere',
           className,
         )}
       >
         <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-2.5">
           {visual}
           <div className="min-w-0">
-            <p className={cx(nodeText.sm, 'design-empty-state__title font-medium text-ink2')}>
-              {safeTitle}
-            </p>
+            <p className={cx(titleClass, 'font-medium text-ink2')}>{safeTitle}</p>
             {safeHint && (
               <p className={cx('design-empty-state__hint leading-snug text-ink3', nodeText.sm)}>
                 {safeHint}
@@ -378,7 +379,7 @@ export function EmptyState({
             )}
           </div>
         </div>
-        {action && <div className="design-empty-state__action min-w-0 max-w-full">{action}</div>}
+        {action && <div className={actionClass}>{action}</div>}
       </div>
     );
   }
@@ -386,17 +387,12 @@ export function EmptyState({
   return (
     <div
       className={cx(
-        'design-empty-state flex min-w-0 flex-col items-center gap-2 px-4 py-6 text-center wrap-anywhere',
+        'design-empty-state rounded-[var(--card-radius,var(--radius))] border border-dashed border-border-strong bg-surface-75 flex min-w-0 flex-col items-center gap-2 px-4 py-6 text-center wrap-anywhere',
         className,
       )}
     >
       {visual}
-      <Title
-        className={cx(
-          nodeText.sm,
-          'design-empty-state__title m-0 font-semibold text-balance text-ink',
-        )}
-      >
+      <Title className={cx(titleClass, 'm-0 font-semibold text-balance text-ink')}>
         {safeTitle}
       </Title>
       {safeHint && (
@@ -409,7 +405,7 @@ export function EmptyState({
           {safeHint}
         </p>
       )}
-      {action && <div className="design-empty-state__action mt-1 min-w-0 max-w-full">{action}</div>}
+      {action && <div className={cx(actionClass, 'mt-1')}>{action}</div>}
     </div>
   );
 }

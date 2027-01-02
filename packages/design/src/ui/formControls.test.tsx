@@ -15,6 +15,24 @@ it('pairs the success button with its own foreground even when the accent is dif
   expect(classes.contains('text-good-foreground')).toBe(true);
 });
 
+it('ships touch sizing, focus and validation styles without the host landing sheet', () => {
+  const { getByRole } = render(
+    <Field label="Company" error="Required">
+      <TextInput />
+    </Field>,
+  );
+  const field = getByRole('textbox');
+  expect(field.dataset.invalid).toBe('true');
+  for (const utility of [
+    'pointer-coarse:min-h-11',
+    'focus-visible:ring-ring',
+    'bg-field',
+    'data-[invalid=true]:border-bad',
+  ]) {
+    expect(field.classList.contains(utility), utility).toBe(true);
+  }
+});
+
 describe('Field validation', () => {
   it('removes stale error styling and reconnects the hint after correction', () => {
     const form = (error?: string) => (

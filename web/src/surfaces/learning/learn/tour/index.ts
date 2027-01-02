@@ -15,7 +15,7 @@
  */
 
 export { TOUR_ANCHORS, tourAnchor } from './tourAnchors';
-export { hasSeenLearnTour, hasSeenPageTour, pageToursMuted } from './tourState';
+export { hasSeenLearnTour } from './tourState';
 export {
   requestLearnTourReplay,
   requestPageTour,

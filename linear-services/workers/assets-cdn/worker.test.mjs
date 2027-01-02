@@ -542,5 +542,24 @@ describe('assets-cdn worker behavior', () => {
       assert.equal(resizedCancelled, true);
       assert.equal(objectCancelled, true);
     });
+
+    it('returns 503 with CORS and request id when R2 throws instead of crashing with 1101', async () => {
+      const failingBucket = {
+        async head() {
+          throw new Error('r2 head outage');
+        },
+        async get() {
+          throw new Error('r2 get outage');
+        },
+      };
+      for (const method of ['GET', 'HEAD']) {
+        const response = await worker.fetch(new Request(URL_WEBP, { method }), {
+          ASSETS: failingBucket,
+        });
+        assert.equal(response.status, 503);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.ok(response.headers.get('x-request-id'));
+      }
+    });
   });
 });

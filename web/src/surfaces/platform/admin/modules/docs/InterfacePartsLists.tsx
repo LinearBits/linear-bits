@@ -6,6 +6,7 @@ import {
   Btn,
   Chip,
   FilterPopover,
+  HoverStack,
   LoadMoreSentinel,
   NoSearchResults,
   Pager,
@@ -196,6 +197,22 @@ function StoreList() {
 export const LIST_PARTS: PartGroup = {
   title: 'Lists and tables',
   parts: [
+    {
+      name: 'HoverStack',
+      files: ['HoverStack'],
+      rule: 'Keep a long list of labels compact in a table cell. Hover or focus the stack to see every item.',
+      example: (
+        <HoverStack
+          label="Assigned roles"
+          maxCollapsed={2}
+          items={[
+            { id: 'manager', label: 'Manager', tone: 'accent' },
+            { id: 'buyer', label: 'Buyer' },
+            { id: 'reviewer', label: 'Reviewer' },
+          ]}
+        />
+      ),
+    },
     {
       name: 'Table and TableHeadSort',
       files: ['Table'],

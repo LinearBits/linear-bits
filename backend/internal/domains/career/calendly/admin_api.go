@@ -230,6 +230,9 @@ func parseAdminTime(raw string) (*time.Time, error) {
 }
 
 func validateReason(reason string) (string, bool) {
+	if !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
+		return "", false
+	}
 	reason = strings.TrimSpace(reason)
 	n := utf8.RuneCountInString(reason)
 	return reason, n >= 3 && n <= 500

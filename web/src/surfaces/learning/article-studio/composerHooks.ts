@@ -247,6 +247,7 @@ export function useComposerSave({
       const targetHref = articleHref(saved.slug);
       // A new tab leaves this page alive to finish the server save on its own.
       if (isModifiedClick) {
+        void Promise.resolve(synced).catch(showSaveFailure);
         window.open(targetHref, '_blank', 'noopener,noreferrer');
         return;
       }
@@ -271,7 +272,10 @@ export function useComposerSave({
     }
     const { saved, synced } = persistArticle();
     // A new tab leaves this page alive to finish the server save on its own.
-    if (isModifiedClick) return;
+    if (isModifiedClick) {
+      void Promise.resolve(synced).catch(showSaveFailure);
+      return;
+    }
     // The reader is a full page load, which would cancel the server save mid-flight.
     event.preventDefault();
     setOpeningReader(true);

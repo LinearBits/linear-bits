@@ -39,7 +39,7 @@ export interface TourPlacement {
 }
 
 /** Breathing room the spotlight leaves around the anchored element. */
-export const SPOTLIGHT_PAD = 8;
+const SPOTLIGHT_PAD = 8;
 /** Keep the 1.5px ring inside the viewport edge when highlighting edge-hugging controls. */
 const SPOTLIGHT_RING_INSET = 3;
 /** Distance from the spotlight edge to the card. */

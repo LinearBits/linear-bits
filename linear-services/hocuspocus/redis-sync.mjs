@@ -68,7 +68,9 @@ export class RedisSyncExtension {
     this.pub.on('error', (err) => this.log.error?.('redis-sync pub error', err?.message || err));
     this.sub.on('error', (err) => this.log.error?.('redis-sync sub error', err?.message || err));
     this.sub.on('message', (channel, payload) => {
-      void this.#handleMessage(channel, payload);
+      void this.#handleMessage(channel, payload).catch((err) => {
+        this.log.error?.('redis-sync message handler failed', err?.message || err);
+      });
     });
     await this.sub.subscribe(this.controlChannel);
   }
@@ -84,10 +86,14 @@ export class RedisSyncExtension {
     if (!msg || msg.origin === this.instanceId) return;
 
     if (channel === this.controlChannel) {
-      if (msg.type === 'evict' && typeof msg.documentName === 'string') {
-        await this.onEvict(msg.documentName, { remote: true });
-      } else if (msg.type === 'recheck' && typeof msg.documentName === 'string') {
-        await this.onRecheck(msg.documentName, { remote: true });
+      try {
+        if (msg.type === 'evict' && typeof msg.documentName === 'string') {
+          await this.onEvict(msg.documentName, { remote: true });
+        } else if (msg.type === 'recheck' && typeof msg.documentName === 'string') {
+          await this.onRecheck(msg.documentName, { remote: true });
+        }
+      } catch (err) {
+        this.log.error?.('redis-sync control handler failed', err?.message || err);
       }
       return;
     }

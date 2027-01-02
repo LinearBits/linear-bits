@@ -165,10 +165,18 @@ export {
   type RadioGroupStackedItemProps,
 } from './ui/FormCard';
 export {
+  HoverStack,
+  type HoverStackItem,
+  type HoverStackProps,
+} from './ui/HoverStack.js';
+export {
   DialogDiscardBar,
   DialogShortcutHint,
+  DialogStepFooter,
+  DialogStepTabs,
   DialogTemplateRail,
   DialogTemplateToggle,
+  dialogTabPanelProps,
   FormProgressPill,
   LivePreviewBlock,
   MultiPillChoiceGroup,
@@ -176,8 +184,14 @@ export {
   QuickFillChips,
   SyntaxClauseChip,
   useDialogSubmitShortcut,
+  useDialogTabs,
   type DialogDiscardBarProps,
   type DialogShortcutHintProps,
+  type DialogStepFooterProps,
+  type DialogStepTabItem,
+  type DialogStepTabsProps,
+  type DialogStepTabsSurface,
+  type DialogStepTabStatus,
   type DialogTemplateItem,
   type DialogTemplateRailProps,
   type DialogTemplateToggleProps,
@@ -189,6 +203,8 @@ export {
   type QuickFillChipsProps,
   type QuickFillOption,
   type SyntaxClauseChipProps,
+  type UseDialogTabsOptions,
+  type UseDialogTabsResult,
 } from './ui/DialogStudio';
 export {
   DialogFooter,

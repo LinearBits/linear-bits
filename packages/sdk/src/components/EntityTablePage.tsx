@@ -636,7 +636,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             return (
               <li key={field.key}>
                 <span
-                  className={`inline-flex items-center gap-1 border border-accent/30 bg-accent/10 py-0.5 ps-2 pe-1 text-xs text-ink ${RADIUS_CTRL}`}
+                  className={`inline-flex items-center gap-1 border border-border-default bg-surface-200/70 py-0.5 ps-2 pe-1 text-xs text-ink ${RADIUS_CTRL}`}
                 >
                   <span className="text-ink3">{field.label}:</span>
                   <span className="max-w-44 truncate font-medium" title={labelText}>
@@ -713,7 +713,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                     lastRow.current = event.currentTarget;
                     handleOpenRow(row);
                   }}
-                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-2 border-s-2 px-3 py-3 text-start text-sm text-ink ${focusRing} ${detailRecord === row ? 'border-accent bg-accent/10' : 'border-transparent hover:bg-panel2'}`}
+                  className={`flex min-h-11 w-full flex-wrap items-center justify-between gap-2 border-s-2 px-3 py-2.5 text-start text-sm text-ink ${focusRing} ${detailRecord === row ? 'border-border-control-hover bg-surface-200' : 'border-transparent hover:bg-surface-200/50'}`}
                 >
                   <span className="min-w-0 flex-1 truncate font-medium">{recordLabel(row)}</span>
                   {statusFieldDef &&

@@ -123,9 +123,8 @@ describe('AdminShell', () => {
         name: /Search modules and records/,
       }),
     ).toBeTruthy();
-    expect(screen.getByRole('banner').textContent).toContain('LinearBitsAdmin');
-    // The module header below names the page; the bar does not repeat it.
-    expect(screen.getByRole('banner').textContent).not.toContain('Home');
+    expect(screen.getByRole('banner').textContent).toContain('Admin');
+    expect(screen.getByRole('banner').textContent).toContain('Home');
     expect(screen.getByText('Launcher canvas')).toBeTruthy();
 
     // Pinning Expanded switches to full compact rows.
@@ -137,31 +136,71 @@ describe('AdminShell', () => {
     );
   });
 
-  it('keeps the top header static across section navigation and routes through the sidebar', () => {
+  it('shows the active module breadcrumb in the header and routes through the sidebar', () => {
     renderShell('/content');
 
     expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
-    expect(screen.getByRole('banner').textContent).not.toContain('Content Studio');
+    expect(screen.getByRole('banner').textContent).toContain('Content Studio');
 
     const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
     fireEvent.click(within(navigation).getByRole('link', { name: 'Home' }));
     expect(screen.getByText('Launcher canvas')).toBeTruthy();
+    expect(screen.getByRole('banner').textContent).toContain('Home');
     expect(screen.queryByRole('button', { name: /Admin sections/i })).toBeNull();
   });
 
-  it('offers the modules the operator was just in, never the open one', () => {
+  it('keeps the header free of recent-module quick actions and moves Recent into the sidebar', () => {
     renderShell('/content');
-    const quick = () =>
-      within(within(screen.getByRole('banner')).getByRole('group', { name: 'Quick actions' }));
-    expect(quick().queryAllByRole('link')).toHaveLength(0);
+    expect(
+      within(screen.getByRole('banner')).queryByRole('group', { name: 'Quick actions' }),
+    ).toBeNull();
+    expect(screen.queryByRole('button', { name: /focus timer/i })).toBeNull();
 
     const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
     fireEvent.click(within(navigation).getByRole('link', { name: 'Home' }));
-    const back = quick().getByRole('link', { name: 'Back to Content Studio' });
-    expect(back.getAttribute('href')).toBe('/admin/content');
-    fireEvent.click(back);
-    expect(screen.getByText('Content canvas')).toBeTruthy();
-    expect(quick().queryAllByRole('link')).toHaveLength(0);
+    const recent = within(navigation).getByRole('region', { name: 'Recent' });
+    expect(within(recent).getByRole('link', { name: 'Content Studio' }).getAttribute('href')).toBe(
+      '/admin/content',
+    );
+  });
+
+  it('pins the active module from the breadcrumb and shows filter match count with Escape clear', () => {
+    localStorage.clear();
+    try {
+      renderShell('/content');
+      const pin = within(screen.getByRole('banner')).getByRole('button', {
+        name: 'Pin Content Studio to sidebar',
+      });
+      expect(pin.getAttribute('aria-pressed')).toBe('false');
+      fireEvent.click(pin);
+      expect(
+        within(screen.getByRole('banner'))
+          .getByRole('button', { name: 'Unpin Content Studio from sidebar' })
+          .getAttribute('aria-pressed'),
+      ).toBe('true');
+
+      const navigation = screen.getByRole('navigation', { name: 'Admin modules' });
+      const pinned = within(navigation).getByRole('region', { name: 'Pinned' });
+      expect(within(pinned).getByRole('link', { name: 'Content Studio' })).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sidebar control' }));
+      fireEvent.click(screen.getByRole('menuitemradio', { name: /Expanded/ }));
+
+      const filter = screen.getByRole<HTMLInputElement>('searchbox', {
+        name: 'Filter admin modules',
+      });
+      fireEvent.change(filter, { target: { value: 'content' } });
+      expect(screen.getByRole('status', { name: '1 matching module' }).textContent).toBe('1');
+      fireEvent.keyDown(filter, { key: 'Escape' });
+      expect(filter.value).toBe('');
+      fireEvent.click(
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Unpin Content Studio from sidebar',
+        }),
+      );
+    } finally {
+      localStorage.clear();
+    }
   });
 
   it('shows launcher and overview destinations on a module route for admins', () => {
@@ -187,9 +226,8 @@ describe('AdminShell', () => {
     expect(within(dialog).getByRole('link', { name: 'Content Studio' }).className).toContain(
       'min-h-[var(--studio-row-h',
     );
-    expect(
-      within(dialog).getByRole('button', { name: /Search modules and records/ }).className,
-    ).toContain('admin-shell-search--drawer');
+    expect(within(dialog).getByRole('searchbox', { name: 'Filter admin modules' })).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: /Search modules and records/ })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Dismiss navigation' }).className).toContain(
       'size-11',
     );
@@ -536,14 +574,19 @@ describe('AdminShell', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('renders the account menu inside the mobile drawer it was opened from', () => {
+  it('keeps Help and Shortcuts inside the mobile drawer footer while Account stays in the header', () => {
     renderShell('/content');
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getByRole('button', { name: /Account and settings/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
     const drawer = screen.getByRole('dialog', { name: 'Admin navigation' });
-    fireEvent.click(within(drawer).getByRole('button', { name: /Account and settings/ }));
+    expect(within(drawer).queryByRole('button', { name: /Account and settings/ })).toBeNull();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Help & support' }));
 
-    const menu = screen.getByRole('menu', { name: 'Account and settings' });
+    const menu = screen.getByRole('menu', { name: 'Help & support' });
     expect(drawer.contains(menu)).toBe(true);
+    expect(within(menu).getByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeTruthy();
+    expect(within(menu).getByRole('menuitem', { name: 'Back to LinearBits' })).toBeTruthy();
   });
 
   it('lists the Platform group modules, including the audit log', () => {
@@ -555,22 +598,32 @@ describe('AdminShell', () => {
     expect(within(platform).getByRole('link', { name: 'Audit log' })).toBeTruthy();
   });
 
-  it('keeps theme, shortcuts, the way back and sign out in one account menu', () => {
+  it('splits Account (theme & sign out) to the header and Help (shortcuts & back) to the sidebar footer', () => {
     localStorage.setItem('linear-pad.admin.sidebar.behavior.v1', 'open');
     renderShell('/content');
-    const trigger = screen.getByRole('button', { name: /Account and settings/ });
+    const trigger = within(screen.getByRole('banner')).getByRole('button', {
+      name: /Account and settings/,
+    });
     expect(trigger.textContent).toContain('admin@linearbits.com');
-    expect(trigger.textContent).toContain('Platform owner');
     fireEvent.click(trigger);
     const menu = screen.getByRole('menu', { name: 'Account and settings' });
+    expect(menu.textContent).toContain('Platform owner');
     expect(
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Dark mode', 'Keyboard shortcuts?', 'Back to LinearBits', 'Sign out']);
+    ).toEqual(['Dark mode', 'Sign out']);
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Dark mode' }));
     expect(mocks.toggleTheme).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Help & support' }));
+    const helpMenu = screen.getByRole('menu', { name: 'Help & support' });
+    expect(
+      within(helpMenu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Keyboard shortcuts?', 'Back to LinearBits']);
   });
 
   it('opens the shortcuts overlay on ? outside fields only', () => {

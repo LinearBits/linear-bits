@@ -111,7 +111,7 @@ export function PopoverMenuPanel({
       style={panelStyle}
       onKeyDown={onKeyDown}
       className={cn(
-        'fixed z-[var(--z-popover,400)] flex flex-col overflow-y-auto rounded-[var(--radius)] border border-border-overlay bg-overlay text-ink shadow-theme-lg outline-none',
+        'fixed z-[var(--z-popover,400)] flex flex-col overflow-y-auto rounded-[var(--card-radius,var(--radius))] bg-overlay text-ink shadow-floating-panel outline-none',
         className,
       )}
     >
@@ -138,6 +138,6 @@ function useFocusOnOpen(
 
 export const popoverMenuItemClass = (active = false) =>
   cn(
-    'flex min-h-8 w-full items-center gap-2 px-2.5 py-1 text-start text-xs text-ink2 outline-none transition-colors hover:bg-surface-200 hover:text-ink focus-visible:bg-surface-200 focus-visible:text-ink motion-reduce:transition-none pointer-coarse:min-h-11',
-    active && 'font-medium text-ink',
+    'flex min-h-8 w-full items-center gap-2 rounded-[max(0px,calc(var(--radius)-2px))] px-2.5 py-1 text-start text-xs text-ink2 outline-none transition-colors hover:bg-surface-200 hover:text-ink focus-visible:bg-surface-200 focus-visible:text-ink motion-reduce:transition-none pointer-coarse:min-h-11',
+    active && 'bg-surface-200 font-medium text-ink',
   );

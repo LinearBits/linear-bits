@@ -252,7 +252,7 @@ describe('ConfigWorkbench', () => {
       </ToastProvider>,
     );
     await screen.findByText('Open Feature Flags');
-    fireEvent.click(screen.getByLabelText('Show maintenance banner'));
+    fireEvent.click(await screen.findByLabelText('Show maintenance banner'));
     fireEvent.click(screen.getByRole('button', { name: /Save/ }));
     await screen.findByRole('button', { name: 'Publish' });
     publish();

@@ -3,7 +3,9 @@ import { AdminNavigation } from './AdminNavigation';
 import { useAdminSidebarBehavior } from './useAdminSidebarBehavior';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { MenuIcon } from 'lucide-react';
+import { MenuIcon, PinIcon } from 'lucide-react';
+import { EagleMark } from '@/shell/EagleMark';
+import { useMediaQuery } from '@/lib/utils/useMediaQuery';
 import { useHoverExpandSidebar } from '@linearbits/design/ui/SidebarControl';
 import { resolveAdminRole } from '@linearbits/shared/permissions';
 import {
@@ -26,11 +28,12 @@ import {
   loadLauncherPreferences,
   recordRecent,
   saveLauncherPreferences,
+  toggleFavorite,
   useLauncherPreferences,
 } from '@admin/lib/launcherPreferences';
 import { currentAdminEnvironment } from './adminEnvironment';
 import { KeyboardShortcutsDialog, openAdminKeyboardShortcuts } from './KeyboardShortcutsDialog';
-import { AdminAppLauncher, AdminModeSwitcher, AdminQuickActions } from './AdminHeaderNavigation';
+import { AdminAppLauncher, AdminHeaderAccountMenu } from './AdminHeaderNavigation';
 
 export function AdminShell() {
   const { profile, signOut } = useAuth();
@@ -48,6 +51,7 @@ export function AdminShell() {
     requestAnimationFrame(action);
   };
   const isOverview = adminSubpath(location.pathname) === 'overview';
+  const isWideHeader = useMediaQuery('(min-width: 1024px)');
   const activeModule = getAdminModule(location.pathname);
   const visibleModules = useMemo(() => visibleAdminModules(profile), [profile]);
   const notice = (location.state as { adminNotice?: unknown } | null)?.adminNotice;
@@ -88,6 +92,14 @@ export function AdminShell() {
         .filter((module): module is (typeof visibleModules)[number] => Boolean(module)),
     [launcherPreferences.favorites, visibleModules],
   );
+  const recentModules = useMemo(() => {
+    const pinnedIds = new Set(launcherPreferences.favorites);
+    return launcherPreferences.recent
+      .filter((id) => id !== activeModule?.id && !pinnedIds.has(id))
+      .map((id) => visibleModules.find((module) => module.id === id))
+      .filter((module): module is (typeof visibleModules)[number] => Boolean(module))
+      .slice(0, 3);
+  }, [activeModule?.id, launcherPreferences.favorites, launcherPreferences.recent, visibleModules]);
   const environment = useMemo(currentAdminEnvironment, []);
   const [sidebarBehavior, setSidebarBehavior] = useAdminSidebarBehavior();
   const [openPopovers, setOpenPopovers] = useState(0);
@@ -119,15 +131,29 @@ export function AdminShell() {
     void navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, navigate, notice, toast]);
 
+  const headerEmail = profile?.email ?? profile?.display_name ?? 'Signed in';
+  const headerRole = role ?? 'operator';
   const navigationProps = {
-    email: profile?.email ?? profile?.display_name ?? 'Signed in',
-    role: role ?? 'operator',
+    role: headerRole,
     visibleModules,
     pinnedModules,
+    recentModules,
     environment,
-    dark,
-    onToggleTheme: toggle,
-    onSignOut: () => void signOut(),
+  };
+  const activeBreadcrumb = activeModule
+    ? activeModule.title
+    : isOverview
+      ? ADMIN_OVERVIEW_TITLE
+      : 'Home';
+  const activePinned = Boolean(
+    activeModule && launcherPreferences.favorites.includes(activeModule.id),
+  );
+  const toggleActivePin = () => {
+    if (!activeModule || !ownerId) return;
+    saveLauncherPreferences(
+      toggleFavorite(loadLauncherPreferences(ownerId), activeModule.id),
+      ownerId,
+    );
   };
 
   return (
@@ -158,13 +184,79 @@ export function AdminShell() {
             <MenuIcon className="size-5" aria-hidden="true" />
           </button>
           <div className="admin-shell-identity">
-            <AdminModeSwitcher />
-            <AdminAppLauncher />
+            <a
+              href="/admin"
+              className="admin-shell-icon-button"
+              aria-label="LinearBits Admin home"
+              onClick={(event) => {
+                if (
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey &&
+                  event.button === 0
+                ) {
+                  event.preventDefault();
+                  void navigate('/admin');
+                }
+              }}
+            >
+              <EagleMark className="size-[1.0625rem]" />
+            </a>
+            <span className="hidden lg:inline-flex">
+              <AdminAppLauncher />
+            </span>
             <span aria-hidden className="studio-path-divider hidden sm:block" />
+            <span className="hidden text-xs font-semibold text-ink sm:inline">Admin</span>
             <EnvironmentChip environment={environment} />
+            <span aria-hidden className="studio-path-divider" />
+            <span
+              className="min-w-0 truncate text-xs font-medium text-ink2"
+              aria-current="page"
+              title={activeBreadcrumb}
+            >
+              {activeBreadcrumb}
+            </span>
+            {activeModule && ownerId ? (
+              <button
+                type="button"
+                tabIndex={0}
+                aria-pressed={activePinned}
+                aria-label={
+                  activePinned
+                    ? `Unpin ${activeModule.title} from sidebar`
+                    : `Pin ${activeModule.title} to sidebar`
+                }
+                title={activePinned ? 'Unpin from sidebar' : 'Pin to sidebar'}
+                onClick={toggleActivePin}
+                className={
+                  activePinned
+                    ? 'inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--studio-control)] text-accent transition hover:bg-surface-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:size-11'
+                    : 'inline-flex size-7 shrink-0 items-center justify-center rounded-[var(--studio-control)] text-ink3 transition hover:bg-surface-200 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_45%,transparent)] pointer-coarse:size-11'
+                }
+              >
+                <PinIcon
+                  aria-hidden="true"
+                  className={activePinned ? 'size-3.5 fill-current' : 'size-3.5'}
+                />
+              </button>
+            ) : null}
           </div>
-          <AdminQuickActions modules={visibleModules} recent={launcherPreferences.recent} />
-          <AdminSearchButton />
+          {isWideHeader ? (
+            <div className="flex flex-1 justify-center px-3">
+              <AdminSearchButton centered />
+            </div>
+          ) : null}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {!isWideHeader ? <AdminSearchButton /> : null}
+            <AdminHeaderAccountMenu
+              email={headerEmail}
+              role={headerRole}
+              dark={dark}
+              onToggleTheme={toggle}
+              onSignOut={() => void signOut()}
+            />
+          </div>
         </header>
 
         {navigationOpen ? (
@@ -195,9 +287,9 @@ export function AdminShell() {
               <AdminNavigation
                 {...navigationProps}
                 idPrefix="nav-drawer"
+                headerSlot={<AdminAppLauncher />}
                 onNavigate={closeNavigation}
                 onClose={closeNavigation}
-                onSearch={() => openFromDrawer(openAdminCommandPalette)}
                 onOpenShortcuts={() => openFromDrawer(openAdminKeyboardShortcuts)}
               />
             </aside>

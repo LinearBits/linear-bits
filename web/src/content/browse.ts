@@ -6,7 +6,7 @@ import { accessRankComparator, catalogFreeSetGeneration } from './catalogLock';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { catalogCacheKey } from './catalogStore';
 import type { Item, Topic } from './types';
-import { parseSearchTerms, scoreDocument } from '@/lib/search/score';
+import { catalogScorer, parseSearchTerms } from '@/lib/search/score';
 import type { SearchDocument } from '@/lib/search/types';
 import {
   browseTopicId,
@@ -286,9 +286,10 @@ export function searchBrowse(
   if (terms.length === 0) return { categories: getAllCategories(runtime), items: [] };
 
   const liveCategories = getLiveCategories(runtime);
+  const scoreCatalog = catalogScorer(terms);
   const scoredCats: Array<{ cat: BrowseCategory; score: number }> = [];
   for (const cat of liveCategories) {
-    const score = scoreDocument(categorySearchDoc(cat), terms);
+    const score = scoreCatalog(categorySearchDoc(cat));
     if (score > 0) scoredCats.push({ cat, score });
   }
 
@@ -301,7 +302,7 @@ export function searchBrowse(
       const canonicalId = canonicalItemId(item.id);
       if (itemSeen.has(canonicalId)) continue;
       itemSeen.add(canonicalId);
-      const score = scoreDocument(itemSearchDoc(item), terms);
+      const score = scoreCatalog(itemSearchDoc(item));
       if (score > 0) scoredItems.push({ item, score, order: scoredItems.length });
     }
   }

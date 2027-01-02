@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { LayoutGridIcon, ListIcon } from 'lucide-react';
 import {
   AuditDiffViewer,
@@ -9,8 +9,12 @@ import {
   DialogHeader,
   DialogSection,
   DialogSectionSeparator,
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
   RawJsonView,
   SectionedDialog,
+  useDialogTabs,
 } from '@linearbits/sdk/ui';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import {
@@ -167,6 +171,42 @@ function CountMode() {
   );
 }
 
+function SteppedDialogPreview() {
+  const idPrefix = useId();
+  const tabIds = useMemo(() => ['details', 'rules', 'limits'] as const, []);
+  const tabs = useDialogTabs(tabIds);
+  const labels = { details: 'Details', rules: 'Eligibility', limits: 'Limits' } as const;
+  return (
+    <div className="w-full max-w-md overflow-hidden rounded-[var(--radius)] border border-edge bg-panel">
+      <DialogStepTabs
+        idPrefix={idPrefix}
+        aria-label="Example form sections"
+        value={tabs.activeTab}
+        onChange={tabs.setActiveTab}
+        items={[
+          { id: 'details', label: 'Details', description: 'Ready', status: 'complete' },
+          { id: 'rules', label: 'Eligibility', description: '1 required', status: 'warning' },
+          { id: 'limits', label: 'Limits', description: 'Optional', status: 'optional' },
+        ]}
+      />
+      <div className="p-3 text-xs text-ink2" {...dialogTabPanelProps(idPrefix, tabs.activeTab)}>
+        Editing {labels[tabs.activeTab].toLowerCase()} fields.
+      </div>
+      <div className="border-t border-edge bg-surface-75 px-3 py-2">
+        <DialogStepFooter
+          stepIndex={tabs.stepIndex}
+          stepCount={tabs.stepCount}
+          nextStepLabel={tabs.nextTabId ? labels[tabs.nextTabId] : undefined}
+          onBack={tabs.goBack}
+          onNext={tabs.goNext}
+          onSubmit={() => tabs.reset()}
+          submitLabel="Create"
+        />
+      </div>
+    </div>
+  );
+}
+
 export const DIALOG_PARTS: PartGroup = {
   title: 'Dialogs and menus',
   parts: [
@@ -182,6 +222,12 @@ export const DIALOG_PARTS: PartGroup = {
       ],
       rule: 'The shell for a short, focused dialog with a header, sections and a footer. For a long form, use Sheet. For a yes or no, use ConfirmDialog.',
       example: <PriceDialog />,
+    },
+    {
+      name: 'DialogStepTabs',
+      files: ['DialogStudioTabs'],
+      rule: 'Flush architectural tab strip paired with DialogStepFooter (Back / Next / Create) for long multi-section create dialogs and sheets. Keep short 2–5 field forms single-view.',
+      example: <SteppedDialogPreview />,
     },
     {
       name: 'ConfirmationModal',

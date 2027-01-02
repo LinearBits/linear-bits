@@ -2,6 +2,7 @@ package entitlementkit
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 )
@@ -18,6 +19,18 @@ func Unavailable() (int, string) {
 	return http.StatusServiceUnavailable, "entitlements temporarily unavailable"
 }
 
+// UnavailableFor maps context cancellation and deadlines to timeout statuses
+// instead of reporting them as a retryable service outage.
+func UnavailableFor(ctx context.Context, err error) (int, string) {
+	if errors.Is(err, context.Canceled) || (ctx != nil && errors.Is(ctx.Err(), context.Canceled)) {
+		return http.StatusRequestTimeout, "request canceled"
+	}
+	if errors.Is(err, context.DeadlineExceeded) || (ctx != nil && errors.Is(ctx.Err(), context.DeadlineExceeded)) {
+		return http.StatusGatewayTimeout, "entitlements lookup timed out"
+	}
+	return Unavailable()
+}
+
 // Require returns an HTTP error when the profile lacks a feature flag. A nil
 // resolver denies with 402.
 func Require(ctx context.Context, r Resolver, opts ResolveOptions, flag string) (int, string) {
@@ -29,7 +42,7 @@ func Require(ctx context.Context, r Resolver, opts ResolveOptions, flag string) 
 	}
 	res, err := r.Resolve(ctx, opts)
 	if err != nil {
-		return Unavailable()
+		return UnavailableFor(ctx, err)
 	}
 	if res == nil || !res.HasFlag(flag) {
 		return http.StatusPaymentRequired, "upgrade required"
@@ -50,7 +63,7 @@ func RequireFlagOrUnlock(
 	}
 	res, err := r.Resolve(ctx, opts)
 	if err != nil {
-		return Unavailable()
+		return UnavailableFor(ctx, err)
 	}
 	if res == nil {
 		return http.StatusPaymentRequired, "upgrade required"

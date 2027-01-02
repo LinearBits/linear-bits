@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -775,5 +776,26 @@ func TestSessionFocusRelaxedCategoryMasteryUsesWidenedBaseline(t *testing.T) {
 	}
 	if !sawStrings {
 		t.Fatalf("focus relaxation admitted no strings items: %+v", draft.Items)
+	}
+}
+
+func BenchmarkGenerateSession(b *testing.B) {
+	pool := make([]SessionCandidate, 2000)
+	signals := sessionTestSig()
+	signals.MasteryBySkill["arrays"] = 32
+	for i := range pool {
+		pool[i] = sessionTestItem(strconv.Itoa(i), "arrays", "Easy", 8, len(pool)-i)
+	}
+	for _, name := range []string{"cold", "returning"} {
+		b.Run(name, func(b *testing.B) {
+			if name == "returning" {
+				signals.ProgressByItem["0"] = sessionAttempted()
+			}
+			req := sessionTestReq(60)
+			b.ReportAllocs()
+			for b.Loop() {
+				GenerateSession(req, signals, pool, nil)
+			}
+		})
 	}
 }

@@ -26,6 +26,9 @@ lab with a save strip.
 
 The dashboard's **Ready now** filter shows unfinished, unlocked steps with an action.
 The time estimate totals their known durations. A plus sign means some durations are missing.
+Signed-in and local dashboards also surface an interview countdown & sprint pacer banner,
+unified cross-surface reviews, unified mistakes + weak-pattern triage, quick interview launch
+controls, and a problem-confidence triage strip (`solid`, `shaky`, `revisit`, `tricky-edge`).
 
 ## Courses and certifications
 
@@ -56,17 +59,16 @@ lists only. These filters apply to the shelf and leave each list's problem order
 
 ## Interview setup and code insights
 
-Use the arrow keys to choose daily practice minutes. The date field shows the countdown and flags
+Use the arrow keys to choose daily practice minutes, and pick an interview level target (`L3`, `L4`, or `L5`) alongside the date. The date field shows the countdown and flags
 invalid dates before saving. If a reminder fails to save, retry or continue without reminders.
 
-In **Analyze code**, expand the function or method list to see the full outline. Refresh after
-editing the code and use **Copy analysis** to copy the report without the source.
+In Studio, toggle **Interview Mode** for a 4-phase 45-minute timer, clarifying-question checklist, edge-case defense checklist, and 4-axis hiring self-rubric with Markdown debrief export. Mark problem confidence with a 1-line gotcha cue, press `?` for the shortcut HUD, or use the Library's **Paste & Test** and blind-mock presets.
+
+In **Analyze code**, expand the function or method list to see the full outline, review the Interview Bottleneck Check, refresh after editing, and use **Copy analysis** to copy the report without the source.
 
 ## Solution review
 
-After a passing run, compare the estimated time complexity with the published target and
-copy the review notes. Re-read the current editor buffer to review edits, or choose
-**Review accepted code** to return to the source that passed the suite.
+After a passing run, compare both estimated time and auxiliary space complexity against the published target, copy the aloud Complexity Defense talk-track, flag suboptimal solutions to revisit in one click, diff submissions against the previous accepted attempt, and jump to post-solve **Related Twists** follow-ups. Re-read the current editor buffer to review edits, or choose **Review accepted code** to return to the source that passed the suite.
 
 ## Mobile Swipe
 
@@ -100,17 +102,19 @@ the code. **Copy analysis** copies the explanation and recommendation without th
 practice and reference data for each topic.
 
 - **Home** lists due reviews, the study guides, then every topic by category. The mode bar opens
-  Interview prep, the question bank, comparisons, stacks, roadmaps and the ADR generator.
+  Interview prep, the question bank, comparisons, stacks, roadmaps, the Back-of-the-Envelope
+  Capacity Estimator (`?mode=capacity`), the 45-Minute System Design Blueprint Worksheet (`?mode=blueprint`), and the ADR generator.
   The topic grid respects index filters and can narrow the results to topics with due reviews,
   guides or questions that have never been practiced.
 - **A topic** has four tabs. `Learn` shows the guide concept by concept, with its recall questions
   beside the text, or the reference guide when no study guide exists. `Interview` lists every
-  question, `Practice` holds the quiz, flashcards, snippets and incidents, and `Reference` holds the
+  question alongside a collapsible **60-Second Interview Cheat Card**, `Practice` holds the quiz, flashcards, snippets and incidents, and `Reference` holds the
   rest of the entry. `?concept=<id>` opens a guide at one concept.
 - **Interview prep** (`?mode=prep`) builds a session for a role, a resume or chosen topics, or runs
   the questions that are due. `?run=` holds the running session, so a reload keeps it.
   Pause a session, use **Answer later** to move a draft to the end, or practice missed questions
-  from the results. In the question bank, combine search terms and move through results with the
+  from the results. In the question bank, combine search terms, practice out loud with the built-in
+  2-minute spoken timer + 3-point Senior self-check, and move through results with the
   arrow keys, Home and End. **Clear filters** restores the full list.
 - **Flashcards** support type filters, numeric grading shortcuts and a review of missed cards.
   **Comparisons** let you filter dimensions, copy the visible rows and swap the two technologies.

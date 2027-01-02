@@ -37,7 +37,7 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
     { label: 'Résumé Studio', href: '/jobs/resumes' },
     { label: 'AI Apply', href: '/jobs/apply/ai' },
     { label: 'Pipeline', href: '/jobs/pipeline' },
-    { label: 'Interviews', href: '/jobs/interviews' },
+    { label: 'Interviews', href: '/jobs/pipeline/interviews' },
     { label: 'Cover Letters', href: '/jobs/apply/cover-letters' },
   ];
 

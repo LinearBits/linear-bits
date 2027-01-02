@@ -90,8 +90,8 @@
 }
 .mem-catalog-nav a[aria-current='page'],
 .mem-catalog-nav a:hover {
-  color: var(--accent-text);
-  background: var(--accent-bg);
+  color: var(--text);
+  background: var(--surface-2);
 }
 .mem-catalog-group {
   margin-top: 11px;
@@ -162,41 +162,39 @@
   font-weight: 640;
 }
 .mem-map-header span {
-  font: 11px var(--mono, monospace);
+  font: 12px var(--mono, monospace);
   color: var(--text-2);
 }
-.mem-map-graph {
+.mem-map-grid {
+  display: grid;
   flex: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  background-color: color-mix(in srgb, var(--accent) 3%, var(--bg));
+  background-image: radial-gradient(var(--mem-map-dot) 1.1px, transparent 1.1px);
+  background-size: 17px 17px;
+}
+.mem-map-grid__item {
   position: relative;
-  min-block-size: 285px;
-  background: color-mix(in srgb, var(--accent) 3%, var(--bg));
+  min-inline-size: 0;
 }
-.mem-map-graph > .react-flow {
+.mem-map-grid__connector {
+  display: grid;
   position: absolute;
-  inset: 0;
-}
-.mem-map .react-flow__handle {
-  opacity: 0;
+  inset-block-start: 50%;
+  inset-inline-end: -17px;
+  transform: translateY(-50%);
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: color-mix(in srgb, var(--accent-text) 72%, var(--border));
   pointer-events: none;
 }
-.mem-map .react-flow__edge-path {
-  stroke: color-mix(in srgb, var(--accent-text) 66%, var(--border));
-  stroke-width: 1.8;
-}
-.mem-map .react-flow__controls {
-  border-radius: 5px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--border);
-}
-.mem-map .react-flow__controls-button {
-  background: var(--surface);
-  color: var(--text);
-  border-color: var(--border);
-  width: 28px;
-  height: 28px;
-}
-.mem-map .react-flow__controls-button svg {
-  fill: currentColor;
+.mem-map-grid__item:nth-child(2n) .mem-map-grid__connector {
+  display: none;
 }
 .mem-map .mem-collection {
   pointer-events: auto;
@@ -210,15 +208,23 @@
   text-decoration: none;
   color: var(--text);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.12);
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
 }
-.mem-map .mem-collection:hover,
+.mem-map .mem-collection:hover {
+  border-color: var(--accent-text);
+}
+.mem-map .mem-collection:active {
+  transform: scale(0.985);
+}
 .mem-map .mem-collection:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 1px;
 }
 .mem-collection-plate {
   position: relative;
-  height: 69px;
+  height: 76px;
   overflow: hidden;
   background: var(--bg);
 }
@@ -235,10 +241,22 @@
   place-items: center;
   width: 25px;
   height: 25px;
-  border: 1px solid #fff6;
+  border: 1px solid color-mix(in srgb, white 40%, transparent);
   border-radius: 5px;
   background: color-mix(in srgb, var(--accent) 12%, black);
   color: color-mix(in srgb, var(--accent) 4%, white);
+}
+.mem-collection-step {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 8px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, black 62%, transparent);
+  color: color-mix(in srgb, white 92%, transparent);
+  font: 600 12px/1.3 var(--mono, monospace);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
 }
 .mem-collection-caption {
   display: grid;
@@ -246,23 +264,20 @@
   align-content: center;
   align-items: center;
   flex: 1;
-  padding: 5px 10px;
-  gap: 1px 4px;
+  padding: 7px 10px;
+  gap: 2px 4px;
 }
 .mem-collection-caption strong {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--text);
   letter-spacing: -0.015em;
 }
 .mem-collection-caption small {
   grid-column: 1 / -1;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--text-2);
-}
-.mem-map-list {
-  display: none;
 }
 .mem-feature-sheet[role='dialog'] {
   position: absolute;
@@ -333,14 +348,13 @@
   }
 }
 @container (max-width: 370px) {
-  .mem-map-graph {
-    display: none;
-  }
-  .mem-map-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
+  .mem-map-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
     padding: 10px;
+  }
+  .mem-map-grid__connector {
+    display: none;
   }
   .mem-map {
     min-height: 0;
@@ -353,13 +367,12 @@
   .mem-map {
     min-block-size: auto;
   }
-  .mem-map-graph {
-    display: none;
-  }
-  .mem-map-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .mem-map-grid {
+    grid-template-columns: 1fr;
     padding: 10px;
-    gap: 8px;
+    gap: 10px;
+  }
+  .mem-map-grid__connector {
+    display: none;
   }
 }

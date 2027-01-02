@@ -183,6 +183,9 @@ func (s *Handler) ProfileFromRequest(ctx context.Context, r *http.Request) (*ide
 		if errors.Is(ctx.Err(), context.Canceled) && errors.Is(err, context.Canceled) {
 			return nil, http.StatusRequestTimeout, "request canceled"
 		}
+		if errors.Is(err, context.DeadlineExceeded) || errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return nil, http.StatusGatewayTimeout, "request timed out"
+		}
 		// Callers surface this as a bare httputil.WriteErr 500 and nothing
 		// else logs err, so a profile/session-epoch lookup outage would reach
 		// Sentry only as the observability middleware's content-free

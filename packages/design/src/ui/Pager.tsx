@@ -35,7 +35,7 @@ export function Pager({
     <nav
       {...data}
       className={cn(
-        'relative inline-flex items-center overflow-hidden rounded-lg border border-edge/80 bg-panel shadow-xs',
+        'relative inline-flex items-center overflow-hidden rounded-[var(--radius)] border border-border-default bg-surface-100',
         className,
       )}
       aria-label={label}
@@ -57,7 +57,7 @@ export function Pager({
         disabled={page === 0}
         aria-keyshortcuts="ArrowLeft"
         aria-label={previousLabel}
-        className="h-7 w-7 rounded-none border-e border-edge/60 focus-visible:ring-inset pointer-coarse:size-11"
+        className="h-7 w-7 rounded-none border-e border-border-muted focus-visible:ring-inset pointer-coarse:size-11"
       >
         <ChevronLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>
@@ -72,7 +72,7 @@ export function Pager({
           aria-label="Jump to page"
           value={page}
           onChange={(e) => onPageChange(Number(e.target.value))}
-          className="h-7 border-s border-edge/60 bg-panel2/60 px-1 text-[12px] font-medium tabular-nums text-ink3 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 pointer-coarse:h-11"
+          className="h-7 border-s border-border-muted bg-field px-1.5 text-[12px] font-medium tabular-nums text-ink2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 pointer-coarse:h-11"
         >
           {Array.from({ length: pageCount }, (_, idx) => (
             <option key={idx} value={idx}>
@@ -88,7 +88,7 @@ export function Pager({
         disabled={page >= pageCount - 1}
         aria-keyshortcuts="ArrowRight"
         aria-label={nextLabel}
-        className="h-7 w-7 rounded-none border-s border-edge/60 focus-visible:ring-inset pointer-coarse:size-11"
+        className="h-7 w-7 rounded-none border-s border-border-muted focus-visible:ring-inset pointer-coarse:size-11"
       >
         <ChevronRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </Button>

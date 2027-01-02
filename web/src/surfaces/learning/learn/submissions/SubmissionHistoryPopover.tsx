@@ -4,6 +4,7 @@ import {
   CheckIcon,
   ClipboardListIcon,
   CopyIcon,
+  GitCompareIcon,
   Loader2Icon,
   MinusIcon,
   TriangleAlertIcon,
@@ -23,6 +24,7 @@ import { shortAge } from '@/lib/utils/shortAge';
 import { RUN_VERDICT_LABELS, type RunVerdict } from '@/lib/run/runVerdict';
 import type { RunHistoryEntry } from '@/store/persistence/runHistory';
 import { SubmissionApproachChip } from './SubmissionApproachChip';
+import { SubmissionDiffView } from './SubmissionDiffView';
 import { submissionsApi } from './submissionsClient';
 import {
   localSubmissionRows,
@@ -132,6 +134,7 @@ function SubmissionHistoryPanel({
     canSave: canMark,
   });
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [diffKey, setDiffKey] = useState<string | null>(null);
   const [code, setCode] = useState<Record<string, string>>({});
   const [failedKeys, setFailedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [armedKey, setArmedKey] = useState<string | null>(null);
@@ -330,10 +333,16 @@ function SubmissionHistoryPanel({
         </p>
       ) : (
         <ol className="tal-run__hist-list" ref={setListEl}>
-          {filteredRows.map((row) => {
+          {filteredRows.map((row, rowIndex) => {
             const verdict = displayedVerdict(row.verdict, shapeOnlyCases);
             const expanded = openKey === row.key;
             const source = code[row.key];
+            const prevRow = filteredRows[rowIndex + 1];
+            const prevCode = prevRow ? (code[prevRow.key] ?? prevRow.code) : undefined;
+            const canDiffPrev = Boolean(
+              source !== undefined && prevCode !== undefined && prevCode !== source,
+            );
+            const showDiff = diffKey === row.key && canDiffPrev && prevCode !== undefined;
             const tone = verdictTone(verdict);
             const mismatch = languageMismatch(row.language, activeLanguage);
             const armed = armedKey === row.key;
@@ -396,7 +405,16 @@ function SubmissionHistoryPanel({
                       </p>
                     ) : (
                       <>
-                        <pre>{source}</pre>
+                        {showDiff ? (
+                          <SubmissionDiffView
+                            baseLabel="Previous run"
+                            targetLabel={verdictLabel(verdict)}
+                            baseCode={prevCode}
+                            targetCode={source}
+                          />
+                        ) : (
+                          <pre>{source}</pre>
+                        )}
                         {mismatch ? (
                           <p>
                             Written in {row.language} — the editor is set to {activeLanguage}.
@@ -427,6 +445,17 @@ function SubmissionHistoryPanel({
                               </>
                             )}
                           </button>
+                          {canDiffPrev ? (
+                            <button
+                              tabIndex={0}
+                              type="button"
+                              className="tal-run__sub-copy"
+                              onClick={() => setDiffKey(showDiff ? null : row.key)}
+                            >
+                              <GitCompareIcon className="h-3 w-3" aria-hidden />
+                              <span>{showDiff ? 'Show code' : 'Diff vs prev'}</span>
+                            </button>
+                          ) : null}
                           <button
                             tabIndex={0}
                             type="button"

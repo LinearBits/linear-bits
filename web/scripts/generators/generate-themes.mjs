@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Reads neutral-named raw theme CSS from src/styles/themes/raw/ and generates
- * every downstream theme artifact for all 20 presets:
+ * every downstream theme artifact for all presets:
  *
- *   - index.css            the full preset pack (loaded after mount)
+ *   - theme-presets.css    the shared design package's full preset pack
  *   - mint-saas.css        the default preset only, for first paint
  *   - sources/index.ts     the token payload behind swatches and mapTokens
  *   - catalog.generated.ts ids, labels and Google Fonts families
@@ -50,7 +50,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const prettierConfig = (await resolveConfig(root)) ?? {};
 const rawDir = join(root, 'src/styles/themes/raw');
-const outCss = join(root, 'src/styles/themes/index.css');
+const outCss = join(root, '../packages/design/src/components/theme-presets.css');
 const outMintBoot = join(root, 'src/styles/themes/mint-saas.css');
 const outDefaultBoot = join(root, 'src/styles/themes/archival-diorama.css');
 const outPlainTokens = join(root, '../packages/design/src/components/tokens.css');
@@ -345,20 +345,20 @@ function tertiaryText(bg, secondary, surfaces, sidebar) {
 
 const SEMANTIC_TONES = Object.freeze({
   light: Object.freeze({
-    good: '#18794e',
+    good: '#0e7e4e',
     'good-contrast': '#ffffff',
-    warn: '#875d00',
+    warn: '#ac5800',
     'warn-contrast': '#ffffff',
-    bad: '#b42318',
+    bad: '#ab413e',
     'bad-contrast': '#ffffff',
   }),
   dark: Object.freeze({
-    good: '#6ce9a6',
-    'good-contrast': '#063321',
-    warn: '#fec84b',
-    'warn-contrast': '#2b1d00',
-    bad: '#f97066',
-    'bad-contrast': '#3b0a07',
+    good: '#4acd8b',
+    'good-contrast': '#0a2417',
+    warn: '#f2af48',
+    'warn-contrast': '#1f1400',
+    bad: '#ea6a64',
+    'bad-contrast': '#2a0806',
   }),
 });
 
@@ -382,6 +382,9 @@ function mapSourceToAlgo(src, mode) {
   const ring = readableOnSurfaces(pick(src, '--ring', primary), foreground, surfaces, 3.1);
   const semantic = SEMANTIC_TONES[mode];
   const isBrutal = border === 'oklch(0 0 0)' || border === 'oklch(1 0 0)';
+  const borderStrong =
+    pick(src, '--border-strong') ||
+    (isBrutal ? border : `color-mix(in oklab, ${foreground} 14%, ${border})`);
   const accentContrast = accessibleForeground(
     primary,
     pick(src, '--primary-foreground', '#ffffff'),
@@ -397,7 +400,7 @@ function mapSourceToAlgo(src, mode) {
     surface,
     'surface-2': muted,
     border,
-    'border-strong': ring || border,
+    'border-strong': borderStrong,
     text: foreground,
     'text-2': mutedFg,
     'text-3': tertiaryText(bg, mutedFg, surfaces, pick(src, '--sidebar', bg)),

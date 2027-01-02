@@ -31,6 +31,7 @@ export type { ServerSync, ServerSyncConfig };
 /** Also shared across every engine via a tab-scoped sessionStorage flag, for
  * the same budget reason: one systemic pull bug should cost one report, not one per store. */
 const PULL_THROW_REPORTED_KEY = 'linearbits:sync-pull-throw-reported';
+const MAX_RETRY_ATTEMPTS = 8;
 
 function hasReportedPullThrow(): boolean {
   return safeSession.getItem(PULL_THROW_REPORTED_KEY) === '1';
@@ -78,6 +79,8 @@ export function createServerSync<T>(config: ServerSyncConfig<T>): ServerSync<T> 
 
   const scheduleRetry = (): void => {
     if (retryTimer || !syncActive()) return;
+    if (retryAttempt >= MAX_RETRY_ATTEMPTS) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
     const base = Math.min(RETRY_BASE_MS * 2 ** Math.min(retryAttempt, 4), RETRY_MAX_MS);
     const delay = base + Math.random() * Math.min(base / 2, 1_000);
     retryAttempt += 1;

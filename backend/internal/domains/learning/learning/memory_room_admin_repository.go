@@ -164,16 +164,15 @@ func (r *Repository) PutMemoryRoomOverrides(
 	if err := insertMemoryRoomOverrideAudit(ctx, tx, "update", itemID, before, written, audit); err != nil {
 		return nil, err
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return nil, err
-	}
-
-	// Re-read the full current list for the item post-commit: written rows plus
+	// Re-read the full current list for the item before commit: written rows plus
 	// any sibling rows this PUT did not touch (including ones the default-clear
 	// step above just flipped), in one indexed query rather than reconstructed
 	// by hand.
-	rows, err := r.q.ListMemoryRoomOverridesForItem(ctx, itemID)
+	rows, err := q.ListMemoryRoomOverridesForItem(ctx, itemID)
 	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return nil, err
 	}
 	out := make([]memoryRoomOverrideRow, 0, len(rows))

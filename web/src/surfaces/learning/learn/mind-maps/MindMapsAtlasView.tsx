@@ -4,6 +4,7 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   BrainIcon,
+  CheckCircle2Icon,
   EyeIcon,
   EyeOffIcon,
   GitForkIcon,
@@ -12,6 +13,11 @@ import {
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { mindMapDioramaImage } from '@/lib/memory/memoryDioramaCatalog';
 import { countLabel } from '@/lib/utils/plural';
+import {
+  recordMindMapPuzzleComplete,
+  recordMindMapRecall,
+  useMindMapProgress,
+} from '@/store/persistence/mindMapProgress';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import {
   MIND_MAP_ATLAS_GROUPS,
@@ -36,6 +42,7 @@ export interface MindMapsAtlasViewProps {
 }
 
 export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasViewProps) {
+  const mindMapProgress = useMindMapProgress();
   const [groupFilter, setGroupFilter] = useState<'all' | MindMapAtlasGroupId>('all');
   const [query, setQuery] = useState('');
   const [recallMode, setRecallMode] = useState(false);
@@ -74,17 +81,22 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
   }, [groupFilter, query]);
 
   const toggleBranch = (branchId: string) => {
-    if (!recallMode || !selectedId) return;
-    setRevealedState((current) => {
-      const prevIds =
-        current.tabId === selectedId && current.recallMode === recallMode
-          ? current.ids
-          : EMPTY_REVEALED;
-      const next = new Set(prevIds);
-      if (next.has(branchId)) next.delete(branchId);
-      else next.add(branchId);
-      return { tabId: selectedId, recallMode, ids: next };
-    });
+    if (!recallMode || !selectedId || !activeTab) return;
+    const prevIds =
+      revealedState.tabId === selectedId && revealedState.recallMode === recallMode
+        ? revealedState.ids
+        : EMPTY_REVEALED;
+    const next = new Set(prevIds);
+    if (next.has(branchId)) next.delete(branchId);
+    else next.add(branchId);
+    setRevealedState({ tabId: selectedId, recallMode, ids: next });
+    if (activeTab.branches.length > 0 && next.size > 0) {
+      const pct = Math.round((next.size / activeTab.branches.length) * 100);
+      recordMindMapRecall(selectedId, pct);
+      if (next.size === activeTab.branches.length) {
+        recordMindMapPuzzleComplete(selectedId);
+      }
+    }
   };
 
   if (activeTab && selectedId) {
@@ -116,8 +128,9 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
               <TopicIcon size={15} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+              <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
                 {group.label} · {countLabel(activeTab.branches.length, 'branch', 'branches')}
+                {mindMapProgress[selectedId]?.recallCompletedAt ? ' · Recalled ✓' : ''}
               </p>
               <h2 className="truncate text-sm font-semibold text-ink">{activeTab.title}</h2>
             </div>
@@ -152,16 +165,20 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
                 </span>
                 <Btn
                   size="sm"
-                  onClick={() =>
+                  onClick={() => {
+                    const revealingAll = revealedBranches.size !== activeTab.branches.length;
                     setRevealedState({
                       tabId: selectedId,
                       recallMode,
-                      ids:
-                        revealedBranches.size === activeTab.branches.length
-                          ? EMPTY_REVEALED
-                          : new Set(activeTab.branches.map((branch) => branch.id)),
-                    })
-                  }
+                      ids: revealingAll
+                        ? new Set(activeTab.branches.map((branch) => branch.id))
+                        : EMPTY_REVEALED,
+                    });
+                    if (revealingAll && activeTab.branches.length > 0) {
+                      recordMindMapRecall(selectedId, 100);
+                      recordMindMapPuzzleComplete(selectedId);
+                    }
+                  }}
                 >
                   {revealedBranches.size === activeTab.branches.length ? 'Hide all' : 'Reveal all'}
                 </Btn>
@@ -271,6 +288,17 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
           <span role="status" className="text-xs text-ink-2">
             {countLabel(filteredTabs.length, 'map')}
           </span>
+          {(() => {
+            const recalledCount = MIND_MAP_ATLAS_TABS.filter((tab) =>
+              Boolean(mindMapProgress[tab.id]?.recallCompletedAt),
+            ).length;
+            return recalledCount > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-goodbg px-2.5 py-0.5 text-xs font-semibold tabular-nums text-good">
+                <CheckCircle2Icon size={12} aria-hidden="true" />
+                {recalledCount}/{MIND_MAP_ATLAS_TABS.length} recalled
+              </span>
+            ) : null;
+          })()}
           <button
             tabIndex={0}
             type="button"
@@ -343,10 +371,22 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
                       <p className="text-xs leading-relaxed text-ink-2">{tab.core}</p>
                       <p className="line-clamp-2 text-xs text-ink-3">{tab.summary}</p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
-                      <SparklesIcon size={12} aria-hidden="true" />
-                      Open jigsaw board
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent">
+                        <SparklesIcon size={12} aria-hidden="true" />
+                        Open jigsaw board
+                      </span>
+                      {mindMapProgress[tab.id]?.recallCompletedAt ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-goodbg px-2 py-0.5 text-xs font-semibold text-good">
+                          <CheckCircle2Icon size={11} aria-hidden="true" />
+                          Recalled
+                        </span>
+                      ) : (mindMapProgress[tab.id]?.bestRevealedPct ?? 0) > 0 ? (
+                        <span className="font-mono text-xs tabular-nums text-ink-2">
+                          {mindMapProgress[tab.id]!.bestRevealedPct}% recalled
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </button>
               </li>

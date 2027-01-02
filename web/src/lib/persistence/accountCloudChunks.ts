@@ -202,7 +202,10 @@ export async function fetchCloudValue<T>(at: StoredKey, again = true): Promise<C
   const read = await fetchStoredValue<unknown>(at);
   const manifest = read.answered ? asChunkManifest(read.value) : null;
   // A write under way knows the key's parts better than a read that began before it ended.
-  if (read.answered && !keyTurns.has(at.turnKey)) liveParts.set(at.turnKey, rangeOf(read.value));
+  // Ignore non-200/non-404 refusals (e.g. 401/403) so we do not cache empty part state.
+  const isAuthoritative =
+    read.answered && (read.status === undefined || read.status === 200 || read.status === 404);
+  if (isAuthoritative && !keyTurns.has(at.turnKey)) liveParts.set(at.turnKey, rangeOf(read.value));
   if (!manifest) return read as CloudRead<T>;
   const from = manifest.from ?? 0;
   const parts = await Promise.all(

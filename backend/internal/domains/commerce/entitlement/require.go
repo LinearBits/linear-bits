@@ -28,7 +28,10 @@ func RequirePaidPlan(ctx context.Context, e *Engine, opts entitlementkit.Resolve
 		return entitlementkit.Unavailable()
 	}
 	res, err := e.Resolve(ctx, opts)
-	if err != nil || res == nil {
+	if err != nil {
+		return entitlementkit.UnavailableFor(ctx, err)
+	}
+	if res == nil {
 		return entitlementkit.Unavailable()
 	}
 	if res.EffectivePlan != planPro && !entitlementkit.Bypass(opts) {
@@ -60,7 +63,7 @@ func RequireFlagOrUnlock(
 	}
 	res, err := e.Resolve(ctx, opts)
 	if err != nil {
-		return entitlementkit.Unavailable()
+		return entitlementkit.UnavailableFor(ctx, err)
 	}
 	if res == nil {
 		return http.StatusPaymentRequired, "upgrade required"

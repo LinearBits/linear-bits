@@ -137,10 +137,18 @@ class FFmpegAudio:
                 timeout=30,
             )
             payload = json.loads(result.stdout)
-            values = [payload.get("format", {}).get("duration")]
-            values.extend(stream.get("duration") for stream in payload.get("streams", []))
+            if not isinstance(payload, dict):
+                raise InvalidRequestError("audio file could not be decoded")
+            fmt = payload.get("format")
+            streams = payload.get("streams")
+            values = [fmt.get("duration") if isinstance(fmt, dict) else None]
+            if isinstance(streams, list):
+                values.extend(
+                    stream.get("duration") for stream in streams if isinstance(stream, dict)
+                )
             duration = next(float(value) for value in values if value not in {None, "N/A"})
         except (
+            AttributeError,
             json.JSONDecodeError,
             OSError,
             StopIteration,

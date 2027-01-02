@@ -10,12 +10,13 @@
 import { classifyApproach, type ApproachSummary } from './approach';
 import { estimateComplexity, type SolutionComplexity } from './complexity';
 import { growthLabel, growthWeight, parseGrowth, type GrowthProfile } from './growth';
+import { analyzeCodeDetails } from './methods';
 import { collectObservations, type ReviewObservation } from './observations';
 import { analyzeStructure } from './structure';
 
 export type { ApproachKind } from './approach';
 export type { EstimateBlocker } from './complexity';
-export { analyzeCodeDetails } from './methods';
+export { analyzeCodeDetails };
 
 interface SolutionReviewInput {
   code: string;
@@ -38,6 +39,8 @@ interface TargetComparison {
 
 export interface SolutionReview {
   complexity: SolutionComplexity;
+  /** Static auxiliary space estimate when structure supports one (e.g. `O(1)`, `O(n)`). */
+  spaceComplexity: string | null;
   approach: ApproachSummary;
   /** How the reference solution reads under the same classifier, when present. */
   referenceApproach: ApproachSummary | null;
@@ -53,6 +56,7 @@ export function reviewSolution(input: SolutionReviewInput): SolutionReview {
   const structure = analyzeStructure(input.code, input.language);
   const complexity = estimateComplexity(structure);
   const approach = classifyApproach(structure);
+  const spaceComplexity = analyzeCodeDetails(input.code, input.language).spaceComplexity;
 
   const targetProfile = parseGrowth(input.targetTime);
   const targetLabel = targetProfile ? growthLabel(targetProfile) : null;
@@ -73,6 +77,7 @@ export function reviewSolution(input: SolutionReviewInput): SolutionReview {
 
   return {
     complexity,
+    spaceComplexity,
     approach,
     referenceApproach,
     referenceApproachLabel: input.referenceApproachLabel?.trim() || null,

@@ -72,7 +72,7 @@ export default {
     let object;
     try {
       object = await catalog.fetch(cleanRequest, env, ctx);
-      if (object.status !== 404) return finish(object);
+      if (object.status !== 404 && object.status < 500) return finish(object);
       await object.body?.cancel?.().catch(() => {});
     } catch (err) {
       logEvent('warn', requestId, 'primary catalog read failed; trying hub fallback', {
@@ -108,7 +108,7 @@ export default {
     if (![200, 206, 304, 416].includes(fallback.status) ||
         ([200, 206].includes(fallback.status) && !SAFE_TYPE.test(fallback.headers.get('content-type') ?? ''))) {
       await fallback.body?.cancel?.().catch(() => {});
-      if (!object) return finish(new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } }));
+      if (!object || object.status >= 500) return finish(new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } }));
       return finish(new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }));
     }
     const resultHeaders = new Headers();

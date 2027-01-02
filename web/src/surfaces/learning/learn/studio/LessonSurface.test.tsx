@@ -382,13 +382,16 @@ describe('LessonSurface', () => {
     withNotebookSkinOff();
     const { container } = render(<LessonSurface item={item} />);
     const scroll = container.querySelector<HTMLElement>('.lesson-surface__scroll')!;
+    const spreadPages = container.querySelector<HTMLElement>('.overview-book-spread__pages')!;
     fireEvent.change(screen.getByRole('combobox', { name: 'Jump to section' }), {
       target: { value: 'lesson-core-idea-1' },
     });
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Core idea' }));
     scroll.scrollTop = 200;
+    spreadPages.scrollTop = 200;
     fireEvent.click(screen.getByRole('button', { name: 'Top' }));
     expect(scroll.scrollTop).toBe(0);
+    expect(spreadPages.scrollTop).toBe(0);
     expect(document.activeElement).toBe(
       screen.getByRole('heading', { name: 'Sorting by invariant' }),
     );

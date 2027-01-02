@@ -139,30 +139,3 @@ export function useTiltPlate<T extends HTMLElement = HTMLDivElement>(maxDeg = 3.
 
   return { ref, onPointerMove, onPointerLeave };
 }
-
-/**
- * Ease-out count-up animation for telemetry numerals, resolving immediately
- * when reduced motion is active or target is non-positive.
- */
-export function useAnimatedCount(target: number, durationMs = 760): number {
-  const [value, setValue] = useState(() => (readReducedMotion() || target <= 0 ? target : 0));
-
-  useEffect(() => {
-    if (target <= 0 || readReducedMotion() || typeof window.requestAnimationFrame !== 'function') {
-      setValue(target);
-      return;
-    }
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(target * eased));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [durationMs, target]);
-
-  return value;
-}

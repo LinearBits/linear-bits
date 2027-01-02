@@ -42,6 +42,9 @@ export interface AppHeaderState {
 interface AppHeaderApi {
   setState: (patch: Partial<AppHeaderState>) => void;
   setActionsHost: (node: HTMLDivElement | null) => void;
+  setContextHost: (node: HTMLDivElement | null) => void;
+  setContextMounted: (mounted: boolean) => void;
+  setSidebarPulseHost: (node: HTMLDivElement | null) => void;
   setExtraNotificationsHost: (node: HTMLDivElement | null) => void;
   setExtraNotificationCount: (count: number) => void;
   registerExtraNotificationsClose: (fn: (() => void) | null) => void;
@@ -70,6 +73,9 @@ const DEFAULT_STATE: AppHeaderState = {
 const AppHeaderApiContext = createContext<AppHeaderApi | null>(null);
 const AppHeaderStateContext = createContext<AppHeaderState>(DEFAULT_STATE);
 const AppHeaderHostContext = createContext<HTMLDivElement | null>(null);
+const AppHeaderContextHostContext = createContext<HTMLDivElement | null>(null);
+const AppHeaderContextMountedContext = createContext<boolean>(false);
+const SidebarPulseHostContext = createContext<HTMLDivElement | null>(null);
 const AppHeaderExtraNotificationsContext = createContext<ExtraNotificationsState>(
   DEFAULT_EXTRA_NOTIFICATIONS,
 );
@@ -77,6 +83,9 @@ const AppHeaderExtraNotificationsContext = createContext<ExtraNotificationsState
 export function AppHeaderProvider({ children }: { children: ReactNode }) {
   const [state, setStateRaw] = useState<AppHeaderState>(DEFAULT_STATE);
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const [contextHost, setContextHost] = useState<HTMLDivElement | null>(null);
+  const [contextMountCount, setContextMountCount] = useState(0);
+  const [sidebarPulseHost, setSidebarPulseHost] = useState<HTMLDivElement | null>(null);
   const [extraHost, setExtraHost] = useState<HTMLDivElement | null>(null);
   const [extraCount, setExtraCount] = useState(0);
   const [extraClose, setExtraClose] = useState<(() => void) | null>(null);
@@ -105,16 +114,29 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
     extraClose?.();
   }, [extraClose]);
 
+  const setContextMounted = useCallback((mounted: boolean) => {
+    setContextMountCount((count) => Math.max(0, count + (mounted ? 1 : -1)));
+  }, []);
+
   const api = useMemo<AppHeaderApi>(
     () => ({
       setState,
       setActionsHost,
+      setContextHost,
+      setContextMounted,
+      setSidebarPulseHost,
       setExtraNotificationsHost: setExtraHost,
       setExtraNotificationCount,
       registerExtraNotificationsClose,
       closeExtraNotifications,
     }),
-    [setState, setExtraNotificationCount, registerExtraNotificationsClose, closeExtraNotifications],
+    [
+      setState,
+      setContextMounted,
+      setExtraNotificationCount,
+      registerExtraNotificationsClose,
+      closeExtraNotifications,
+    ],
   );
 
   const extra = useMemo<ExtraNotificationsState>(
@@ -126,9 +148,15 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
     <AppHeaderApiContext.Provider value={api}>
       <AppHeaderStateContext.Provider value={state}>
         <AppHeaderHostContext.Provider value={actionsHost}>
-          <AppHeaderExtraNotificationsContext.Provider value={extra}>
-            {children}
-          </AppHeaderExtraNotificationsContext.Provider>
+          <AppHeaderContextHostContext.Provider value={contextHost}>
+            <AppHeaderContextMountedContext.Provider value={contextMountCount > 0}>
+              <SidebarPulseHostContext.Provider value={sidebarPulseHost}>
+                <AppHeaderExtraNotificationsContext.Provider value={extra}>
+                  {children}
+                </AppHeaderExtraNotificationsContext.Provider>
+              </SidebarPulseHostContext.Provider>
+            </AppHeaderContextMountedContext.Provider>
+          </AppHeaderContextHostContext.Provider>
         </AppHeaderHostContext.Provider>
       </AppHeaderStateContext.Provider>
     </AppHeaderApiContext.Provider>
@@ -143,9 +171,35 @@ export function useAppHeaderActionsAvailable(): boolean {
   return useContext(AppHeaderHostContext) != null;
 }
 
+export function useAppHeaderContextMounted(): boolean {
+  return useContext(AppHeaderContextMountedContext);
+}
+
+export function useSidebarPulseHostSetter(): ((node: HTMLDivElement | null) => void) | null {
+  return useContext(AppHeaderApiContext)?.setSidebarPulseHost ?? null;
+}
+
+export function SidebarPulsePortal({ children }: { children: ReactNode }) {
+  const host = useContext(SidebarPulseHostContext);
+  if (!host) return null;
+  return createPortal(children, host);
+}
+
 export function AppHeaderActions({ children }: { children: ReactNode }) {
   const api = useContext(AppHeaderApiContext);
   const host = useContext(AppHeaderHostContext);
+  if (!api || !host) return null;
+  return createPortal(children, host);
+}
+
+export function AppHeaderContextPortal({ children }: { children: ReactNode }) {
+  const api = useContext(AppHeaderApiContext);
+  const host = useContext(AppHeaderContextHostContext);
+  useEffect(() => {
+    if (!api || !host) return undefined;
+    api.setContextMounted(true);
+    return () => api.setContextMounted(false);
+  }, [api, host]);
   if (!api || !host) return null;
   return createPortal(children, host);
 }

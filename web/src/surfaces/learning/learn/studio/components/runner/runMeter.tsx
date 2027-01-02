@@ -549,7 +549,7 @@ export function OutOfTokensNotice({
                 lede: outOfTokensUpgradeLede(label, cost, balance),
               })
             }
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-[var(--accent-contrast)] transition hover:opacity-90"
+            className="inline-flex items-center gap-1.5 rounded-lg border-0 bg-primary-solid px-2.5 py-1.5 text-[length:var(--fs-xs)] font-semibold text-primary-solid-foreground shadow-[var(--button-shadow-raised)] transition-colors hover:bg-primary-solid-hover"
           >
             <SparklesIcon className="h-3.5 w-3.5" aria-hidden />
             Become Pro

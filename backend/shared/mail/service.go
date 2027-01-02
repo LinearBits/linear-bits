@@ -229,6 +229,9 @@ func (s *Service) bumpLocal(now time.Time) int {
 // SendPlain wraps plaintext in the branded email shell and sends it, with the
 // plaintext itself as the text part.
 func (s *Service) SendPlain(ctx context.Context, to, subject, plainBody string) error {
+	if !s.Available() || s.renderer == nil {
+		return nil
+	}
 	return s.deliver(ctx, Message{
 		To: to, Subject: subject,
 		HTML: wrapPlainText(subject, plainBody, PlainTextOptions{}, s.renderer.footer),
@@ -240,6 +243,9 @@ func (s *Service) SendPlain(ctx context.Context, to, subject, plainBody string) 
 // in: hitting Reply answers them instead of our own sending address. An
 // unusable replyTo is dropped, never the alert.
 func (s *Service) SendPlainReplyTo(ctx context.Context, to, subject, plainBody, replyTo string) error {
+	if !s.Available() || s.renderer == nil {
+		return nil
+	}
 	address, ok := replyToAddress(replyTo)
 	if !ok && strings.TrimSpace(replyTo) != "" {
 		slog.Warn("mail: reply-to omitted; not a single valid address", "subject", subject)

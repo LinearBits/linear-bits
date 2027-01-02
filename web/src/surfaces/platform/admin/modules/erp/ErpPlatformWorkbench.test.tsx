@@ -165,8 +165,11 @@ describe('ErpPlatformWorkbench', () => {
       screen.getByRole('region', { name: 'ERP platform console' }).getAttribute('aria-busy'),
     ).toBe('false');
     fireEvent.click(await screen.findByRole('button', { name: /Open .* module catalog/ }));
-    const toggleBtn = await screen.findByRole('button', { name: 'Disable Sales' });
-    expect((toggleBtn as HTMLButtonElement).disabled).toBe(true);
+    const toggle = await screen.findByRole<HTMLButtonElement>('switch', {
+      name: 'Sales enabled',
+      checked: true,
+    });
+    expect(toggle.disabled).toBe(true);
 
     // Tab switching remains active in view-only mode.
     fireEvent.click(screen.getByRole('button', { name: 'DLQ' }));

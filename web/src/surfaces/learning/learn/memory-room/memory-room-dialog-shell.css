@@ -160,8 +160,8 @@
 }
 
 .memory-room-dialog-shell__close:hover {
-  border-color: color-mix(in srgb, #f97066 48%, var(--border, #394149));
-  background: color-mix(in srgb, #f97066 22%, var(--memory-room-shell-surface-2));
+  border-color: color-mix(in srgb, var(--bad, #ea6a64) 48%, var(--border, #394149));
+  background: color-mix(in srgb, var(--bad, #ea6a64) 22%, var(--memory-room-shell-surface-2));
 }
 
 .memory-room-dialog-shell__control svg {
@@ -209,12 +209,12 @@
   max-width: min(24rem, calc(100% - 1.3rem));
   margin: 0;
   padding: 0.45rem 0.65rem;
-  border: 1px solid color-mix(in srgb, #fec84b 42%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn, #f2af48) 42%, transparent);
   border-radius: 0.55rem;
   /* Fixed pair: this chip sits on its own dark fill, not on a themed surface,
      so the ink is defined beside the fill rather than pulled from --ink. */
   --memory-room-notice-ink: #fee9a8;
-  background: color-mix(in srgb, #171b18 90%, #fec84b);
+  background: color-mix(in srgb, #181a19 90%, var(--warn, #f2af48));
   color: var(--memory-room-notice-ink);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.35);
   font-size: 0.72rem;

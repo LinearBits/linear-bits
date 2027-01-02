@@ -14,7 +14,7 @@ import {
   closeInterviewSetup,
   openInterviewSetup,
   useInterviewSetupRequest,
-} from './interviewSetupStore';
+} from '@/store/learn/interviewSetupStore';
 import { InterviewSetupDialog } from './InterviewSetupDialog';
 
 function shouldAutoPrompt(route: string | null | undefined): boolean {

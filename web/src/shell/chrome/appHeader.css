@@ -44,8 +44,7 @@
 }
 
 .app-header[data-product] {
-  background: var(--surface, var(--bg));
-  box-shadow: 0 1px 0 color-mix(in oklab, var(--text) 3%, transparent);
+  background: var(--studio, var(--bg));
 }
 
 .app-header[data-product] .app-header__brand-mark {
@@ -73,19 +72,35 @@
   }
 
   .app-header[data-product] .app-header__search {
-    background: var(--surface-2);
-    border-color: var(--border-muted, var(--border));
-    border-radius: 0.5rem;
+    background: var(--field);
+    border-color: var(--border-control, var(--border));
+    border-radius: 0.375rem;
   }
 }
 
 .app-header__left,
+.app-header__context,
 .app-header__center,
 .app-header__actions,
 .app-header__page-actions {
   display: flex;
   align-items: center;
   min-inline-size: 0;
+}
+
+.app-header__context:empty {
+  display: none;
+}
+
+.app-header__context:not(:empty)::before {
+  content: '';
+  display: block;
+  flex: none;
+  inline-size: 1px;
+  block-size: 1rem;
+  margin-inline-end: 0.375rem;
+  rotate: 18deg;
+  background: var(--border-strong, var(--edge, var(--border)));
 }
 
 .app-header__left {
@@ -117,8 +132,23 @@
 }
 
 .app-header__utility-cluster .app-header__search {
-  inline-size: clamp(8.25rem, 11vw, 12rem);
+  inline-size: clamp(10rem, 15vw, 15.5rem);
   margin-inline-end: 0.25rem;
+}
+
+/* Wide centered command bar occupying the empty header center on signed-in ERP. */
+.app-header__command-center {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline: 0.75rem;
+}
+
+.app-header__search--center {
+  inline-size: 100%;
+  max-inline-size: 26rem;
+  justify-content: start;
 }
 
 /* The quick actions load after the header, so their column is reserved here. */

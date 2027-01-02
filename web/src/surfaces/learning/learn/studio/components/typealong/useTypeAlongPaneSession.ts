@@ -113,7 +113,7 @@ export function useTypeAlongPaneSession({
 
   const restart = useCallback(() => {
     restartSession(sessionId);
-    surfaceRef.current?.focus();
+    surfaceRef.current?.focus({ preventScroll: true });
   }, [sessionId, surfaceRef]);
 
   const handleResetStats = useCallback(() => {

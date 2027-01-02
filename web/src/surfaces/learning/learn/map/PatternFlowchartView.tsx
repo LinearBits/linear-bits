@@ -11,6 +11,7 @@ import {
   CircleIcon,
   CopyIcon,
   RotateCcwIcon,
+  ZapIcon,
 } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -23,10 +24,17 @@ import {
   PATTERN_FLOWCHART_NODES,
   type FlowchartPatternResult,
 } from '@/domain/learn/patternFlowchart';
+import {
+  TEMPLATE_LANGS,
+  templateForLanguage,
+  type TemplateLang,
+} from '@/domain/learn/patternTemplatesMultiLang';
 import { cn } from '@/lib/utils/cn';
 import { useLearningStateResolver } from '@/store/study';
 import { ProblemListPickerPopover } from '@/surfaces/learning/learn/marks/ProblemListPickerPopover';
 import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveButton';
+import { ConstraintCalculatorWidget } from './ConstraintCalculatorWidget';
+import { PatternFlashTest } from './PatternFlashTest';
 
 const ALL_RESULTS: readonly FlowchartPatternResult[] = Object.values(
   PATTERN_FLOWCHART_NODES,
@@ -58,6 +66,8 @@ export function PatternFlowchartView({
   const learningStateFor = useLearningStateResolver();
   const [trail, setTrail] = useState<string[]>(['root']);
   const [inspecting, setInspecting] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [templateLang, setTemplateLang] = useState<TemplateLang>('python');
   const { copiedKey: copiedId, copy: copyWithFeedback } = useKeyedCopyFeedback<string>(1600);
   const { push: pushToast } = useToast();
 
@@ -110,8 +120,8 @@ export function PatternFlowchartView({
     return items;
   }, [catalog, currentNode]);
 
-  const copyTemplate = async (result: FlowchartPatternResult) => {
-    if (!(await copyWithFeedback(result.id, result.template))) {
+  const copyTemplate = async (result: FlowchartPatternResult, code: string) => {
+    if (!(await copyWithFeedback(`${result.id}:${templateLang}`, code))) {
       pushToast("Couldn't copy to the clipboard.", 'bad');
     }
   };
@@ -137,6 +147,18 @@ export function PatternFlowchartView({
             onClick={() => setInspecting(true)}
           >
             Decision guide
+          </button>
+          <button
+            tabIndex={0}
+            type="button"
+            data-testid="flowchart-quiz-me-btn"
+            className="atlas-btn"
+            onClick={() => {
+              setQuizOpen(true);
+              setInspecting(true);
+            }}
+          >
+            <ZapIcon size={13} aria-hidden="true" /> Quiz me
           </button>
           <select
             tabIndex={0}
@@ -207,6 +229,30 @@ export function PatternFlowchartView({
           </div>
         </div>
 
+        <ConstraintCalculatorWidget />
+
+        <div className="flex items-center justify-end">
+          <button
+            tabIndex={0}
+            type="button"
+            aria-pressed={quizOpen}
+            onClick={() => setQuizOpen((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-accent"
+          >
+            <ZapIcon className="size-3.5" aria-hidden="true" />
+            <span>{quizOpen ? 'Hide Flash-Test' : 'Quiz Me on Pattern Recognition'}</span>
+          </button>
+        </div>
+
+        {quizOpen ? (
+          <PatternFlashTest
+            onInspectPattern={(resultId) => {
+              setQuizOpen(false);
+              jumpDirect(resultId);
+            }}
+          />
+        ) : null}
+
         {/* Interactive Decision Node or Pattern Diagnosis */}
         {currentNode.kind === 'question' ? (
           <section className="space-y-4 rounded-lg border border-border-default bg-surface-100 p-5">
@@ -244,9 +290,9 @@ export function PatternFlowchartView({
         ) : (
           <section
             data-testid={`flowchart-result-${currentNode.id}`}
-            className="grid gap-4 rounded-lg border border-border-default bg-surface-100 p-5 lg:grid-cols-12"
+            className="flex flex-col gap-4 rounded-lg border border-border-default bg-surface-100 p-4"
           >
-            <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-wider text-accent">
@@ -277,34 +323,73 @@ export function PatternFlowchartView({
                 </ul>
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
-                    Reusable skeleton template
-                  </span>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    onClick={() => void copyTemplate(currentNode)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[12px] text-ink2 transition hover:border-border-stronger hover:text-ink pointer-coarse:min-h-11"
-                  >
-                    {copiedId === currentNode.id ? (
-                      <>
-                        <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <CopyIcon className="h-3 w-3" aria-hidden="true" />
-                        Copy
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="m-0 overflow-x-auto rounded-md border border-border-muted bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
-                  <code>{currentNode.template}</code>
-                </pre>
-              </div>
+              {(() => {
+                const resolved = templateForLanguage(
+                  currentNode.id,
+                  currentNode.template,
+                  templateLang,
+                );
+                return (
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">
+                        Reusable skeleton template
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <div
+                          role="group"
+                          aria-label="Template language"
+                          className="inline-flex items-center gap-0.5 rounded-md border border-border-default bg-studio p-0.5"
+                        >
+                          {TEMPLATE_LANGS.map((langOption) => (
+                            <button
+                              key={langOption.id}
+                              tabIndex={0}
+                              type="button"
+                              aria-pressed={templateLang === langOption.id}
+                              onClick={() => setTemplateLang(langOption.id)}
+                              className={cn(
+                                'rounded px-2 py-0.5 text-xs font-medium transition-colors',
+                                templateLang === langOption.id
+                                  ? 'bg-accent-bg font-semibold text-accent'
+                                  : 'text-ink3 hover:text-ink',
+                              )}
+                            >
+                              {langOption.label}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          tabIndex={0}
+                          type="button"
+                          onClick={() => void copyTemplate(currentNode, resolved.code)}
+                          className="inline-flex min-h-8 items-center gap-1 rounded border border-border-default bg-studio px-2 py-0.5 text-[12px] text-ink2 transition hover:border-border-stronger hover:text-ink pointer-coarse:min-h-11"
+                        >
+                          {copiedId === `${currentNode.id}:${templateLang}` ? (
+                            <>
+                              <CheckIcon className="h-3 w-3 text-good" aria-hidden="true" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <CopyIcon className="h-3 w-3" aria-hidden="true" />
+                              Copy
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    <pre className="m-0 overflow-x-auto rounded-md border border-border-muted bg-studio p-3 font-mono text-xs leading-relaxed text-ink">
+                      <code>{resolved.code}</code>
+                    </pre>
+                    {resolved.fallbackToDefault ? (
+                      <p className="m-0 text-xs text-ink3">
+                        Showing reference skeleton for this pattern.
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })()}
 
               <div className="flex items-start gap-2 rounded-md border border-warn/30 bg-warnbg p-3 text-xs text-ink2">
                 <AlertTriangleIcon
@@ -318,7 +403,7 @@ export function PatternFlowchartView({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
+            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">

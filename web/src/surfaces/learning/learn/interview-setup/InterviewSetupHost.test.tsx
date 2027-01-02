@@ -13,7 +13,7 @@ import {
   closeInterviewSetup,
   interviewSetupRequest,
   resetInterviewSetupForTests,
-} from './interviewSetupStore';
+} from '@/store/learn/interviewSetupStore';
 
 const access = vi.hoisted(() => ({
   canMark: true,

@@ -220,8 +220,13 @@ func (h *questionSetHandler) readAudio(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	qid := r.PathValue("questionId")
+	if qid == "" || len(qid) > 200 || !utf8.ValidString(qid) || strings.ContainsRune(qid, 0) {
+		missingSet(w)
+		return
+	}
 	row, err := h.queries.ReadQuestionAudio(r.Context(), sqlcgen.ReadQuestionAudioParams{
-		SetID: id, OwnerProfileID: owner, QuestionID: r.PathValue("questionId"),
+		SetID: id, OwnerProfileID: owner, QuestionID: qid,
 	})
 	if err != nil {
 		setError(w, r, err)

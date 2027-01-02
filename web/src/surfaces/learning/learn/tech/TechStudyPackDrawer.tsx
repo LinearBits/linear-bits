@@ -2,7 +2,7 @@ import { countLabel } from '@/lib/utils/plural';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckIcon, CopyIcon, LockIcon, PrinterIcon, Trash2Icon, XIcon } from 'lucide-react';
 import type { TechSkillDef } from '@/content/techSkills.data';
@@ -37,9 +37,16 @@ export function TechStudyPackDrawer({
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, dialogRef, { onEscape: onClose });
 
-  if (!open) return null;
-
   const items = controller.studyPackItems;
+  const previewHtml = useMemo(
+    () =>
+      open && items.length > 0
+        ? buildTechStudyPackPrintHtml(items, skillById, { embed: true })
+        : '',
+    [items, open, skillById],
+  );
+
+  if (!open) return null;
 
   const handleCopyMarkdown = () => {
     if (!items.length) return;
@@ -98,7 +105,11 @@ export function TechStudyPackDrawer({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="tech-pack-drawer">
+      <div
+        className={
+          items.length > 0 ? 'tech-pack-drawer tech-pack-drawer--wide' : 'tech-pack-drawer'
+        }
+      >
         <div className="tech-pack-drawer__head">
           <div>
             <span className="tech-drill-card__eyebrow">Cross-Topic Print Cart</span>
@@ -127,41 +138,58 @@ export function TechStudyPackDrawer({
               </p>
             </div>
           ) : (
-            <ul className="space-y-2">
-              {items.map((item) => {
-                const skill = skillById.get(item.skillId);
-                return (
-                  <li key={item.id} className="tech-pack-item">
-                    <div className="min-w-0 flex-1">
-                      <span className="tech-facet mr-1.5">{item.kind}</span>
+            <div className="tech-pack-drawer__columns">
+              <ul className="space-y-2">
+                {items.map((item) => {
+                  const skill = skillById.get(item.skillId);
+                  return (
+                    <li key={item.id} className="tech-pack-item">
+                      <div className="min-w-0 flex-1">
+                        <span className="tech-facet mr-1.5">{item.kind}</span>
+                        <button
+                          tabIndex={0}
+                          type="button"
+                          className="text-left text-xs font-medium text-ink hover:underline"
+                          onClick={() => {
+                            onSelectSkill(item.skillId);
+                            onClose();
+                          }}
+                        >
+                          {item.label}
+                        </button>
+                        {skill && item.kind !== 'skill' ? (
+                          <p className="mt-0.5 text-2xs text-ink3">{skill.name}</p>
+                        ) : null}
+                      </div>
                       <button
                         tabIndex={0}
                         type="button"
-                        className="text-left text-xs font-medium text-ink hover:underline"
-                        onClick={() => {
-                          onSelectSkill(item.skillId);
-                          onClose();
-                        }}
+                        className="tech-topic-card__icon-btn"
+                        aria-label={`Remove ${item.label} from Study Pack`}
+                        onClick={() => controller.removeStudyPackItem(item.id)}
                       >
-                        {item.label}
+                        <Trash2Icon className="h-3.5 w-3.5" />
                       </button>
-                      {skill && item.kind !== 'skill' ? (
-                        <p className="mt-0.5 text-2xs text-ink3">{skill.name}</p>
-                      ) : null}
-                    </div>
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      className="tech-topic-card__icon-btn"
-                      aria-label={`Remove ${item.label} from Study Pack`}
-                      onClick={() => controller.removeStudyPackItem(item.id)}
-                    >
-                      <Trash2Icon className="h-3.5 w-3.5" />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+                    </li>
+                  );
+                })}
+              </ul>
+              <section className="tech-pack-drawer__preview" aria-label="Print preview">
+                <div className="tech-pack-drawer__preview-head">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink2">
+                    <PrinterIcon className="h-3.5 w-3.5 text-ink3" aria-hidden />
+                    Print preview
+                  </span>
+                  <span className="text-2xs text-ink3">Ruled notebook</span>
+                </div>
+                <iframe
+                  title="Study Pack print preview"
+                  sandbox=""
+                  srcDoc={previewHtml}
+                  className="tech-pack-drawer__preview-frame"
+                />
+              </section>
+            </div>
           )}
         </div>
 

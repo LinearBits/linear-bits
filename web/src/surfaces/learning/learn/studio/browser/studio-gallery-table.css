@@ -321,6 +321,14 @@
   scroll-padding-top: 2.25rem;
 }
 
+/* Fixed columns fit by design above 28rem; clip subpixel collapsed-border
+   bleed so wide desktop panes do not grow a 2px horizontal scrollbar. */
+@container library-table (min-width: 28rem) {
+  .studio-library-table__scroller {
+    overflow-x: hidden;
+  }
+}
+
 .studio-library-table__grid {
   width: 100%;
   border-collapse: collapse;
@@ -421,7 +429,7 @@
 }
 
 .studio-library-table__th--diff {
-  width: 5.25rem;
+  width: 6rem;
 }
 
 .studio-library-table__th--time {
@@ -730,7 +738,7 @@
 }
 
 .studio-library-table__diff {
-  width: 5.25rem;
+  width: 6rem;
   white-space: nowrap;
 }
 

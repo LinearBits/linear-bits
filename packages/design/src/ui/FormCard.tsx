@@ -77,7 +77,7 @@ export function FormCardHeader({
     <div
       data-slot="form-card-header"
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-b border-edge px-4 py-3',
+        'flex flex-wrap items-center justify-between gap-2 border-b border-border-default px-4 py-2.5',
         className,
       )}
     >
@@ -108,7 +108,7 @@ export function FormCardContent({
     <div
       data-slot="form-card-content"
       className={cn(
-        divided ? 'divide-y divide-border-muted [&>*]:px-4 [&>*]:py-3.5' : 'space-y-3.5 p-4',
+        divided ? 'divide-y divide-border-muted [&>*]:px-4 [&>*]:py-3' : 'space-y-3 p-3.5',
         className,
       )}
       {...props}
@@ -159,7 +159,7 @@ export function FormCardFooter({
       }}
       data-dirty={dirty ? 'true' : undefined}
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-t border-edge bg-surface-75 px-4 py-2.5',
+        'flex flex-wrap items-center justify-between gap-2 border-t border-border-default bg-field px-4 py-2',
         className,
       )}
       {...props}
@@ -397,11 +397,11 @@ export function RadioGroupStackedItem({
     <label
       data-state={checked ? 'checked' : 'unchecked'}
       className={cn(
-        'group relative flex w-full cursor-pointer items-start gap-3 border border-edge bg-surface-75 px-3.5 py-2.5 text-start transition-colors first:rounded-t-[var(--radius)] last:rounded-b-[var(--radius)] pointer-coarse:min-h-11',
+        'group relative flex w-full cursor-pointer items-start gap-3 border border-border-default bg-panel px-3.5 py-2.5 text-start transition-colors duration-150 first:rounded-t-[var(--radius)] last:rounded-b-[var(--radius)] pointer-coarse:min-h-11',
         checked
-          ? 'z-[1] border-border-control bg-panel2/80 text-ink'
-          : 'hover:z-[1] hover:border-border-control hover:bg-panel2/50',
-        'has-[:focus-visible]:z-[2] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/70 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
+          ? 'z-[1] border-border-control-hover bg-surface-200/70 text-ink'
+          : 'hover:z-[1] hover:border-border-control hover:bg-surface-200/35',
+        'has-[:focus-visible]:z-[2] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/60 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
         isDisabled && 'cursor-not-allowed opacity-50',
         className,
       )}
@@ -420,7 +420,7 @@ export function RadioGroupStackedItem({
           aria-hidden="true"
           className={cn(
             'mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border transition-colors',
-            checked ? 'border-accent bg-accent/15' : 'border-border-control bg-panel',
+            checked ? 'border-accent bg-accent/15' : 'border-border-control bg-field',
           )}
         >
           {checked ? <span className="size-2 rounded-full bg-accent" /> : null}
@@ -495,11 +495,11 @@ export function RadioGroupCardItem({
       data-state={checked ? 'checked' : 'unchecked'}
       className={cn(
         focusRing,
-        'group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-[var(--card-radius,var(--radius))] border p-2.5 text-start transition-[border-color,background-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.985] motion-reduce:transition-none motion-reduce:active:scale-100 pointer-coarse:min-h-11',
+        'group relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-[var(--card-radius,var(--radius))] border p-2.5 text-start transition-[border-color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.98] motion-reduce:transition-none pointer-coarse:min-h-11',
         checked
-          ? 'border-accent bg-accent/8 text-ink shadow-[var(--card-shadow,none)]'
-          : 'border-edge bg-panel shadow-[var(--card-shadow,none)] hover:border-border-control-hover hover:bg-surface-75 hover:shadow-[var(--card-shadow-hover,none)]',
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/70 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
+          ? 'border-border-brand bg-accent/6 text-ink'
+          : 'border-border-default bg-panel hover:border-border-control-hover hover:bg-surface-200/35',
+        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/60 has-[:focus-visible]:ring-offset-1 has-[:focus-visible]:ring-offset-bg',
         isDisabled && 'cursor-not-allowed opacity-50',
         className,
       )}
@@ -520,7 +520,7 @@ export function RadioGroupCardItem({
             aria-hidden="true"
             className={cn(
               'mt-0.5 grid size-3.5 shrink-0 place-items-center rounded-full border transition-colors',
-              checked ? 'border-accent bg-accent/15' : 'border-border-control bg-panel',
+              checked ? 'border-accent bg-accent/15' : 'border-border-control bg-field',
             )}
           >
             {checked ? <span className="size-1.5 rounded-full bg-accent" /> : null}
@@ -563,7 +563,7 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   return (
     <div
       data-slot="card-header"
-      className={cn('flex flex-col gap-1 border-b border-border-muted px-4 py-3', className)}
+      className={cn('flex flex-col gap-0.5 border-b border-border-default px-4 py-2.5', className)}
       {...props}
     />
   );
@@ -598,7 +598,7 @@ export function CardFooter({ className, ...props }: HTMLAttributes<HTMLDivElemen
     <div
       data-slot="card-footer"
       className={cn(
-        'flex flex-wrap items-center justify-between gap-2 border-t border-border-muted bg-surface-75 px-4 py-2.5',
+        'flex flex-wrap items-center justify-between gap-2 border-t border-border-default bg-field px-4 py-2',
         className,
       )}
       {...props}

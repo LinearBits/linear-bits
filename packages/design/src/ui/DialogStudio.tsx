@@ -41,6 +41,19 @@ export {
   type QuickFillChipsProps,
   type QuickFillOption,
 } from './DialogStudioChoices';
+export {
+  DialogStepFooter,
+  DialogStepTabs,
+  dialogTabPanelProps,
+  useDialogTabs,
+  type DialogStepFooterProps,
+  type DialogStepTabItem,
+  type DialogStepTabsProps,
+  type DialogStepTabsSurface,
+  type DialogStepTabStatus,
+  type UseDialogTabsOptions,
+  type UseDialogTabsResult,
+} from './DialogStudioTabs';
 
 /* ── LivePreviewBlock (read-only generated preview + optional inline editor slot) ── */
 
@@ -185,7 +198,7 @@ export function FormProgressPill({
     <>
       <span
         aria-hidden="true"
-        className="relative h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-panel2"
+        className="relative h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-edge/80"
       >
         <span
           className={cn(
@@ -208,7 +221,7 @@ export function FormProgressPill({
         data-slot="form-progress-pill"
         className={cn(
           focusRing,
-          'inline-flex max-w-full items-center gap-2 rounded-full border border-edge bg-panel px-2.5 py-0.5 text-[12px] font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink pointer-coarse:min-h-9',
+          'inline-flex max-w-full items-center gap-2 rounded-full border border-edge bg-surface-75 px-2.5 py-0.5 text-[12px] font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink pointer-coarse:min-h-9',
           className,
         )}
       >
@@ -222,7 +235,7 @@ export function FormProgressPill({
       data-slot="form-progress-pill"
       className={cn(
         'inline-flex max-w-full items-center gap-2 rounded-full border px-2.5 py-0.5 text-[12px] font-medium',
-        done ? 'border-good/35 bg-good/10 text-good' : 'border-edge bg-panel text-ink2',
+        done ? 'border-good/35 bg-good/10 text-good' : 'border-edge bg-surface-75 text-ink2',
         className,
       )}
     >

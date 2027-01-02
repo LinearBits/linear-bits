@@ -218,9 +218,13 @@ func (h *Handler) listPromoRedemptions(ctx context.Context, id string, start, en
 			e := s.Email
 			email = &e
 		}
-		pid := r.ProfileID
+		var pidPtr *string
+		if r.ProfileID != "" {
+			pid := r.ProfileID
+			pidPtr = &pid
+		}
 		items[i] = promoRedemptionRow{
-			ID: r.ID, ProfileID: &pid, Email: email, PlanID: r.PlanID,
+			ID: r.ID, ProfileID: pidPtr, Email: email, PlanID: r.PlanID,
 			Interval: r.Interval, TrialDays: r.TrialDays, Status: r.Status,
 			StartedAt:         r.StartedAt.UTC().Format(time.RFC3339),
 			TrialStartedAt:    rfc3339Ptr(r.TrialStartedAt),

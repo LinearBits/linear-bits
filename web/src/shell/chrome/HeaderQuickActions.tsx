@@ -4,7 +4,6 @@ import { useJobsAccess } from '@/hooks/useJobsAccess';
 import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import { FocusTimerChip } from './HeaderFocusTimer';
 import { HeaderQuickButton, type HeaderQuickAction } from './HeaderQuickButton';
 
 const HeaderStartMenu = lazy(() =>
@@ -69,7 +68,6 @@ export function HeaderQuickActions({
       ) : null}
       {mode === 'jobs' && jobsOpen ? <QuickLinks links={JOBS_LINKS} /> : null}
       {mode === 'erp' && !signedIn ? <QuickLinks links={ERP_GUEST_LINKS} /> : null}
-      {mode === 'learn' ? null : <FocusTimerChip onCleared={() => {}} />}
     </div>
   );
 }

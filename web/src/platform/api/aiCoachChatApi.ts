@@ -174,7 +174,15 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     );
     throw new Error(coachErrorMessage(res.status, msg?.trim()));
   }
-  return (await res.json()) as T;
+  const text = await res.text();
+  if (!text.trim()) {
+    throw new Error('The server returned an empty response. Please try again.');
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error('The server returned an unexpected response. Please try again.');
+  }
 }
 
 export async function getAiCoachStatus(signal?: AbortSignal): Promise<AiCoachStatusResponse> {
@@ -182,11 +190,11 @@ export async function getAiCoachStatus(signal?: AbortSignal): Promise<AiCoachSta
 }
 
 export async function listAiCoachThreads(signal?: AbortSignal): Promise<AiCoachThread[]> {
-  const data = await fetchJson<{ threads: AiCoachThread[] }>(
+  const data = await fetchJson<{ threads?: AiCoachThread[] } | null>(
     '/api/ai-coach/threads',
     signal ? { signal } : undefined,
   );
-  return data.threads ?? [];
+  return Array.isArray(data?.threads) ? data.threads : [];
 }
 
 export async function createAiCoachThread(input: {
@@ -262,7 +270,15 @@ async function consumeCoachStream(
   }
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('text/event-stream') || !res.body) {
-    const json = (await res.json()) as AiCoachTurnResponse;
+    let json: AiCoachTurnResponse | null = null;
+    try {
+      json = (await res.json()) as AiCoachTurnResponse;
+    } catch {
+      throw new Error('The server returned an unexpected response. Please try again.');
+    }
+    if (!json || typeof json !== 'object' || typeof json.thread?.id !== 'string') {
+      throw new Error('The server returned an incomplete AI Coach response. Please try again.');
+    }
     onEvent({ type: 'done', response: json });
     return json;
   }
@@ -286,7 +302,9 @@ async function consumeCoachStream(
     const rawData = dataLines.join('\n');
     let parsed: Record<string, unknown>;
     try {
-      parsed = JSON.parse(rawData) as Record<string, unknown>;
+      const candidate: unknown = JSON.parse(rawData);
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return;
+      parsed = candidate as Record<string, unknown>;
     } catch {
       return;
     }
@@ -329,8 +347,16 @@ async function consumeCoachStream(
       });
     } else if (eventName === 'done') {
       sawTerminal = true;
-      finalResponse = parsed as unknown as AiCoachTurnResponse;
-      onEvent({ type: 'done', response: finalResponse });
+      const candidate = parsed as unknown as AiCoachTurnResponse;
+      if (candidate?.thread && typeof candidate.thread.id === 'string') {
+        finalResponse = candidate;
+        onEvent({ type: 'done', response: finalResponse });
+      } else {
+        onEvent({
+          type: 'error',
+          error: 'AI Coach returned an incomplete response. Please try again.',
+        });
+      }
     }
   };
 

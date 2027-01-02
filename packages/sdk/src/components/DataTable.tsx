@@ -19,6 +19,8 @@ export interface DataTableColumn<Row> {
   readonly key: string;
   readonly header: string;
   readonly render: (row: Row) => ReactNode;
+  /** Applied to the column header and its body cells. */
+  readonly className?: string | undefined;
   readonly align?: 'left' | 'right' | undefined;
   readonly sortable?: boolean | undefined;
   /** Header read by screen readers only (an actions column). */
@@ -341,6 +343,7 @@ export function DataTable<Row>({
                     'whitespace-nowrap border-b border-edge px-[var(--erp-cell-x,0.625rem)] py-1.5 text-xs font-medium text-ink2',
                     column.sticky === 'right' &&
                       'sticky end-0 z-[3] border-s border-edge2 bg-panel2',
+                    column.className,
                   )}
                 >
                   {column.sortable && onSort ? (
@@ -392,7 +395,7 @@ export function DataTable<Row>({
                     id={pickerId}
                     role="dialog"
                     aria-label="Visible columns"
-                    className="absolute end-1 top-full z-20 mt-1 w-44 rounded-lg border border-edge bg-panel p-1.5 text-start shadow-lg"
+                    className="absolute end-1 top-full z-20 mt-1 w-44 rounded-[var(--card-radius,var(--radius))] bg-overlay p-1.5 text-start shadow-floating-panel"
                   >
                     <div className="mb-1 flex items-center justify-between px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-ink3">
                       <span>Columns</span>
@@ -537,6 +540,7 @@ export function DataTable<Row>({
                         column.align === 'right' && 'text-end tabular-nums',
                         column.sticky === 'right' &&
                           'sticky end-0 z-[1] border-s border-edge2 bg-panel group-hover/row:bg-panel2',
+                        column.className,
                       )}
                     >
                       {column.render(row)}

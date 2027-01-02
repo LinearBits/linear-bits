@@ -74,7 +74,7 @@ export function FilterPopover<T extends object, K extends keyof T = keyof T>({
           focusRing,
           'inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-[var(--radius)] border px-2.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11',
           active.length
-            ? 'border-border-control bg-control text-ink hover:border-border-control-hover'
+            ? 'border-0 raised-control-surface aria-expanded:bg-surface-200'
             : 'border-dashed border-border-stronger text-ink2 hover:bg-surface-100 hover:text-ink',
           className,
         )}
@@ -100,7 +100,7 @@ export function FilterPopover<T extends object, K extends keyof T = keyof T>({
             className="h-9 shrink-0 border-b border-border-default bg-transparent px-3 text-xs text-ink outline-none placeholder:text-ink3 pointer-coarse:h-11"
           />
         ) : null}
-        <div className="max-h-56 min-h-0 overflow-y-auto py-1">
+        <div className="max-h-56 min-h-0 overflow-y-auto p-1">
           {shown.length ? null : (
             <p role="status" className="m-0 px-3 py-2 text-xs text-ink3">
               No results found
@@ -112,7 +112,7 @@ export function FilterPopover<T extends object, K extends keyof T = keyof T>({
             return (
               <div
                 key={String(value)}
-                className="group flex min-h-8 items-center gap-2 px-3 hover:bg-surface-200 pointer-coarse:min-h-11"
+                className="group flex min-h-8 items-center gap-2 rounded-[var(--radius)] px-2 hover:bg-surface-200 focus-within:bg-surface-200 pointer-coarse:min-h-11"
               >
                 <input
                   id={id}

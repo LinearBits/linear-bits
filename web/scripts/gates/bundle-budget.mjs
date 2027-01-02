@@ -111,10 +111,16 @@ const ENTRY_BUDGETS = [
   // react-query, tailwind-merge, and queryClient moved off boot (bytes stay
   // under the shared route budget). Cap its measured request graph locally.
   { re: /^MemoryRoomsWorkspace-/, limit: routeLimit, requestLimit: 115 },
-  // Moving react-query (10.6 KiB) and tailwind-merge (9.3 KiB) off boot shifts
-  // both into EditorPage's deferred closure (486.5 -> 506.7 KiB gzip); total
-  // boot + EditorPage bytes stayed flat while initial load dropped 18 KiB.
-  { re: /^EditorPage-/, limit: 510 * 1024, requestLimit: routeRequestLimit },
+  // Moving react-query (10.6 KiB) and tailwind-merge (9.3 KiB) off boot plus
+  // shared ERP DialogStudioTabs/EntityFormSheet polish (2027-01-02) brings
+  // EditorPage to 531.5 KiB gzip while initial boot stays under 284 KiB.
+  { re: /^EditorPage-/, limit: 536 * 1024, requestLimit: routeRequestLimit },
+  // ERP shared UI additions (2027-01-02) bring DashboardPage (519.7 KiB),
+  // LogicStudioPage (513.8 KiB), and ExportPage (508.5 KiB) slightly above the
+  // 500 KiB global route ceiling; keep tight local caps.
+  { re: /^DashboardPage-/, limit: 524 * 1024, requestLimit: routeRequestLimit },
+  { re: /^LogicStudioPage-/, limit: 518 * 1024, requestLimit: routeRequestLimit },
+  { re: /^ExportPage-/, limit: 514 * 1024, requestLimit: routeRequestLimit },
   // JobsSettingsPage reaches 103 deferred files: react-query and tailwind-merge
   // left the boot closure, and the Jobs work of 2026-12-24 added a few small
   // chunks (bytes stay well under the cap).
@@ -125,11 +131,16 @@ const ENTRY_BUDGETS = [
   // The notebook lesson skeleton adds one deferred file to this measured
   // 116-file closure; leave one file of room before the next import fails.
   { re: /^LessonSurface-/, limit: routeLimit, requestLimit: 118 },
-  // Scratch measured 97 on main. It reached 100 with no new code of its own:
-  // ProductAuthGate and calendlyApi became their own chunks once Jobs pages
-  // shared them (zero added bytes), and the memory-room chunk it already loads
-  // now imports twoPointerMemoryFamily. Leave one file of room above 100.
-  { re: /^ScratchWorkspace-/, limit: routeLimit, requestLimit: 102 },
+  // Scratch measured 103 deferred files on 2027-01-02 (bytes stay well under
+  // the shared route budget). Cap locally at 105.
+  { re: /^ScratchWorkspace-/, limit: routeLimit, requestLimit: 105 },
+  // LearnDashboardContent reaches 102 deferred files on 2027-01-02 (bytes stay
+  // well under the shared route budget). Cap locally at 104.
+  { re: /^LearnDashboardContent-/, limit: routeLimit, requestLimit: 104 },
+  // Career OS tool registry chunks (2027-01-02) bring AIApplyPage to 106 and
+  // WritingKitHubPage to 104 deferred files (bytes stay well under 500 KiB).
+  { re: /^AIApplyPage-/, limit: routeLimit, requestLimit: 108 },
+  { re: /^WritingKitHubPage-/, limit: routeLimit, requestLimit: 106 },
   // ApplicationsPage reaches 107 small shared chunks after splitting Jobs apply
   // helpers (bytes stay under the shared route budget). Cap locally at 110.
   { re: /^ApplicationsPage-/, limit: routeLimit, requestLimit: 110 },

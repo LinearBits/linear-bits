@@ -40,9 +40,11 @@ export function EnvironmentChip({
 export function AdminSearchButton({
   onClick = openAdminCommandPalette,
   inDrawer = false,
+  centered = false,
 }: {
   onClick?: (() => void) | undefined;
   inDrawer?: boolean;
+  centered?: boolean;
 }) {
   return (
     <button
@@ -51,7 +53,11 @@ export function AdminSearchButton({
       aria-label="Search modules and records"
       aria-keyshortcuts="Meta+K Control+K"
       onClick={onClick}
-      className={cn('admin-shell-search', inDrawer && 'admin-shell-search--drawer')}
+      className={cn(
+        'admin-shell-search',
+        inDrawer && 'admin-shell-search--drawer',
+        centered && 'w-full max-w-[26rem]',
+      )}
     >
       <SearchIcon className="size-4 shrink-0" aria-hidden="true" />
       <span className={cn('min-w-0 truncate', !inDrawer && 'hidden sm:inline')}>

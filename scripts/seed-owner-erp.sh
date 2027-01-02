@@ -10,11 +10,13 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 FORCE=0
+CLEAN=0
 for arg in "$@"; do
   case "$arg" in
     --force) FORCE=1 ;;
+    --clean) CLEAN=1; FORCE=1 ;;
     -h|--help)
-      printf 'usage: %s [--force]\n' "$0"
+      printf 'usage: %s [--force] [--clean]\n' "$0"
       exit 0
       ;;
     *)
@@ -88,13 +90,64 @@ if [[ "$FORCE" -eq 0 ]]; then
   fi
 fi
 
+if [[ "$CLEAN" -eq 1 ]]; then
+  printf 'seed-owner-erp: purging stale LINEARBITS owner workspace rows in loopback DB before re-ingesting...\n'
+  psql "$db_url" -v ON_ERROR_STOP=1 -q <<'SQL'
+DO $$
+DECLARE
+  rec RECORD;
+  tid CONSTANT uuid := '3fe04af4-c111-55e1-950d-90b8d9fd3534'::uuid;
+BEGIN
+  -- Clear every erp table carrying tenant_id = LINEARBITS in FK-safe order by disabling user triggers
+  -- on this loopback-only session, then deleting the tenant row itself.
+  SET LOCAL session_replication_role = 'replica';
+  FOR rec IN
+    SELECT c.table_name, c.data_type
+      FROM information_schema.columns c
+      JOIN information_schema.tables t
+        ON t.table_schema = c.table_schema
+       AND t.table_name = c.table_name
+     WHERE c.table_schema = 'erp'
+       AND t.table_type = 'BASE TABLE'
+       AND c.column_name = 'tenant_id'
+       AND c.table_name <> 'tenants'
+  LOOP
+    IF rec.data_type = 'uuid' THEN
+      EXECUTE format('DELETE FROM erp.%I WHERE tenant_id = $1', rec.table_name) USING tid;
+    ELSE
+      EXECUTE format('DELETE FROM erp.%I WHERE tenant_id = $1', rec.table_name) USING tid::text;
+    END IF;
+  END LOOP;
+  DELETE FROM erp.tenants WHERE id = tid;
+  SET LOCAL session_replication_role = 'origin';
+END $$;
+SQL
+fi
+
 printf 'seed-owner-erp: ingesting private LINEARBITS owner workspace (NOOR-SHOP & TOTSY-JOY)...\n'
 seed_pw="${SEED_DEV_USER_PASSWORD:-$(openssl rand -hex 16)}"
+app_enc_key="${APP_ENCRYPTION_KEY:-}"
+if [[ -z "$app_enc_key" && -f "$ROOT/backend/.env" ]]; then
+  app_enc_key="$(python3 -c '
+import sys
+for line in open(sys.argv[1]):
+    s = line.strip()
+    if s and not s.startswith("#") and s.startswith("APP_ENCRYPTION_KEY="):
+        v = s.split("=", 1)[1].strip().strip("\"\x27")
+        print(v)
+        break
+' "$ROOT/backend/.env")"
+fi
+if [[ -z "$app_enc_key" ]]; then
+  app_enc_key="$(openssl rand -hex 32)"
+fi
 
 (
   cd "$ERP_BACKEND"
   GOWORK=off \
     APP_ENV=development \
+    ALLOW_EPHEMERAL_JWT=1 \
+    APP_ENCRYPTION_KEY="$app_enc_key" \
     DATABASE_URL="$db_url" \
     SEED_PROFILE=development \
     SEED_DATA_DIR="$ERP_BACKEND/db/seed/data" \

@@ -66,7 +66,7 @@ uses it still renders in a test.
 ## Set up styles
 
 Components use Tailwind classes that map to the host's theme variables, such as `bg-panel2` and
-`text-accent`. The package does not ship a theme. The host has two jobs:
+`text-accent`. Standalone apps import `@linearbits/design/components/tailwind-theme.css` after the Tailwind theme. Its base layer supplies compact typography, focus, status ink, and native light or dark controls. Apps still provide the palette. The host has two jobs:
 
 1. Point Tailwind at this package's source, so it generates the classes. The web app does this with
    `@source '../../../packages/design/src'` in
@@ -76,6 +76,8 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 
 `MlBadge`, `ProLockBadge`, and `Tooltip` have their own stylesheets. Import them from
 `@linearbits/design/components/ml-badge.css`, `pro-lock-badge.css`, and `tooltip.css`.
+For public pages, import `@linearbits/design/components/landing-shell.css` once.
+It styles the shell-kit frame, navigation, breadcrumbs, actions and cards using the current theme.
 
 ## What is inside
 

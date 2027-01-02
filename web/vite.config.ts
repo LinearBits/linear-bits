@@ -990,7 +990,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
       }) as unknown as Plugin[]),
     ]),
     optimizeDeps: {
-      exclude: ['@linearbits/sdk', '@linearbits/design'],
+      exclude: ['@linearbits/sdk', '@linearbits/sdk/ui', '@linearbits/design'],
       include: [
         // Keep the React family in one optimize pass. A mid-session re-optimize
         // that rewrites only `react-dom/client` (or only `react`) leaves the tab
@@ -1082,7 +1082,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/shared',
         '@linearbits/shared/feedback',
         '@linearbits/shared/api/walletAuthApi',
-        '@linearbits/sdk/ui',
         '@replit/codemirror-vim',
         '@duckdb/duckdb-wasm',
         'echarts/core',
