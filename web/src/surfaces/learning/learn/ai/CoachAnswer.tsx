@@ -40,6 +40,8 @@ export function CoachAnswer({
   const [pinned, setPinned] = useState(false);
   const [savedToScratch, setSavedToScratch] = useState(false);
   const [loggedToJournal, setLoggedToJournal] = useState(false);
+  const [loggingToJournal, setLoggingToJournal] = useState(false);
+  const [journalError, setJournalError] = useState<string | null>(null);
   const [dismissedConfirmation, setDismissedConfirmation] = useState(false);
   const canCopy = clipboardWriteSupported();
   return (
@@ -96,19 +98,22 @@ export function CoachAnswer({
             tabIndex={0}
             type="button"
             data-testid="ai-coach-log-mistake-btn"
+            disabled={loggingToJournal}
+            title={journalError ?? undefined}
             aria-label={
               loggedToJournal
                 ? `${label} logged to Mistake Journal`
                 : `Log ${label} to Mistake Journal`
             }
             onClick={() => {
-              if (loggedToJournal) return;
+              if (loggedToJournal || loggingToJournal) return;
               const synthesized = synthesizeMistakePostmortem({
                 title: `${item.title} · ${label}`,
                 topic: item.skillIds?.[0] ?? item.courseId ?? '',
                 symptom: result.text,
               });
-              setLoggedToJournal(true);
+              setLoggingToJournal(true);
+              setJournalError(null);
               void createMistakeJournalEntry({
                 sourceKind: 'problem',
                 itemId: item.id,
@@ -118,11 +123,30 @@ export function CoachAnswer({
                 promptExcerpt: result.text.slice(0, 400),
                 takeaway: synthesized.takeaway,
                 confidence: synthesized.confidence,
-              }).catch(() => {});
+              })
+                .then((res) => {
+                  if (res.ok) {
+                    setLoggedToJournal(true);
+                  } else {
+                    setJournalError(res.error ?? 'Could not log mistake to journal.');
+                  }
+                })
+                .catch(() => {
+                  setJournalError('Could not log mistake to journal.');
+                })
+                .finally(() => {
+                  setLoggingToJournal(false);
+                });
             }}
           >
             <BugIcon aria-hidden="true" />
-            {loggedToJournal ? 'Logged to journal' : 'Log mistake'}
+            {loggedToJournal
+              ? 'Logged to journal'
+              : loggingToJournal
+                ? 'Logging…'
+                : journalError
+                  ? 'Retry log'
+                  : 'Log mistake'}
           </button>
           {canCopy ? (
             <button

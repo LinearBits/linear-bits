@@ -287,6 +287,7 @@ export function AiCoachDrawer() {
         const resp = ev.response;
         const optId = optimisticIdRef.current;
         optimisticIdRef.current = null;
+        if (!resp?.thread?.id) return;
         setActiveThread(resp.thread);
         setThreads((prev) => [resp.thread, ...prev.filter((t) => t.id !== resp.thread.id)]);
         setMessages((prev) => [

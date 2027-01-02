@@ -78,7 +78,11 @@ export async function fetchAnimations(base: string): Promise<ManifestResponse> {
     headers: saveAuthHeaders(),
   });
   if (!res.ok) throw new Error(`${res.status}`);
-  return res.json();
+  const data = (await res.json()) as Partial<ManifestResponse> | null;
+  if (!data || !Array.isArray(data.animations)) {
+    throw new Error('Invalid animation manifest');
+  }
+  return data as ManifestResponse;
 }
 
 export async function fetchAnimationSource(base: string, id: string, signal?: AbortSignal) {

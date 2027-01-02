@@ -175,14 +175,19 @@ export function createRedisClient(redisUrl, { timeoutMs = 1500 } = {}) {
       socket.on('data', onData);
       socket.on('error', (err) => destroySocket(err));
       socket.on('close', () => destroySocket(new Error('RESP connection closed')));
-      if (cfg.password) {
-        const authArgs = cfg.username
-          ? ['AUTH', cfg.username, cfg.password]
-          : ['AUTH', cfg.password];
-        await sendRaw(authArgs);
-      }
-      if (cfg.db > 0) {
-        await sendRaw(['SELECT', String(cfg.db)]);
+      try {
+        if (cfg.password) {
+          const authArgs = cfg.username
+            ? ['AUTH', cfg.username, cfg.password]
+            : ['AUTH', cfg.password];
+          await sendRaw(authArgs);
+        }
+        if (cfg.db > 0) {
+          await sendRaw(['SELECT', String(cfg.db)]);
+        }
+      } catch (err) {
+        destroySocket(err);
+        throw err;
       }
     })();
     try {

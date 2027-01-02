@@ -288,15 +288,17 @@ export function PlansPanel({ model }: { model: BillingCatalogModel }) {
       >
         Save plan
       </button>
-      {String(draft.id ?? '').trim() ? (
+      {planRow ? (
         <PlanCycleEditor
-          planId={String(draft.id).trim()}
-          rows={planPrices.filter((row) => row.plan_id === String(draft.id).trim())}
+          planId={String(planRow.id)}
+          rows={planPrices.filter((row) => row.plan_id === String(planRow.id))}
           busy={busy}
           onSave={savePlanPrice}
           onRemove={removePlanPrice}
           onDirtyChange={setCyclesDirty}
         />
+      ) : String(draft.id ?? '').trim() ? (
+        <p className={consoleChrome.metaLabel}>Save the plan before configuring billing cycles.</p>
       ) : null}
     </Panel>
   );

@@ -167,7 +167,9 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
             </FormItemLayout>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
               <dt className="text-ink3">Recipients</dt>
-              <dd className="break-words text-ink">{settings.recipients.join(', ') || 'none'}</dd>
+              <dd className="break-words text-ink">
+                {(settings.recipients ?? []).join(', ') || 'none'}
+              </dd>
               <dt className="text-ink3">Sends at</dt>
               <dd className="text-ink">
                 {settings.sendTime} {settings.timezone}

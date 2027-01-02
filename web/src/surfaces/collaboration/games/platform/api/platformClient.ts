@@ -7,7 +7,7 @@ import { PLATFORM_STORAGE_KEYS, readText, writeText } from '../../lib/persistenc
  * signal and retries all live in `@/platform/api/platformClient`; this file
  * keeps only what is specific to Games: the guest-derived personal room code.
  */
-export { platformFetch } from '@/platform/api/platformClient';
+export { platformFetch, platformFetchResult } from '@/platform/api/platformClient';
 
 /** Whether the pad API answers with the arcade (Postgres-backed stats) enabled. */
 export function isPlatformConfigured(runtime: AppRuntime): Promise<boolean> {

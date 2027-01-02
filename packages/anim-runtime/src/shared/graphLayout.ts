@@ -106,8 +106,9 @@ export function forceDirectedLayout(
 
   // Start with circle positions
   const pos = circleLayout(n, w, h, pad);
-  const area = (w - 2 * pad) * (h - 2 * pad);
-  const k = options.k ?? Math.sqrt(area / n);
+  const area = Math.max(1, w - 2 * pad) * Math.max(1, h - 2 * pad);
+  const rawK = options.k ?? Math.sqrt(area / n);
+  const k = Number.isFinite(rawK) && rawK > 0 ? Math.max(1e-3, rawK) : Math.max(1e-3, Math.sqrt(area / n));
 
   let temp = w / 10;
   const dt = temp / iterations;

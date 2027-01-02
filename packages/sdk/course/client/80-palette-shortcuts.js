@@ -35,6 +35,11 @@ function openPalette() {
     inp.addEventListener('input', paintResults);
     paintResults();
   }
+  if (shortcutsDialog?.open) shortcutsDialog.close();
+  if (paletteDialog.open) {
+    paletteDialog.close();
+    return;
+  }
   paletteDialog.showModal();
   paletteDialog.querySelector('[data-palette-input]')?.focus();
 }
@@ -54,6 +59,11 @@ function openShortcuts() {
       </ul>`;
     document.body.append(shortcutsDialog);
     shortcutsDialog.querySelector('[data-close-sc]')?.addEventListener('click', () => shortcutsDialog.close());
+  }
+  if (paletteDialog?.open) paletteDialog.close();
+  if (shortcutsDialog.open) {
+    shortcutsDialog.close();
+    return;
   }
   shortcutsDialog.showModal();
 }

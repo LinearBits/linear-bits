@@ -108,7 +108,11 @@ export const DojoSettings = memo(function DojoSettings() {
   const handleErase = useCallback(async () => {
     setResetState('erasing');
     // On success the page reloads, so only a failure comes back here.
-    if (!(await eraseDojoProgress(accountReset, runtime))) setResetState('failed');
+    try {
+      if (!(await eraseDojoProgress(accountReset, runtime))) setResetState('failed');
+    } catch {
+      setResetState('failed');
+    }
   }, [accountReset, runtime]);
 
   return (

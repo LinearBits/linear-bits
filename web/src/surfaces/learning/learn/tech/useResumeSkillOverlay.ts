@@ -87,7 +87,7 @@ function matchResumeToSkills(
   resume: Resume | null,
   skills: readonly TechSkillDef[],
 ): { matchedBySkillId: Map<string, ResumeSkillMatch>; unmatchedSkills: string[] } {
-  if (!resume || skills.length === 0) {
+  if (!resume?.mapping || typeof resume.mapping !== 'object' || skills.length === 0) {
     return { matchedBySkillId: new Map(), unmatchedSkills: [] };
   }
   const { byKey, tokens } = buildMatchers(skills);
