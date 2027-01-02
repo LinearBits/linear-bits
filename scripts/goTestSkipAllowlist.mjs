@@ -1193,6 +1193,31 @@ register(
   ['TestBuildResumePDFTypstCompilesUnicode'],
 );
 
+// Newly added ERP live-feed and DB-backed integration tests plus Jobs DB-backed
+// reminder claim test skip hermetically when their external dependency is unset.
+register(
+  hermetic,
+  'github.com/LinearBits/linear-erp/internal/modules/finance/service',
+  'requires an explicit live feed check',
+  ['TestExchangeRateJobLiveFeed'],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-erp/internal/modules/pos_session/service',
+  'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
+  [
+    'TestAuthInfraFailureMapsToServiceUnavailable',
+    'TestIdentifyAtTill_TrimsPINAndUncountsWrongRegister',
+    'TestClaimDeviceLink_RejectsEmptyNFCPrefix',
+  ],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-job/jobs',
+  'TEST_DATABASE_URL is not set',
+  ['TestInProgressReminderReleaseOnlyOwnClaimPostgres'],
+);
+
 export function isAllowedGoSkip(mode, packageName, testName, reason) {
   const allowlist = allowlists[mode];
   if (!allowlist) throw new Error(`unknown Go test audit mode ${mode}`);

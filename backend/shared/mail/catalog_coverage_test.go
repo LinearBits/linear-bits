@@ -22,6 +22,9 @@ func TestCatalogCoversOutboundMailOwners(t *testing.T) {
 		"internal/platform/notificationemail/worker.go": true,
 		// The ERP writes its own emails; the host only sends them.
 		"internal/app/erp_mail.go": true,
+		// Learning wallet mail constructs its own notifications (catalogued under learning/wallet_mail.go);
+		// this adapter only forwards them to mail.Service.
+		"internal/app/learn_boot_adapters.go": true,
 	}
 	methods := map[string]bool{"SendNotification": true, "SendFrom": true, "SendPlain": true, "SendPlainReplyTo": true, "SendRaw": true, "SendTemplate": true, "SendPasswordReset": true, "SendAccountActivation": true, "SendCompInvitation": true, "SendCompGranted": true, "SendVerificationCode": true, "SendPlatformReport": true}
 	roots := []struct {
