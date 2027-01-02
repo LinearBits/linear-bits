@@ -251,7 +251,9 @@ export function AppFrame() {
   const drawerClosed = showUnifiedErpRail && drawerOnlyRail && !menuOpen;
   useSidebarDrawerPreload(drawerClosed, showLearnFinder);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
-  const railPlaceholder = <UnifiedRailPlaceholder collapsed={railStartsCollapsed} />;
+  const railPlaceholder = (
+    <UnifiedRailPlaceholder collapsed={railStartsCollapsed} defaultExpanded={route === 'jobs'} />
+  );
   const learnWorkspaceRail = showUnifiedErpRail && productMode === 'learn' && !isAdminRoute;
   const hideHeaderNavPills = showUnifiedErpRail;
   useAppDrawerBehavior({
