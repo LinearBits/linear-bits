@@ -26,10 +26,12 @@ vi.mock('@admin/shell/overlays', async (importOriginal) => {
     Sheet: ({
       open,
       onClose,
+      headerActions,
       children,
     }: {
       open: boolean;
       onClose: () => void;
+      headerActions?: React.ReactNode;
       children: React.ReactNode;
     }) =>
       open ? (
@@ -37,6 +39,7 @@ vi.mock('@admin/shell/overlays', async (importOriginal) => {
           <button tabIndex={0} type="button" onClick={onClose}>
             Close form
           </button>
+          {headerActions}
           {children}
         </div>
       ) : null,
@@ -956,7 +959,7 @@ describe('ResourceExplorer copy row as JSON', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Open record' }));
     await screen.findByText('Heavy field: loaded');
-    fireEvent.click(screen.getByRole('button', { name: 'Copy row as JSON' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy JSON' }));
 
     await waitFor(() =>
       expect(writeText).toHaveBeenCalledWith(
