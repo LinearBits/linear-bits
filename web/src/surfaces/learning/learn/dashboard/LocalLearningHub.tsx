@@ -19,8 +19,15 @@ import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/lea
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
 import { PlacementDiagnosticPanel } from '@/surfaces/learning/learn/diagnostic/PlacementDiagnosticPanel';
+import { ConfidenceTriageWidget } from './ConfidenceTriageWidget';
 import { DashboardDioramaBanner } from './DashboardDioramaBanner';
-import { learningProfileWithEdit, normalizeLearningProfile } from './learningInsights';
+import { InterviewCountdownBanner } from './InterviewCountdownBanner';
+import {
+  daysUntilInterview,
+  learningProfileWithEdit,
+  normalizeLearningProfile,
+} from './learningInsights';
+import { QuickInterviewLaunchStrip } from './QuickInterviewLaunchStrip';
 import './dashboard-command-center.css';
 
 const DashboardTopicReviewsWidget = lazy(() =>
@@ -71,6 +78,7 @@ export function LocalLearningHub() {
   const plansEnabled = useFeatureFlag('plans');
   const memoryEnabled = useFeatureFlag('memory_language');
 
+  const [diagnosticReopen, setDiagnosticReopen] = useState(0);
   const [goal, setGoal] = useState<LearnerTrackGoal>(() =>
     profile.goal === 'first' || profile.goal === 'curious' || profile.experienceLevel === 'early'
       ? 'student'
@@ -133,6 +141,15 @@ export function LocalLearningHub() {
       return { id: course.id, title: course.title, done, total: items.length, pct };
     });
   }, [catalog.courses, stats]);
+
+  const days = useMemo(() => daysUntilInterview(profile.interviewDate), [profile.interviewDate]);
+  const localReadiness = useMemo(
+    () =>
+      localSummary.total > 0
+        ? Math.min(100, Math.round((localSummary.solved / Math.max(24, localSummary.total)) * 100))
+        : 0,
+    [localSummary.solved, localSummary.total],
+  );
 
   const openPath = (id: (typeof STUDENT_PATH_LINKS)[number]['id']) => {
     if (id === 'courses') nav.enterCourseMap();
@@ -198,6 +215,25 @@ export function LocalLearningHub() {
         }
       />
 
+      <div className="mb-4 flex flex-col gap-3">
+        <InterviewCountdownBanner
+          compact
+          targetCompanyId={profile.targetCompanyId}
+          daysToInterview={days}
+          dailyMinutes={profile.dailyMinutes}
+          readiness={localReadiness}
+          weakAreaNames={[]}
+          dueReviewsCount={0}
+        />
+        <QuickInterviewLaunchStrip
+          showMock={plansEnabled}
+          onStartBlindMock={() => nav.navigateToAppUrl('/learn/plans?practiceView=sessions&mock=1')}
+          onStartDuel={() => nav.navigateToAppUrl('/learn/dojo/duel')}
+          onDrillWeakSpot={() => nav.navigateToAppUrl('/learn/map?view=flowchart')}
+          onRetakeDiagnostic={() => setDiagnosticReopen((count) => count + 1)}
+        />
+      </div>
+
       <div className="learn-local__grid">
         <div className="learn-local__main">
           {recommendedItem ? (
@@ -258,7 +294,12 @@ export function LocalLearningHub() {
             <DashboardTopicReviewsWidget onNavigate={nav.navigateToAppUrl} />
           </Suspense>
 
-          <PlacementDiagnosticPanel onOpenProblem={(id) => nav.openProblem(id)} />
+          <PlacementDiagnosticPanel
+            onOpenProblem={(id) => nav.openProblem(id)}
+            reopenRequest={diagnosticReopen}
+          />
+
+          <ConfidenceTriageWidget onOpenProblem={(id) => nav.openProblem(id)} />
 
           <section className="learn-local__section" aria-labelledby="local-paths-title">
             <div className="learn-local__section-head">

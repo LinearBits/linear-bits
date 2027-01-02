@@ -5,7 +5,7 @@ import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { learnInterviewSetupActive } from '@/store/learn/firstVisitDialogs';
 
-type InterviewSetupSource = 'auto' | 'chip' | 'subscribed' | 'dashboard';
+type InterviewSetupSource = 'auto' | 'chip' | 'subscribed' | 'dashboard' | 'plans';
 
 export type InterviewSetupRequest = Readonly<{
   source: InterviewSetupSource;
