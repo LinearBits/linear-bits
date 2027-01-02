@@ -2223,7 +2223,6 @@ dependencies = [
     { name = "httpx" },
     { name = "linearml-core" },
     { name = "linearml-pad" },
-    { name = "linearml-resume" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -2246,7 +2245,6 @@ requires-dist = [
     { name = "linearml-hub", marker = "extra == 'hub'", editable = "services/hub" },
     { name = "linearml-news", marker = "extra == 'news'", editable = "services/news" },
     { name = "linearml-pad", editable = "services/pad" },
-    { name = "linearml-resume", editable = "services/resume" },
     { name = "linearml-voice", marker = "extra == 'voice'", editable = "services/voice" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
