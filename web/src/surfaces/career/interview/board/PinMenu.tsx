@@ -42,7 +42,7 @@ export function PinMenu({ boardView, className }: { boardView: BoardView; classN
   const railAvailable = useRailAvailable();
   const cuePinned = useCuePinned();
   const [open, setOpen] = useState(false);
-  if (boardView === 'tools') return null;
+  if (boardView !== 'ideas') return null;
 
   const items: PinItem[] = [
     ...(railAvailable ? RAIL_ITEMS : []).map((tool): PinItem => {

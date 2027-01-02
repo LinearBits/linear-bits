@@ -52,7 +52,7 @@ export const QuestionCueDock = memo(function QuestionCueDock({
   const { screenSafe } = useBoardShareView();
   const dockRef = useRef<HTMLElement>(null);
   const [writer] = useState(() => Symbol('question-cue-dock'));
-  const visible = pinned && !hidden && !screenSafe && boardView !== 'tools';
+  const visible = pinned && !hidden && !screenSafe && boardView === 'ideas';
   const reserve = visible ? CUE_DOCK_H : 0;
   // On an interview's board the bank is the studio session's, in the mode dock.
   const bankInDock = dockPanelForTool('questions', useDockPanels());

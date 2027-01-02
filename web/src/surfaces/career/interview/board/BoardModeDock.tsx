@@ -227,7 +227,7 @@ export const BoardModeDock = memo(function BoardModeDock({
     !isPresenting &&
     mode.hasDock &&
     hasTabs &&
-    boardView !== 'tools';
+    boardView === 'ideas';
   // The interview forms load on first open; warm them once the board is quiet.
   const runtime = useAppRuntime();
   const warmForms = isVisible && mode.id === 'interview';

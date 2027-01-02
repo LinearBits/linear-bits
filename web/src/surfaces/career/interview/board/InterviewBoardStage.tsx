@@ -1,19 +1,6 @@
 import '@/components/shared/canvas-console.css';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import * as Y from 'yjs';
-import { isLiveCatalogReady, useCatalogItem } from '@/content/catalogStore';
-import { useAuthOptional } from '@/platform/session/authContext';
-import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readRoomFromUrl } from '@/store/navigation/shareState';
 import { useAppHeader } from '@/shell/chrome';
 import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
@@ -45,16 +32,7 @@ import { BoardModeDock } from './BoardModeDock';
 import { QuestionCueDock } from './QuestionCueDock';
 import { useBoardMode } from './useBoardMode';
 import { ToolkitRoomScope } from '../toolkit/toolkitRoom';
-import {
-  ToolkitStoreProvider,
-  useToolkitTool,
-  type ToolkitLocalScope,
-} from '../toolkit/toolkitStore';
-import {
-  DEFAULT_TIMER_TEMPLATE_ID,
-  STUDY_TIMER_TEMPLATE_ID,
-  TIMER_TOOL,
-} from '../toolkit/timer/timerLogic';
+import { ToolkitStoreProvider } from '../toolkit/toolkitStore';
 import { TOOLKIT_TOOLS } from '../toolkit/toolkitRegistry';
 import { BoardToolkitBridge } from './boardToolkitBridge';
 import { BoardToolkitAutoLive } from './boardToolkitAutoLive';
@@ -67,38 +45,30 @@ import {
   sameBoardShare,
 } from './boardSharePolicy';
 import { type BoardModeId } from './boardModeRegistry';
-import { copyPrivateLayer, privateLayerDoc, privateLayerKey } from './ideaBoardPrivateLayer';
 import { seedLiveRoom } from './seedLiveRoom';
 import { OPEN_TOOL_PANEL_EVENT, requestToolPanel } from './boardToolRail';
 import { useBoardViewer } from './ideaBoardViewer';
 import { trackRoomBoard } from './localIdeaBoardDoc';
 import { useDebriefRoomBoard } from './useDebriefRoomBoard';
 import { useInterviewRoomEffects } from './useInterviewRoomEffects';
-import { readStudyCanvasId } from '@/lib/navigation/problemCanvasUrl';
-import { ideaBoardMaps } from './ideaBoardDocument';
 import { ProblemCanvasChrome } from './ProblemCanvasChrome';
-import { base64ToUint8Array } from './localIdeaBoardDoc';
 import {
-  getProblemCanvasDoc,
-  keepProblemCanvasBoard,
-  problemCanvasLayerKey,
-  resetProblemCanvas,
-  restoreProblemCanvas,
-  snapshotProblemCanvas,
-  type ProblemCanvasSnapshot,
-} from './problemCanvasDoc';
-import { useProblemCanvasSync } from './useProblemCanvasSync';
+  STUDY_CANVAS_TOOLKIT_SCOPE,
+  StudyCanvasToolDefaults,
+  useCanvasParam,
+  useProblemCanvasStage,
+} from './useProblemCanvasStage';
 
 const loadToolsSurface = () => import('./InterviewToolsSurface');
 /** The Session Toolkit view: loaded when the Tools view is first wanted, warmed once the board is idle. */
 const InterviewToolsSurface = lazy(() =>
   loadToolsSurface().then((m) => ({ default: m.InterviewToolsSurface })),
 );
-
-/** Room edits the host folds back into their study canvas. */
-const ROOM_MIRROR_ORIGIN = Symbol('problem-canvas-room');
-/** How long a reset can be taken back. */
-const RESET_UNDO_MS = 15_000;
+const loadSystemDesignSurface = () => import('./SystemDesignCollabSurface');
+/** Collaborative System Design Studio: loaded when first opened, kept alive across view switches. */
+const SystemDesignCollabSurface = lazy(() =>
+  loadSystemDesignSurface().then((m) => ({ default: m.SystemDesignCollabSurface })),
+);
 
 function readInitialBoardView(pokerJoinCode: string | null): BoardView {
   if (pokerJoinCode) return 'tools';
@@ -111,25 +81,6 @@ function writeBoardViewQuery(view: BoardView): void {
   const url = new URL(window.location.href);
   url.searchParams.set('view', view);
   window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-}
-
-function subscribeToHistory(listener: () => void): () => void {
-  window.addEventListener('popstate', listener);
-  return () => window.removeEventListener('popstate', listener);
-}
-
-/**
- * The `?canvas=` problem id in the address bar now (the page re-renders on
- * navigation). With study canvases switched off the link opens the plain board.
- */
-function useCanvasParam(): string | null {
-  const studyCanvasOn = useFeatureFlag('study_canvas');
-  const param = useSyncExternalStore(
-    subscribeToHistory,
-    () => readStudyCanvasId(window.location.search),
-    () => null,
-  );
-  return studyCanvasOn ? param : null;
 }
 
 function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
@@ -149,39 +100,20 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
         : '/interview',
     ...(collab.session.activeProblemId ? { itemId: collab.session.activeProblemId } : {}),
   });
-  // A problem's study canvas (`?canvas=<problem id>`): this learner's own board
-  // for it, under the problem's canonical id (an old alias opens the same canvas).
-  const canvasEntry = useCatalogItem(canvasParam ?? '');
-  const canvasItemId = canvasParam
-    ? (canvasEntry?.id ?? (isLiveCatalogReady(runtime) ? canvasParam : null))
-    : null;
-  // Whose canvas it is: each account has its own (null while sign-in settles).
-  const auth = useAuthOptional();
-  const accountId = auth && !auth.isAnonymous ? (auth.profile?.id ?? auth.userId) : null;
-  const canvasOwner =
-    !auth || !auth.configured ? 'local' : auth.loading ? null : (accountId ?? 'guest');
-  // Shown (empty, never saved) until the owner and the problem are known.
-  const [pendingCanvasDoc] = useState(() => new Y.Doc());
-  useEffect(() => () => pendingCanvasDoc.destroy(), [pendingCanvasDoc]);
-  const problemCanvas = useMemo(
-    () =>
-      canvasParam
-        ? canvasOwner && canvasItemId
-          ? {
-              itemId: canvasItemId,
-              doc: getProblemCanvasDoc(canvasItemId, canvasOwner, runtime),
-              key: problemCanvasLayerKey(canvasItemId, canvasOwner),
-              pending: false,
-            }
-          : {
-              itemId: canvasParam,
-              doc: pendingCanvasDoc,
-              key: `problem:pending:${canvasParam}`,
-              pending: true,
-            }
-        : null,
-    [canvasParam, canvasItemId, canvasOwner, pendingCanvasDoc, runtime],
-  );
+  const viewer = useBoardViewer();
+  const inRoom = viewer.inRoom;
+  const roomLink = typeof window !== 'undefined' && !!readRoomFromUrl();
+  const { doc: yjsDoc, synced: yjsSynced } = useYjsCollab();
+  const { problemCanvas, canvasSync, historyOwner, resetCanvas, undoReset, restoreHistory } =
+    useProblemCanvasStage({
+      canvasParam,
+      inRoom,
+      roomLink,
+      isHost: collab.isHost,
+      roomCode: collab.room,
+      yjsDoc,
+      yjsSynced,
+    });
   // The study canvas runs like a study board: no interviewer tools or controls.
   const studyLike = studyBoard || !!problemCanvas;
   const pokerJoinCode = useRef(readPokerJoinCode()).current;
@@ -193,7 +125,16 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     () => boardView === 'tools' || readInterviewToolQuery() !== null,
   );
   if (boardView === 'tools' && !toolsWanted) setToolsWanted(true);
-  useEffect(() => whenIdle(() => void loadToolsSurface()), []);
+  const [designWanted, setDesignWanted] = useState(() => boardView === 'design');
+  if (boardView === 'design' && !designWanted) setDesignWanted(true);
+  useEffect(
+    () =>
+      whenIdle(() => {
+        void loadToolsSurface();
+        void loadSystemDesignSurface();
+      }),
+    [],
+  );
   const stageRef = useRef<HTMLDivElement>(null);
   useInterviewRoomEffects({ studyBoard: studyLike });
 
@@ -212,7 +153,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
 
   // A solo prep board becomes the room's board when the host goes live (each
   // room once), and the host keeps a copy of the room's board for the debrief.
-  const { doc: yjsDoc, synced: yjsSynced } = useYjsCollab();
   const exportedToRef = useRef<typeof yjsDoc>(null);
   useEffect(() => {
     if (!collab.isHost || !yjsDoc || !yjsSynced) return;
@@ -246,42 +186,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collab.isHost, yjsDoc, yjsSynced, studyLike, problemCanvas]);
 
-  // Studying a problem's canvas live: the room starts as the host's canvas, and
-  // what the group adds lands back in it (the room was seeded from the same
-  // document, so the two merge rather than duplicate).
-  useEffect(() => {
-    if (!problemCanvas || problemCanvas.pending || !collab.isHost || !yjsDoc || !yjsSynced) return;
-    const room = ideaBoardMaps(yjsDoc);
-    if (!room.notes.size && !room.sections.size) {
-      // A tab closed mid-room never ran the cleanup below, so the canvas may
-      // still hold the last room's brief, posts and names: never seed them.
-      keepProblemCanvasBoard(problemCanvas.doc);
-      Y.applyUpdate(yjsDoc, Y.encodeStateAsUpdate(problemCanvas.doc));
-    } else {
-      Y.applyUpdate(problemCanvas.doc, Y.encodeStateAsUpdate(yjsDoc), ROOM_MIRROR_ORIGIN);
-    }
-    const mirror = (update: Uint8Array) => {
-      Y.applyUpdate(problemCanvas.doc, update, ROOM_MIRROR_ORIGIN);
-    };
-    yjsDoc.on('update', mirror);
-    const roomLayerKey = collab.room ? privateLayerKey(collab.room) : null;
-    const roomPrivate = roomLayerKey ? privateLayerDoc(roomLayerKey, runtime) : null;
-    const canvasPrivate = roomLayerKey ? privateLayerDoc(problemCanvas.key, runtime) : null;
-    if (roomLayerKey) {
-      copyPrivateLayer(problemCanvas.key, roomLayerKey);
-      copyPrivateLayer(roomLayerKey, problemCanvas.key);
-    }
-    const mirrorPrivate = (update: Uint8Array) => {
-      if (canvasPrivate) Y.applyUpdate(canvasPrivate, update);
-    };
-    roomPrivate?.on('update', mirrorPrivate);
-    return () => {
-      yjsDoc.off('update', mirror);
-      roomPrivate?.off('update', mirrorPrivate);
-      // The room's own data (a study brief, the discussion, guests' names) stays the room's.
-      keepProblemCanvasBoard(problemCanvas.doc);
-    };
-  }, [problemCanvas, collab.isHost, collab.room, runtime, yjsDoc, yjsSynced]);
   // Requests for an interviewer tool (readiness gaps, debrief) open the board.
   useEffect(() => {
     const toBoard = () => handleBoardViewChange('ideas');
@@ -293,7 +197,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     };
   }, [handleBoardViewChange]);
 
-  const viewer = useBoardViewer();
   const candidateView = viewer.role === 'guest';
   const [autoHideChrome] = useBoardChromeAutoHide();
   // Stage mode is the host's candidate-clean screen: their tool cards step aside too.
@@ -303,7 +206,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
   // Ending the interview lands on the scorecard, once the room has closed and
   // the host is back on their own board.
   const debriefMode = useStudioField('debriefMode');
-  const inRoom = viewer.inRoom;
   useEffect(() => {
     if (debriefMode && !studyLike && !inRoom) requestInterviewPanel('scorecard', { add: false });
   }, [debriefMode, studyLike, inRoom]);
@@ -350,43 +252,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     return () => window.removeEventListener(OPEN_TOOL_PANEL_EVENT, onOpen);
   }, [handleBoardViewChange, handleOpenTool, hideInterviewTools]);
   const boardKey = collab.room ? `room:${collab.room}` : (problemCanvas?.key ?? 'solo');
-  // In a room the room's board is on screen; the canvas syncs again once it ends.
-  // On a room link not yet joined (a guest at the name gate, a host reloading)
-  // this viewer's own canvas is left alone: no laying out, no account save.
-  const roomLink = typeof window !== 'undefined' && !!readRoomFromUrl();
-  const canvasSync = useProblemCanvasSync(
-    problemCanvas?.itemId ?? null,
-    problemCanvas && !problemCanvas.pending ? problemCanvas.doc : null,
-    !inRoom && !roomLink,
-  );
-  // A reset can be taken back for a few seconds: the canvas as it was, kept until then.
-  const [resetUndo, setResetUndo] = useState<ProblemCanvasSnapshot | null>(null);
-  useEffect(() => {
-    if (!resetUndo) return;
-    const timer = window.setTimeout(() => setResetUndo(null), RESET_UNDO_MS);
-    return () => window.clearTimeout(timer);
-  }, [resetUndo]);
-  const resetCanvas = useCallback(() => {
-    if (!problemCanvas || problemCanvas.pending) return;
-    const privateDoc = privateLayerDoc(problemCanvas.key, runtime);
-    setResetUndo(snapshotProblemCanvas(problemCanvas.doc, privateDoc));
-    resetProblemCanvas(problemCanvas.doc, Date.now(), privateDoc);
-  }, [problemCanvas, runtime]);
-  const undoReset = useCallback(() => {
-    if (!problemCanvas || problemCanvas.pending || !resetUndo) return;
-    restoreProblemCanvas(problemCanvas.doc, resetUndo, privateLayerDoc(problemCanvas.key, runtime));
-    setResetUndo(null);
-  }, [problemCanvas, resetUndo, runtime]);
-  const restoreHistory = useCallback(
-    (update: string) => {
-      if (!problemCanvas || problemCanvas.pending || inRoom || roomLink) return;
-      restoreProblemCanvas(problemCanvas.doc, {
-        shared: base64ToUint8Array(update),
-        private: null,
-      });
-    },
-    [inRoom, problemCanvas, roomLink],
-  );
   const boardPolicy = boardSharePolicyOf(collab.session);
   const { isHost, isCollaborating, patchInterviewRuntime } = collab;
   const sessionKind = collab.session.kind;
@@ -401,9 +266,15 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     },
     [isHost, isCollaborating, sessionKind, patchInterviewRuntime],
   );
+  const explicitInterviewUrl = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return params.get('sessionKind') === 'interview' || params.get('variant') === 'interview';
+  }, []);
   const { mode, setMode } = useBoardMode({
     boardKey,
     initialPurpose: studyLike ? 'study' : 'interview',
+    preferInterviewDefault: !studyLike && explicitInterviewUrl,
     isHost: collab.isHost,
     publishedMode: boardPolicy.mode,
     onPublishMode: publishMode,
@@ -424,7 +295,7 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
     <InterviewBoardFrame
       studyBoard={studyLike}
       stageRef={stageRef}
-      lock={boardView === 'ideas' && roomLocked}
+      lock={boardView !== 'tools' && roomLocked}
       onUnlock={collab.isHost ? unlockBoard : null}
     >
       <IdeaBoardSurface
@@ -447,6 +318,27 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
             : undefined
         }
       />
+      {designWanted ? (
+        <Suspense
+          fallback={
+            boardView === 'design' ? (
+              <div
+                role="status"
+                className="grid h-full w-full place-items-center text-sm text-muted-foreground"
+              >
+                Loading System Design Studio…
+              </div>
+            ) : null
+          }
+        >
+          <SystemDesignCollabSurface
+            active={boardView === 'design'}
+            canEdit={canEditBoard}
+            scopeKey={problemCanvas?.key ?? 'solo'}
+            onBackToBoard={() => handleBoardViewChange('ideas')}
+          />
+        </Suspense>
+      ) : null}
       {toolsWanted ? (
         <Suspense
           fallback={
@@ -503,13 +395,13 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
               itemId={problemCanvas.itemId}
               sync={canvasSync}
               onReset={resetCanvas}
-              {...(accountId && !inRoom && !roomLink
+              {...(historyOwner
                 ? {
-                    historyOwner: `${accountId}:${auth?.identityEpoch ?? ''}`,
+                    historyOwner,
                     onRestoreHistory: restoreHistory,
                   }
                 : {})}
-              onUndoReset={resetUndo ? undoReset : null}
+              onUndoReset={undoReset}
               joining={roomLink && !collab.isCollaborating}
               boardView={boardView}
               onBoardViewChange={handleBoardViewChange}
@@ -529,39 +421,6 @@ function InterviewBoardInner({ canvasParam }: { canvasParam: string | null }) {
       </ToolkitRoomScope>
     </>
   );
-}
-
-/**
- * The study canvas keeps its own solo timer, so switching it to the study
- * template below never changes the timer a plain interview board shows.
- */
-const STUDY_CANVAS_TOOLKIT_SCOPE: ToolkitLocalScope = {
-  id: 'study-canvas',
-  slots: [TIMER_TOOL.slot],
-};
-
-/**
- * A study canvas's tools start from studying, not interviewing: an untouched
- * stage timer (still on the default interview agenda, never started) switches
- * to the study template. Only solo, so a live room's timer is the host's call;
- * and only once, so picking the interview agenda by hand afterwards sticks.
- */
-function StudyCanvasToolDefaults() {
-  const timer = useToolkitTool(TIMER_TOOL);
-  const { state, dispatch, room } = timer;
-  const untouched =
-    state.templateId === DEFAULT_TIMER_TEMPLATE_ID &&
-    !state.running &&
-    !state.finished &&
-    state.idx === 0 &&
-    state.log.length === 0;
-  const decided = useRef(false);
-  useEffect(() => {
-    if (decided.current || room.live) return;
-    decided.current = true;
-    if (untouched) dispatch({ type: 'applyTemplate', templateId: STUDY_TIMER_TEMPLATE_ID });
-  }, [untouched, room.live, dispatch]);
-  return null;
 }
 
 /** One board per address: moving to another problem's canvas (or off it) starts it afresh. */

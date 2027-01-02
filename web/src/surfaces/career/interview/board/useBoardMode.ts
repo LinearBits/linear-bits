@@ -33,6 +33,8 @@ function persistMode(boardKey: string, modeId: BoardModeId): void {
 export interface UseBoardModeOptions {
   boardKey: string;
   initialPurpose?: 'interview' | 'study' | undefined;
+  /** When true, an unstored solo board defaults to Interview mode (e.g. `?sessionKind=interview`). */
+  preferInterviewDefault?: boolean | undefined;
   isHost?: boolean | undefined;
   publishedMode?: string | undefined;
   onPublishMode?: ((mode: BoardModeId) => void) | undefined;
@@ -48,6 +50,7 @@ export interface UseBoardModeReturn {
 export function useBoardMode({
   boardKey,
   initialPurpose = 'interview',
+  preferInterviewDefault = false,
   isHost = true,
   publishedMode,
   onPublishMode,
@@ -58,7 +61,7 @@ export function useBoardMode({
       ? 'study'
       : publishedMode && BOARD_MODES.some((m) => m.id === publishedMode)
         ? (publishedMode as BoardModeId)
-        : boardKey.startsWith('room:')
+        : boardKey.startsWith('room:') || preferInterviewDefault
           ? 'interview'
           : 'freeform';
 

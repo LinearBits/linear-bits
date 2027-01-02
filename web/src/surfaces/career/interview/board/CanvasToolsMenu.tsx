@@ -78,7 +78,7 @@ export function CanvasToolsMenu({
     items[to]?.focus();
   };
 
-  if (boardView === 'tools') {
+  if (boardView !== 'ideas') {
     return (
       <button
         tabIndex={0}

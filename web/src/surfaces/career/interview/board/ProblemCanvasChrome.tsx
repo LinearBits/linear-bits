@@ -15,6 +15,7 @@ import {
   Loader2Icon,
   LogInIcon,
   LogOutIcon,
+  NetworkIcon,
   NotebookTabsIcon,
   RadioIcon,
   RotateCcwIcon,
@@ -450,6 +451,18 @@ export function ProblemCanvasChrome({
           </h1>
         </div>
         <CanvasToolsMenu boardView={boardView} onBoardViewChange={onBoardViewChange} />
+        {boardView === 'ideas' ? (
+          <button
+            tabIndex={0}
+            type="button"
+            className="problem-canvas-bar__btn"
+            aria-label="System Design"
+            title="Open System Design Studio"
+            onClick={() => onBoardViewChange('design')}
+          >
+            <NetworkIcon size={15} aria-hidden /> <span>System Design</span>
+          </button>
+        ) : null}
         {collab.isCollaborating || joining ? null : <SaveStatus sync={sync} />}
         {historyOwner && onRestoreHistory && !collab.isCollaborating && !joining ? (
           <ProblemCanvasHistory

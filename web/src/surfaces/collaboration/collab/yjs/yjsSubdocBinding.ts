@@ -445,6 +445,7 @@ export function writeWhiteboardSubdoc(
   payload: WhiteboardPayload,
   rev: number,
   removedIds: string[] = [],
+  origin?: unknown,
 ): void {
   doc.transact(() => {
     const panel = panelMap(doc, nodeId, 'whiteboard');
@@ -510,7 +511,7 @@ export function writeWhiteboardSubdoc(
 
     setIfChanged(panel, 'appState', payload.appState);
     setIfChanged(panel, 'files', payload.files);
-  });
+  }, origin);
 }
 
 /**
