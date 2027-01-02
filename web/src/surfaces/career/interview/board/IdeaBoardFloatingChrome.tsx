@@ -34,12 +34,17 @@ export function IdeaBoardFloatingChrome({
   env,
   wiring,
   show,
+  onAddCatalogItem,
   onSelectMode,
   isolatedCanvas,
   problemCanvas,
   compactChrome,
-}: IdeaBoardFloatingChromeProps) {
+}: IdeaBoardFloatingChromeProps & {
+  onAddCatalogItem?: ((item: import('./ideaNodeCatalog').IdeaCatalogItem) => void) | undefined;
+}) {
   const { board, currentMode, editAccess } = setup;
+  const filledSections = new Set(board.notes.map((note) => note.sectionId));
+  const hasEmptySections = board.sections.some((section) => !filledSections.has(section.id));
   return (
     <>
       <IdeaBoardFloatingToolbar
@@ -52,12 +57,18 @@ export function IdeaBoardFloatingChrome({
         onImportProblem={() => ui.openLibrary('problem')}
         onToggleComponents={() => ui.setPaletteOpen((open) => !open)}
         componentsOpen={ui.paletteOpen}
+        onAddCatalogItem={onAddCatalogItem}
+        catalogItems={setup.paletteItems}
         onOrganize={() => {
           board.arrange();
           requestAnimationFrame(cam.fit);
         }}
         onAutoLayout={(direction) => void wiring.actions.autoLayout(direction)}
         onSpread={wiring.actions.spreadOverlaps}
+        onSelectAll={() => ui.selection.setMulti(board.notes.map((note) => note.id))}
+        onRemoveEmptySections={wiring.actions.removeEmptySections}
+        hasEmptySections={hasEmptySections}
+        onClearBoard={problemCanvas ? undefined : wiring.actions.clearBoard}
         canUndo={board.canUndo}
         canRedo={board.canRedo}
         onUndo={board.undo}

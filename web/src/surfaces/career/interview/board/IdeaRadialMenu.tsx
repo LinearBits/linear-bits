@@ -49,13 +49,15 @@ const CATEGORY_RADIUS = 60;
 const CATEGORY_SIZE = 32;
 const ITEM_RADIUS = 112;
 const ITEM_ICON = 32;
-const ITEM_STEP_DEG = 25;
+const ITEM_STEP_DEG = 26;
 const BAND = 22;
 /** Distance from the centre to the outermost pixel (the item ring). */
 const EXTENT = ITEM_RADIUS + ITEM_ICON / 2 + 8;
 const DISC = CATEGORY_RADIUS + CATEGORY_SIZE / 2 + 8;
 /** Quick picks: favourites first, then recently used, at most this many. */
-const QUICK_LIMIT = 8;
+const QUICK_LIMIT = 6;
+/** Left safe inset on desktop so the wheel never clips over the left tool rail. */
+const DESKTOP_RAIL_SAFE_LEFT = 58;
 
 const RAD_FACTOR = Math.PI / 180;
 
@@ -77,10 +79,11 @@ function radialFit(width: number, height: number): number {
   return Math.max(0.5, Math.min(1, (room - 16) / (EXTENT * 2)));
 }
 
-function clampCenter(value: number, size: number, extent: number): number {
+function clampCenter(value: number, size: number, extent: number, minPad = 8): number {
   if (size <= 0) return value;
-  if (size < extent * 2 + 16) return size / 2;
-  return Math.min(Math.max(value, extent + 8), size - extent - 8);
+  const maxPad = 8;
+  if (size < extent * 2 + minPad + maxPad) return size / 2;
+  return Math.min(Math.max(value, extent + minPad), size - extent - maxPad);
 }
 
 function categoryAngle(index: number, count: number): number {
@@ -138,8 +141,8 @@ export function IdeaRadialMenu({
     categories.findIndex((category) => category.id === initialCategoryId),
   );
   const [active, setActive] = useState(initialIndex);
-  /** The item under the pointer or keyboard focus, named in the hub. */
-  const [named, setNamed] = useState<string | null>(null);
+  /** The item under the pointer or keyboard focus, named in the hub & floating badge. */
+  const [named, setNamed] = useState<{ label: string; index: number } | null>(null);
   const [pendingItemFocus, setPendingItemFocus] = useState(false);
   const [viewport, setViewport] = useState(() => ({
     width: typeof window === 'undefined' ? 0 : window.innerWidth,
@@ -150,7 +153,8 @@ export function IdeaRadialMenu({
   const category = categories[activeIndex];
   const items = category?.items ?? [];
   const fit = radialFit(viewport.width, viewport.height);
-  const cx = clampCenter(x, viewport.width, EXTENT * fit);
+  const safeLeft = viewport.width > 640 ? DESKTOP_RAIL_SAFE_LEFT : 8;
+  const cx = clampCenter(x, viewport.width, EXTENT * fit, safeLeft);
   const cy = clampCenter(y, viewport.height, EXTENT * fit);
   const centerDeg = categoryAngle(activeIndex, categories.length);
   const { angles, bandD } = useMemo(() => {
@@ -316,7 +320,7 @@ export function IdeaRadialMenu({
       <div className="idea-radial__hub" aria-hidden>
         <span className="idea-radial__hub-title">{named ? category?.label : title}</span>
         <span className="idea-radial__hub-label" data-item={named ? '' : undefined}>
-          {named ?? category?.label ?? 'Nothing to add'}
+          {named?.label ?? category?.label ?? 'Nothing to add'}
         </span>
       </div>
 
@@ -345,14 +349,11 @@ export function IdeaRadialMenu({
                 ['--i' as string]: index,
               }}
               onPointerEnter={(event) => {
-                // Hovering another category swaps the item ring; keep focus in the
-                // menu instead of losing it with the unmounted item.
-                if (
-                  rootRef.current
-                    ?.querySelector('.idea-radial__items')
-                    ?.contains(document.activeElement)
-                )
+                // Keep focus and active state unified so two categories never show
+                // competing selection/focus rings at the same time.
+                if (rootRef.current?.contains(document.activeElement)) {
                   event.currentTarget.focus({ preventScroll: true });
+                }
                 setActive(index);
                 setNamed(null);
               }}
@@ -382,6 +383,7 @@ export function IdeaRadialMenu({
             const Icon = item.icon;
             // "Problem…" opens a picker; the name drops the ellipsis.
             const name = item.label.replace(/…$/, '');
+            const isNamed = named?.index === index;
             return (
               <button
                 key={item.id}
@@ -392,16 +394,19 @@ export function IdeaRadialMenu({
                 role="menuitem"
                 className="idea-radial__item"
                 data-radial-item={index}
+                data-active={isNamed || undefined}
                 aria-label={name}
+                title={name}
                 disabled={item.disabled}
                 tabIndex={-1}
                 style={{
                   ...polar(ITEM_RADIUS, angles[index] ?? centerDeg),
                   ['--i' as string]: index,
                 }}
-                onPointerEnter={() => setNamed(name)}
+                onPointerEnter={() => setNamed({ label: name, index })}
                 onPointerLeave={() => setNamed(null)}
-                onFocus={() => setNamed(name)}
+                onFocus={() => setNamed({ label: name, index })}
+                onBlur={() => setNamed((current) => (current?.index === index ? null : current))}
                 onClick={() => select(item)}
               >
                 <Icon size={16} aria-hidden />
@@ -409,6 +414,16 @@ export function IdeaRadialMenu({
             );
           })}
         </div>
+      ) : null}
+
+      {named && angles[named.index] !== undefined ? (
+        <span
+          className="idea-radial__pill"
+          aria-hidden
+          style={polar(ITEM_RADIUS + 48, angles[named.index]!)}
+        >
+          {named.label}
+        </span>
       ) : null}
     </div>
   );
@@ -421,6 +436,8 @@ export interface CatalogRadialOptions {
   connectable?: boolean | undefined;
   /** Extra filter on top of `connectable`. */
   filter?: ((item: IdeaCatalogItem) => boolean) | undefined;
+  /** Restrict the radial menu to a focused subset of category ids (secondary categories live in side menus). */
+  categoryIds?: readonly string[] | undefined;
   /** Prepend a Quick picks category (favourites, then recent) when it has entries. Default true. */
   shortcuts?: boolean | undefined;
 }
@@ -434,12 +451,14 @@ export function catalogRadialCategories(
   onPick: (item: IdeaCatalogItem) => void,
   opts: CatalogRadialOptions = {},
 ): IdeaRadialCategory[] {
-  const { canEdit = true, connectable = false, filter, shortcuts = true } = opts;
+  const { canEdit = true, connectable = false, filter, categoryIds, shortcuts = true } = opts;
+  const allowedCategories = categoryIds ? new Set(categoryIds) : null;
   // Session tools and interviewer panels have their own homes (the right-edge
   // tool rail, the mode dock): the radial never lists them twice.
   const keep = (item: IdeaCatalogItem) =>
     !opensOwnSurface(item) &&
     (!connectable || isConnectableCatalogItem(item)) &&
+    (!allowedCategories || allowedCategories.has(item.category)) &&
     (!filter || filter(item));
   const toItem = (item: IdeaCatalogItem): IdeaRadialItem => ({
     id: item.id,
@@ -468,10 +487,7 @@ export function catalogRadialCategories(
         items: quick.map(toItem),
       });
   }
-  const baseGroups =
-    !connectable && !filter
-      ? catalogByCategory(IDEA_CATALOG.filter(keep))
-      : catalogByCategory(IDEA_CATALOG.filter(keep));
+  const baseGroups = catalogByCategory(IDEA_CATALOG.filter(keep));
   for (const group of baseGroups) {
     categories.push({
       id: group.category.id,

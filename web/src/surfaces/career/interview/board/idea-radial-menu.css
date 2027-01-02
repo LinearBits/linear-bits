@@ -1,6 +1,7 @@
-/* Radial add menu: categories on the inner ring, compact item tiles on an outer arc,
-   and a hub that names the category or the item under the pointer. */
+/* Radial add menu: focused core categories on the inner ring, crisp item tiles on
+   an outer arc, floating pill label, and a hub naming the active slice. */
 .idea-radial {
+  --radial-ease: cubic-bezier(0.23, 1, 0.32, 1);
   position: fixed;
   z-index: 100;
   width: 0;
@@ -20,10 +21,11 @@
 }
 
 .idea-radial__band {
-  fill: color-mix(in srgb, var(--panel) 90%, transparent);
-  stroke: color-mix(in srgb, var(--border) 85%, transparent);
+  fill: color-mix(in srgb, var(--panel) 94%, transparent);
+  stroke: color-mix(in srgb, var(--border) 88%, transparent);
   stroke-width: 1;
-  animation: idea-radial-fade 160ms ease-out both;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.16));
+  animation: idea-radial-fade 150ms var(--radial-ease) both;
 }
 
 .idea-radial__disc,
@@ -37,11 +39,12 @@
 
 .idea-radial__disc {
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--border) 75%, rgba(255, 255, 255, 0.12));
+  border: 1px solid color-mix(in srgb, var(--border) 80%, rgba(255, 255, 255, 0.14));
   box-shadow:
-    0 18px 44px -12px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  animation: idea-radial-open 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    0 18px 44px -12px rgba(0, 0, 0, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  animation: idea-radial-open 160ms var(--radial-ease) both;
 }
 
 .idea-radial__hub {
@@ -49,20 +52,21 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  width: 78px;
-  height: 78px;
+  gap: 2px;
+  width: 82px;
+  height: 82px;
   text-align: center;
   pointer-events: none;
 }
 
 .idea-radial__hub-title {
-  max-width: 74px;
+  max-width: 76px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 8.5px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -73,7 +77,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  max-width: 74px;
+  max-width: 76px;
   overflow: hidden;
   font-size: 11.5px;
   font-weight: 650;
@@ -94,8 +98,8 @@
   background: none;
   color: var(--text-2);
   cursor: pointer;
-  animation: idea-radial-pop 170ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
-  animation-delay: calc(var(--i, 0) * 16ms);
+  animation: idea-radial-pop 150ms var(--radial-ease) both;
+  animation-delay: calc(var(--i, 0) * 14ms);
 }
 
 .idea-radial__category {
@@ -107,19 +111,26 @@
   border-radius: 50%;
   border: 1px solid transparent;
   transition:
-    background 120ms ease,
+    background-color 120ms ease,
     color 120ms ease,
-    border-color 120ms ease;
+    border-color 120ms ease,
+    transform 120ms var(--radial-ease);
 }
 
-.idea-radial__category:hover {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  color: var(--text);
+.idea-radial__category:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .idea-radial__category:hover {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    color: var(--text);
+  }
 }
 
 .idea-radial__category[data-active] {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
   color: var(--accent);
 }
 
@@ -132,49 +143,76 @@
   border-radius: 10px;
   background: var(--idea-elevated, var(--panel));
   border: 1px solid var(--idea-elevated-border, var(--border));
-  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.24);
   color: var(--text);
   transition:
-    background 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 130ms var(--radial-ease),
+    border-color 130ms var(--radial-ease),
+    color 130ms var(--radial-ease),
+    transform 130ms var(--radial-ease);
 }
 
-.idea-radial__item:hover,
-.idea-radial__item:focus-visible {
-  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 70%, rgba(255, 255, 255, 0.22));
+.idea-radial__item:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .idea-radial__item:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+    border-color: color-mix(in srgb, var(--accent) 70%, rgba(255, 255, 255, 0.22));
+    color: var(--accent);
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+.idea-radial__item:focus-visible,
+.idea-radial__item[data-active] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 72%, rgba(255, 255, 255, 0.22));
   color: var(--accent);
-  /* transform, not scale: the pop-in animation owns `scale`. */
-  transform: translate(-50%, -50%) scale(1.1);
 }
 
 .idea-radial__item:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.42;
 }
 
-.idea-radial__category:focus-visible {
+.idea-radial__category:focus-visible,
+.idea-radial__item:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.idea-radial__item:focus-visible {
-  outline: none;
+/* Floating crisp label pill next to the active/hovered outer item */
+.idea-radial__pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.32);
+  z-index: 4;
+  animation: idea-radial-fade 120ms var(--radial-ease) both;
 }
 
 @keyframes idea-radial-open {
   from {
     opacity: 0;
-    scale: 0.7;
+    scale: 0.92;
   }
 }
 
 @keyframes idea-radial-pop {
   from {
     opacity: 0;
-    scale: 0.55;
+    scale: 0.9;
   }
 }
 
@@ -188,7 +226,8 @@
   .idea-radial__band,
   .idea-radial__disc,
   .idea-radial__category,
-  .idea-radial__item {
+  .idea-radial__item,
+  .idea-radial__pill {
     animation: none;
   }
 

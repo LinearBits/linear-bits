@@ -6,10 +6,13 @@
 import { ListChecksIcon } from 'lucide-react';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import { parsePlansHash, plansHashBody } from '@/lib/navigation/plansRoute';
+import { currentAccountSession } from '@/lib/session/accountSession';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { AppEntityAdapter } from './appEntityTypes';
 import { rankByText } from './appEntityText';
 
 const loadApi = () => import('@/platform/api/prepPlansApi');
+const PREP_PLANS_SEARCH_KEY = ['career', 'prep-plans-search'] as const;
 
 export const planAdapter: AppEntityAdapter = {
   type: 'plan',
@@ -55,11 +58,21 @@ export const planAdapter: AppEntityAdapter = {
     };
   },
   href: (id) => buildAppUrl('plans', plansHashBody(id)),
-  search: async (query, limit) => {
-    const { listPrepPlans } = await loadApi();
-    const result = await listPrepPlans();
-    if (!result.ok || !result.data) return [];
-    return rankByText(result.data, query, (plan) => [plan.title], limit).map((plan) => ({
+  search: async (query, limit, runtime = currentAppRuntime()) => {
+    const session = currentAccountSession();
+    // Prep plans are private per signed-in account: skip fetching for guests/signed-out visitors.
+    if (!session.accountId) return [];
+    const plans = await runtime.queryClient.fetchQuery({
+      queryKey: [...PREP_PLANS_SEARCH_KEY, session.identityEpoch],
+      staleTime: 30_000,
+      retry: false,
+      queryFn: async () => {
+        const { listPrepPlans } = await loadApi();
+        const result = await listPrepPlans();
+        return result.ok && result.data ? result.data : [];
+      },
+    });
+    return rankByText(plans, query, (plan) => [plan.title], limit).map((plan) => ({
       type: 'plan' as const,
       id: plan.id,
       title: plan.title,

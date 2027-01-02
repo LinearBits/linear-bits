@@ -69,6 +69,7 @@ describe('idea node catalog', () => {
       'doc',
       'code',
       'sketch',
+      'system-design',
       'image',
       'section',
       'shape-terminal',
