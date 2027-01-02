@@ -56,7 +56,10 @@ function measurePrimaryContrast(css) {
 
 export async function checkPrimaryContrast(browser) {
   const css = await readFile(
-    new globalThis.URL('../../src/styles/themes/index.css', import.meta.url),
+    new globalThis.URL(
+      '../../../packages/design/src/components/theme-presets.css',
+      import.meta.url,
+    ),
     'utf8',
   );
   const result = await browser.evaluate(`(${measurePrimaryContrast})(${JSON.stringify(css)})`);

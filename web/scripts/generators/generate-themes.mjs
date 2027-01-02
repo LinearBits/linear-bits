@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Reads neutral-named raw theme CSS from src/styles/themes/raw/ and generates
- * every downstream theme artifact for all 20 presets:
+ * every downstream theme artifact for all presets:
  *
- *   - index.css            the full preset pack (loaded after mount)
+ *   - theme-presets.css    the shared design package's full preset pack
  *   - mint-saas.css        the default preset only, for first paint
  *   - sources/index.ts     the token payload behind swatches and mapTokens
  *   - catalog.generated.ts ids, labels and Google Fonts families
@@ -50,7 +50,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const prettierConfig = (await resolveConfig(root)) ?? {};
 const rawDir = join(root, 'src/styles/themes/raw');
-const outCss = join(root, 'src/styles/themes/index.css');
+const outCss = join(root, '../packages/design/src/components/theme-presets.css');
 const outMintBoot = join(root, 'src/styles/themes/mint-saas.css');
 const outDefaultBoot = join(root, 'src/styles/themes/archival-diorama.css');
 const outPlainTokens = join(root, '../packages/design/src/components/tokens.css');

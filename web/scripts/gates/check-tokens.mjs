@@ -7,7 +7,7 @@ import { walkFiles } from '@linearbits/arch-tools/walkFiles';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const src = join(root, 'src');
-const generatedThemesPath = join(src, 'styles/themes/index.css');
+const generatedThemesPath = join(src, '../../packages/design/src/components/theme-presets.css');
 const mintBootPath = join(src, 'styles/themes/mint-saas.css');
 const tokenLayerPath = join(src, 'styles/tokens.css');
 const colorBlindLayerPath = join(src, 'styles/theme-cb-layer.css');

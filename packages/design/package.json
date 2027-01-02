@@ -444,6 +444,7 @@
     "./components/ml-badge.css": "./dist/components/ml-badge.css",
     "./components/pro-lock-badge.css": "./dist/components/pro-lock-badge.css",
     "./components/tailwind-theme.css": "./dist/components/tailwind-theme.css",
+    "./components/theme-presets.css": "./dist/components/theme-presets.css",
     "./components/tokens.css": "./dist/components/tokens.css",
     "./components/tooltip.css": "./dist/components/tooltip.css",
     "./ui/*": {
