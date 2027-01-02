@@ -21,6 +21,7 @@ import { COMPANY_LOOPS } from '@/surfaces/learning/learn/premium/premiumFeatures
 import type { PlanTemplateView } from '../data/planTemplatesApi';
 import { AccountSaveNotice } from '../../tech/AccountSaveNotice';
 import type { AccountSaveStatus } from '../../tech/accountSaveMode';
+import { CompanyLoopBriefToolbar } from './CompanyLoopBriefToolbar';
 import { CompanyLoopRoundCard } from './CompanyLoopRoundCard';
 import { getCompanyPrepPatterns } from './companyPrepPatterns';
 import type { CompanyLoopsController } from './useCompanyLoopsController';
@@ -354,6 +355,15 @@ export function CompanyLoopPlaybookView({
             />
           </div>
         </div>
+
+        <CompanyLoopBriefToolbar
+          companyName={company.name}
+          level={initialLevel}
+          rounds={levelRounds}
+          completedSet={completedSet}
+          notes={notesValue}
+          locked={levelLocked}
+        />
 
         {levelLocked ? (
           <PremiumFeatureUpsell
