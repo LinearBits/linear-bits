@@ -106,11 +106,17 @@ trap 'on_error $LINENO' ERR
 trap 'on_error signal' TERM INT
 
 # with_database <url> <program> [arguments]: the URL never reaches an argument list.
+# Strips AWS_* credentials so pg_dump/psql never see bucket keys; pass
+# KEEP_AWS_ENV=1 for tools (such as wal-g) that upload directly to S3.
 with_database() {
   # libpq treats PGDATABASE as a database name, not a connection URI.
   local database_url="$1"
   shift
-  DUMP_URL="$database_url" env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN python3 -c '
+  local -a env_prefix=(env)
+  if [[ "${KEEP_AWS_ENV:-0}" != "1" ]]; then
+    env_prefix=(env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN)
+  fi
+  DUMP_URL="$database_url" "${env_prefix[@]}" python3 -c '
 import os
 import sys
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -217,13 +223,13 @@ fi
 run_walg_backup() {
   local walg_prefix="s3://${BACKUP_S3_BUCKET}/${PREFIX}/walg"
   log "running WAL-G base backup to ${walg_prefix}"
-  with_database "$DATABASE_URL" env \
+  KEEP_AWS_ENV=1 with_database "$DATABASE_URL" env \
     WALG_S3_PREFIX="$walg_prefix" \
     AWS_ENDPOINT="$BACKUP_S3_ENDPOINT" \
     AWS_S3_FORCE_PATH_STYLE="${AWS_S3_FORCE_PATH_STYLE:-true}" \
     WALG_COMPRESSION_METHOD="${WALG_COMPRESSION_METHOD:-zstd}" \
     wal-g backup-push "${PGDATA:-/var/lib/postgresql/data}"
-  with_database "$DATABASE_URL" env \
+  KEEP_AWS_ENV=1 with_database "$DATABASE_URL" env \
     WALG_S3_PREFIX="$walg_prefix" \
     AWS_ENDPOINT="$BACKUP_S3_ENDPOINT" \
     AWS_S3_FORCE_PATH_STYLE="${AWS_S3_FORCE_PATH_STYLE:-true}" \

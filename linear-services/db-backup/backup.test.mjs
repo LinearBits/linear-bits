@@ -381,3 +381,22 @@ for (const [label, extraEnv, want] of [
     assert.throws(() => readFileSync(log, 'utf8'));
   });
 }
+
+test('BACKUP_MODE=walg preserves AWS S3 credentials for wal-g while keeping pg_dump isolated', () => {
+  const root = mkdtempSync(join(tmpdir(), 'db-backup-walg-'));
+  const { bin, log } = fakeBin(root);
+  executable(
+    join(bin, 'wal-g'),
+    `#!/usr/bin/env bash
+[[ "$PGPASSWORD" == dummy-secret ]] || { echo "missing PGPASSWORD" >&2; exit 91; }
+[[ "$AWS_ACCESS_KEY_ID" == test-access-key ]] || { echo "missing AWS_ACCESS_KEY_ID" >&2; exit 92; }
+[[ "$AWS_SECRET_ACCESS_KEY" == test-secret-key ]] || { echo "missing AWS_SECRET_ACCESS_KEY" >&2; exit 93; }
+printf 'wal-g %s\\n' "$*" >> ${JSON.stringify(log)}
+`,
+  );
+  const result = run(root, bin, { BACKUP_MODE: 'walg', PGDATA: '/tmp/fake-pgdata' });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const calls = readFileSync(log, 'utf8');
+  assert.match(calls, /^wal-g backup-push \/tmp\/fake-pgdata$/m);
+  assert.match(calls, /^wal-g delete retain FULL 1 --confirm$/m);
+});

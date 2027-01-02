@@ -338,7 +338,7 @@ function evictDocument(documentName) {
   if (failedStores.delete(documentName) && failedStores.size === 0) health.clearError();
   persistence?.forget(documentName);
   lifecycle.closePendingDocSockets(documentName, 4404, 'document-deleted', 0);
-  const loaded = server.hocuspocus.documents.get(documentName);
+  const loaded = server?.hocuspocus?.documents?.get(documentName);
   if (loaded) {
     for (const { connection } of loaded.connections.values()) {
       connection.close({ code: 4404, reason: 'document-deleted' });
