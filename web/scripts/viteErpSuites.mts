@@ -151,6 +151,7 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
     const rel = path.relative(erpAppDir, current).replace(/\\/g, '/');
     if (files.has(rel) || !existsSync(current)) continue;
     files.add(rel);
+    if (!/\.tsx?$/.test(current)) continue;
     const source = readFileSync(current, 'utf8');
     const specs = Array.from(source.matchAll(STATIC_APP_IMPORT_RE), (match) => match[1]!);
     if (current === entry) {
@@ -166,7 +167,7 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
         `${base}.tsx`,
         path.join(base, 'index.ts'),
         path.join(base, 'index.tsx'),
-      ].find((candidate) => /\.tsx?$/.test(candidate) && isFile(candidate));
+      ].find((candidate) => /\.(?:tsx?|css)$/.test(candidate) && isFile(candidate));
       if (next) queue.push(next);
     }
   }
@@ -225,6 +226,7 @@ const RECORD_SCREENS = new Set([
   'components/EntityTableSheets.tsx',
   'components/EntityTableToolbar.tsx',
   'components/InlineCreateSheet.tsx',
+  'components/InlineEditSheet.tsx',
   'components/OperatorSymbolBadge.tsx',
   'components/RelatedRecords.tsx',
   'components/RowsField.tsx',
