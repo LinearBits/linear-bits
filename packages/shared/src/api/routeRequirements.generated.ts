@@ -226,6 +226,7 @@ export const ROUTE_REQUIREMENTS = {
   "GET /api/coaching/sharing": { access: "authenticated" },
   "GET /api/company/overview": { access: "public" },
   "GET /api/comps/preview": { access: "public" },
+  "GET /api/config/apps": { access: "public" },
   "GET /api/config/site": { access: "public" },
   "GET /api/content-reactions/{entityType}/{entityId}": { access: "public" },
   "GET /api/content/admin/browse": { access: "authenticated" },
