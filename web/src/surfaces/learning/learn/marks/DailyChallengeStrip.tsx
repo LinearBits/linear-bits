@@ -229,10 +229,10 @@ export function DailyChallengeStrip({
         className,
       )}
     >
-      <div className="flex min-w-[14rem] flex-1 items-center gap-2">
+      <div className="@container flex min-w-[min(100%,18rem)] flex-1 flex-wrap items-center gap-x-2 gap-y-1">
         <span
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
+            'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider',
             daily.completedToday
               ? 'border-good/30 bg-good/12 text-good'
               : 'border-accent/30 bg-accent/10 text-accent',
@@ -249,14 +249,14 @@ export function DailyChallengeStrip({
           tabIndex={0}
           type="button"
           onClick={() => onOpenProblem(dailyItem.id)}
-          className="min-w-0 truncate font-semibold text-ink transition hover:text-accent hover:underline"
+          className="min-h-[var(--studio-control-h)] min-w-0 text-left text-sm font-semibold wrap-anywhere text-ink transition hover:text-accent hover:underline @max-md:order-last @max-md:basis-full"
         >
           {dailyItem.title}
         </button>
         {dailyItem.difficulty ? (
           <span
             className={cn(
-              'inline-flex shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-medium',
+              'inline-flex shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs font-medium',
               diffTone,
             )}
           >
@@ -265,7 +265,7 @@ export function DailyChallengeStrip({
         ) : null}
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           tabIndex={0}
           ref={triggerRef}
@@ -277,7 +277,7 @@ export function DailyChallengeStrip({
           aria-haspopup="dialog"
           aria-expanded={calendarOpen}
           data-testid="daily-calendar-trigger"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel2 px-2 py-1 font-mono text-xs text-ink2 transition hover:border-accent/40 hover:text-ink"
+          className="inline-flex min-h-[var(--studio-control-h)] items-center gap-1.5 rounded-md border border-edge bg-panel2 px-2 py-1 font-mono text-xs text-ink2 transition hover:border-accent/40 hover:text-ink"
           title="Open monthly Daily Challenge calendar"
         >
           <CalendarDaysIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
@@ -291,7 +291,7 @@ export function DailyChallengeStrip({
           type="button"
           onClick={() => onOpenProblem(dailyItem.id)}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition',
+            'inline-flex min-h-[var(--studio-control-h)] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition',
             daily.completedToday
               ? 'border border-edge bg-panel2 text-ink2 hover:text-ink'
               : 'border-0 bg-primary-solid text-primary-solid-foreground shadow-[var(--button-shadow-raised)] hover:bg-primary-solid-hover',
@@ -310,13 +310,13 @@ export function DailyChallengeStrip({
             aria-modal="false"
             aria-labelledby={dialogTitleId}
             data-testid="daily-calendar-popover"
-            className="fixed z-[var(--z-popover)] w-80 rounded-lg border border-edge bg-panel p-3.5 text-ink shadow-floating"
+            className="fixed z-[var(--z-popover)] max-h-[calc(100dvh-24px)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-lg border border-edge bg-panel p-3.5 text-ink shadow-[var(--shadow-floating)]"
             style={position}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <div className="font-mono text-[12px] font-semibold uppercase tracking-wider text-accent">
+                <div className="font-mono text-xs font-semibold uppercase tracking-wider text-accent">
                   Daily Challenge Calendar
                 </div>
                 <h2 id={dialogTitleId} className="m-0 text-sm font-semibold text-ink">
@@ -355,7 +355,7 @@ export function DailyChallengeStrip({
               </div>
             </div>
 
-            <div className="mb-2 grid grid-cols-7 gap-1 text-center font-mono text-[10px] font-semibold text-ink3">
+            <div className="mb-2 grid grid-cols-7 gap-1 text-center font-mono text-xs font-semibold text-ink3">
               {WEEKDAYS.map((wd) => (
                 <div key={wd}>{wd}</div>
               ))}

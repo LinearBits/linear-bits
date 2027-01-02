@@ -500,7 +500,9 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
             query={query}
             onQueryChange={setQuery}
             onClearQuery={clearQuery}
-            placeholder='Try "two sum", Arrays, or binary search'
+            placeholder={
+              isMobile ? 'Search problems and topics' : 'Try "two sum", Arrays, or binary search'
+            }
             onOpenProblem={openRow}
             onPickTopic={pickTopic}
             chips={activeChips}
