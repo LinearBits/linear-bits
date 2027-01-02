@@ -16,6 +16,7 @@ import {
   SolutionReviewSection,
   type SolutionReviewSectionProps,
 } from '@/surfaces/learning/learn/review';
+import { RelatedTwistsStrip } from '@/surfaces/learning/learn/similar/RelatedTwistsStrip';
 import { useAiCoachAvailable } from '@/surfaces/learning/learn/ai/useAiCoachAvailable';
 import { AiSolutionReview } from './AiSolutionReview';
 import { useHostedLab } from './hostedLab';
@@ -235,6 +236,7 @@ export function PostSolveProvider({
           <div className="flex flex-col gap-2">
             {accepted ? <SolutionReviewSection {...solutionReview} /> : null}
             <AiSolutionReview item={item} code={solvedSource} language={language} />
+            {accepted ? <RelatedTwistsStrip item={item} /> : null}
           </div>
         ),
       });

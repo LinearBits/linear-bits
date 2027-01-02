@@ -359,6 +359,23 @@ function CodeInsightDetails({
           </>
         ) : null}
       </dl>
+      {staticDetails && !staticDetails.empty ? (
+        <div
+          data-testid="code-insight-bottleneck-check"
+          className={cn(
+            'mx-2.5 mb-2 rounded-md border px-2.5 py-1.5 text-xs',
+            staticDetails.drivers.maxLoopDepth >= 2
+              ? 'border-warn/35 bg-warnbg text-warn'
+              : 'border-good/30 bg-goodbg text-good',
+          )}
+        >
+          {staticDetails.drivers.maxLoopDepth >= 2
+            ? `Bottleneck check: loop depth ${staticDetails.drivers.maxLoopDepth} — verify n ≤ 5,000 or ask if hash map / two pointers removes the inner loop.`
+            : staticDetails.drivers.recursion
+              ? `Recursion check: watch stack depth on skewed inputs (${resolvedSpace ?? 'O(h) stack'}).`
+              : `Interview readiness: single-pass / log-linear structure${resolvedSpace ? ` · ${resolvedSpace} space` : ''}.`}
+        </div>
+      ) : null}
       {mismatch ? (
         <p className="tal-run__outline-empty">
           Looks like {LANG_LABELS[detectedLang] ?? detectedLang}, but the editor is set to{' '}
