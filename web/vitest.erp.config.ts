@@ -29,6 +29,8 @@ export default defineConfig((configEnv) => {
     },
     test: {
       ...config.test,
+      // Vitest only asks Vite to transform untested files inside the project root.
+      root: path.join(suite.repoRoot, 'web'),
       include: testPatterns,
       setupFiles: [path.join(here, 'test/setup.ts')],
       coverage: {
