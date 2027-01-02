@@ -18,6 +18,25 @@ describe('standalone landing header', () => {
     expect(landingHref('https://example.org/', '/demo/')).toBe('https://example.org/');
   });
 
+  it.each(['jobs', 'erp'] as const)('saves the %s appearance for first paint', async (mode) => {
+    const key = `linear-${mode}:theme-appearance`;
+    const root = document.documentElement;
+    const wasDark = root.classList.contains('dark');
+    root.classList.add('dark');
+    try {
+      render(<ProductLandingHeader mode={mode} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
+      expect(root.classList.contains('dark')).toBe(false);
+      expect(localStorage.getItem(key)).toBe('light');
+      fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark theme' }));
+      expect(root.classList.contains('dark')).toBe(true);
+      expect(localStorage.getItem(key)).toBe('dark');
+    } finally {
+      root.classList.toggle('dark', wasDark);
+      localStorage.removeItem(key);
+    }
+  });
+
   it('opens by keyboard and sends the selected product through the supplied navigator', async () => {
     const onNavigate = vi.fn();
     render(

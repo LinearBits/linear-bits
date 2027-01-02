@@ -1,10 +1,18 @@
 import { type ReactNode } from 'react';
-import { BookOpenIcon, BriefcaseBusinessIcon, ChevronDownIcon, LayersIcon } from 'lucide-react';
+import {
+  BookOpenIcon,
+  BriefcaseBusinessIcon,
+  ChevronDownIcon,
+  LayersIcon,
+  MoonIcon,
+  SunIcon,
+} from 'lucide-react';
 import {
   PopoverMenuPanel,
   popoverMenuItemClass,
   usePopoverMenu,
 } from '@linearbits/design/ui/popoverMenu';
+import { toggleProductTheme, useProductTheme } from '../config/productTheme';
 import { handleLandingLinkClick, landingHref, type LandingNavigate } from './landingNav';
 
 const products = {
@@ -25,6 +33,9 @@ export function ProductLandingHeader({
   readonly children?: ReactNode;
 }) {
   const menu = usePopoverMenu({ width: 224 });
+  const dark = useProductTheme() === 'dark';
+  const themeLabel = dark ? 'Switch to light theme' : 'Switch to dark theme';
+  const ThemeIcon = dark ? SunIcon : MoonIcon;
   const { label, icon: Icon } = products[mode];
   return (
     <header className="lb-header">
@@ -88,7 +99,18 @@ export function ProductLandingHeader({
             {navigation}
           </nav>
         ) : null}
-        {children}
+        <div className="inline-flex items-center gap-2">
+          <button
+            type="button"
+            className="lb-header__icon-btn"
+            aria-label={themeLabel}
+            title={themeLabel}
+            onClick={() => toggleProductTheme(mode)}
+          >
+            <ThemeIcon className="size-4" aria-hidden="true" />
+          </button>
+          {children}
+        </div>
       </div>
     </header>
   );
