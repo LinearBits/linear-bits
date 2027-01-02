@@ -293,6 +293,12 @@
 }
 
 @media (max-width: 639px), (pointer: coarse) {
+  .lb-header__nav {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
   .lb-header__pill {
     min-height: 2.75rem;
   }

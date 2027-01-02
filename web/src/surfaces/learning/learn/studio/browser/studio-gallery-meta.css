@@ -466,6 +466,15 @@
 }
 
 @media (max-width: 800px) {
+  .studio-gallery-shell:has(> .studio-gallery-rail.is-compact) {
+    grid-template-rows: max-content auto;
+  }
+
+  .studio-library-table__grid.is-mobile .studio-library-table__open-text {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   /* A rail collapsed on a wide screen has no column here: the phone layout
      shows its Filters bar instead. */
   .studio-gallery-shell,
