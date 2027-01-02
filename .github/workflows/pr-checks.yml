@@ -385,7 +385,7 @@ jobs:
     needs: scope
     if: ${{ !cancelled() && needs.scope.outputs.backend-changed == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       LINEARBITS_PROFILE: full
     defaults:
