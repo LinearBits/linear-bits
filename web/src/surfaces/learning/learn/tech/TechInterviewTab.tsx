@@ -19,6 +19,7 @@ import { RecallCard } from './prep/RecallCard';
 import type { TopicReviewCards } from './prep/topicReviewCards';
 import { flattenInterviewQuestions } from './techInterviewQuestions';
 import { AddToInterviewSet } from './InterviewerSet';
+import { SkillInterviewCheatCard } from './SkillInterviewCheatCard';
 import { TechTimedDrill } from './TechTimedDrill';
 import type { ResumeSkillMatch } from './useResumeSkillOverlay';
 import type { TechPrepController } from './useTechPrepController';
@@ -128,6 +129,8 @@ export function TechInterviewTab({
           </Button>
         </span>
       </div>
+
+      <SkillInterviewCheatCard skill={skill} />
 
       {drillOpen ? (
         <TechTimedDrill skill={skill} questions={questions} controller={controller} />

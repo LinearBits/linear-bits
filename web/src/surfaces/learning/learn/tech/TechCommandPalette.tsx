@@ -122,6 +122,26 @@ export function TechCommandPalette({
 
     // 3. Comparisons, Stacks & Roadmaps
     const tools: PaletteItem[] = [
+      {
+        id: 'tool:capacity',
+        group: 'Comparisons & Stacks' as const,
+        label: 'Back-of-the-Envelope Capacity Estimator',
+        meta: 'QPS, storage, hot cache & bandwidth calculator',
+        onSelect: () => {
+          onSwitchMode('capacity');
+          onClose();
+        },
+      },
+      {
+        id: 'tool:blueprint',
+        group: 'Comparisons & Stacks' as const,
+        label: '45-Minute System Design Blueprint Worksheet',
+        meta: 'Requirements, CAP trade-offs, API & failure modes',
+        onSelect: () => {
+          onSwitchMode('blueprint');
+          onClose();
+        },
+      },
       ...TECH_COMPARISONS.map((c) => ({
         id: `cmp:${c.id}`,
         group: 'Comparisons & Stacks' as const,
