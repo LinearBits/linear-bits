@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { withBrowser } from '../lib/browser-smoke.mjs';
+import { checkPrimaryContrast } from './theme-contrast.mjs';
 import { assertDirectDevelopmentQaOrigin } from '../lib/development-qa-origin.mjs';
 
 const SMOKE_NAME = 'check:landing-visual';
@@ -188,6 +189,7 @@ await withBrowser(async (browser) => {
     await openLearnFromCompany(browser, viewport.name);
     await browser.navigate(baseUrl.href);
     const state = await waitForLanding(browser);
+    if (viewport === viewports[0]) await checkPrimaryContrast(browser);
 
     if (state.horizontalOverflow) {
       throw new Error(`${viewport.name}: landing page has horizontal overflow.`);
