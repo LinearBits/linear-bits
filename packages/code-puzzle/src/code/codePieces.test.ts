@@ -244,6 +244,14 @@ describe('foldLeadingCloseBraces', () => {
 });
 
 describe('capToMaxPieces', () => {
+  it('keeps the first meaningful head through blank merges without mutating input', () => {
+    const pieces = [' ', '', 'value := 2', 'first()', 'second()', 'third()', 'fourth()', 'last()']
+      .map((code, index) => Object.freeze({ code, id: String(index), role: 'body' }));
+    const result = capToMaxPieces(pieces);
+    expect(result.map((piece) => piece.id)).toEqual(['0', '2', '3', '5', '6', '7']);
+    expect(result.map((piece) => piece.code).join('\n')).toBe(pieces.map((piece) => piece.code).join('\n'));
+  });
+
   it('avoids swallowing protected statement heads when possible', () => {
     const many: CodePiece[] = Array.from({ length: 8 }, (_, i) => ({
       id: `p${i}`,
