@@ -483,7 +483,15 @@ export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
     if (res.status === 204) {
       return undefined as T;
     }
-    return (await res.json()) as T;
+    const text = await res.text();
+    if (!text.trim()) {
+      throw new EntityResponseError(entity, 'body:empty');
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new EntityResponseError(entity, 'body:invalid_json');
+    }
   };
 
   return {
@@ -507,10 +515,10 @@ export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
       if (Array.isArray(data)) {
         return queryEntityRecords(data.map(checked), params);
       }
+      if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
+        throw new EntityResponseError(entity, 'items:invalid_type');
+      }
       if (schema) {
-        if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
-          throw new EntityResponseError(entity, 'items:invalid_type');
-        }
         return { ...data, items: data.items.map(checked) };
       }
       return data;

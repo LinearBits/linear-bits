@@ -2,9 +2,17 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StrictStr, field_validator
 
 NonNegativeNumber = Annotated[float, Field(ge=0)]
+
+
+def _require_valid_utf8(value: str, label: str = "value") -> str:
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{label} must be valid UTF-8") from exc
+    return value
 
 
 class APIModel(BaseModel):
@@ -76,6 +84,19 @@ class ParseRequest(APIModel):
     text: StrictStr
     parser_ids: list[StrictStr] | None = Field(None, alias="parserIds")
 
+    @field_validator("text")
+    @classmethod
+    def _validate_text_utf8(cls, value: str) -> str:
+        return _require_valid_utf8(value, "text")
+
+    @field_validator("parser_ids")
+    @classmethod
+    def _validate_parser_ids_utf8(cls, values: list[str] | None) -> list[str] | None:
+        if values is not None:
+            for item in values:
+                _require_valid_utf8(item, "parserIds")
+        return values
+
 
 class ErrorBody(APIModel):
     code: str
@@ -138,6 +159,18 @@ class LLMConfigUpsert(APIModel):
     model: StrictStr = ""
     api_key: SecretStr | None = Field(None, alias="apiKey")
     options: dict[str, float | int] = Field(default_factory=dict)
+
+    @field_validator("name", "base_url", "model")
+    @classmethod
+    def _validate_str_utf8(cls, value: str) -> str:
+        return _require_valid_utf8(value)
+
+    @field_validator("options")
+    @classmethod
+    def _validate_options_utf8(cls, value: dict[str, float | int]) -> dict[str, float | int]:
+        for key in value:
+            _require_valid_utf8(key, "options key")
+        return value
 
 
 class LLMConfigTestResponse(APIModel):

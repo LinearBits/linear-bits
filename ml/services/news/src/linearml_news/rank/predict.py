@@ -47,6 +47,12 @@ class RankPredictor:
     def predict(self, payload: dict[str, Any]) -> dict[str, Any]:
         request_id = payload.get("request_id")
         owner_id = payload.get("owner_id")
+        for field_name, field_val in (("request_id", request_id), ("owner_id", owner_id)):
+            if isinstance(field_val, str):
+                try:
+                    field_val.encode("utf-8")
+                except UnicodeEncodeError:
+                    raise ValueError(f"'{field_name}' must be valid Unicode") from None
         candidates = payload.get("candidates")
         if candidates is None:
             candidates = []

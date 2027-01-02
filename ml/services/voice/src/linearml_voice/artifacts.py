@@ -106,13 +106,13 @@ def verify_artifact_manifest(
     artifact_digest = payload.get("artifact_sha256")
     reference_digest = payload.get("reference_sha256")
     if not isinstance(artifact_digest, str) or not hmac.compare_digest(
-        artifact_digest,
-        _digest(artifact_path),
+        artifact_digest.encode("utf-8", errors="surrogateescape"),
+        _digest(artifact_path).encode("utf-8"),
     ):
         raise InvalidRequestError("voice artifact failed its integrity check")
     if not isinstance(reference_digest, str) or not hmac.compare_digest(
-        reference_digest,
-        _digest(reference_path),
+        reference_digest.encode("utf-8", errors="surrogateescape"),
+        _digest(reference_path).encode("utf-8"),
     ):
         raise InvalidRequestError("voice artifact reference failed its integrity check")
     return manifest_path, reference_path

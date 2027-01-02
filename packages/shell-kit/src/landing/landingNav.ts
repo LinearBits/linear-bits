@@ -28,7 +28,15 @@ export function handleLandingLinkClick(
   if (!isPlainLeftClick(event)) return;
   if (href.startsWith('#')) {
     const id = href.slice(1);
-    const target = id ? document.getElementById(decodeURIComponent(id)) : null;
+    let decoded = id;
+    if (id) {
+      try {
+        decoded = decodeURIComponent(id);
+      } catch {
+        decoded = id;
+      }
+    }
+    const target = decoded ? document.getElementById(decoded) : null;
     if (target) {
       event.preventDefault();
       target.scrollIntoView({ block: 'start', behavior: 'smooth' });

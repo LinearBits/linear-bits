@@ -4,12 +4,15 @@ import io
 from collections.abc import Iterable, Iterator
 from typing import Any
 from xml.dom import Node
+from xml.parsers.expat import ExpatError
+from xml.sax import SAXException
 
 from docx import Document
-from docx.opc.exceptions import PackageNotFoundError
+from docx.opc.exceptions import OpcError, PackageNotFoundError
 from docx.oxml.ns import qn
 from docx.table import Table
 from docx.text.paragraph import Paragraph
+from lxml.etree import LxmlError
 from odf.namespaces import TABLENS, TEXTNS
 from odf.opendocument import load as load_odf
 
@@ -81,7 +84,7 @@ class DOCXExtractor:
             raise
         except RecursionError as exc:
             raise ExtractionError(CORRUPT_FILE, "DOCX structure is too deeply nested") from exc
-        except (PackageNotFoundError, KeyError, OSError, TypeError, ValueError) as exc:
+        except (LxmlError, OpcError, PackageNotFoundError, KeyError, OSError, TypeError, ValueError) as exc:
             raise ExtractionError(CORRUPT_FILE, "DOCX structure is corrupt") from exc
 
         parts: list[str] = []
@@ -114,7 +117,7 @@ class DOCXExtractor:
             raise
         except RecursionError as exc:
             raise ExtractionError(CORRUPT_FILE, "DOCX structure is too deeply nested") from exc
-        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        except (LxmlError, OpcError, AttributeError, KeyError, TypeError, ValueError) as exc:
             raise ExtractionError(CORRUPT_FILE, "DOCX content is malformed") from exc
         return finalize_result(
             "\n".join(parts),
@@ -173,7 +176,7 @@ class ODTExtractor:
             raise
         except RecursionError as exc:
             raise ExtractionError(CORRUPT_FILE, "ODT structure is too deeply nested") from exc
-        except (KeyError, OSError, TypeError, ValueError, AttributeError) as exc:
+        except (ExpatError, SAXException, IndexError, KeyError, OSError, TypeError, ValueError, AttributeError) as exc:
             raise ExtractionError(CORRUPT_FILE, "ODT structure is corrupt") from exc
         return finalize_result("\n\n".join(state.parts), metrics=state.metrics)
 
