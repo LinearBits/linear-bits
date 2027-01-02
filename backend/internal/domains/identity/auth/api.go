@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/alexedwards/scs/v2"
 
@@ -418,6 +420,11 @@ func (s *Handler) writeSessionsUnavailable(w http.ResponseWriter) {
 func ValidEmail(email string) bool {
 	email = strings.TrimSpace(strings.ToLower(email))
 	if len(email) < 3 || len(email) > 254 {
+		return false
+	}
+	if !utf8.ValidString(email) || strings.IndexFunc(email, func(r rune) bool {
+		return unicode.IsControl(r) || unicode.IsSpace(r)
+	}) >= 0 {
 		return false
 	}
 	at := strings.LastIndex(email, "@")

@@ -226,12 +226,14 @@ on conflict (dedupe_key) do nothing`, booking.ID, kind, payload, dedupe)
 		}
 		// Every created/canceled/rescheduled booking re-syncs the owner's
 		// connected calendars, queued only for owners who have one.
-		if _, err := tx.Exec(ctx, `
+		if strings.TrimSpace(booking.OwnerProfileID) != "" {
+			if _, err := tx.Exec(ctx, `
 insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
 select $1::uuid::text, $2, jsonb_build_object('booking', jsonb_build_object('id', $1::uuid::text, 'ownerProfileId', $3::uuid::text)), $4
 where exists (select 1 from collab.calendly_calendar_connections where profile_id = $3::uuid)
 on conflict (dedupe_key) do nothing`, booking.ID, effectCalendarSync, booking.OwnerProfileID, booking.ID+":"+effectCalendarSync+":"+version); err != nil {
-			return err
+				return err
+			}
 		}
 	}
 	if effects.ProvisionInterview {

@@ -419,16 +419,35 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 		return nil, err
 	}
 	if effects != nil {
-		bid, _ := database.ParseUUID(id)
-		oid, err := database.ParseUUID(after.OwnerProfileID)
-		if err != nil {
-			return nil, err
+		var bk Booking
+		if strings.TrimSpace(after.OwnerProfileID) != "" {
+			bid, _ := database.ParseUUID(id)
+			oid, err := database.ParseUUID(after.OwnerProfileID)
+			if err != nil {
+				return nil, err
+			}
+			row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
+			if err != nil {
+				return nil, err
+			}
+			bk = bkFromGet(row)
+		} else {
+			bk = Booking{
+				ID:                 after.ID,
+				EventTypeID:        after.EventTypeID,
+				OwnerProfileID:     "",
+				StartsAt:           after.StartsAt,
+				EndsAt:             after.EndsAt,
+				InviteeName:        after.InviteeName,
+				InviteeEmail:       after.InviteeEmail,
+				InviteeTimezone:    after.InviteeTimezone,
+				Status:             after.Status,
+				InterviewSessionID: after.InterviewSessionID,
+				CreatedAt:          after.CreatedAt,
+				UpdatedAt:          after.UpdatedAt,
+			}
 		}
-		row, err := r.q.WithTx(tx).GetCalendlyBooking(ctx, sqlcgen.GetCalendlyBookingParams{ID: bid, OwnerID: oid})
-		if err != nil {
-			return nil, err
-		}
-		if err := enqueueBookingEffects(ctx, tx, bkFromGet(row), *effects); err != nil {
+		if err := enqueueBookingEffects(ctx, tx, bk, *effects); err != nil {
 			return nil, err
 		}
 	}

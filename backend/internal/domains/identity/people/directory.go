@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -162,6 +163,10 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if len(q) > maxQueryLength {
 		httputil.WriteErr(w, http.StatusBadRequest, "query too long")
+		return
+	}
+	if !utf8.ValidString(q) || strings.ContainsRune(q, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid query")
 		return
 	}
 	cursor, err := decodeCursor(r.URL.Query().Get("cursor"))

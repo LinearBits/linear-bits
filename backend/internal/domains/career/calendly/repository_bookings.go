@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -60,6 +61,9 @@ func (r *Repository) GetBooking(ctx context.Context, id, ownerID string) (*Booki
 }
 
 func (r *Repository) GetBookingByToken(ctx context.Context, manageToken string) (*Booking, error) {
+	if manageToken == "" || !utf8.ValidString(manageToken) || strings.ContainsRune(manageToken, 0) {
+		return nil, nil
+	}
 	row, err := r.q.GetCalendlyBookingByToken(ctx, manageToken)
 	if database.IsNoRows(err) {
 		return nil, nil

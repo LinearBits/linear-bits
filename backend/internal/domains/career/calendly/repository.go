@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -190,6 +191,9 @@ func (r *Repository) GetEventTypeByID(ctx context.Context, id string) (*EventTyp
 }
 
 func (r *Repository) GetEventTypeByToken(ctx context.Context, token string) (*EventType, error) {
+	if token == "" || !utf8.ValidString(token) || strings.ContainsRune(token, 0) {
+		return nil, nil
+	}
 	row, err := r.q.GetCalendlyEventTypeByToken(ctx, token)
 	if database.IsNoRows(err) {
 		return nil, nil

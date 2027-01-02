@@ -203,6 +203,10 @@ func (r *Repository) setStorageIntegrationWithLease(ctx context.Context, profile
 		return fmt.Errorf("begin leased storage replacement: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	var locked bool
+	if err := tx.QueryRow(ctx, `select true from identity.users where id = $1 for update`, uid).Scan(&locked); err != nil {
+		return fmt.Errorf("lock leased storage profile: %w", err)
+	}
 	if err := verifyStorageOperationLease(ctx, tx, uid, integration.Provider, leaseToken); err != nil {
 		return err
 	}

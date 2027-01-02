@@ -211,6 +211,10 @@ func (r *Repository) SaveStorageIntegration(ctx context.Context, profileID strin
 		return fmt.Errorf("begin storage integration update: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	var locked bool
+	if err := tx.QueryRow(ctx, `select true from identity.users where id = $1 for update`, uid).Scan(&locked); err != nil {
+		return fmt.Errorf("lock storage integration profile: %w", err)
+	}
 	var hasActive bool
 	if err := tx.QueryRow(ctx, `
 		select exists(select 1 from identity.profile_storage_integrations where profile_id = $1 and active)
@@ -265,6 +269,10 @@ func (r *Repository) SaveActiveStorageIntegration(ctx context.Context, profileID
 		return fmt.Errorf("begin storage runtime update: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	var locked bool
+	if err := tx.QueryRow(ctx, `select true from identity.users where id = $1 for update`, uid).Scan(&locked); err != nil {
+		return fmt.Errorf("lock storage runtime profile: %w", err)
+	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `
 		select exists(select 1 from identity.profile_storage_integrations where profile_id = $1 and provider = $2)

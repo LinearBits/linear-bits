@@ -220,6 +220,10 @@ func (s *Handler) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 	if callback == nil {
 		return
 	}
+	if s.google == nil || !s.google.Enabled() {
+		s.redirectOAuthResult(w, r, callback.state, "unavailable")
+		return
+	}
 	identity, err := s.google.Exchange(r.Context(), callback.code, callback.verifier)
 	if err != nil {
 		slog.WarnContext(r.Context(), "auth: Google code exchange failed", "error", err)
@@ -295,6 +299,10 @@ func (s *Handler) consumeOAuthCallback(w http.ResponseWriter, r *http.Request, p
 		s.redirectOAuthResult(w, r, state, "invalid_code")
 		return nil
 	}
+	if s.oauthCipher == nil {
+		s.redirectOAuthResult(w, r, state, "unavailable")
+		return nil
+	}
 	verifier, err := s.oauthCipher.Decrypt(state.PKCEVerifierEnc, stateValue)
 	if err != nil {
 		s.redirectOAuthResult(w, r, state, "invalid_state")
@@ -316,6 +324,10 @@ func (s *Handler) handleGitHubStart(w http.ResponseWriter, r *http.Request) {
 func (s *Handler) handleGitHubCallback(w http.ResponseWriter, r *http.Request) {
 	callback := s.consumeOAuthCallback(w, r, "github")
 	if callback == nil {
+		return
+	}
+	if s.github == nil || !s.github.Enabled() {
+		s.redirectOAuthResult(w, r, callback.state, "unavailable")
 		return
 	}
 	identity, err := s.github.Exchange(r.Context(), callback.code, callback.verifier)

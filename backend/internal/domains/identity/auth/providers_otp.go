@@ -211,6 +211,14 @@ func (s *Handler) handleOTPVerify(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "identity already linked")
 		return
 	}
+	if errors.Is(err, ErrAccountLinkRequired) {
+		httputil.WriteErr(w, http.StatusConflict, "account_link_required")
+		return
+	}
+	if errors.Is(err, ErrOTPChallengeUnavailable) {
+		httputil.WriteErr(w, http.StatusUnauthorized, "invalid or expired verification")
+		return
+	}
 	if err != nil || p == nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not complete verification")
 		return
