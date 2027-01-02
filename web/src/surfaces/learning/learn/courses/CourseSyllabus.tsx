@@ -7,7 +7,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { ArrowRightIcon, LayoutGridIcon, ListIcon } from 'lucide-react';
+import { ArrowRightIcon, LayoutGridIcon } from 'lucide-react';
 import type { Course } from '@/content/types';
 import { cn } from '@/lib/utils/cn';
 import type { MapCardData } from '@/domain/learn/mapTypes';
@@ -18,6 +18,7 @@ import { readReducedMotion } from '@/lib/utils/useReducedMotion';
 import { useAppLink } from '@/hooks/useAppLink';
 import { CourseSectionPath } from '@/components/shared/CourseSectionPath';
 import { CourseSyllabusHero } from './CourseSyllabusHero';
+import { SyllabusInterviewBar, SyllabusLayoutToggle } from './SyllabusInterviewBar';
 import {
   COLLAPSE_AT,
   DIFFICULTIES,
@@ -431,30 +432,22 @@ export function CourseSyllabus({
                   />
                   Hide finished
                 </label>
-                <div className="courses-segment" role="group" aria-label="Layout">
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    aria-pressed={layout === 'cards'}
-                    aria-label="Cards"
-                    title="Cards"
-                    onClick={() => setLayout('cards')}
-                  >
-                    <LayoutGridIcon size={14} aria-hidden="true" />
-                  </button>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    aria-pressed={layout === 'list'}
-                    aria-label="List"
-                    title="List"
-                    onClick={() => setLayout('list')}
-                  >
-                    <ListIcon size={14} aria-hidden="true" />
-                  </button>
-                </div>
+                <SyllabusLayoutToggle layout={layout} onChange={setLayout} />
               </div>
             </div>
+
+            <SyllabusInterviewBar
+              visibleCards={sections.flatMap(visibleCards)}
+              material={material}
+              focus={focus}
+              hideDone={hideDone}
+              onApplyEssentials={() => {
+                setMaterial('practice');
+                setFocus('required');
+                setHideDone(true);
+              }}
+              onReset={clearFilters}
+            />
 
             <CourseMatches
               filtered={filtered}

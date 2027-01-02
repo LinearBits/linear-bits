@@ -50,6 +50,7 @@ import {
   PATTERN_DESCRIPTION,
 } from './CatalogGraph';
 import { AtlasOverview, AtlasPreview, stepActionLabel } from './AtlasOverview';
+import { AtlasModeSwitcher } from './AtlasModeSwitcher';
 import { AtlasStudy } from './AtlasStudy';
 import { CourseChapterMap, useCompanionTopics } from './CourseChapterMap';
 import { PatternFlowchartView } from './PatternFlowchartView';
@@ -365,6 +366,7 @@ export function CourseAtlas({
             onSelect={handleSelect}
             onOpenLab={onOpenLab}
           />
+          <AtlasModeSwitcher selectedId={selectedId} onSelect={handleSelect} />
           <div className="course-canvas__search">
             <CourseSearch
               controls={searchControls}
