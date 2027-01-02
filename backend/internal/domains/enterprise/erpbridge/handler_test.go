@@ -781,19 +781,16 @@ func TestAdminOverviewReportsTenantListFailure(t *testing.T) {
 
 type platformWorkspaceStubRuntime struct {
 	stubRuntime
-	platformWS     *erp.WorkspaceSummary
-	quota          erp.WorkspaceCreationQuota
-	lastIdentity   *erp.PadIdentity
-	lastProvision  erp.ProvisionWorkspaceRequest
+	platformWS    *erp.WorkspaceSummary
+	quota         erp.WorkspaceCreationQuota
+	lastProvision erp.ProvisionWorkspaceRequest
 }
 
-func (s *platformWorkspaceStubRuntime) EnsurePlatformWorkspace(_ context.Context, id *erp.PadIdentity) (*erp.WorkspaceSummary, error) {
-	s.lastIdentity = id
+func (s *platformWorkspaceStubRuntime) EnsurePlatformWorkspace(context.Context, *erp.PadIdentity) (*erp.WorkspaceSummary, error) {
 	return s.platformWS, nil
 }
 
-func (s *platformWorkspaceStubRuntime) WorkspaceCreationQuotaForIdentity(_ context.Context, id *erp.PadIdentity) (erp.WorkspaceCreationQuota, error) {
-	s.lastIdentity = id
+func (s *platformWorkspaceStubRuntime) WorkspaceCreationQuotaForIdentity(context.Context, *erp.PadIdentity) (erp.WorkspaceCreationQuota, error) {
 	return s.quota, nil
 }
 
