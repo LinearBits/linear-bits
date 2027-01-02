@@ -36,6 +36,20 @@ function table(extra: Partial<Parameters<typeof DataTable<Row>>[0]> = {}) {
 afterEach(cleanup);
 
 describe('DataTable cells', () => {
+  it('styles a column header and its own cells across sorting and selection controls', () => {
+    const { getByRole, getByText, container } = render(
+      table({
+        columns: [{ ...columns[0]!, className: 'text-center' }, columns[1]!],
+        onSort: vi.fn(),
+        selection: { selected: new Set(), onToggle: vi.fn(), onToggleAll: vi.fn() },
+      }),
+    );
+    expect(getByRole('columnheader', { name: 'Code' }).className).toContain('text-center');
+    expect(getByText('a').className).toContain('text-center');
+    expect(getByText('b').className).toContain('text-center');
+    expect(container.querySelectorAll('th.text-center, td.text-center')).toHaveLength(3);
+  });
+
   it('never cuts row buttons short, but keeps long text to one line', () => {
     const { getByRole, getByText } = render(
       table({

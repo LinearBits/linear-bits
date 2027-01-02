@@ -46,6 +46,9 @@ through a `PageKitHost`: pass one with `PageKitProvider`, or install a default w
 (`createLocalPagePrefsStore`) and crashes go to the console. Its class hooks keep their `erp-*`
 names; the host's stylesheet draws them.
 
+`DataTableColumn.className` styles the header and body cells of a single column together.
+Use it to align controls with their heading, including when the column moves or is hidden.
+
 `course-preview-server`, `course-review-content`, `course-review-site`, `course-study-compiler`, and
 `course-study-formatters` expose the lower-level course tooling that the entries above use.
 

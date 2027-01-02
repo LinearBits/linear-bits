@@ -19,6 +19,8 @@ export interface DataTableColumn<Row> {
   readonly key: string;
   readonly header: string;
   readonly render: (row: Row) => ReactNode;
+  /** Applied to the column header and its body cells. */
+  readonly className?: string | undefined;
   readonly align?: 'left' | 'right' | undefined;
   readonly sortable?: boolean | undefined;
   /** Header read by screen readers only (an actions column). */
@@ -341,6 +343,7 @@ export function DataTable<Row>({
                     'whitespace-nowrap border-b border-edge px-[var(--erp-cell-x,0.625rem)] py-1.5 text-xs font-medium text-ink2',
                     column.sticky === 'right' &&
                       'sticky end-0 z-[3] border-s border-edge2 bg-panel2',
+                    column.className,
                   )}
                 >
                   {column.sortable && onSort ? (
@@ -537,6 +540,7 @@ export function DataTable<Row>({
                         column.align === 'right' && 'text-end tabular-nums',
                         column.sticky === 'right' &&
                           'sticky end-0 z-[1] border-s border-edge2 bg-panel group-hover/row:bg-panel2',
+                        column.className,
                       )}
                     >
                       {column.render(row)}

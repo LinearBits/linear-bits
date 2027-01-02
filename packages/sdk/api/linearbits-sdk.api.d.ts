@@ -77,6 +77,8 @@ export interface DataTableColumn<Row> {
     readonly key: string;
     readonly header: string;
     readonly render: (row: Row) => ReactNode;
+    /** Applied to the column header and its body cells. */
+    readonly className?: string | undefined;
     readonly align?: 'left' | 'right' | undefined;
     readonly sortable?: boolean | undefined;
     /** Header read by screen readers only (an actions column). */
