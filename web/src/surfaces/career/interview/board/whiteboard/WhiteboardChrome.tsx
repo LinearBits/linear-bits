@@ -18,6 +18,7 @@ import {
   Undo2Icon,
 } from 'lucide-react';
 import { IDEA_STROKE_LIMIT } from '../ideaBoardDocument';
+import { decodeSystemElements } from '../ideaSystemModel';
 import type { IdeaNodeBodyProps } from '../ideaNodeTypes';
 import { SettingsRow, SettingsSegmented, SettingsSwitch } from '../IdeaSettingsControls';
 import {
@@ -319,22 +320,33 @@ export function PenBar({
   );
 }
 
-/** Displays the card header stroke count chip when strokes approach capacity. */
+/** Displays the card header architecture node & stroke count chip. */
 export function SketchBadge({ note }: IdeaNodeBodyProps) {
-  const count = note.strokes.length;
-  if (!count) return null;
-  const full = count >= IDEA_STROKE_LIMIT;
-  const nearlyFull = count >= IDEA_STROKE_LIMIT * 0.9;
+  const strokeCount = note.strokes.length;
+  const nodeCount =
+    typeof note.meta.sysElements === 'string' && note.meta.sysElements
+      ? decodeSystemElements(note.meta.sysElements).length
+      : 0;
+  if (!strokeCount && !nodeCount) return null;
+  const full = strokeCount >= IDEA_STROKE_LIMIT;
+  const nearlyFull = strokeCount >= IDEA_STROKE_LIMIT * 0.9;
+  const parts: string[] = [];
+  if (nodeCount) parts.push(`${nodeCount} ${nodeCount === 1 ? 'node' : 'nodes'}`);
+  if (strokeCount) parts.push(`${strokeCount} ${strokeCount === 1 ? 'stroke' : 'strokes'}`);
+  const title = nodeCount
+    ? `${parts.join(' · ')} (${strokeCount} of ${IDEA_STROKE_LIMIT} strokes)`
+    : `${strokeCount} of ${IDEA_STROKE_LIMIT} strokes`;
+  const label = full
+    ? 'Full'
+    : nearlyFull
+      ? `${strokeCount}/${IDEA_STROKE_LIMIT}`
+      : parts.join(' · ');
   return (
     <span
       className={`idea-node__chip${full ? ' idea-node__chip--bad' : nearlyFull ? ' idea-node__chip--warn' : ''}`}
-      title={`${count} of ${IDEA_STROKE_LIMIT} strokes`}
+      title={title}
     >
-      {full
-        ? 'Full'
-        : nearlyFull
-          ? `${count}/${IDEA_STROKE_LIMIT}`
-          : `${count} ${count === 1 ? 'stroke' : 'strokes'}`}
+      {label}
     </span>
   );
 }

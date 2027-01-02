@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import {
+  ChevronDownIcon,
   CompassIcon,
   EyeIcon,
   EyeOffIcon,
@@ -478,16 +479,21 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
         </div>
       ) : null}
 
-      <div className="collab-hub__card">
-        <div className="flex items-start gap-2 text-xs text-ink2">
-          <ShieldCheckIcon size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
-          <div>
-            <strong className="text-ink">Enforcement:</strong> Board locks and interview access are
-            server- and relay-enforced; scorecards, private cards, and comment-only rules are
-            client-enforced.
-          </div>
-        </div>
-      </div>
+      <details className="collab-hub__enforcement-note">
+        <summary>
+          <ShieldCheckIcon size={14} className="shrink-0 text-good" aria-hidden />
+          <span>Access enforcement model</span>
+          <ChevronDownIcon
+            size={14}
+            className="collab-hub__enforcement-chevron shrink-0"
+            aria-hidden
+          />
+        </summary>
+        <p>
+          Board locks and interview access are server- and relay-enforced; scorecards, private
+          cards, and comment-only rules are client-enforced.
+        </p>
+      </details>
     </div>
   );
 }

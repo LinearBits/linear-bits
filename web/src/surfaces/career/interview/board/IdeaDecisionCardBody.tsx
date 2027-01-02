@@ -165,11 +165,11 @@ function DecisionBodyContent(props: IdeaNodeBodyProps) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : !note.body.trim() ? (
         <p className="idea-text__body idea-text__body--empty">
           {board.canEdit ? 'Double-click or press Enter to list the options' : 'No options yet.'}
         </p>
-      )}
+      ) : null}
       {decidedAt !== null ? (
         <time
           className="idea-text__decided"

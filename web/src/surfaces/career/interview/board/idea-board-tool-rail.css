@@ -1197,6 +1197,17 @@
   transform: none;
 }
 
+.idea-tool-rail.idea-tool-rail--inline[data-empty] {
+  justify-content: space-between;
+  padding: 4px 10px;
+}
+
+.idea-tool-rail__empty-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+
 .idea-tool-rail--inline .idea-tool-rail__btn,
 .idea-tool-rail--inline .idea-tool-rail__add {
   width: 30px;

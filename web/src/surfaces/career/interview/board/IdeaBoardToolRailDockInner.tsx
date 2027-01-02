@@ -166,33 +166,38 @@ export function IdeaBoardToolRailDockInner({
           <div
             ref={railRef}
             className="idea-tool-rail idea-tool-rail--inline"
+            data-empty={order.length === 0 || undefined}
             role="toolbar"
             aria-orientation="horizontal"
             aria-label="Pinned tools"
             onContextMenu={stopCanvas}
             onDoubleClick={stopCanvas}
           >
-            {order.map((id) => {
-              const tool = toolkitTool(id);
-              if (!tool) return null;
-              return (
-                <RailButton
-                  key={id}
-                  tool={tool}
-                  slotState={store.states[slotOf(id)]}
-                  hasStore
-                  open={open === id}
-                  pinned={rawPersonalPins.includes(id) || sharedPins.includes(id)}
-                  sharedPin={sharedPins.includes(id)}
-                  unread={unread.has(id)}
-                  spotlit={spotlit === id}
-                  peek={false}
-                  onToggle={toggleToolPanel}
-                  onMenu={onRailMenu}
-                  onKeyNav={onKeyNav}
-                />
-              );
-            })}
+            {order.length === 0 ? (
+              <span className="idea-tool-rail__empty-hint">Pinned tools</span>
+            ) : (
+              order.map((id) => {
+                const tool = toolkitTool(id);
+                if (!tool) return null;
+                return (
+                  <RailButton
+                    key={id}
+                    tool={tool}
+                    slotState={store.states[slotOf(id)]}
+                    hasStore
+                    open={open === id}
+                    pinned={rawPersonalPins.includes(id) || sharedPins.includes(id)}
+                    sharedPin={sharedPins.includes(id)}
+                    unread={unread.has(id)}
+                    spotlit={spotlit === id}
+                    peek={false}
+                    onToggle={toggleToolPanel}
+                    onMenu={onRailMenu}
+                    onKeyNav={onKeyNav}
+                  />
+                );
+              })
+            )}
             <Tooltip label="Pin a tool" side="bottom" disabled={!!picking}>
               <button
                 tabIndex={0}

@@ -24,6 +24,10 @@ export interface PushNoteDetail {
   color?: IdeaColor | undefined;
   kind?: IdeaKind | undefined;
   tags?: string[] | undefined;
+  width?: number | undefined;
+  height?: number | undefined;
+  strokes?: string[] | undefined;
+  meta?: IdeaNotePreset['meta'];
 }
 
 /** Several cards at once: placed together beside what's on screen, one undo step. */
@@ -69,6 +73,10 @@ export function pushNotePreset(detail: PushNoteDetail): IdeaNotePreset {
     body: detail.body,
     color: detail.color ?? 'sun',
     tags: detail.tags,
+    ...(detail.width ? { width: detail.width } : {}),
+    ...(detail.height ? { height: detail.height } : {}),
+    ...(detail.strokes?.length ? { strokes: detail.strokes } : {}),
+    ...(detail.meta ? { meta: detail.meta } : {}),
   };
 }
 

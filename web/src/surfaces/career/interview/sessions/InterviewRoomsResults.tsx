@@ -46,7 +46,7 @@ interface InterviewRoomsResultsProps {
   page: number;
   pageCount: number;
   neededOffset: number;
-  enterCanvas: (opts?: { view?: 'ideas' | 'tools' }) => void;
+  enterCanvas: (opts?: { view?: 'ideas' | 'design' | 'tools' }) => void;
   refresh: (offset: number) => Promise<void> | void;
   clearRoomFilters: () => void;
   openSession: (session: InterviewSummary) => void;
@@ -110,6 +110,7 @@ export function InterviewRoomsResults({
           <div onPointerOver={warmBoard} onFocusCapture={warmBoard}>
             <LocalCollabCards
               onOpenBoard={() => enterCanvas({ view: 'ideas' })}
+              onOpenDesign={() => enterCanvas({ view: 'design' })}
               onOpenTools={() => enterCanvas({ view: 'tools' })}
             />
           </div>

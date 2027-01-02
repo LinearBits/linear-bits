@@ -72,6 +72,7 @@
       "clsx": ["../node_modules/clsx/clsx.d.ts"],
       "tailwind-merge": ["../node_modules/tailwind-merge/dist/types.d.ts"],
       "@xyflow/react": ["../node_modules/@xyflow/react/dist/esm/index.d.ts"],
+      "@dagrejs/dagre": ["../node_modules/@dagrejs/dagre/dist/types/index.d.ts"],
       "@uiw/react-codemirror": ["../node_modules/@uiw/react-codemirror/esm/index.d.ts"],
       "@codemirror/lang-javascript": [
         "../node_modules/@codemirror/lang-javascript/dist/index.d.ts"

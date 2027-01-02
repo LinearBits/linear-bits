@@ -125,6 +125,54 @@
   border-color: color-mix(in srgb, var(--good) 40%, var(--idea-node-line));
 }
 
+/* Flowchart shapes (cylinder, diamond, pill, circle, hexagon, parallelogram):
+   the SVG silhouette (.idea-board__shape) IS the node surface, so clear the
+   rectangular card frame, tint, shadow and header chrome that otherwise paint
+   behind the SVG shape. */
+.idea-board__note.idea-node[data-shape],
+.idea-board__note.idea-node[data-shape]:hover,
+.idea-board__note.idea-node[data-shape][data-selected='true'],
+.idea-board__note.idea-node[data-shape][data-editing],
+.idea-board__note.idea-node[data-shape][data-status='done'] {
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.idea-board__note.idea-node[data-shape]:hover .idea-board__shape path {
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--text) 18%, transparent));
+}
+.idea-board__note.idea-node[data-shape][data-selected='true'] .idea-board__shape path,
+.idea-board__note.idea-node[data-shape][data-editing] .idea-board__shape path {
+  stroke: var(--idea-accent);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 8px 20px color-mix(in srgb, var(--idea-accent) 34%, transparent));
+}
+.idea-board__note.idea-node[data-shape] .idea-node__head {
+  justify-content: center;
+  border-bottom: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.idea-board__note.idea-node[data-shape] .idea-node__meta {
+  border-top: 0;
+  justify-content: center;
+}
+/* Diamond & circle shapes: let header + body shrink-wrap together so they center
+   cleanly in the widest middle band instead of getting shoved into the top vertex. */
+.idea-board__note.idea-node[data-shape='diamond'] > .idea-node__body,
+.idea-board__note.idea-node[data-shape='circle'] > .idea-node__body {
+  flex: 0 1 auto;
+}
+.idea-board__note.idea-node[data-shape] .idea-node__title {
+  flex: 0 1 auto;
+}
+.idea-board__note.idea-node[data-shape]:not(:hover):not([data-selected='true'])
+  > .idea-board__resize-handle {
+  opacity: 0;
+}
+
 /* ---- Single-line compact capsule mode ---- */
 .idea-board__note.idea-node[data-single-line] {
   border-radius: 9999px;
@@ -295,7 +343,7 @@
 }
 .idea-node__chip {
   flex: none;
-  max-width: 96px;
+  max-width: 152px;
   overflow: hidden;
   padding: 1px 5.5px;
   border-radius: 999px;

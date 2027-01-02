@@ -423,6 +423,7 @@ export function IdeaBoardSurface({
         env={env}
         wiring={wiring}
         show={show}
+        onAddCatalogItem={(item) => placement.addCatalogItem(item)}
         onSelectMode={onSelectMode}
         isolatedCanvas={!!isolatedCanvas}
         problemCanvas={!!problemCanvas}

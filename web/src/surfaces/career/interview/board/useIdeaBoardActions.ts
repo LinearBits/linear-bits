@@ -6,7 +6,7 @@ import {
   type SetStateAction,
 } from 'react';
 import { flushSync } from 'react-dom';
-import { BoxSelectIcon, ClipboardPasteIcon, EraserIcon, Trash2Icon } from 'lucide-react';
+import { ClipboardPasteIcon } from 'lucide-react';
 import { layoutIdeaGraph, type IdeaLayoutDirection } from '@/lib/canvas/ideaBoardLayout';
 import { countLabel } from '@/lib/utils/plural';
 import type { IdeaClipboard } from './ideaBoardClipboard';
@@ -60,7 +60,6 @@ export function useIdeaBoardActions({
   selectedLink,
   setSelectedLink,
   clearSelection,
-  selectAll,
   setRadial,
   clipboardRef,
   pasteClip,
@@ -70,7 +69,6 @@ export function useIdeaBoardActions({
   catalogFor,
   editAccess,
   presentingRef,
-  hasProblemCanvas,
   setMountAll,
   toWorld,
   notify,
@@ -165,60 +163,44 @@ export function useIdeaBoardActions({
     );
   };
 
+  /**
+   * Focused radial add wheel on empty canvas: core spatial creation categories
+   * only. Secondary libraries (Learning, Measure, Video) and board-wide canvas
+   * management (Select all, Remove empty sections, Clear board) live in the
+   * left side menus & component drawer instead of crowding the wheel.
+   */
+  const RADIAL_STAGE_CATEGORIES = [
+    'basics',
+    'shapes',
+    'decide',
+    'algorithms',
+    'interview',
+  ] as const;
+
   const openStageRadial = (clientX: number, clientY: number) => {
     const point = toWorld(clientX, clientY);
-    const canvas: IdeaRadialCategory = {
-      id: 'canvas',
-      label: 'Canvas',
-      icon: BoxSelectIcon,
-      items: [
-        {
+    const categories = catalogRadialCategories((item) => addCatalogItem(item, point), {
+      canEdit: board.canEdit,
+      categoryIds: RADIAL_STAGE_CATEGORIES,
+      filter: catalogFor,
+    });
+    if (editAccess && clipboardRef.current) {
+      const clip = clipboardRef.current;
+      const basics = categories.find((entry) => entry.id === 'basics');
+      if (basics) {
+        basics.items.push({
           id: 'paste',
           label: 'Paste here',
           icon: ClipboardPasteIcon,
-          disabled: !editAccess || !clipboardRef.current,
-          onSelect: () => {
-            if (clipboardRef.current) pasteClip(clipboardRef.current, point);
-          },
-        },
-        {
-          id: 'select-all',
-          label: 'Select all cards',
-          icon: BoxSelectIcon,
-          disabled: !board.notes.length,
-          onSelect: selectAll,
-        },
-        {
-          id: 'remove-empty-sections',
-          label: 'Remove empty sections',
-          icon: EraserIcon,
-          disabled: !editAccess || !emptySectionIds().length,
-          onSelect: removeEmptySections,
-        },
-        ...(hasProblemCanvas
-          ? []
-          : [
-              {
-                id: 'clear',
-                label: 'Clear board',
-                icon: Trash2Icon,
-                disabled: !editAccess || (!board.notes.length && !board.sections.length),
-                onSelect: clearBoard,
-              },
-            ]),
-      ],
-    };
+          onSelect: () => pasteClip(clip, point),
+        });
+      }
+    }
     setRadial({
       x: clientX,
       y: clientY,
       title: 'Add here',
-      categories: [
-        ...catalogRadialCategories((item) => addCatalogItem(item, point), {
-          canEdit: board.canEdit,
-          filter: catalogFor,
-        }),
-        canvas,
-      ],
+      categories,
     });
   };
 

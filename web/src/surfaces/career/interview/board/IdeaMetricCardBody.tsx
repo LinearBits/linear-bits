@@ -13,7 +13,7 @@ import {
   EraserIcon,
   GaugeIcon,
 } from 'lucide-react';
-import type { IdeaNoteMetaPatch } from './ideaBoardDocument';
+import { IDEA_META_VALUE_LIMIT, type IdeaNoteMetaPatch } from './ideaBoardDocument';
 import {
   METRIC_AGGS,
   METRIC_AGG_LABEL,
@@ -22,9 +22,11 @@ import {
   METRIC_HISTORY_LIMIT,
   METRIC_TIERS,
   METRIC_TIER_LABEL,
+  appendMetricHistory,
   deltaTone,
   formatMetricDelta,
   formatMetricNumber,
+  formatMetricValue,
   goalLine,
   goalProgress,
   lastMetricRollup,
@@ -120,9 +122,28 @@ function MetricValue({
 }
 
 function MetricBody(props: IdeaNodeBodyProps) {
-  const { note, board, editing, far } = props;
+  const { note, board, env, editing, setEditing, far } = props;
   const { config, rollup } = useMetric(note, board);
   if (editing && board.canEdit) return <MetricEditor {...props} />;
+
+  const logCurrentReading = () => {
+    if (!board.canEdit) return;
+    if (rollup.value === null) {
+      setEditing(true);
+      return;
+    }
+    const history = appendMetricHistory(config.history, rollup.value);
+    if (history.length > IDEA_META_VALUE_LIMIT) {
+      env.notify('This metric has too many readings to log another — clear some first');
+      return;
+    }
+    board.checkpoint();
+    board.setNoteMeta(note.id, { history });
+    const count = history.split(',').length;
+    env.notify(
+      `Logged ${formatMetricValue(rollup.value, config)} · ${count} ${count === 1 ? 'reading' : 'readings'}`,
+    );
+  };
 
   if (far) {
     return (
@@ -187,10 +208,24 @@ function MetricBody(props: IdeaNodeBodyProps) {
             );
           })}
         </dl>
+      ) : board.canEdit ? (
+        <div className="idea-metric__empty-row">
+          <p className="idea-metric__empty">No readings yet</p>
+          <button
+            tabIndex={0}
+            type="button"
+            className="idea-metric__empty-btn nodrag"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              logCurrentReading();
+            }}
+          >
+            {rollup.value !== null ? 'Log reading' : 'Set value'}
+          </button>
+        </div>
       ) : (
-        <p className="idea-metric__empty">
-          {board.canEdit ? 'No readings yet · Log reading to track the trend' : 'No readings yet.'}
-        </p>
+        <p className="idea-metric__empty">No readings yet.</p>
       )}
       {config.goal !== null ? (
         <div className="idea-metric__goal">

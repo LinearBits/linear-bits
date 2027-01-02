@@ -184,7 +184,7 @@ export function StudyBoardChrome({
         {collab.isHost && collab.isCollaborating && collab.session.sessionId ? (
           <AdmissionRoster compact />
         ) : null}
-        {boardView !== 'tools' && (
+        {boardView === 'ideas' && (
           <button
             tabIndex={0}
             type="button"
@@ -198,7 +198,7 @@ export function StudyBoardChrome({
             <span>{workspaceOpen ? 'Focus board' : 'Study tools'}</span>
           </button>
         )}
-        {boardView !== 'tools' && (
+        {boardView === 'ideas' && (
           <button
             tabIndex={0}
             type="button"

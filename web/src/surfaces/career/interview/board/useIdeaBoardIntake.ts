@@ -297,7 +297,10 @@ export function useIdeaBoardIntake({
     };
     const handlePushNote = (e: Event) => {
       const detail = (e as CustomEvent<PushNoteDetail & { added?: number }>).detail;
-      if (!detail?.body || taken(detail)) return;
+      const hasWhiteboardData =
+        detail?.kind === 'whiteboard' &&
+        (Boolean(detail.strokes?.length) || Boolean(detail.meta?.sysElements));
+      if ((!detail?.body && !hasWhiteboardData) || taken(detail)) return;
       detail.added = placeCardsRef.current([noteOf(detail)]);
     };
     const handlePushNotes = (e: Event) => {

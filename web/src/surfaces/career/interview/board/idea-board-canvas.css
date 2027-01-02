@@ -381,7 +381,7 @@
 .idea-board__node-top-panel,
 .idea-board__section-top-panel {
   position: absolute;
-  bottom: calc(100% + var(--idea-toolbar-gap, 9px) - var(--idea-toolbar-drop, 0px));
+  bottom: calc(100% + var(--idea-toolbar-gap, 14px) - var(--idea-toolbar-drop, 0px));
   z-index: 50;
   display: inline-flex;
   align-items: center;

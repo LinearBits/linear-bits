@@ -162,8 +162,8 @@ export const IDEA_NODE_MANIFEST: { readonly [K in LazyIdeaKind]: IdeaNodeManifes
       kind: 'complexity-calc',
       label: 'Big-O analyzer',
       icon: ChartLineIcon,
-      size: { width: 380, height: 290 },
-      minSize: { width: 320, height: 240 },
+      size: { width: 510, height: 216 },
+      minSize: { width: 380, height: 196 },
       edit: 'none',
     },
     'recursion-tree': {

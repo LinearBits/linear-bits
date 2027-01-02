@@ -33,6 +33,7 @@ import {
   GraduationCapIcon,
   HelpCircleIcon,
   ImageIcon as ImageIcon,
+  LayersIcon,
   LayoutGridIcon,
   LightbulbIcon,
   ListTodoIcon,
@@ -313,6 +314,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     {
       kind: 'code',
       title: 'Solution.java',
+      color: 'mint',
       language: 'java',
       body: 'public class Solution {\n    public static void main(String[] args) {\n        // Implementation\n    }\n}\n',
     },
@@ -324,7 +326,26 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     PenToolIcon,
     'A freehand drawing card for diagrams and walkthroughs.',
     ['whiteboard', 'draw', 'diagram', 'pen', 'doodle'],
-    { kind: 'whiteboard', title: 'Sketch' },
+    { kind: 'whiteboard', title: 'Sketch', color: 'lavender' },
+  ),
+  note(
+    'system-design',
+    'System design',
+    'basics',
+    NetworkIcon,
+    'Architecture diagram with 40 cloud primitives, 16 templates, linter and traffic sim.',
+    [
+      'system',
+      'system design',
+      'architecture',
+      'diagram',
+      'distributed',
+      'microservices',
+      'cloud',
+      'aws',
+      'whiteboard',
+    ],
+    { kind: 'whiteboard', title: 'System Design', color: 'lavender' },
   ),
   note(
     'image',
@@ -368,7 +389,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     id: 'simulator-stack',
     label: 'Simulator stack…',
     description: 'Browse and pick an interactive topic simulator from the stack.',
-    icon: SlidersHorizontalIcon,
+    icon: LayersIcon,
     category: 'learning',
     keywords: [
       'library',
@@ -421,7 +442,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
       'isolation forest',
       'autoencoder',
     ],
-    { kind: 'simulator', title: 'Topic simulator' },
+    { kind: 'simulator', title: 'Topic simulator', color: 'sky' },
   ),
   note(
     'scene-link',
@@ -430,7 +451,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     BrainIcon,
     'A Scene Book spread with its art, your recall cue and a link to the scene.',
     ['memory', 'scene', 'scene book', 'mnemonic', 'recall', 'cue', 'anchor', 'link'],
-    { kind: 'scene-link', title: 'Memory scene' },
+    { kind: 'scene-link', title: 'Memory scene', color: 'lavender' },
   ),
   note(
     'dojo-mini',
@@ -439,7 +460,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     SwordsIcon,
     'Whiteboard micro-drills, blitz questions, and invariant checks.',
     ['dojo', 'drill', 'quiz', 'blitz', 'challenge', 'invariant', 'streak'],
-    { kind: 'dojo-mini', title: 'Dojo drill' },
+    { kind: 'dojo-mini', title: 'Dojo drill', color: 'amber' },
   ),
 
   // Algorithms
@@ -450,7 +471,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     BoxesIcon,
     'A binary search tree, a two-pointer array and a graph to walk through.',
     ['bst', 'tree', 'binary search tree', 'pointers', 'array', 'graph', 'adjacency', 'ds'],
-    { kind: 'ds-visualizer', title: 'Data structure' },
+    { kind: 'ds-visualizer', title: 'Data structure', color: 'sky' },
   ),
   note(
     'trace-table',
@@ -459,7 +480,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     TableIcon,
     'Step-by-step iteration variable tracker and state inspector.',
     ['trace', 'table', 'steps', 'variables', 'iteration', 'state', 'inspector', 'execution'],
-    { kind: 'trace-table', title: 'Trace table' },
+    { kind: 'trace-table', title: 'Trace table', color: 'sky' },
   ),
   note(
     'complexity-calc',
@@ -468,7 +489,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     ChartLineIcon,
     'Asymptotic complexity comparator and constraint N advisor.',
     ['big o', 'complexity', 'time', 'space', 'asymptotic', 'n', 'constraints'],
-    { kind: 'complexity-calc', title: 'Big-O analyzer' },
+    { kind: 'complexity-calc', title: 'Big-O analyzer', color: 'amber' },
   ),
   note(
     'recursion-tree',
@@ -477,7 +498,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     NetworkIcon,
     'Visual call tree with memoized DP overlapping subproblem pruning.',
     ['recursion', 'tree', 'memoization', 'dp', 'call stack', 'subproblems', 'fibonacci'],
-    { kind: 'recursion-tree', title: 'Recursion tree' },
+    { kind: 'recursion-tree', title: 'Recursion tree', color: 'lavender' },
   ),
   note(
     'pattern-archetype',
@@ -486,7 +507,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     TargetIcon,
     'Algorithmic pattern reference, invariant blueprints and code templates.',
     ['pattern', 'archetype', 'sliding window', 'two pointers', 'monotonic stack', 'dsu'],
-    { kind: 'pattern-archetype', title: 'Pattern' },
+    { kind: 'pattern-archetype', title: 'Pattern', color: 'mint' },
   ),
   note(
     'test-matrix',
@@ -495,7 +516,7 @@ export const IDEA_CATALOG: readonly IdeaCatalogItem[] = [
     ShieldCheckIcon,
     'Edge-case test matrix generator and coverage checklist.',
     ['tests', 'edge cases', 'matrix', 'assertions', 'null', 'empty', 'duplicates'],
-    { kind: 'test-matrix', title: 'Test matrix' },
+    { kind: 'test-matrix', title: 'Test matrix', color: 'rose' },
   ),
 
   // Measure

@@ -13,7 +13,6 @@ import {
   SearchIcon,
   SendIcon,
   Settings2Icon,
-  SlidersHorizontalIcon,
   SparklesIcon,
   UsersIcon,
 } from 'lucide-react';
@@ -114,11 +113,11 @@ const BACKGROUNDS: readonly { id: BoardBackground; label: string }[] = [
   { id: 'dots', label: 'Dots' },
   { id: 'grid', label: 'Grid' },
   { id: 'lines', label: 'Lines' },
-  { id: 'none', label: 'None' },
+  { id: 'none', label: 'Plain' },
 ];
 
 const DENSITIES: readonly { id: BoardDensity; label: string }[] = [
-  { id: 'comfortable', label: 'Full' },
+  { id: 'comfortable', label: 'Comfortable' },
   { id: 'compact', label: 'Compact' },
   { id: 'mini', label: 'Mini' },
 ];
@@ -405,7 +404,7 @@ export function BoardDockLiveTab({ extras }: { extras: IdeaBoardDockExtras }) {
             {extras.isLive ? `Live · ${peers.length + 1} here` : 'Solo board'}
           </span>
           <button tabIndex={0} type="button" className="idea-dock-btn" onClick={() => openHub()}>
-            <SlidersHorizontalIcon size={12} aria-hidden />
+            <UsersIcon size={12} aria-hidden />
             Hub
           </button>
         </div>

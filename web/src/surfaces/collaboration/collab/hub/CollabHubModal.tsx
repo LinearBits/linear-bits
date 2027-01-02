@@ -1,4 +1,13 @@
-import { Suspense, lazy, useEffect, useId, useMemo, useState, type ComponentType } from 'react';
+import {
+  Suspense,
+  lazy,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import {
   CalendarClockIcon,
   CompassIcon,
@@ -9,7 +18,7 @@ import {
   RadioIcon,
   UsersIcon,
 } from 'lucide-react';
-import { DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
+import { SidePanel } from '@linearbits/design/ui/SidePanel';
 import {
   formatTimerCountdown,
   selectUnreadChatCount,
@@ -56,6 +65,7 @@ function SlotLoading({ label }: { label: string }) {
 
 export function CollabHubModal() {
   const titleId = useId();
+  const mainRef = useRef<HTMLDivElement>(null);
   const hubOpen = useCollabBridgeStore((s) => s.hubOpen);
   const hubTab = useCollabBridgeStore((s) => s.hubTab);
   const closeHub = useCollabBridgeStore((s) => s.closeHub);
@@ -73,6 +83,10 @@ export function CollabHubModal() {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, [hubOpen, timerRunning]);
+
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [hubTab]);
 
   const LazyOverview = useMemo(() => {
     if (!toolkitPanelLoader) return null;
@@ -199,45 +213,51 @@ export function CollabHubModal() {
   };
 
   return (
-    <SectionedDialog
+    <SidePanel
       open={hubOpen}
       onClose={closeHub}
-      size="xlarge"
-      labelledBy={titleId}
-      className="collab-hub__dialog"
-    >
-      <DialogHeader
-        id={titleId}
-        className="collab-hub__header"
-        title={
-          <span className="collab-hub__title-row">
-            <span className="collab-hub__title-icon" aria-hidden>
-              <UsersIcon size={14} />
+      side="right"
+      size="large"
+      expandable
+      className="collab-hub__sheet"
+      bodyClassName="collab-hub__sheet-body"
+      leading={
+        <span className="collab-hub__title-icon" aria-hidden>
+          <UsersIcon size={15} />
+        </span>
+      }
+      title={
+        <span className="collab-hub__title-row">
+          <span className="collab-hub__title-text">Collaboration</span>
+          {summary.isCollaborating && summary.room ? (
+            <span className="collab-hub__live-chip">
+              <span className="collab-hub__live-dot" aria-hidden />
+              <span className="font-mono">{summary.room}</span>
             </span>
-            <span className="collab-hub__title-text">Collaboration</span>
-            {summary.isCollaborating && summary.room ? (
-              <span className="collab-hub__live-chip">
-                <span className="collab-hub__live-dot" aria-hidden />
-                <span className="font-mono">{summary.room}</span>
-              </span>
-            ) : null}
-            {surfaceTitle ? <span className="collab-hub__context-chip">{surfaceTitle}</span> : null}
-            <kbd className="collab-hub__kbd" aria-label="Shortcut Command Shift L">
-              ⌘⇧L
-            </kbd>
-          </span>
-        }
-        onClose={closeHub}
-      />
-
+          ) : null}
+          {surfaceTitle ? <span className="collab-hub__context-chip">{surfaceTitle}</span> : null}
+        </span>
+      }
+      headerActions={
+        <kbd className="collab-hub__kbd" aria-label="Shortcut Command Shift L">
+          ⌘⇧L
+        </kbd>
+      }
+    >
       <div className="collab-hub__layout">
         <aside className="collab-hub__sidebar">
           <nav className="collab-hub__nav" role="tablist" aria-label="Collaboration sections">
             <div className="collab-hub__nav-group" role="presentation">
+              <span className="collab-hub__nav-group-label" aria-hidden>
+                Workspace
+              </span>
               {WORKSPACE_ITEMS.map(renderNavItem)}
             </div>
             <div className="collab-hub__nav-divider" role="separator" />
             <div className="collab-hub__nav-group" role="presentation">
+              <span className="collab-hub__nav-group-label" aria-hidden>
+                Live session
+              </span>
               {SESSION_ITEMS.map(renderNavItem)}
             </div>
           </nav>
@@ -253,7 +273,7 @@ export function CollabHubModal() {
               }
               aria-hidden
             />
-            <span className="truncate text-[11px] text-ink3 tabular-nums">
+            <span className="truncate text-[11px] font-medium text-ink2 tabular-nums">
               {summary.isCollaborating && summary.room
                 ? [
                     summary.room,
@@ -274,6 +294,7 @@ export function CollabHubModal() {
         </aside>
 
         <div
+          ref={mainRef}
           id={`${titleId}-panel-${hubTab}`}
           aria-labelledby={`${titleId}-tab-${hubTab}`}
           className="collab-hub__main"
@@ -282,6 +303,6 @@ export function CollabHubModal() {
           {renderPanel()}
         </div>
       </div>
-    </SectionedDialog>
+    </SidePanel>
   );
 }

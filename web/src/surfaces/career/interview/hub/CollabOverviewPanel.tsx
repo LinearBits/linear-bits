@@ -9,6 +9,7 @@ import {
   LayoutGridIcon,
   LogInIcon,
   MessageSquareIcon,
+  NetworkIcon,
   RadioIcon,
   UserPlusIcon,
   WrenchIcon,
@@ -255,12 +256,20 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
           <input
             type="text"
             value={joinCode}
-            onChange={(e) => setJoinCode(e.target.value)}
-            placeholder="Room code (e.g. LB-4092)"
+            onChange={(e) => {
+              setJoinCode(e.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Room code or invite link"
             aria-label="Room code"
             className="collab-hub__input flex-1 font-mono text-xs"
           />
-          <button type="submit" tabIndex={0} className="collab-hub__btn-ghost">
+          <button
+            type="submit"
+            tabIndex={joinCode.trim() ? 0 : -1}
+            disabled={!joinCode.trim()}
+            className="collab-hub__btn-ghost"
+          >
             <UserPlusIcon size={13} aria-hidden />
             Join
           </button>
@@ -306,6 +315,25 @@ export function CollabOverviewPanel({ onCloseHub }: CollabToolkitPanelProps) {
             <span className="collab-launchpad__desc">
               {signedIn ? 'Shared canvas & code' : 'Canvas on this device'}
             </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          tabIndex={0}
+          className="collab-launchpad__tile"
+          data-testid="collab-open-design-tile"
+          onClick={() => {
+            onCloseHub();
+            enterCanvas({ view: 'design' });
+          }}
+        >
+          <span className="collab-launchpad__icon collab-launchpad__icon--design">
+            <NetworkIcon size={14} aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="collab-launchpad__title">System Design</span>
+            <span className="collab-launchpad__desc">Architecture, linter &amp; sim</span>
           </span>
         </button>
 

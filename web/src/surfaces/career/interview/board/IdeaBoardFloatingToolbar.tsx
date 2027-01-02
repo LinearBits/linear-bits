@@ -4,6 +4,7 @@ import {
   ArrowDownFromLineIcon,
   ArrowRightFromLineIcon,
   BookOpenTextIcon,
+  BoxSelectIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
   EraserIcon,
@@ -11,10 +12,12 @@ import {
   LassoIcon,
   Link2Icon,
   MousePointer2Icon,
+  PlusIcon,
   Redo2Icon,
   SearchIcon,
   ShrinkIcon,
   SplineIcon,
+  Trash2Icon,
   Undo2Icon,
   Wand2Icon,
   WorkflowIcon,
@@ -25,6 +28,13 @@ import { Tooltip } from '@linearbits/design/components';
 import { shortcutFor } from './IdeaBoardInfoPopover';
 import { MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
 import { BoardCaret } from './BoardCaret';
+import {
+  IDEA_CATALOG,
+  catalogByCategory,
+  opensOwnSurface,
+  recordCatalogUse,
+  type IdeaCatalogItem,
+} from './ideaNodeCatalog';
 import { memoWithLatestHandlers } from './memoWithLatestHandlers';
 import { useHoverMenu } from './useHoverMenu';
 import './idea-board-rail.css';
@@ -42,9 +52,17 @@ export interface IdeaBoardFloatingToolbarProps {
   onImportProblem?: (() => void) | undefined;
   onToggleComponents?: (() => void) | undefined;
   componentsOpen?: boolean | undefined;
+  /** Extracted quick-insert catalog side menu for adding any card or category. */
+  onAddCatalogItem?: ((item: IdeaCatalogItem) => void) | undefined;
+  catalogItems?: readonly IdeaCatalogItem[] | undefined;
   onOrganize: () => void;
   onAutoLayout?: ((direction: 'LR' | 'TB') => void) | undefined;
   onSpread?: (() => void) | undefined;
+  /** Extracted canvas-wide actions moved out of the right-click wheel. */
+  onSelectAll?: (() => void) | undefined;
+  onRemoveEmptySections?: (() => void) | undefined;
+  hasEmptySections?: boolean | undefined;
+  onClearBoard?: (() => void) | undefined;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: (() => void) | undefined;
@@ -163,9 +181,15 @@ function IdeaBoardFloatingToolbarView({
   onImportProblem,
   onToggleComponents,
   componentsOpen = false,
+  onAddCatalogItem,
+  catalogItems,
   onOrganize,
   onAutoLayout,
   onSpread,
+  onSelectAll,
+  onRemoveEmptySections,
+  hasEmptySections = false,
+  onClearBoard,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -173,14 +197,23 @@ function IdeaBoardFloatingToolbarView({
   hasContent,
 }: IdeaBoardFloatingToolbarProps) {
   const [collapsed, setCollapsedState] = useState(initialCollapsed);
-  const [flyout, setFlyout] = useState<'arrange' | 'modes' | null>(null);
+  const [flyout, setFlyout] = useState<'arrange' | 'modes' | 'insert' | null>(null);
+  const [insertCat, setInsertCat] = useState<string>('basics');
   const arrangeOpen = flyout === 'arrange';
   const modesOpen = flyout === 'modes';
+  const insertOpen = flyout === 'insert';
   const menu = useHoverMenu(setFlyout);
   const railRef = useRef<HTMLDivElement>(null);
   const focusOnOpen = useRef(false);
   const activeMode = MODES.find((mode) => mode.id === interactionMode) ?? MODES[0]!;
   const ActiveModeIcon = activeMode.icon;
+
+  const insertGroups = catalogByCategory(
+    (catalogItems ?? IDEA_CATALOG).filter((item) => !opensOwnSurface(item)),
+  );
+  const activeInsertGroup =
+    insertGroups.find((group) => group.category.id === insertCat) ?? insertGroups[0];
+  const hasExtraCanvasActions = Boolean(onSelectAll || onRemoveEmptySections || onClearBoard);
 
   const setCollapsed = (next: boolean) => {
     setCollapsedState(next);
@@ -193,24 +226,27 @@ function IdeaBoardFloatingToolbarView({
   };
 
   useEffect(() => {
-    const open = arrangeOpen || modesOpen;
+    const open = arrangeOpen || modesOpen || insertOpen;
     if (!open || !focusOnOpen.current) return;
     focusOnOpen.current = false;
     const selector = arrangeOpen
       ? '.idea-board__toolbar-flyout [role="menuitem"]:not(:disabled)'
-      : '.idea-board__modes-menu [role="menuitem"]:not(:disabled)';
+      : modesOpen
+        ? '.idea-board__modes-menu [role="menuitem"]:not(:disabled)'
+        : '.idea-board__insert-flyout [role="menuitem"]:not(:disabled)';
     railRef.current?.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
-  }, [arrangeOpen, modesOpen]);
+  }, [arrangeOpen, modesOpen, insertOpen]);
   useLayoutEffect(() => {
-    if (!arrangeOpen) return;
+    if (!arrangeOpen && !insertOpen) return;
     const panel = railRef.current?.querySelector<HTMLElement>('.idea-board__toolbar-flyout');
     if (!panel) return;
+    panel.style.translate = '';
     const rect = panel.getBoundingClientRect();
     const overflow = rect.bottom - (window.innerHeight - 8);
     if (overflow > 0) panel.style.translate = `0 ${-Math.min(overflow, rect.top - 8)}px`;
-  }, [arrangeOpen]);
+  }, [arrangeOpen, insertOpen, insertCat]);
   useEffect(() => {
-    if (!arrangeOpen && !modesOpen) return;
+    if (!arrangeOpen && !modesOpen && !insertOpen) return;
     const outside = (event: PointerEvent) => {
       if (!railRef.current?.contains(event.target as Node)) menu.close();
     };
@@ -226,7 +262,7 @@ function IdeaBoardFloatingToolbarView({
       window.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('keydown', escape, true);
     };
-  }, [arrangeOpen, modesOpen, menu]);
+  }, [arrangeOpen, modesOpen, insertOpen, menu]);
 
   return (
     <div
@@ -288,11 +324,88 @@ function IdeaBoardFloatingToolbarView({
         </div>
         <div className="idea-board__toolbar-sep" aria-hidden />
         <div className="idea-dock__grid" role="group" aria-label="Canvas actions">
+          {onAddCatalogItem && insertGroups.length > 0 ? (
+            <div className="idea-rail__anchor" {...menu.hover('insert', canEdit)}>
+              <RailButton
+                label="Add card"
+                hint="Insert cards by category (Basics, Shapes, Learning, Algorithms, Measure…)"
+                active={insertOpen}
+                disabled={!canEdit}
+                aria-haspopup="menu"
+                aria-expanded={insertOpen}
+                onClick={() => {
+                  focusOnOpen.current = !insertOpen;
+                  menu.toggle('insert');
+                }}
+              >
+                <PlusIcon size={16} />
+              </RailButton>
+              {insertOpen && activeInsertGroup ? (
+                <div
+                  className="idea-board__toolbar-flyout idea-menu idea-board__insert-flyout"
+                  role="menu"
+                  aria-label="Insert card by category"
+                  onKeyDown={menuKeyDown}
+                >
+                  <div
+                    className="idea-rail__insert-cats"
+                    role="tablist"
+                    aria-label="Card categories"
+                  >
+                    {insertGroups.map(({ category }) => {
+                      const CatIcon = category.icon;
+                      const isSel = category.id === activeInsertGroup.category.id;
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSel}
+                          tabIndex={isSel ? 0 : -1}
+                          className="idea-rail__insert-cat"
+                          onPointerEnter={() => setInsertCat(category.id)}
+                          onClick={() => setInsertCat(category.id)}
+                        >
+                          <CatIcon size={13} aria-hidden />
+                          <span>{category.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div
+                    className="idea-rail__insert-items"
+                    role="group"
+                    aria-label={activeInsertGroup.category.label}
+                  >
+                    <div className="idea-menu__group-label">{activeInsertGroup.category.label}</div>
+                    {activeInsertGroup.items.map((item) => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <MenuItem
+                          key={item.id}
+                          icon={<ItemIcon size={14} />}
+                          label={item.label}
+                          disabled={!canEdit}
+                          onSelect={pick(() => {
+                            recordCatalogUse(item.id);
+                            onAddCatalogItem(item);
+                          })}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           <RailButton
             label="Import problem"
             hint="Import a problem with all of its study cards and sections"
             disabled={!canEdit || !onImportProblem}
-            onClick={onImportProblem}
+            onClick={() => {
+              menu.close();
+              onImportProblem?.();
+            }}
           >
             <BookOpenTextIcon size={16} />
           </RailButton>
@@ -301,7 +414,10 @@ function IdeaBoardFloatingToolbarView({
             hint={`Find a card or app page (${shortcutFor('Components')})`}
             active={componentsOpen}
             disabled={!canBrowse || !onToggleComponents}
-            onClick={onToggleComponents}
+            onClick={() => {
+              menu.close();
+              onToggleComponents?.();
+            }}
           >
             <SearchIcon size={16} />
           </RailButton>
@@ -309,7 +425,7 @@ function IdeaBoardFloatingToolbarView({
             <div className="idea-rail__anchor" {...menu.hover('arrange', canEdit)}>
               <RailButton
                 label="Arrange board"
-                hint="Auto-layout, spread and tidy"
+                hint="Auto-layout, spread, tidy and canvas actions"
                 active={arrangeOpen}
                 disabled={!canEdit}
                 aria-haspopup="menu"
@@ -358,6 +474,36 @@ function IdeaBoardFloatingToolbarView({
                     disabled={!hasContent}
                     onSelect={pick(onOrganize)}
                   />
+                  {hasExtraCanvasActions ? (
+                    <div className="idea-menu__group" role="group" aria-label="Board cleanup">
+                      {onSelectAll ? (
+                        <MenuItem
+                          icon={<BoxSelectIcon size={14} />}
+                          label="Select all cards"
+                          shortcut="⌘A"
+                          disabled={!hasContent}
+                          onSelect={pick(onSelectAll)}
+                        />
+                      ) : null}
+                      {onRemoveEmptySections ? (
+                        <MenuItem
+                          icon={<EraserIcon size={14} />}
+                          label="Remove empty sections"
+                          disabled={!hasEmptySections}
+                          onSelect={pick(onRemoveEmptySections)}
+                        />
+                      ) : null}
+                      {onClearBoard ? (
+                        <MenuItem
+                          icon={<Trash2Icon size={14} />}
+                          label="Clear board"
+                          danger
+                          disabled={!hasContent}
+                          onSelect={pick(onClearBoard)}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -367,7 +513,10 @@ function IdeaBoardFloatingToolbarView({
               label="Cancel connection"
               hint="Connecting cards — click to cancel"
               active
-              onClick={onCancelConnect}
+              onClick={() => {
+                menu.close();
+                onCancelConnect?.();
+              }}
             >
               <Link2Icon size={16} className="animate-pulse" />
             </RailButton>
@@ -379,7 +528,10 @@ function IdeaBoardFloatingToolbarView({
             label="Undo"
             hint={`Undo (${shortcutFor('Undo')})`}
             disabled={!canUndo}
-            onClick={onUndo}
+            onClick={() => {
+              menu.close();
+              onUndo?.();
+            }}
           >
             <Undo2Icon size={15} />
           </RailButton>
@@ -388,7 +540,10 @@ function IdeaBoardFloatingToolbarView({
               label="Redo"
               hint={`Redo (${shortcutFor('Redo')})`}
               disabled={!canRedo}
-              onClick={onRedo}
+              onClick={() => {
+                menu.close();
+                onRedo?.();
+              }}
             >
               <Redo2Icon size={15} />
             </RailButton>

@@ -219,9 +219,11 @@ function ProblemBody(props: IdeaNodeBodyProps) {
         <ProblemFace {...props} item={item} />
       ) : (
         <>
-          <p className="idea-problem__statement idea-problem__statement--empty">
-            {note.referenceId ? 'Not in this catalog.' : 'This card is not tied to a problem.'}
-          </p>
+          {note.referenceId || !note.body.trim() ? (
+            <p className="idea-problem__statement idea-problem__statement--empty">
+              {note.referenceId ? 'Not in this catalog.' : 'This card is not tied to a problem.'}
+            </p>
+          ) : null}
           <ProblemNotes note={note} board={board} />
         </>
       )}

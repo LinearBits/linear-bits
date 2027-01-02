@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { ClockIcon, PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { formatTimerCountdown, useCollabBridgeStore } from '@/store/collab';
+import type { TimerState } from '@/lib/session/types';
 import { useCanvasCollab } from '../canvasCollabContext';
 import { SAVED_CANVASES_WIDGET } from '../SavedCanvasesWidget';
 
@@ -9,7 +10,10 @@ const SavedCanvasesPanel = SAVED_CANVASES_WIDGET.Body;
 export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
   const collab = useCanvasCollab();
   const toolkitPanelLoader = useCollabBridgeStore((s) => s.toolkitPanelLoader);
-  const timer = collab.session.interviewRuntime?.timer ?? null;
+  const liveTimer = collab.session.interviewRuntime?.timer ?? null;
+  const [soloTimer, setSoloTimer] = useState<TimerState | null>(null);
+  const isLiveSession = collab.isCollaborating;
+  const timer = isLiveSession ? liveTimer : soloTimer;
 
   const [now, setNow] = useState(() => Date.now());
   const [minutes, setMinutes] = useState('');
@@ -29,6 +33,47 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
       : Math.max(0, timer?.remainingMs ?? 0);
   const customMinutes = Number(minutes);
   const canStart = Number.isInteger(customMinutes) && customMinutes >= 1 && customMinutes <= 180;
+  const canControlTimer = !isLiveSession || collab.isHost;
+
+  const startTimerMs = (durationMs: number) => {
+    if (isLiveSession) {
+      collab.startTimer(durationMs);
+      return;
+    }
+    const ts = Date.now();
+    setNow(ts);
+    setSoloTimer({
+      durationMs,
+      remainingMs: durationMs,
+      running: true,
+      endsAt: ts + durationMs,
+    });
+  };
+
+  const togglePauseTimer = () => {
+    if (!timer) return;
+    if (isLiveSession) {
+      if (timer.running) collab.pauseTimer();
+      else collab.resumeTimer();
+      return;
+    }
+    const ts = Date.now();
+    setNow(ts);
+    if (timer.running) {
+      const left = timer.endsAt != null ? Math.max(0, timer.endsAt - ts) : timer.remainingMs;
+      setSoloTimer({ ...timer, running: false, remainingMs: left, endsAt: null });
+    } else if (timer.remainingMs > 0) {
+      setSoloTimer({ ...timer, running: true, endsAt: ts + timer.remainingMs });
+    }
+  };
+
+  const resetTimerControl = () => {
+    if (isLiveSession) {
+      collab.resetTimer();
+      return;
+    }
+    setSoloTimer(null);
+  };
 
   const LazyToolkit = useMemo(() => {
     if (!toolkitPanelLoader) return null;
@@ -45,7 +90,11 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
             </span>
             <div>
               <h4 className="collab-hub__section-title">Session timer</h4>
-              <p className="collab-hub__section-sub">Synchronized countdown across the room.</p>
+              <p className="collab-hub__section-sub">
+                {isLiveSession
+                  ? 'Synchronized countdown across the room.'
+                  : 'Local practice countdown — syncs automatically when you go live.'}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -74,7 +123,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
           />
         ) : null}
 
-        {collab.isHost && collab.isCollaborating ? (
+        {canControlTimer ? (
           <div className="collab-hub__row border-t border-border-muted pt-3">
             {[5, 15, 30, 45].map((mins) => (
               <button
@@ -82,7 +131,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
                 key={mins}
                 type="button"
                 className="collab-hub__btn-ghost tabular-nums"
-                onClick={() => collab.startTimer(mins * 60_000)}
+                onClick={() => startTimerMs(mins * 60_000)}
               >
                 {mins}m
               </button>
@@ -93,7 +142,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
                   tabIndex={0}
                   type="button"
                   className="collab-hub__btn-primary ml-auto"
-                  onClick={() => (timer.running ? collab.pauseTimer() : collab.resumeTimer())}
+                  onClick={togglePauseTimer}
                 >
                   {timer.running ? (
                     <PauseIcon size={12} aria-hidden />
@@ -106,7 +155,7 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
                   tabIndex={0}
                   type="button"
                   className="collab-hub__btn-ghost"
-                  onClick={() => collab.resetTimer()}
+                  onClick={resetTimerControl}
                   aria-label="Reset timer"
                 >
                   <RotateCcwIcon size={12} aria-hidden />
@@ -115,13 +164,13 @@ export function ToolkitBoardsTab({ onCloseHub }: { onCloseHub: () => void }) {
             ) : null}
           </div>
         ) : null}
-        {collab.isHost && collab.isCollaborating ? (
+        {canControlTimer ? (
           <form
             className="collab-hub__row"
             onSubmit={(event) => {
               event.preventDefault();
               if (!canStart) return;
-              collab.startTimer(customMinutes * 60_000);
+              startTimerMs(customMinutes * 60_000);
               setMinutes('');
             }}
           >

@@ -14,6 +14,8 @@ import { pageTail, rankByText } from './appEntityText';
 type Skill = ApiTechSkillCatalog['skills'][number];
 
 const TECH_SKILLS_QUERY_KEY = ['career', 'tech-skills'] as const;
+const TECH_SKILLS_SEARCH_KEY = ['career', 'tech-skills-search'] as const;
+const EMPTY_SKILLS: ApiTechSkillCatalog = { categories: [], skills: [] };
 
 /** Fetch the public tech-skills KB (memoized per runtime queryClient for 30s). */
 async function fetchSkills(): Promise<ApiTechSkillCatalog> {
@@ -28,6 +30,25 @@ async function loadSkills(runtime: AppRuntime = currentAppRuntime()): Promise<Ap
     queryKey: TECH_SKILLS_QUERY_KEY,
     queryFn: fetchSkills,
     staleTime: 30_000,
+    retry: false,
+  });
+}
+
+/** Search variant caches unavailable responses briefly so typing does not spam 503s. */
+async function loadSkillsForSearch(
+  runtime: AppRuntime = currentAppRuntime(),
+): Promise<ApiTechSkillCatalog> {
+  return runtime.queryClient.fetchQuery({
+    queryKey: TECH_SKILLS_SEARCH_KEY,
+    queryFn: async () => {
+      try {
+        return await loadSkills(runtime);
+      } catch {
+        return EMPTY_SKILLS;
+      }
+    },
+    staleTime: 600_000,
+    retry: false,
   });
 }
 
@@ -61,7 +82,7 @@ export const skillAdapter: AppEntityAdapter = {
   },
   href: (id) => `${skillRoot()}/${encodeURIComponent(id)}`,
   search: async (query, limit, runtime) => {
-    const data = await loadSkills(runtime);
+    const data = await loadSkillsForSearch(runtime);
     const categories = new Map(data.categories.map((category) => [category.id, category.title]));
     return rankByText(
       data.skills,
@@ -80,4 +101,5 @@ export const skillAdapter: AppEntityAdapter = {
 
 export function resetSkillCacheForTests(runtime: AppRuntime = currentAppRuntime()): void {
   runtime.queryClient.removeQueries({ queryKey: TECH_SKILLS_QUERY_KEY });
+  runtime.queryClient.removeQueries({ queryKey: TECH_SKILLS_SEARCH_KEY });
 }

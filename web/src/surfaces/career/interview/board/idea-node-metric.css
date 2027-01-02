@@ -97,6 +97,39 @@
 .idea-metric__empty {
   font-style: italic;
 }
+.idea-metric__empty-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--idea-node-line);
+}
+.idea-metric__empty-btn {
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in srgb, var(--idea-accent) 42%, var(--border));
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--idea-accent) 12%, var(--panel));
+  color: var(--idea-node-ink);
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.idea-metric__empty-btn:hover {
+  background: color-mix(in srgb, var(--idea-accent) 22%, var(--panel));
+  border-color: var(--idea-accent);
+}
+.idea-metric__empty-btn:active {
+  transform: scale(0.97);
+}
 
 .idea-metric__periods {
   display: grid;

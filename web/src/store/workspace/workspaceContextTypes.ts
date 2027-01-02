@@ -118,7 +118,7 @@ export interface WorkspaceNavigationCtx extends SimpleEnters {
   ) => void;
   /** Open the interview console canvas. */
   /** `canvas`: a problem id — open that problem's study canvas. */
-  enterCanvas: (opts?: { view?: 'ideas' | 'tools'; canvas?: string }) => void;
+  enterCanvas: (opts?: { view?: 'ideas' | 'design' | 'tools'; canvas?: string }) => void;
   /** Standalone canvas layout variant (always interview for canvas focus). */
   canvasVariant: 'plain' | 'interview';
   /** Open a problem in a specific workspace mode (play or learn). */

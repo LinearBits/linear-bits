@@ -1,14 +1,16 @@
-import { StickyNoteIcon, WrenchIcon } from 'lucide-react';
+import { NetworkIcon, StickyNoteIcon, WrenchIcon } from 'lucide-react';
 import { ToolsOverviewPeek } from './boardPeeks';
 import { useHoverPeek } from './useHoverPeek';
 import './board-view-switch.css';
 
-/** The room's two views: the one shared board, and the Session Toolkit. */
-export type BoardView = 'ideas' | 'tools';
+/** The room's three views: the shared board, System Design Studio, and Session Toolkit. */
+export type BoardView = 'ideas' | 'design' | 'tools';
 
 /** `?view=` → view. Old links (`canvas`, `board`) open the board. */
 export function parseBoardView(value: string | null | undefined): BoardView {
-  return value === 'tools' ? 'tools' : 'ideas';
+  if (value === 'tools') return 'tools';
+  if (value === 'design' || value === 'system-design') return 'design';
+  return 'ideas';
 }
 
 export function BoardViewSwitch({
@@ -35,6 +37,7 @@ export function BoardViewSwitch({
         onChange={(event) => onChange(parseBoardView(event.target.value))}
       >
         <option value="ideas">Board</option>
+        <option value="design">System Design</option>
         <option value="tools">Tools</option>
       </select>
       <button
@@ -47,6 +50,17 @@ export function BoardViewSwitch({
       >
         <StickyNoteIcon size={15} />
         <span className="board-view-switch__label">Board</span>
+      </button>
+      <button
+        tabIndex={0}
+        type="button"
+        aria-pressed={value === 'design'}
+        aria-label="System Design"
+        title="System Design Studio"
+        onClick={() => onChange('design')}
+      >
+        <NetworkIcon size={15} />
+        <span className="board-view-switch__label">System Design</span>
       </button>
       <button
         type="button"

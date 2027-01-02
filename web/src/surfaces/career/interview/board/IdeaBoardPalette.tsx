@@ -143,6 +143,7 @@ function PalettePanel({
   items: catalog = IDEA_CATALOG,
 }: Omit<IdeaBoardPaletteProps, 'open'>) {
   const [query, setQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [favorites, setFavorites] = useState(readCatalogFavorites);
   const [recent, setRecent] = useState(readRecentCatalogIds);
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -180,6 +181,7 @@ function PalettePanel({
 
   const trimmed = query.trim();
   const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
+  const browseGroups = useMemo(() => catalogByCategory(catalog), [catalog]);
 
   const sections = useMemo<PaletteSection[]>(() => {
     if (trimmed)
@@ -189,6 +191,27 @@ function PalettePanel({
         icon: category.icon,
         items,
       }));
+    if (activeCategory === 'all') {
+      return browseGroups.map(({ category, items }) => ({
+        id: category.id,
+        label: category.label,
+        icon: category.icon,
+        items,
+      }));
+    }
+    if (activeCategory) {
+      const match = browseGroups.find(({ category }) => category.id === activeCategory);
+      return match
+        ? [
+            {
+              id: match.category.id,
+              label: match.category.label,
+              icon: match.category.icon,
+              items: match.items,
+            },
+          ]
+        : [];
+    }
     const allowed = (item: IdeaCatalogItem) => catalog.includes(item);
     const shortcuts: PaletteSection[] = [];
     const favoriteItems = itemsFor(favorites).filter(allowed);
@@ -203,7 +226,7 @@ function PalettePanel({
     if (recentItems.length)
       shortcuts.push({ id: 'recent', label: 'Recently used', icon: ClockIcon, items: recentItems });
     return shortcuts;
-  }, [catalog, favorites, recent, trimmed]);
+  }, [activeCategory, browseGroups, catalog, favorites, recent, trimmed]);
 
   const layout = useMemo(
     () => sections.map((section) => section.items.map((item) => `${section.id}:${item.id}`)),
@@ -426,6 +449,34 @@ function PalettePanel({
           </button>
         </Tooltip>
       </div>
+
+      {!trimmed && browseGroups.length > 0 ? (
+        <div className="idea-palette__cats" aria-label="Browse by category">
+          <button
+            tabIndex={0}
+            type="button"
+            className="idea-palette__cat-pill"
+            aria-pressed={activeCategory === 'all'}
+            onClick={() => setActiveCategory((curr) => (curr === 'all' ? null : 'all'))}
+          >
+            All
+          </button>
+          {browseGroups.map(({ category }) => (
+            <button
+              key={category.id}
+              tabIndex={0}
+              type="button"
+              className="idea-palette__cat-pill"
+              aria-pressed={activeCategory === category.id}
+              onClick={() =>
+                setActiveCategory((curr) => (curr === category.id ? null : category.id))
+              }
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="idea-palette__body" onKeyDown={handleBodyKeyDown}>
         {!canEdit ? (
