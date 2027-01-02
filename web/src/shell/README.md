@@ -21,9 +21,11 @@ header. Non-rail Learn pages retain `AppHeaderNav` pills.
 Jobs puts `Track a job`, `Mock interview`, credits, and its streamlined settings/right-dock menu in
 the header (`JobsAreaTabs` sits in the workspace body) and keeps work areas plus an inline filter
 in the rail. ERP publishes `[Workspace ▾] / [Company ▾ (>1)] / Module` through
-`AppHeaderContextPortal` and `+ New` / `<N> waiting` through `AppHeaderActions`, keeping `/erp/workspaces`
-calm; the ERP rail keeps the screen filter, collapse-all toggle, `Home`, `Platform Admin` (when
-authorized), pinned screens, and full module tree. Admin moves Account (with Theme & Sign out) to
+`AppHeaderContextPortal`. On workspace screens, `AppHeaderActions` hosts **Recent screens**,
+**Quick calculator**, `+ New` and waiting approvals. Below 1024px these share the **Workspace
+actions** menu. The ERP rail keeps the screen filter, collapse-all toggle, `Home`, `Platform Admin`
+(when authorized), pinned screens and the app tree with expandable screen groups.
+Admin moves Account (with Theme & Sign out) to
 the header, removes recent-module pills and the focus timer, adds an inline module filter to the
 rail, and keeps Shortcuts and `Back to LinearBits` in the footer Help (`?`) popover.
 `HeaderQuickActions` uses ranked actions so labels can collapse on narrow desktop layouts.
