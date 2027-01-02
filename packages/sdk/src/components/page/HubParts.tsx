@@ -1,11 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type Ref,
-} from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRightIcon,
@@ -96,7 +90,6 @@ export function KpiRow({
   if (!showKpis) {
     return (
       <button
-        tabIndex={0}
         type="button"
         onClick={() => {
           focusRow.current = true;
@@ -118,6 +111,7 @@ export function KpiRow({
       </button>
     );
   }
+  const labelClass = cn(chromeText.xs, 'truncate font-medium text-ink2 md:pointer-fine:hidden');
   return (
     <div className="group/kpis relative">
       {!essential && (
@@ -125,14 +119,10 @@ export function KpiRow({
           data-print="hide"
           className="mb-1 flex min-w-0 items-center justify-between gap-2 md:pointer-fine:contents"
         >
-          <span
-            aria-hidden="true"
-            className={cn(chromeText.xs, 'truncate font-medium text-ink2 md:pointer-fine:hidden')}
-          >
+          <span aria-hidden="true" className={labelClass}>
             {label}
           </span>
           <button
-            tabIndex={0}
             type="button"
             onClick={() => prefs.setFlag('showKpis', false)}
             aria-label={`Hide ${label.toLowerCase()}`}
