@@ -584,14 +584,13 @@ describe('useNavItems', () => {
       'feedback',
       'page-tour',
       'shortcuts',
-      'theme',
       'github',
       'about',
       'company',
     ]);
   });
 
-  it('makes the theme and GitHub available in Help in each workspace', () => {
+  it('makes GitHub available in Help in each workspace', () => {
     const support = (path: string) => {
       window.history.replaceState(null, '', path);
       const { result, unmount } = renderHook(() => useNavItems());
@@ -599,14 +598,8 @@ describe('useNavItems', () => {
       unmount();
       return items;
     };
-    const theme = support('/learn').find((item) => item.id === 'theme');
-    expect(theme?.label).toBe('Light theme');
-    act(() => theme?.onSelect());
-    expect(appearance.setTheme).toHaveBeenCalledWith('light');
-    for (const path of ['/jobs', '/erp/workspace']) {
-      expect(support(path).map((item) => item.id)).toEqual(
-        expect.arrayContaining(['theme', 'github']),
-      );
+    for (const path of ['/learn', '/jobs', '/erp/workspace']) {
+      expect(support(path).map((item) => item.id)).toEqual(expect.arrayContaining(['github']));
     }
     window.history.replaceState(null, '', '/');
   });
@@ -946,7 +939,6 @@ describe('useNavItems', () => {
           'replay-walkthrough',
           'page-tour',
           'shortcuts',
-          'theme',
           'github',
           'about',
           'company',
@@ -976,7 +968,6 @@ describe('useNavItems', () => {
         'replay-walkthrough',
         'page-tour',
         'shortcuts',
-        'theme',
         'github',
         'about',
         'company',

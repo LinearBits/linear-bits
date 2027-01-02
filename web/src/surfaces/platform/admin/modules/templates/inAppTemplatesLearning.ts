@@ -164,7 +164,7 @@ export const LEARNING_TEMPLATE_GROUPS: readonly InAppTemplateGroup[] = [
     editorPath: null,
     storage:
       'Compiled into the app. People save their own beside them, kept in their account; those are not listed here.',
-    count: 30,
+    count: 33,
     entries: [
       'explain-simply',
       'trace-example',
@@ -186,6 +186,9 @@ export const LEARNING_TEMPLATE_GROUPS: readonly InAppTemplateGroup[] = [
       'behavioral-story',
       'follow-up-questions',
       'say-it-out-loud',
+      'bar-raiser-griller',
+      'staff-design-probe',
+      'behavioral-bar-raiser',
       'plan-week',
       'last-days',
       'look-back',

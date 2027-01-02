@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { DEFAULT_LEARNING_PROFILE } from '@/surfaces/learning/learn/dashboard/learningInsights';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { InterviewSetupDialog } from './InterviewSetupDialog';
@@ -86,7 +86,9 @@ describe('InterviewSetupDialog', () => {
     expect(screen.getByText('Interview day')).toBeTruthy();
     fireEvent.change(field, { target: { value: '' } });
     expect(screen.queryByText('Interview day')).toBeNull();
-    const radios = screen.getAllByRole('radio');
+    const radios = within(screen.getByRole('radiogroup', { name: 'Daily minutes' })).getAllByRole(
+      'radio',
+    );
     const current = radios.find((radio) => radio.tabIndex === 0)!;
     current.focus();
     fireEvent.keyDown(current, { key: 'End' });
@@ -103,7 +105,7 @@ describe('InterviewSetupDialog', () => {
     render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={onClose} />);
     fireEvent.change(screen.getByLabelText('Target company'), { target: { value: 'google' } });
     fireEvent.click(screen.getByLabelText('Email me when a review is due'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save interview target' }));
     expect(screen.getByLabelText('Interview date').hasAttribute('disabled')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -138,7 +140,7 @@ describe('InterviewSetupDialog', () => {
     const onClose = vi.fn();
     render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={onClose} />);
     fireEvent.change(screen.getByLabelText('Interview date'), { target: { value: '2026-03-12' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save interview target' }));
 
     await waitFor(() => expect(onClose).toHaveBeenCalledWith(false));
     expect(saved.profile).toMatchObject({
@@ -185,7 +187,7 @@ describe('InterviewSetupDialog', () => {
     const onClose = vi.fn();
     render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText('Email me when a review is due'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save interview target' }));
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Could not turn on review reminders.',
     );
@@ -196,7 +198,7 @@ describe('InterviewSetupDialog', () => {
     const onClose = vi.fn();
     render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={onClose} />);
     fireEvent.click(screen.getByLabelText('Email me when a review is due'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save interview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save interview target' }));
     await waitFor(() => expect(reminders.put).toHaveBeenCalled());
     expect(reminders.put.mock.calls[0]?.[0]).toMatchObject({ optedIn: true });
   });

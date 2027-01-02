@@ -163,6 +163,7 @@ vi.mock('@/lib/run', async () => {
 
 vi.mock('@/store/workspace', () => ({
   useWorkspaceAppearance: () => ({ themePreset: 'default' }),
+  useOptionalWorkspaceNavigation: () => null,
 }));
 
 /** Coach tab is gated on `ai_coach`; opt in per-test when asserting that tab. */
@@ -396,15 +397,22 @@ vi.mock('@/content/staticCatalog', () => ({
   },
 }));
 
-vi.mock('@/content/catalogStore', () => ({
-  // An empty live catalog reads as the build-time count.
-  useLiveCatalog: () => ({
+vi.mock('@/content/catalogStore', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/content/catalogStore')>();
+  const emptyCatalog = {
     items: [],
     getItem: () => ({ contentVersion: suiteState.contentVersion }),
-  }),
-  getLiveCatalogSource: () => 'static',
-  isLiveCatalogReady: () => true,
-}));
+    adjacent: () => ({ prev: null, next: null }),
+  };
+  return {
+    ...actual,
+    // An empty live catalog reads as the build-time count.
+    useLiveCatalog: () => emptyCatalog,
+    getLiveCatalog: () => emptyCatalog,
+    getLiveCatalogSource: () => 'static',
+    isLiveCatalogReady: () => true,
+  };
+});
 
 vi.mock('@/components/shared/nodeui', () => ({
   PanelBody: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
