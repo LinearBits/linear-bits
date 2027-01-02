@@ -1,6 +1,8 @@
 package observability
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"sync/atomic"
 
@@ -35,7 +37,8 @@ func (c *StatusCounter) Middleware(next http.Handler) http.Handler {
 			v := recover()
 			c.total.Add(1)
 			drained := v == nil && recorder.status == http.StatusServiceUnavailable && sawClosedFlag()
-			if ((v != nil && v != http.ErrAbortHandler) || recorder.status >= 500) && !drained { //nolint:errorlint // sentinel compare on a recover() value
+			canceled := v == nil && errors.Is(r.Context().Err(), context.Canceled)
+			if ((v != nil && v != http.ErrAbortHandler) || recorder.status >= 500) && !drained && !canceled { //nolint:errorlint // sentinel compare on a recover() value
 				c.fiveXX.Add(1)
 			}
 			if v != nil {

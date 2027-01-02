@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 )
 
 func normalizePreference(pref Preference) Preference {
@@ -34,7 +36,7 @@ func preparePreference(pref Preference) (Preference, error) {
 	default:
 		return Preference{}, errors.New("invalid workspace")
 	}
-	if pref.Event == "" || len(pref.Event) > 80 {
+	if pref.Event == "" || len(pref.Event) > 80 || !utf8.ValidString(pref.Event) || strings.IndexFunc(pref.Event, unicode.IsControl) >= 0 {
 		return Preference{}, errors.New("invalid event")
 	}
 	switch pref.Channel {

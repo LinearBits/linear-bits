@@ -1,6 +1,7 @@
 package internalapi
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
@@ -151,7 +152,7 @@ func (s *Server) handleLearnBillingAllowance(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	a, known, err := p.AllowanceFor(r.Context(), req.Opts, req.MeterKey, parseOptionalTime(req.Now))
-	if err == entitlementkit.ErrAllowanceUnavailable {
+	if errors.Is(err, entitlementkit.ErrAllowanceUnavailable) {
 		httputil.WriteErrForRequest(w, r, http.StatusServiceUnavailable, "allowance_unavailable", "allowance unavailable")
 		return
 	}
@@ -204,7 +205,7 @@ func (s *Server) handleLearnBillingSpendAllowance(w http.ResponseWriter, r *http
 		return
 	}
 	a, allowed, known, err := p.SpendAllowance(r.Context(), req.Opts, req.MeterKey, req.Amount, req.Reason, req.SpendRef, parseOptionalTime(req.Now))
-	if err == entitlementkit.ErrAllowanceUnavailable {
+	if errors.Is(err, entitlementkit.ErrAllowanceUnavailable) {
 		httputil.WriteErrForRequest(w, r, http.StatusServiceUnavailable, "allowance_unavailable", "allowance unavailable")
 		return
 	}

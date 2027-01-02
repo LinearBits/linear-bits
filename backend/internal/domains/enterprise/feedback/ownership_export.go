@@ -12,7 +12,7 @@ type ExportQuerier interface {
 }
 
 const exportSupportTicketsSQL = `
-select f.id::text, f.reference, f.kind, f.status, f.subject, f.description,
+select f.id::text, coalesce(f.reference, ''), f.kind, f.status, f.subject, f.description,
        coalesce(f.resolution, ''), f.created_at,
        coalesce(
          (select json_agg(json_build_object(

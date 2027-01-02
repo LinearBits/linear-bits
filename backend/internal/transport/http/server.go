@@ -295,7 +295,9 @@ type logRecorder struct {
 }
 
 func (l *logRecorder) WriteHeader(status int) {
-	l.status = status
+	if l.status == 0 {
+		l.status = status
+	}
 	l.ResponseWriter.WriteHeader(status)
 }
 

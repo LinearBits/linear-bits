@@ -3,6 +3,7 @@ package erpbridge
 import (
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -38,6 +39,10 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		id = strings.TrimSpace(id)
 		if id == "" || seen[id] {
 			continue
+		}
+		if !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
+			httputil.WriteErr(w, http.StatusBadRequest, "invalid courseId")
+			return
 		}
 		seen[id] = true
 		ids = append(ids, id)

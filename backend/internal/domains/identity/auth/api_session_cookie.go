@@ -120,6 +120,24 @@ func (sw *sessionResponseWriter) WriteHeader(code int) {
 	sw.ResponseWriter.WriteHeader(code)
 }
 
+func (sw *sessionResponseWriter) Flush() {
+	_ = sw.FlushError()
+}
+
+func (sw *sessionResponseWriter) FlushError() error {
+	if sw.failed {
+		return nil
+	}
+	if !sw.written {
+		if err := sw.commit(); err != nil {
+			sw.writeCommitError(err)
+			return err
+		}
+		sw.written = true
+	}
+	return http.NewResponseController(sw.ResponseWriter).Flush()
+}
+
 func (sw *sessionResponseWriter) commit() error {
 	ctx := sw.request.Context()
 	switch sw.sessions.Status(ctx) {

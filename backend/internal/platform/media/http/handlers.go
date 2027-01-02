@@ -154,7 +154,7 @@ func (h *Handler) uploadObject(
 
 	storageKey := scope + "/" + safeName
 	if _, err := h.storage.Upload(r.Context(), storageKey, file, storedContentType(safeName)); err != nil {
-		respondUploadError(w, err)
+		respondUploadError(w, r, err)
 		return "", err
 	}
 
@@ -247,7 +247,7 @@ func (h *Handler) serveScopedObject(w http.ResponseWriter, r *http.Request, scop
 				return
 			}
 			if err != nil {
-				respondDownloadError(w, key, err)
+				respondDownloadError(w, r, key, err)
 				return
 			}
 			defer rc.Close()
@@ -266,7 +266,7 @@ func (h *Handler) serveScopedObject(w http.ResponseWriter, r *http.Request, scop
 	}
 	rc, err := h.openDownload(w, r, key)
 	if err != nil {
-		respondDownloadError(w, key, err)
+		respondDownloadError(w, r, key, err)
 		return
 	}
 	defer rc.Close()
@@ -463,7 +463,7 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 	key := buildFileKey(tenantID, companyID, pluginID, originalName)
 	url, err := h.storage.Upload(r.Context(), key, reader, storedContentType(key))
 	if err != nil {
-		respondUploadError(w, err)
+		respondUploadError(w, r, err)
 		return
 	}
 	// Local storage names its own /uploads/<tenant>/… path, which no route
@@ -508,7 +508,7 @@ func (h *Handler) DownloadFile(w http.ResponseWriter, r *http.Request) {
 
 	rc, err := h.openDownload(w, r, key)
 	if err != nil {
-		respondDownloadError(w, key, err)
+		respondDownloadError(w, r, key, err)
 		return
 	}
 	defer rc.Close()
@@ -560,6 +560,9 @@ func (h *Handler) DeletePluginAsset(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) deleteObject(w http.ResponseWriter, r *http.Request, key string) {
 	if err := h.storage.Delete(r.Context(), key); err != nil && !errors.Is(err, storage.ErrNotFound) {
+		if httputil.IsRequestCanceled(r, err) {
+			return
+		}
 		slog.ErrorContext(r.Context(), "media: delete failed", "key", key, "error", err)
 		httputil.WriteErr(w, http.StatusBadGateway, "storage unavailable")
 		return

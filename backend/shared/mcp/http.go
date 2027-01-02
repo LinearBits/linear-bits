@@ -172,7 +172,6 @@ func wantsSSE(accept string) (acceptsSSE bool, prefersOnlySSE bool) {
 type sseProgressSink struct {
 	mu            sync.Mutex
 	w             http.ResponseWriter
-	flusher       http.Flusher
 	progressToken any
 	started       bool
 	forceSSE      bool
@@ -187,9 +186,7 @@ func (s *sseProgressSink) ensureStarted() {
 	s.w.Header().Set("Content-Type", "text/event-stream")
 	s.w.Header().Set("X-Accel-Buffering", "no")
 	s.w.WriteHeader(http.StatusOK)
-	if s.flusher != nil {
-		s.flusher.Flush()
-	}
+	_ = http.NewResponseController(s.w).Flush()
 }
 
 func (s *sseProgressSink) writeEvent(payload any) {
@@ -198,9 +195,7 @@ func (s *sseProgressSink) writeEvent(payload any) {
 		return
 	}
 	_, _ = fmt.Fprintf(s.w, "event: message\ndata: %s\n\n", raw)
-	if s.flusher != nil {
-		s.flusher.Flush()
-	}
+	_ = http.NewResponseController(s.w).Flush()
 }
 
 func (s *sseProgressSink) ReportProgress(progress, total float64, message string) {
@@ -322,10 +317,8 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var sink *sseProgressSink
 	if acceptsSSE && req.Method == "tools/call" && (p.Meta.ProgressToken != nil || onlySSE) {
-		flusher, _ := w.(http.Flusher)
 		sink = &sseProgressSink{
 			w:             w,
-			flusher:       flusher,
 			progressToken: p.Meta.ProgressToken,
 			forceSSE:      onlySSE,
 		}

@@ -75,6 +75,10 @@ func (h *internalAPIHandler) handleSkillPrep(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	out, err := h.deps.SkillPrep.BuildSkillPrep(r.Context(), req)
+	if errors.Is(err, jobcontract.ErrTooManyPrepSkills) {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "too_many_prep_skills", err.Error())
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "skill prep failed")
 		return
