@@ -55,11 +55,13 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/resumes/123')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=editor&resume=r1')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')).toBeNull();
-    expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')?.id).toBe('apply');
+    expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/apply/templates')?.id).toBe('apply');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/ai')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/pipeline')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/pipeline', '?history=1')).toBeNull();
-    expect(resolveAiKeyNudgeSurface('/jobs/pipeline/inbox')?.id).toBe('jobs');
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline/inbox')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline/follow-ups')?.id).toBe('jobs');
     expect(resolveAiKeyNudgeSurface('/jobs')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/r/ada-king-abc123def456')).toBeNull();
@@ -94,7 +96,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 1,
     });
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
     expect(mockGetProfileIntegrations).not.toHaveBeenCalled();
   });
@@ -117,7 +119,7 @@ describe('AiKeyNudgePopover', () => {
         storage: { providers: [] },
       },
     });
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await waitFor(() => expect(mockGetProfileIntegrations).toHaveBeenCalledTimes(1));
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
   });
@@ -156,7 +158,7 @@ describe('AiKeyNudgePopover', () => {
       },
     });
 
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     const popover = await screen.findByTestId('ai-key-nudge-popover');
     expect(popover.getAttribute('data-surface')).toBe('apply');
     expect(screen.getByText(/answers, letters and AI Apply/i)).toBeTruthy();
@@ -214,7 +216,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 1,
     });
-    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^API Key$/i), {
@@ -227,7 +229,7 @@ describe('AiKeyNudgePopover', () => {
       loading: false,
       identityEpoch: 2,
     });
-    view.rerender(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    view.rerender(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     expect((screen.getByLabelText(/^API Key$/i) as HTMLInputElement).value).toBe('');
@@ -258,7 +260,7 @@ describe('AiKeyNudgePopover', () => {
       localEndpointsAllowed: false,
     });
 
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await screen.findByTestId('ai-key-nudge-popover');
     fireEvent.click(screen.getByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^AI Provider$/i), { target: { value: 'custom' } });
@@ -282,7 +284,7 @@ describe('AiKeyNudgePopover', () => {
       },
     });
     mockGetProfileIntegrations.mockResolvedValue(answer(false));
-    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    const view = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await screen.findByTestId('ai-key-nudge-popover');
     mockGetProfileIntegrations.mockResolvedValue(answer(true));
     act(() => void window.dispatchEvent(new Event(AI_PROVIDER_CHANGED_EVENT)));
@@ -293,7 +295,7 @@ describe('AiKeyNudgePopover', () => {
     resetAiKeyNudgeCache();
     mockGetProfileIntegrations.mockResolvedValue(answer(false));
     mockConnectAIProvider.mockResolvedValue(answer(true));
-    const again = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    const again = render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     fireEvent.click(await screen.findByRole('button', { name: /^Connect key$/i }));
     fireEvent.change(screen.getByLabelText(/^API Key$/i), {
       target: { value: 'sk-ant-api03-test-key-1234567890' },
@@ -301,7 +303,7 @@ describe('AiKeyNudgePopover', () => {
     fireEvent.click(screen.getByRole('button', { name: /Test & Connect/i }));
     await screen.findByText(/connected/i);
     again.unmount();
-    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/profile" />);
+    render(<AiKeyNudgePopover pathnameOverride="/jobs/apply/templates" />);
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(screen.queryByTestId('ai-key-nudge-popover')).toBeNull();
   });

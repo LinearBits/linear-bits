@@ -196,7 +196,7 @@ export function AppHeader({
   const searchPlaceholder = inErpRoute
     ? 'Search screens & records…'
     : inJobsRoute
-      ? 'Search jobs & résumés…'
+      ? 'Search jobs…'
       : 'Search courses & problems…';
   const surface =
     route === 'jobs' ? 'jobs' : isMarketingSurface && !unifiedRail ? 'landing' : 'app';

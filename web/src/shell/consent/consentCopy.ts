@@ -10,6 +10,6 @@
  * and ad measurement are named here; `ad_personalization` stays denied.
  */
 export const CONSENT_BANNER_BODY =
-  'We use cookies for analytics and ad measurement to improve lessons.';
+  'We use cookies for analytics and ad measurement to improve LinearBits.';
 
 export const CONSENT_POLICY_LINK_LABEL = 'Cookie policy';
