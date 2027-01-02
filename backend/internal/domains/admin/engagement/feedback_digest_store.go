@@ -62,6 +62,9 @@ from platform.admin_feedback_digest_settings where singleton=true`).Scan(
 		return out, err
 	}
 	out.Recipients, out.SendTime, out.Timezone = platform.Recipients, platform.SendTime, platform.Timezone
+	if out.Recipients == nil {
+		out.Recipients = []string{}
+	}
 	out.MailAvailable = h.canDeliverFeedbackDigest()
 	out.LastStatus = "never"
 	err = h.db.Pool().QueryRow(ctx, `

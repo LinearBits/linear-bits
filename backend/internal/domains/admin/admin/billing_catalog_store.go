@@ -13,6 +13,21 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
+// isBillingCatalogConstraintErr reports Postgres foreign-key, check, or not-null
+// violations triggered by unknown referenced IDs or invalid enum values on
+// billing catalog writes so handlers answer 400 instead of 500.
+func isBillingCatalogConstraintErr(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	switch pgErr.Code {
+	case "23502", "23503", "23514", "22P02":
+		return true
+	}
+	return false
+}
+
 func (h *Handler) commitBillingCatalogMutation(
 	ctx context.Context,
 	actor *identitykit.Profile,

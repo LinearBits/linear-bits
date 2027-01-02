@@ -44,9 +44,9 @@ func (r *Repository) GetByProfileID(ctx context.Context, profileID string) (*Bil
 	if r.profiles == nil {
 		return nil, ErrProfileStoreUnavailable
 	}
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return nil, err
+	uid, ok := database.ResourceUUID(profileID)
+	if !ok {
+		return nil, nil
 	}
 	return (accountsStore{}).getByUserID(ctx, r.dbtx, r.profiles, uid)
 }

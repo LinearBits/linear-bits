@@ -252,7 +252,7 @@ select exists (select 1 from billing.promo_codes where id = $1::uuid),
 		return nil, 0, false, nil
 	}
 	rows, err := q.Query(ctx, `
-select r.id::text, r.profile_id::text, r.plan_id, r.interval, r.trial_days,
+select r.id::text, coalesce(r.profile_id::text, ''), r.plan_id, r.interval, r.trial_days,
        case when r.status = 'started' and r.started_at <= now() - interval '24 hours'
             then 'expired' else r.status end,
        r.started_at, r.trial_started_at, r.converted_at, r.canceled_at, r.checkout_session_id

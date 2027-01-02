@@ -321,11 +321,11 @@ func (noopEngLearningPort) VerifiedSolves(context.Context, []string, time.Time, 
 func (noopEngLearningPort) SubmissionStatsByProblem(context.Context, []string, time.Time, time.Time, string, []string, bool) (map[string]engagement.SubmissionStats, error) {
 	return map[string]engagement.SubmissionStats{}, nil
 }
-func (noopEngLearningPort) SubmissionCountsBefore(context.Context, time.Time, []string, []string, []time.Time) ([]int, error) {
-	return nil, nil
+func (noopEngLearningPort) SubmissionCountsBefore(_ context.Context, _ time.Time, profileIDs, _ []string, _ []time.Time) ([]int, error) {
+	return make([]int, len(profileIDs)), nil
 }
-func (noopEngLearningPort) SubmissionFollowedOpeners(context.Context, time.Time, []string, []string, []time.Time) ([]bool, error) {
-	return nil, nil
+func (noopEngLearningPort) SubmissionFollowedOpeners(_ context.Context, _ time.Time, profileIDs, _ []string, _ []time.Time) ([]bool, error) {
+	return make([]bool, len(profileIDs)), nil
 }
 
 type noopEngPrepPort struct{}

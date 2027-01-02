@@ -89,12 +89,28 @@ func (h *Handler) handleAdminUpsertEntitlement(w http.ResponseWriter, r *http.Re
 		return
 	}
 	body.Key = key
+	if body.Kind != "flag" && body.Kind != "meter" {
+		httputil.WriteErr(w, http.StatusBadRequest, "kind must be flag or meter")
+		return
+	}
+	if body.ResetPeriod != "" {
+		switch body.ResetPeriod {
+		case "billing_cycle", "day", "week", "month", "never":
+		default:
+			httputil.WriteErr(w, http.StatusBadRequest, "reset_period must be billing_cycle, day, week, month, or never")
+			return
+		}
+	}
 	if body.RolloverCapPeriods != nil && *body.RolloverCapPeriods < 0 {
 		httputil.WriteErr(w, http.StatusBadRequest, "rollover_cap_periods must not be negative")
 		return
 	}
 	err := h.upsertEntitlementTx(r.Context(), actor, r, key, body.EntitlementDef, body.RolloverCapPeriods)
 	if err != nil {
+		if isBillingCatalogConstraintErr(err) {
+			httputil.WriteErr(w, http.StatusBadRequest, "unknown service or invalid entitlement parameters")
+			return
+		}
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
@@ -116,6 +132,10 @@ func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Requ
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
+	if body.SourceKind != "plan" && body.SourceKind != "offer" {
+		httputil.WriteErr(w, http.StatusBadRequest, "source_kind must be plan or offer")
+		return
+	}
 	var amount any
 	if body.Amount != nil {
 		amount = *body.Amount
@@ -125,6 +145,10 @@ func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err != nil {
+		if isBillingCatalogConstraintErr(err) {
+			httputil.WriteErr(w, http.StatusBadRequest, "unknown entitlement_key or invalid grant rule parameters")
+			return
+		}
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "insert failed")
 		return
 	}
@@ -186,8 +210,18 @@ func (h *Handler) handleAdminUpsertPaywall(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
+	switch body.RefType {
+	case "course", "topic", "item", "problem":
+	default:
+		httputil.WriteErr(w, http.StatusBadRequest, "ref_type must be course, topic, item, or problem")
+		return
+	}
 	id, err := h.upsertPaywallTx(r.Context(), actor, r, body)
 	if err != nil {
+		if isBillingCatalogConstraintErr(err) {
+			httputil.WriteErr(w, http.StatusBadRequest, "unknown entitlement or offer reference")
+			return
+		}
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}

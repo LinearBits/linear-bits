@@ -236,8 +236,20 @@ func (h *Handler) handleAdminListGrants(w http.ResponseWriter, r *http.Request) 
 	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
 		// Taken literally, like the Accounts search: entitlement keys are full of
 		// `_`, and an unescaped one matched any character in its place.
-		ph := addArg(likeContains(q))
-		where = append(where, "(g.id::text ilike "+ph+` escape '\' or coalesce(p.email, '') ilike `+ph+` escape '\' or coalesce(p.display_name, '') ilike `+ph+` escape '\' or coalesce(g.entitlement_key, '') ilike `+ph+` escape '\')`)
+		pattern := likeContains(q)
+		ph := addArg(pattern)
+		clause := "g.id::text ilike " + ph + ` escape '\' or coalesce(g.entitlement_key, '') ilike ` + ph + ` escape '\'`
+		if h.h1.Profiles != nil {
+			matchedIDs, searchErr := h.h1.Profiles.SearchProfileIDs(r.Context(), pattern)
+			if searchErr != nil {
+				httputil.LogAndWriteErrForRequest(w, r, searchErr, http.StatusInternalServerError, "grant list failed")
+				return
+			}
+			if len(matchedIDs) > 0 {
+				clause += " or g.profile_id::text = any(" + addArg(matchedIDs) + "::text[])"
+			}
+		}
+		where = append(where, "("+clause+")")
 	}
 	whereSQL := strings.Join(where, " and ")
 	start, end := parsePagination(r)

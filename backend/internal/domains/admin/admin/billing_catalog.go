@@ -110,6 +110,10 @@ func (h *Handler) handleAdminUpsertPlanPrice(w http.ResponseWriter, r *http.Requ
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
+		if isBillingCatalogConstraintErr(err) {
+			httputil.WriteErr(w, http.StatusBadRequest, "unknown plan or invalid billing cycle parameters")
+			return
+		}
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
