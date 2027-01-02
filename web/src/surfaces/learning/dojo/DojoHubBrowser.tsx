@@ -245,7 +245,7 @@ export function DojoHubBrowser() {
   );
   const matches = useMemo(() => {
     const base = filterHubGames(ordered, { terms, realm, status }, byGame);
-    return [...filterDojoByInterviewLens(base, interviewLens, (game) => statsFor(byGame, game))];
+    return [...filterDojoByInterviewLens(base, interviewLens, (game) => statsFor(game, byGame))];
   }, [ordered, terms, realm, status, byGame, interviewLens]);
 
   const essentialCount = useMemo(
@@ -254,7 +254,7 @@ export function DojoHubBrowser() {
   );
   const unmasteredEssentialCount = useMemo(
     () =>
-      games.filter((g) => INTERVIEW_ESSENTIAL_15_IDS.has(g.id) && !statsFor(byGame, g).mastered)
+      games.filter((g) => INTERVIEW_ESSENTIAL_15_IDS.has(g.id) && !statsFor(g, byGame).mastered)
         .length,
     [byGame, games],
   );

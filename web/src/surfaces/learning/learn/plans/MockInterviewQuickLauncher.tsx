@@ -6,10 +6,10 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { openInterviewSetup } from '@/store/learn/interviewSetupStore';
-import type { ProblemStats } from '@/store/persistence/progress';
+import type { CatalogAccessVerdict } from '@/content/catalogLock';
+import type { ProblemStat } from '@/store/persistence/progress';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
 import { writeGalleryBlindMode } from '@/store/study/studioGalleryPrefs';
-import type { CatalogItemVerdict } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { recordPracticePagerScope, shufflePracticeOrder } from './practicePagerScope';
 
 interface MockPreset {
@@ -58,8 +58,8 @@ const MOCK_PRESETS: readonly MockPreset[] = [
 
 export interface MockInterviewQuickLauncherProps {
   readonly catalog: Catalog;
-  readonly progressStats: Readonly<Record<string, ProblemStats | undefined>>;
-  readonly verdictFor: (item: Item) => CatalogItemVerdict;
+  readonly progressStats: Readonly<Record<string, ProblemStat | undefined>>;
+  readonly verdictFor: (itemId: string) => CatalogAccessVerdict;
   readonly compact?: boolean;
 }
 
@@ -81,7 +81,7 @@ export function MockInterviewQuickLauncher({
   const pools = useMemo(() => {
     const items = Array.isArray(catalog?.items) ? catalog.items : [];
     const accessible = items.filter(
-      (item) => item.kind === 'problem' && item.pluginId && verdictFor(item).accessible,
+      (item) => item.kind === 'problem' && item.pluginId && verdictFor(item.id).practice,
     );
     const isSolved = (item: Item) => {
       const st = progressStats[item.id];

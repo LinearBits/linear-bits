@@ -1,4 +1,4 @@
-export interface InterviewCheckItem {
+interface InterviewCheckItem {
   readonly id: string;
   readonly label: string;
   readonly why: string;

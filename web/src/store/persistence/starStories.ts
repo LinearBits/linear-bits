@@ -15,7 +15,7 @@ export interface StarStory {
   readonly updatedAt: number;
 }
 
-export interface StarStoriesData {
+interface StarStoriesData {
   readonly stories: readonly StarStory[];
 }
 

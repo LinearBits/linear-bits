@@ -1,6 +1,6 @@
 export type ComplexityVerdict = 'fast' | 'tight' | 'tle';
 
-export interface ComplexityEstimateRow {
+interface ComplexityEstimateRow {
   readonly bigO: string;
   readonly approxOps: string;
   readonly verdict: ComplexityVerdict;

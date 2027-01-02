@@ -3,7 +3,7 @@
 Scratch (`/learn/scratch` and the global Quick Scratch drawer, overlay key `scratch`) is the one
 place to edit and run a snippet, take notes, and sketch. The page and the drawer mount the same
 [ScratchWorkspace](workspace/ScratchWorkspace.tsx): a
-navigator on the left lists the library views (bookmarks, tags, problem notes, memory rooms,
+navigator on the left lists the library views (bookmarks, tags, problem notes, STAR stories, memory rooms,
 comments) and every pad grouped by type, and up to three panes on the right show any of them side by
 side; the navigator opens a tab in the focused pane (focus follows the tab, not the pane index), and
 when the workspace itself is narrower than 760px the navigator slides over a single pane instead of
@@ -49,8 +49,13 @@ The pad filter matches words across titles, languages, tags and linked topics. P
 the first match in the focused pane or Shift+Enter to open it beside that pane.
 
 In Problem notes, search across titles and bodies, then sort by newest, oldest or title. Export
-downloads the displayed notes as a text file in that order. Open Archived to search or export
+downloads the displayed notes as a text file in that order, and **Compile Cheat Sheet (.md)** builds
+a single pattern-grouped Markdown study sheet from notes, confidence gotchas, and bookmarks. Open Archived to search or export
 archived notes separately. Finish the current edit before exporting.
+
+In **STAR stories** (`view-stories` / `?view=stories`), draft behavioral and technical leadership
+answers across six interview prompts with live spoken-duration pacing, bar-raiser follow-up probes,
+and Markdown export (`store/persistence/starStories.ts`).
 
 In a code pad, open **Recent runs** to search code, input, output or errors. Filter by outcome and
 order the runs by time or duration. Selecting a run replays its saved result without executing code.

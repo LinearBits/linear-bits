@@ -5,7 +5,7 @@ import {
   topicGuideLine,
 } from '@/lib/memory/memoryLanguage';
 
-export type ExtendedBlindspotQuestionDef = {
+type ExtendedBlindspotQuestionDef = {
   readonly id: string;
   readonly category: string;
   readonly topicId: string;

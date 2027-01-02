@@ -1,4 +1,4 @@
-import type { Catalog } from '@/content/types';
+import type { Catalog } from '@/content/catalog';
 import {
   compileInterviewCheatSheet,
   type CheatSheetProblemEntry,
@@ -51,7 +51,8 @@ export function useCompileInterviewCheatSheet(catalog: Catalog): () => string {
       if (solved) {
         solvedCount += 1;
       } else {
-        const pattern = item.tags?.[0] ?? item.topicTitle ?? 'Core Algorithms';
+        const pattern =
+          item.tags?.[0] ?? catalog.getTopic(item.topicId)?.title ?? 'Core Algorithms';
         const conf = confidenceMap[item.id];
         if (conf && conf.level !== 'solid') {
           patternFailures.set(pattern, (patternFailures.get(pattern) ?? 0) + 2);
@@ -75,7 +76,10 @@ export function useCompileInterviewCheatSheet(catalog: Catalog): () => string {
       const item = catalog.getItem(id);
       const conf = confidenceMap[id];
       const note = notes[id]?.body?.trim();
-      const pattern = item?.tags?.[0] ?? item?.topicTitle ?? 'General Patterns';
+      const pattern =
+        item?.tags?.[0] ??
+        (item ? catalog.getTopic(item.topicId)?.title : undefined) ??
+        'General Patterns';
       entries.push({
         id,
         title: item?.title ?? id,

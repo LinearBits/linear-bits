@@ -10,10 +10,10 @@ import {
   useDojoDuelStats,
   type DuelDifficultyTier,
 } from '@/store/persistence/dojoDuelStats';
-import { DUEL_ROUNDS, type DuelRound } from './duelQuestionBank';
+import { DUEL_ROUNDS } from './duelQuestionBank';
 import './dojoDuel.css';
 
-export { DUEL_ROUNDS, type DuelRound };
+export { DUEL_ROUNDS };
 
 const TIER_CONFIG: Readonly<
   Record<

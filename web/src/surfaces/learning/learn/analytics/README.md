@@ -14,3 +14,5 @@ A guest, or an account whose read has not answered, sees the local activity cale
 applies freeze dates and advances when the page stays open overnight.
 Expand Week Activity to move through seven-day windows, see active days and compare each
 window with its predecessor. The weekly goal and exported metrics always use the latest week.
+The suite tab includes section jump links and a one-click **Compile Cheat Sheet (.md)** exporter
+that merges personal problem notes, confidence gotchas, weak patterns, and bookmarks.

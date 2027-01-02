@@ -1,6 +1,6 @@
 import { requireMemoryTopic } from '@/lib/memory/memoryLanguage';
 
-export type DuelRoundDef = {
+type DuelRoundDef = {
   readonly id: string;
   readonly pattern: string;
   /** Registry topic: the hall and guide come from the memory language. */
@@ -12,7 +12,7 @@ export type DuelRoundDef = {
   readonly choiceB: string;
 };
 
-export type DuelRound = DuelRoundDef & { readonly roomName: string; readonly guide: string };
+type DuelRound = DuelRoundDef & { readonly roomName: string; readonly guide: string };
 
 /**
  * 36 crisp technical interview invariant questions across 14 core patterns.

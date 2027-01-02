@@ -69,7 +69,7 @@ describe('Milestone 5 Practice Hub & Company Loop features', () => {
         <MockInterviewQuickLauncher
           catalog={MOCK_CATALOG}
           progressStats={{}}
-          verdictFor={() => ({ accessible: true, reason: 'open' }) as never}
+          verdictFor={() => ({ locked: false, read: true, practice: true })}
         />
       </RuntimeProvider>,
     );
@@ -124,7 +124,7 @@ describe('Milestone 5 Practice Hub & Company Loop features', () => {
     );
 
     expect(screen.getByText('High-cut priority')).toBeTruthy();
-    expect(screen.getByText('Integration & Debugging')).toBeTruthy();
+    expect(screen.getByText(/Integration & Debugging/)).toBeTruthy();
     expect(screen.getByTestId('copy-loop-brief-btn')).toBeTruthy();
   });
 });

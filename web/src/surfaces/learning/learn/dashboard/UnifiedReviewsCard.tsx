@@ -69,7 +69,7 @@ export function UnifiedReviewsCard({
         </div>
 
         <div
-          role="tablist"
+          role="group"
           aria-label="Review deck filter"
           className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel2/70 p-0.5"
         >
@@ -87,10 +87,9 @@ export function UnifiedReviewsCard({
               <button
                 key={item.id}
                 id={`${tabsId}-${item.id}`}
-                role="tab"
                 type="button"
-                tabIndex={active ? 0 : -1}
-                aria-selected={active}
+                tabIndex={0}
+                aria-pressed={active}
                 onClick={() => setTab(item.id)}
                 className={cn(
                   'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',

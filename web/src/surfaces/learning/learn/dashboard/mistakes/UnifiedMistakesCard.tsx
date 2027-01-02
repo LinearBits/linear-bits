@@ -39,16 +39,15 @@ export function UnifiedMistakesCard({ onOpenProblem }: UnifiedMistakesCardProps)
           <h3 className="m-0 text-sm font-semibold text-ink">Mistake Elimination Lab</h3>
         </div>
         <div
-          role="tablist"
+          role="group"
           aria-label="Mistake source view"
           className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel2/70 p-0.5"
         >
           <button
             id={`${tabsId}-journal`}
-            role="tab"
             type="button"
-            tabIndex={tab === 'journal' ? 0 : -1}
-            aria-selected={tab === 'journal'}
+            tabIndex={0}
+            aria-pressed={tab === 'journal'}
             onClick={() => setTab('journal')}
             className={cn(
               'rounded px-2 py-1 text-xs font-medium transition-colors',
@@ -59,10 +58,9 @@ export function UnifiedMistakesCard({ onOpenProblem }: UnifiedMistakesCardProps)
           </button>
           <button
             id={`${tabsId}-checkpoints`}
-            role="tab"
             type="button"
-            tabIndex={tab === 'checkpoints' ? 0 : -1}
-            aria-selected={tab === 'checkpoints'}
+            tabIndex={0}
+            aria-pressed={tab === 'checkpoints'}
             onClick={() => setTab('checkpoints')}
             className={cn(
               'inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors',

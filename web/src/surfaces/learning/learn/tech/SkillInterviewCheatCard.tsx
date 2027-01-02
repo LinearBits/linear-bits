@@ -13,10 +13,10 @@ import { useTechCopy } from './TechSkillDrills';
 
 function buildCheatMarkdown(skill: TechSkillDef): string {
   const lines: string[] = [`# 60-Second Interview Refresher — ${skill.name}`, '', skill.summary];
-  if (skill.scaleProfile?.latencyTier || skill.scaleProfile?.throughputTier) {
+  if (skill.scaleProfile?.latencyTier || skill.scaleProfile?.opsComplexity) {
     lines.push(
       '',
-      `> Scale envelope: ${[skill.scaleProfile.latencyTier, skill.scaleProfile.throughputTier]
+      `> Scale envelope: ${[skill.scaleProfile.latencyTier, skill.scaleProfile.opsComplexity]
         .filter(Boolean)
         .join(' · ')}`,
     );

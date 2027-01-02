@@ -50,7 +50,7 @@ export function StudioLibraryDiscoveryHeader({
   const onFilterUnsolvedMediums = () =>
     onFacetsChange((cur) =>
       cur.difficulty === 'Medium' && cur.status === 'todo'
-        ? { ...cur, difficulty: null, status: null }
+        ? { ...cur, difficulty: null, status: 'all' }
         : { ...cur, difficulty: 'Medium', status: 'todo' },
     );
   const runtime = useAppRuntime();

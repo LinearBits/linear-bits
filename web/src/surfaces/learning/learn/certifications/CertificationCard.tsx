@@ -162,7 +162,9 @@ function ClaimFooter({
 
   if (!status.eligible) {
     const step = nextStep(status);
-    const onNextStep = step ? continueForRequirement(step.requirement.kind, nav) : undefined;
+    const onNextStep = step
+      ? continueForRequirement(step.requirement.requirement.kind, nav)
+      : undefined;
     return (
       <div className="cert-card__standing flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">

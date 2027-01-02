@@ -3,7 +3,7 @@
 Practice brings **Companies**, **Problem sets** and **Sessions** together at `/learn/plans`.
 Company cards show real collection members and open a right-side sheet with the ordered problems,
 difficulty mix, progress, playbook and available actions. Problem sets includes the Free Practice
-Plan and illustrated LinearBits collections. Sessions puts saved runs first and opens the drill
+Plan, illustrated LinearBits collections, and the **Instant Mock Interview Launcher** (45m SWE, New Grad, 60m Senior, and 20m Warm-Up blind mocks). Plan detail headers summarize difficulty & confidence triage counts and offer a 1-click **Drill next flagged** CTA. Sessions puts saved runs first and opens the drill
 builder and multi-week scheduler in sheets. Search, archive, study tools and custom lists live
 alongside the queue. A fundamentals profile or a mock-interview entry opens Problem sets first.
 
@@ -15,7 +15,7 @@ Locked items retain their access prompts.
 
 **Playbook** opens the company interview loop in a sheet
 (`/learn/plans?company=<id>&level=junior|mid|senior`).
-Filter by remaining or high-cut rounds, check the remaining time, and save notes on blur
+Filter by remaining or high-cut rounds, highlight the highest-cut priority round, export the full loop brief as Markdown, check the remaining time, and save notes on blur
 or with Ctrl or ⌘ + Enter. The playbook is
 backed by database-seeded `company_interview_playbooks` / `company_interview_rounds` and per-learner
 `company_loop_progress` (`/api/learning/company-loops`). Junior rounds open in full for every

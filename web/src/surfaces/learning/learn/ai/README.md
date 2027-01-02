@@ -40,8 +40,9 @@ Anthropic, Gemini).
 Saved guidance searches answer text, mode names and source titles. Change the order or copy an
 answer locally. These controls use the list already loaded for the current item.
 
-**Prompts** in the drawer opens ready prompts in seven groups (`prompts/coachPrompts.ts`) with fields
-for the topic, language, difficulty and goal. The chosen text goes in the message box, below anything
+**Prompts** in the drawer opens ready prompts in seven groups (`prompts/coachPrompts.ts`), including
+Bar-Raiser edge-case/complexity grilling, Staff system-design failure-mode probing, and behavioral
+STAR follow-up drills, with fields for the topic, language, difficulty and goal. The chosen text goes in the message box, below anything
 already typed, and the learner sends it. **Save as prompt** keeps a typed message for next time; own
 prompts sit beside the built-in ones. The dialog and its data load on first use.
 

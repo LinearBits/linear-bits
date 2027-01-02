@@ -133,7 +133,7 @@ describe('Milestone 9 — STAR Stories, Cheat Sheet, Mnemonics, Bar-Raiser Promp
             href: '/learn/memory#grammar',
             image: '/img/a.webp',
             icon: BookOpenIcon,
-            items: [],
+            entries: [],
           },
           {
             id: 'rooms',
@@ -142,7 +142,7 @@ describe('Milestone 9 — STAR Stories, Cheat Sheet, Mnemonics, Bar-Raiser Promp
             href: '/learn/memory/rooms',
             image: '/img/b.webp',
             icon: BookOpenIcon,
-            items: [],
+            entries: [],
           },
         ]}
         onOpen={onOpen}

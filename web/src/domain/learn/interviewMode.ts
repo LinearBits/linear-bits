@@ -2,7 +2,7 @@ import { clamp } from '@/lib/utils/clamp';
 
 export type InterviewPresetId = 'speed-20' | 'screen-30' | 'standard-45' | 'deep-60';
 
-export interface InterviewPhaseSpec {
+interface InterviewPhaseSpec {
   readonly id: 'clarify' | 'approach' | 'code' | 'verify';
   readonly label: string;
   readonly shortLabel: string;
@@ -45,7 +45,7 @@ export const INTERVIEW_PRESETS: readonly InterviewPreset[] = [
   },
 ];
 
-export const INTERVIEW_PHASES: readonly InterviewPhaseSpec[] = [
+const INTERVIEW_PHASES: readonly InterviewPhaseSpec[] = [
   {
     id: 'clarify',
     label: 'Clarify & Constraints',

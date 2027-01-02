@@ -117,8 +117,11 @@ export function CommandCenterGrid({
         onStartBlindMock={() => onOpenStudioTool('/learn/plans?practiceView=sessions&mock=1')}
         onStartDuel={() => onOpenStudioTool('/learn/dojo/duel')}
         onDrillWeakSpot={() => {
-          if (weakestArea?.nextItem) onOpenProblem(weakestArea.nextItem.id);
-          else onOpenStudioTool('/learn/map?view=flowchart');
+          if (weakestArea) {
+            onOpenStudioTool(`/learn/studio?q=${encodeURIComponent(weakestArea.title)}`);
+          } else {
+            onOpenStudioTool('/learn/map?view=flowchart');
+          }
         }}
         onRetakeDiagnostic={() => setDiagnosticReopen((count) => count + 1)}
       />

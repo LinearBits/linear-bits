@@ -8,7 +8,7 @@ export interface MindMapProgressEntry {
   readonly bestRevealedPct: number;
 }
 
-export interface MindMapProgressData {
+interface MindMapProgressData {
   readonly maps: Readonly<Record<string, MindMapProgressEntry>>;
 }
 

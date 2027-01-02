@@ -69,9 +69,8 @@ export function CompanyLoopBriefToolbar({
               <FlameIcon className="size-3.5" aria-hidden="true" />
               {priorityRound.highCut ? 'High-cut priority' : 'Next round'}
             </span>
-            <strong className="text-ink">{priorityRound.title}</strong>
-            <span className="font-mono tabular-nums text-ink3">
-              ({priorityRound.durationMinutes}m · {readinessPct}% loop ready)
+            <span className="font-medium text-ink">
+              {priorityRound.title} ({priorityRound.durationMinutes}m · {readinessPct}% loop ready)
             </span>
           </div>
         ) : (

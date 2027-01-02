@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { SparklesIcon } from 'lucide-react';
 
-export interface InterviewMnemonicPreset {
+interface InterviewMnemonicPreset {
   readonly id: string;
   readonly label: string;
   readonly spellText: string;
   readonly cue: string;
 }
 
-export const INTERVIEW_MNEMONIC_PRESETS: readonly InterviewMnemonicPreset[] = [
+const INTERVIEW_MNEMONIC_PRESETS: readonly InterviewMnemonicPreset[] = [
   {
     id: 'solid',
     label: 'SOLID',

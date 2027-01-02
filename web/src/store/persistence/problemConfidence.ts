@@ -11,7 +11,7 @@ export interface ProblemConfidenceEntry {
   readonly updatedAt: number;
 }
 
-export interface ProblemConfidenceData {
+interface ProblemConfidenceData {
   readonly entries: Readonly<Record<string, ProblemConfidenceEntry>>;
 }
 
