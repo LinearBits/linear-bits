@@ -34,9 +34,13 @@ re-homes its cards and threads to the whole session.
 ## The Ideas board
 
 Interview and study rooms have one shared board — the Ideas board
-(`surfaces/career/interview/board/IdeaBoardSurface.tsx`) — plus the Session Toolkit; the session bar
-switches between Board and Tools. (The older docked interview canvas is retired; `?view=canvas`
-links open the board.) The board operates across five first-class modes registered in
+(`surfaces/career/interview/board/IdeaBoardSurface.tsx`) — plus the collaborative **System Design
+Studio** (`SystemDesignCollabSurface.tsx`, `?view=design`, syncing architecture nodes and vector
+strokes via per-element Yjs CRDT on the `collab-system-design` subdocument alongside live
+multiplayer cursors and a one-click **Pin to Board** bridge) and the Session Toolkit; the session
+bar switches between **Board**, **System Design**, and **Tools**. (The older docked interview canvas
+is retired; `?view=canvas` links open the board.) The board operates across five first-class modes
+registered in
 `boardModeRegistry.ts` (`interview`, `retro`, `study`, `workshop`, `freeform`), selected via a mode
 menu (`BoardModeControl.tsx`, `useBoardMode.ts`), persisted locally per board, and published in the
 room session envelope. Rather than cluttering the collaborative canvas with private interviewer
@@ -356,11 +360,15 @@ board places it when it opens.
 ## Add menu, links, metrics and appearance
 
 The board borrows from node-graph editors: one catalog (`ideaNodeCatalog.ts`, every category in the
-`basics` or `business` family) feeds the dock, component search and a compact radial add menu that
-opens on empty-canvas right-click, on a connection dropped in empty space, and on a link's `+`
-button (which splits the link around the new card). The radial's hub names the item under the
-pointer; it leads with the viewer's favourites and recent picks and leaves out anything
-`opensOwnSurface` (tools and interviewer panels). Links carry an optional relation and a signed −1…1
+`basics` or `business` family) feeds the left-rail **Add card (`+`)** categorized side flyout, the
+category-filtered component search palette (`A`), and a focused spatial radial add menu that opens
+on empty-canvas right-click, on a connection dropped in empty space, and on a link's `+` button
+(which splits the link around the new card). The radial wheel stays uncluttered with core spatial
+categories (`Quick`, `Basics`, `Shapes`, `Decide`, `Algorithms`, `Interview`), while secondary
+categories (`Learning`, `Measure`, `Video Creatives`) and board cleanup actions (`Select all`,
+`Remove empty sections`, `Clear board`) live in the left-rail side menus and component palette.
+The radial's hub and floating pill name the item under the pointer; it leads with the viewer's
+favourites and recent picks and leaves out anything `opensOwnSurface` (tools and interviewer panels). Links carry an optional relation and a signed −1…1
 weight shown as a coloured badge. The selected link keeps its label, reverse, delete, and Done
 controls visible; its Properties button reveals route, colour, line, arrowheads, animation,
 relation, weight, and a style reset. The inspector stays readable at any canvas zoom and flips to
@@ -530,12 +538,13 @@ stays private on each interviewer's device; only an explicit calibration submit 
 
 When mounted inside a study or interview board, `IdeaBoardToolRail` omits duplicate toolkit session
 controls (`SessionButton`/`SessionPanel`) in favor of the unified room identity surfaced through
-`CollabInlineCapsule` (inside board/console bars), the centered unified `CollabHubModal` (`⌘⇧L`,
-which merges Overview, Boards & Rooms, Scheduling, Room & Share, People & Access, Chat & Feed,
-Comments, and Toolkit & Saved into one entry point), and the horizontal bottom-center
-`.idea-collab__bar` micro-pill. `/interviews` and `/interviews/scheduling` open directly into the
-same modal dialog instead of rendering separate intro pages. Standalone `/interview?poker=` and
-`/interview?tool=` routes retain their independent `ToolkitRoomScope` sockets.
+`CollabInlineCapsule` (inside board/console bars), the right-edge slide-over `CollabHubModal`
+dialog sheet (`⌘⇧L`, built on `SidePanel`, merging Overview, Boards & Rooms, Scheduling, Room &
+Share, People & Access, Chat & Feed, Comments, and Toolkit & Saved into one entry point), and the
+horizontal bottom-center `.idea-collab__bar` micro-pill. `/interviews` and `/interviews/scheduling`
+open directly into the same sheet instead of rendering separate intro pages. Standalone
+`/interview?poker=` and `/interview?tool=` routes retain their independent `ToolkitRoomScope`
+sockets.
 
 In Scheduling, combine search terms across invitees, roles, companies and event titles. Select
 **Linked boards** to see bookings with an interview. Status counts and CSV export follow the active filters,

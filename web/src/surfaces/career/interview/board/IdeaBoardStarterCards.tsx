@@ -8,28 +8,28 @@ const STARTERS = [
     tag: 'Idea',
     tone: 'sun',
     sample: 'What if we cache the last answer?',
-    style: { left: '9%', top: '8%', '--tilt': '-6deg', '--depth': 1, '--delay': '0s' },
+    style: { left: '8%', top: '13%', '--tilt': '-6deg', '--depth': 1, '--delay': '0s' },
   },
   {
     id: 'question',
     tag: 'Question',
     tone: 'sky',
     sample: 'How does this hold up at 10× the traffic?',
-    style: { right: '9%', top: '8%', '--tilt': '5deg', '--depth': 0.6, '--delay': '-2s' },
+    style: { right: '10%', top: '16%', '--tilt': '5deg', '--depth': 0.6, '--delay': '-2s' },
   },
   {
     id: 'code',
     tag: 'Code',
     tone: 'mint',
     sample: 'for (int x : nums)\n  seen.add(x);',
-    style: { left: '11%', bottom: '8%', '--tilt': '4deg', '--depth': 0.8, '--delay': '-4s' },
+    style: { left: '14%', bottom: '14%', '--tilt': '4deg', '--depth': 0.8, '--delay': '-4s' },
   },
   {
     id: 'sketch',
     tag: 'Sketch',
     tone: 'lavender',
     sample: '',
-    style: { right: '10%', bottom: '8%', '--tilt': '-4deg', '--depth': 1.2, '--delay': '-1s' },
+    style: { right: '25%', bottom: '14%', '--tilt': '-4deg', '--depth': 1.2, '--delay': '-1s' },
   },
 ] as const;
 

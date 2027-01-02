@@ -24,6 +24,7 @@ export function PinToRailButton({ tool }: { tool: ToolkitToolId }) {
   return (
     <Btn
       {...(pinned ? { variant: 'primary' as const } : {})}
+      data-pin-to-rail="true"
       aria-pressed={pinned}
       disabled={hostOnly}
       aria-label={

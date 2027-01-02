@@ -5,7 +5,9 @@ import {
   UserXIcon,
   CalendarXIcon,
   HomeIcon,
+  LayoutGridIcon,
   Loader2Icon,
+  LogInIcon,
   RefreshCwIcon,
   WifiOffIcon,
 } from 'lucide-react';
@@ -16,6 +18,8 @@ import { Notice } from '@linearbits/design/components';
 import { Button } from '@linearbits/shared/ui/formControls';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { useAuthOptional } from '@/platform/session/authContext';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useInterviewGuestGate } from './useInterviewGuestGate';
 import { clearGuestSessionContext, readGuestName } from '@/store/session/guestSessionStore';
 import { clearGuestInviteToken } from '@/store/session/guestInviteToken';
@@ -28,6 +32,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
  */
 export function GuestNameGate() {
   const runtime = useAppRuntime();
+  const auth = useAuthOptional();
   const gate = useInterviewGuestGate();
   // A guest back after a reload finds the name they joined with (not sent until they Join).
   const [name, setName] = useState(readGuestName);
@@ -46,6 +51,16 @@ export function GuestNameGate() {
     clearInvite();
     window.location.assign('/');
   };
+  const openLocalBoard = () => {
+    clearInvite();
+    const url = new URL(window.location.href);
+    url.searchParams.delete('room');
+    url.searchParams.delete('guestToken');
+    url.searchParams.delete('sessionId');
+    url.searchParams.delete('invite');
+    window.location.assign(url.pathname + url.search + url.hash);
+  };
+  const canSignIn = Boolean(auth?.configured && auth.isAnonymous);
   // The name card is a way out too: an invite opened by mistake held a keyboard
   // user on a Join button alone.
   const escapable = deadEnd || gate.phase === 'name';
@@ -216,13 +231,37 @@ export function GuestNameGate() {
               ? `This ${roomLabel.toLowerCase()} has ended. Start a new one from the board.`
               : `This ${roomLabel.toLowerCase()} link is no longer active. Ask the host for a new invite.`
           }
-          className="guest-name-gate__card w-[min(92vw,22rem)]"
+          className="guest-name-gate__card w-[min(92vw,26rem)]"
           media={
             <div className="rounded-lg bg-badbg p-2 text-bad">
               <CalendarXIcon className="h-4 w-4" aria-hidden />
             </div>
           }
-          actions={homeAction}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={openLocalBoard}
+                className="shrink-0 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1.5 hover:bg-muted"
+              >
+                <LayoutGridIcon className="h-3.5 w-3.5 shrink-0" />
+                Open local board
+              </Button>
+              {canSignIn ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => openAuthDialog({ tab: 'login', source: 'guest-gate-closed' })}
+                  className="shrink-0 whitespace-nowrap rounded-full border border-border bg-card px-3 py-1.5 hover:bg-muted"
+                >
+                  <LogInIcon className="h-3.5 w-3.5 shrink-0" />
+                  Sign in
+                </Button>
+              ) : null}
+              {homeAction}
+            </div>
+          }
         />
       ) : (
         <Notice

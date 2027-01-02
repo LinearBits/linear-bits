@@ -42,6 +42,8 @@ const CHROME = [
   '.idea-run-bar',
   '.idea-chrome-zoom',
   '.idea-chrome-outline',
+  '.canvas-edge-trigger',
+  '.canvas-edge-dock',
 ] as const;
 const SMOOTH_ZOOM_MS = 150;
 

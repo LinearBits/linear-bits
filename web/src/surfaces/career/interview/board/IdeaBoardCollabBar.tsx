@@ -7,8 +7,8 @@ import {
   MessageSquareIcon,
   PlayIcon,
   RadioIcon,
-  SlidersHorizontalIcon,
   SmileIcon,
+  UsersIcon,
 } from 'lucide-react';
 import { useCollabBridgeStore } from '@/store/collab';
 import { setBoardSpotlight } from './IdeaBoardPresence';
@@ -270,7 +270,7 @@ export function IdeaBoardCollabBar({
         aria-label="Collaboration Hub"
         onClick={() => useCollabBridgeStore.getState().openHub()}
       >
-        <SlidersHorizontalIcon size={15} />
+        <UsersIcon size={15} />
       </button>
     </div>
   );
