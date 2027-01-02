@@ -58,6 +58,15 @@ describe('Tailwind theme', () => {
     }
   });
 
+  it('keeps shared controls independent of landing stylesheet load order', async () => {
+    const landing = readFileSync(new URL('./landing-chrome.css', import.meta.url), 'utf8');
+    expect(landing).not.toMatch(/\.(?:ui-button|shared-input|design-empty-state)\b/);
+    const css = await compile(['raised-control-surface', 'shadow-floating-panel', 'text-sm']);
+    expect(ruleFor(css, 'raised-control-surface')).toContain('var(--button-shadow-default)');
+    expect(ruleFor(css, 'shadow-floating-panel')).toContain('var(--shadow-floating');
+    expect(ruleFor(css, 'text-sm')).toContain('font-size: 0.8125rem');
+  });
+
   it('resolves floating panel colours before the studio theme is loaded', () => {
     const boot = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     for (const token of ['panel', 'surface-glass']) {

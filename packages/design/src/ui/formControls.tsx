@@ -30,7 +30,7 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 import { cn } from './cn';
-import { nodeText, RADIUS_CTRL } from './typography';
+import { focusRing, nodeText, RADIUS_CTRL } from './typography';
 
 /** Uppercase field/section label. */
 export function Label({
@@ -66,31 +66,38 @@ export function Hint({
  * shadcn/ui-style button primitive — shared variant vocabulary for canvas + shell.
  */
 const buttonVariants = cva(
-  'ui-button nodrag inline-flex items-center justify-center gap-1.5 font-medium outline-none transition-[background-color,border-color,color,box-shadow,opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] motion-safe:active:scale-[0.97] disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
+  [
+    'ui-button nodrag relative isolate inline-flex items-center justify-center gap-1.5 font-medium',
+    'transition-[background-color,border-color,color,opacity,scale] duration-150 ease-productive motion-reduce:transition-none',
+    '[&:not([aria-haspopup],.raised-control-group>*)]:motion-safe:active:scale-[0.97]',
+    'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:min-h-11',
+    focusRing,
+  ],
   {
     variants: {
       variant: {
         primary:
-          'ui-button--primary border-0 bg-primary-solid bg-[linear-gradient(to_bottom,hsl(0deg_0%_100%/0.015),hsl(0deg_0%_0%/0.01))] text-primary-solid-foreground shadow-[var(--button-shadow-raised)] hover:bg-primary-solid-hover',
+          'ui-button--primary border-0 bg-primary-solid bg-[linear-gradient(to_bottom,hsl(0deg_0%_100%/0.015),hsl(0deg_0%_0%/0.01))] text-primary-solid-foreground shadow-[var(--button-shadow-raised)] hover:bg-primary-solid-hover data-[state=open]:bg-primary-solid-hover aria-expanded:bg-primary-solid-hover',
         default: 'ui-button--default border-0 raised-control-surface',
         outline:
-          'ui-button--outline border border-border-strong bg-transparent text-ink hover:border-border-control-hover',
+          'ui-button--outline border border-border-strong bg-transparent text-ink hover:border-border-control-hover aria-expanded:border-border-control-hover',
         dashed:
           'ui-button--dashed border border-dashed border-border-strong bg-transparent text-ink2 hover:border-border-control-hover hover:text-ink',
         warning:
           'ui-button--warning border border-border-warning bg-warning-200/70 text-warn hover:bg-warnbg',
         good: 'ui-button--good bg-good text-good-foreground shadow-[var(--button-shadow-raised)] hover:brightness-95',
-        ghost: 'ui-button--ghost bg-transparent text-ink2 hover:bg-surface-200 hover:text-ink',
+        ghost:
+          'ui-button--ghost bg-transparent text-ink2 hover:bg-surface-200 hover:text-ink aria-expanded:bg-surface-200 aria-expanded:text-ink',
         quiet: 'ui-button--quiet text-ink3 hover:bg-surface-200/70 hover:text-ink',
         danger:
           'ui-button--danger border border-border-destructive bg-destructive-200/60 text-bad hover:bg-badbg',
       },
       size: {
         xs: 'ui-button--xs h-[26px] px-2 text-[12px]',
-        sm: 'ui-button--sm h-[30px] px-2.5 text-[12.5px]',
-        md: 'ui-button--md h-[34px] px-3 text-[13px]',
-        lg: 'ui-button--lg h-[38px] px-4 text-[14px]',
-        icon: 'ui-button--icon aspect-square p-1.5',
+        sm: 'ui-button--sm h-[34px] px-3 text-sm leading-4',
+        md: 'ui-button--md h-[38px] px-4 text-sm',
+        lg: 'ui-button--lg h-[42px] px-4 text-base',
+        icon: 'ui-button--icon size-[34px] p-1.5 pointer-coarse:min-w-11',
       },
     },
     defaultVariants: {
@@ -244,7 +251,7 @@ export const Btn = forwardRef<
       )}
     >
       {icon && !loading && (
-        <span className="shared-btn__icon inline-flex shrink-0 items-center justify-center">
+        <span className="shared-btn__icon inline-flex shrink-0 items-center justify-center leading-none">
           {icon}
         </span>
       )}
@@ -317,7 +324,12 @@ export function Field({
   const gap = dense ? 'gap-0.5' : 'gap-1';
   const hasExtras = Boolean(afterLabel || labelOptional);
   const labelNode = label ? (
-    <Label className={cn('shared-field__label', dense && '!text-[length:var(--node-fs-xs,12px)]')}>
+    <Label
+      className={cn(
+        'shared-field__label inline-flex items-center gap-0.5 font-medium normal-case tracking-normal text-ink2',
+        dense && '!text-[length:var(--node-fs-xs,12px)]',
+      )}
+    >
       {label}
       {required && (
         <span aria-hidden="true" className="shared-field__required ms-0.5 text-bad">
@@ -397,7 +409,7 @@ export function Field({
           {error}
         </span>
       ) : hint ? (
-        <Hint id={hintId} className="shared-field__hint">
+        <Hint id={hintId} className="shared-field__hint max-w-[52ch]">
           {hint}
         </Hint>
       ) : null}
@@ -406,7 +418,15 @@ export function Field({
 }
 
 /** Shared input class (used by TextInput/TextArea and canvas SearchInput). */
-export const INPUT_CLS = `shared-input nodrag min-w-0 w-full border border-border-control bg-field px-2.5 py-1.5 ${nodeText.sm} text-ink outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-ink3 hover:border-border-control-hover focus:border-border-control-hover focus-visible:ring-2 focus-visible:ring-accent/55 disabled:cursor-not-allowed disabled:opacity-60 ${RADIUS_CTRL}`;
+export const INPUT_CLS = cn(
+  'shared-input nodrag min-h-9 min-w-0 w-full border border-border-control bg-field px-2.5 py-1.5 text-ink placeholder:text-ink3',
+  'transition-colors duration-150 motion-reduce:transition-none enabled:hover:border-border-control-hover focus:border-border-control-hover',
+  'disabled:cursor-not-allowed disabled:bg-surface-200 disabled:opacity-60 pointer-coarse:min-h-11',
+  'data-[invalid=true]:border-bad data-[invalid=true]:bg-bad/5 data-[invalid=true]:enabled:hover:border-bad data-[invalid=true]:focus:border-bad data-[invalid=true]:focus-visible:ring-bad',
+  nodeText.sm,
+  focusRing,
+  RADIUS_CTRL,
+);
 
 function invalidState(value: InputHTMLAttributes<HTMLInputElement>['aria-invalid']) {
   return value && value !== 'false' ? 'true' : undefined;

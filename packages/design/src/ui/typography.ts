@@ -35,12 +35,11 @@ export const nodeIconGlyph = 'node-icon-glyph size-[var(--node-icon-glyph)]';
 
 /**
  * The one keyboard focus recipe shared across every interactive primitive —
- * a 2px accent ring offset from the surface. Standardized on `accent/70` so
- * focus reads as one language on buttons, pills, inputs, and canvas nodes.
+ * a 2px theme ring offset from the surface, with a forced-colors outline.
  */
 export const focusRing =
-  'outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
+  'outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg';
 
 /** Theme-aware border radii for controls and containers. */
-export const RADIUS_CTRL = 'radius-ctrl rounded-[calc(var(--radius)-2px)]';
-export const RADIUS_SHELL = 'radius-shell rounded-[var(--radius)]';
+export const RADIUS_CTRL = 'radius-ctrl rounded-[var(--radius)]';
+export const RADIUS_SHELL = 'radius-shell rounded-[var(--card-radius,var(--radius))]';

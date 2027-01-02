@@ -258,7 +258,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
             style={indicator.style}
             className={cn(
               // Physical `left-0` pairs with `el.offsetLeft` inside `useTabIndicator` for both LTR and RTL.
-              'pointer-events-none absolute inset-y-0.5 left-0 rounded-[calc(var(--radius)-4px)] border border-border-strong bg-surface-200 shadow-[var(--button-shadow-drop)]',
+              'pointer-events-none absolute inset-y-0.5 left-0 rounded-[max(0px,calc(var(--radius)-2px))] border border-border-control bg-surface-100 shadow-theme-xs',
               indicator.animate &&
                 'motion-safe:transition-[transform,width] motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]',
             )}
@@ -327,11 +327,11 @@ export const ToggleGroupItem = forwardRef<HTMLButtonElement, ToggleGroupItemProp
         }}
         className={cn(
           focusRing,
-          'relative z-[1] inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[calc(var(--radius)-4px)] border border-transparent font-medium motion-safe:transition-colors',
+          'relative z-[1] inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[max(0px,calc(var(--radius)-2px))] border border-transparent font-medium motion-safe:transition-colors',
           'disabled:cursor-not-allowed disabled:opacity-40',
           ITEM_SIZE[ctx.size],
           selected ? 'text-ink' : 'text-ink3 hover:text-ink',
-          drawOwnBackground && 'border-border-strong bg-surface-200',
+          drawOwnBackground && 'border-border-control bg-surface-100 shadow-theme-xs',
           className,
         )}
       >

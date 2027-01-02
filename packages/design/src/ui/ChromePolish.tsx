@@ -199,7 +199,7 @@ export function InfoTooltip({
               style={panelStyle}
               onMouseEnter={() => setHovered(true)}
               onMouseLeave={() => setHovered(false)}
-              className="fixed z-[var(--z-popover,400)] w-60 rounded-[var(--radius)] border border-edge bg-panel px-2.5 py-2 text-xs leading-relaxed text-ink2 shadow-lg"
+              className="fixed z-[var(--z-popover,400)] w-60 rounded-[var(--radius)] bg-overlay px-2.5 py-2 text-xs leading-relaxed text-ink shadow-floating-panel"
             >
               {children}
             </div>,

@@ -142,7 +142,7 @@ export function SectionedDialog({
         aria-label="Close dialog"
         tabIndex={-1}
         onClick={closeOnBackdrop ? requestClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_68%,transparent)] backdrop-blur-[2px] motion-safe:animate-fade-in"
+        className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px] motion-safe:animate-fade-in"
       />
       <div
         ref={panelRef}
@@ -152,7 +152,7 @@ export function SectionedDialog({
         aria-describedby={describedBy}
         onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
         className={cn(
-          'relative flex max-h-[calc(100dvh-1rem)] w-full overflow-hidden border border-edge bg-panel text-ink shadow-xl overscroll-contain motion-safe:animate-dialog-in sm:max-h-[calc(100dvh-2rem)]',
+          'relative flex max-h-[calc(100dvh-1rem)] w-full overflow-hidden bg-dash-sidebar text-ink shadow-floating-panel overscroll-contain motion-safe:animate-dialog-in sm:max-h-[calc(100dvh-2rem)]',
           showRail ? 'flex-col md:max-w-[68rem] md:flex-row' : cn('flex-col', DIALOG_SIZE[size]),
           RADIUS_SHELL,
           className,

@@ -160,11 +160,11 @@ export function Card({
 }
 
 const BADGE_TONES: Record<ModuleTone, string> = {
-  neutral: 'border-edge/80 bg-bg/60 text-ink3',
-  accent: 'border-[var(--accent)]/40 bg-[var(--accent)]/12 text-[var(--accent)]',
-  good: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-500',
-  warn: 'border-amber-500/35 bg-amber-500/12 text-amber-500',
-  bad: 'border-red-500/35 bg-red-500/12 text-red-500',
+  neutral: 'border-border-strong bg-surface-75 text-ink2',
+  accent: 'border-border-brand bg-accent/10 text-accent',
+  good: 'border-good/35 bg-good/10 text-good',
+  warn: 'border-border-warning bg-warn/10 text-warn',
+  bad: 'border-border-destructive bg-bad/10 text-bad',
 };
 
 export interface BadgeProps {
@@ -287,7 +287,8 @@ export function Select({ label, options, className, id, ...rest }: SelectProps) 
       className={cn(
         focusRing,
         RADIUS_CTRL,
-        'shared-input h-9 w-full min-w-0 border border-edge bg-panel px-2.5 text-sm text-ink disabled:opacity-60 pointer-coarse:min-h-11',
+        'shared-input h-9 w-full min-w-0 cursor-pointer border-0 raised-control-surface px-2.5 text-sm transition-colors motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 pointer-coarse:min-h-11',
+        'aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-bad aria-[invalid=true]:focus-visible:ring-2 aria-[invalid=true]:focus-visible:ring-bad',
         className,
       )}
       {...rest}
@@ -351,8 +352,7 @@ export interface TabsProps<Id extends string = string> {
   readonly unstyled?: boolean | undefined;
   /** Attributes for the wrapper around each `group` of tabs. */
   readonly groupProps?:
-    | ((group: string) => WithDataAttributes<React.HTMLAttributes<HTMLDivElement>>)
-    | undefined;
+    ((group: string) => WithDataAttributes<React.HTMLAttributes<HTMLDivElement>>) | undefined;
 }
 
 const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
@@ -415,7 +415,7 @@ export function Tabs<Id extends string = string>({
       : cn(
           focusRing,
           'inline-flex min-h-9 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11',
-          active ? 'border-accent text-ink' : 'border-transparent text-ink3 hover:text-ink',
+          active ? 'border-ink text-ink' : 'border-transparent text-ink2 hover:text-ink',
           own?.className,
         );
     return (

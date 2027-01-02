@@ -79,7 +79,7 @@ export function SortDropdown({
         onClick={menu.toggle}
         className={cn(
           focusRing,
-          'inline-flex h-8 min-w-0 items-center gap-1.5 rounded-[var(--radius)] border border-border-control bg-control px-2.5 text-xs font-medium text-ink transition-colors hover:border-border-control-hover disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11',
+          'inline-flex h-8 min-w-0 items-center gap-1.5 rounded-[var(--radius)] border-0 raised-control-surface px-2.5 text-xs font-medium transition-colors aria-expanded:bg-surface-200 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:h-11',
           className,
         )}
       >
@@ -87,14 +87,14 @@ export function SortDropdown({
         <span className="truncate">{text}</span>
       </button>
       <PopoverMenuPanel menu={menu} role="menu" aria-label={label ?? 'Sort options'}>
-        <div role="group" aria-label="Sort by" className="py-1">
+        <div role="group" aria-label="Sort by" className="p-1">
           {options.map((option) =>
             row(option.value, option.label, option.value === column, () =>
               choose(option.value, direction),
             ),
           )}
         </div>
-        <div role="group" aria-label="Direction" className="border-t border-border-default py-1">
+        <div role="group" aria-label="Direction" className="border-t border-border-default p-1">
           {DIRECTIONS.map((item) =>
             row(item.id, item.label, item.id === direction, () => choose(column, item.id)),
           )}

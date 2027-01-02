@@ -16,7 +16,7 @@ export function FloatingPlate({ rounded = 'control', className, ...props }: Floa
       data-slot="floating-plate"
       {...props}
       className={cn(
-        'inline-flex bg-overlay',
+        'inline-flex bg-overlay shadow-floating-panel',
         rounded === 'full' ? 'rounded-full' : 'rounded-[var(--radius)]',
         className,
       )}

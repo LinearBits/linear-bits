@@ -17,7 +17,7 @@ export function ButtonGroup({ className, ...props }: ButtonGroupProps) {
       data-slot="button-group"
       {...props}
       className={cn(
-        'raised-control-group inline-flex max-w-full items-stretch [&>*]:focus-visible:z-10 [&>*:not(:first-child)]:-ms-px [&>*:not(:first-child)]:rounded-s-none! [&>*:not(:last-child)]:rounded-e-none!',
+        'raised-control-group isolate inline-flex max-w-full items-stretch [&>*]:relative [&>*]:hover:z-[1] [&>*]:focus-visible:z-10 [&>*:not(:first-child)]:-ms-px [&>*:not(:first-child)]:rounded-s-none! [&>*:not(:last-child)]:rounded-e-none!',
         className,
       )}
     />

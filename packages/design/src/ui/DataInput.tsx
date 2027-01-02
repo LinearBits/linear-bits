@@ -97,10 +97,11 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
     <div
       data-slot="data-input"
       className={cn(
-        'group/data-input relative flex min-w-0 w-full items-center border border-edge bg-panel text-ink transition-colors hover:border-border-control focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25',
+        'group/data-input relative flex min-w-0 w-full items-center border border-border-control bg-field text-ink transition-colors hover:border-border-control-hover focus-within:border-border-control-hover focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-bg pointer-coarse:min-h-11 motion-reduce:transition-none',
+        'has-[[aria-invalid=true]]:border-bad has-[[aria-invalid=true]]:bg-bad/5 has-[[aria-invalid=true]]:focus-within:ring-bad',
         RADIUS_CTRL,
         size === 'sm' ? 'h-8 text-xs' : 'h-9 text-sm',
-        disabled && 'cursor-not-allowed opacity-60',
+        disabled && 'cursor-not-allowed bg-surface-200 opacity-60',
         containerClassName,
       )}
     >

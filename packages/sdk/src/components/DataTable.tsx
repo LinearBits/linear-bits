@@ -395,7 +395,7 @@ export function DataTable<Row>({
                     id={pickerId}
                     role="dialog"
                     aria-label="Visible columns"
-                    className="absolute end-1 top-full z-20 mt-1 w-44 rounded-lg border border-edge bg-panel p-1.5 text-start shadow-lg"
+                    className="absolute end-1 top-full z-20 mt-1 w-44 rounded-[var(--card-radius,var(--radius))] bg-overlay p-1.5 text-start shadow-floating-panel"
                   >
                     <div className="mb-1 flex items-center justify-between px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-ink3">
                       <span>Columns</span>

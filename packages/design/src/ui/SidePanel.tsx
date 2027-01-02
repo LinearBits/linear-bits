@@ -176,7 +176,7 @@ export function SidePanel({
         aria-hidden="true"
         tabIndex={-1}
         onClick={closeOnBackdrop ? requestClose : undefined}
-        className="absolute inset-0 cursor-default bg-[color:color-mix(in_srgb,var(--bg)_62%,transparent)] backdrop-blur-[1px] motion-safe:animate-fade-in"
+        className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-[2px] motion-safe:animate-fade-in"
       />
       <aside
         ref={panelRef}
@@ -188,7 +188,7 @@ export function SidePanel({
         data-side={side}
         onKeyDown={onSubmitShortcut ? handleSubmitKey : undefined}
         className={cn(
-          'relative flex h-full w-full flex-col bg-studio text-ink shadow-xl overscroll-contain transition-[max-width] duration-200 motion-reduce:transition-none md:flex-row',
+          'relative flex h-full w-full flex-col bg-dash-sidebar text-ink shadow-floating-panel overscroll-contain transition-[max-width] duration-200 motion-reduce:transition-none md:flex-row',
           side === 'left'
             ? 'border-e border-border-default motion-safe:animate-sheet-in-left'
             : 'border-s border-border-default motion-safe:animate-sheet-in-right',

@@ -22,7 +22,7 @@ This document defines the committed visual language for `web/` and its mounted L
 
 - UI sans: `var(--sans)` (`Inter` with deduplicated system fallbacks).
 - Code & tabular metrics: `var(--mono)` with `font-variant-numeric: tabular-nums`.
-- **Readable floor:** `>= 12px` for UI text, controls, chips, and badges. Root font size stays at `100%` (`16px`) across desktop and touch, matching Supabase Studio (`text-xs` = `12px`, `text-sm` = `14px`). Reserve smaller sizes strictly for non-interactive dense diagram micro-labels. `check:small-text` counts the fixed sizes under 12px and fails when the count grows.
+- **Readable floor:** `>= 12px` for UI text, controls, chips, and badges. Root font size stays at `100%` (`16px`) across desktop and touch, with the Supabase Studio scale (`text-xs` = `12px`, `text-sm` = `13px`, `text-base` = `15px`). Reserve smaller sizes strictly for non-interactive dense diagram micro-labels. `check:small-text` counts the fixed sizes under 12px and fails when the count grows.
 - Single semantic heading hierarchy: one visible `<h1>` per page (noun title inside `WorkspacePageHeader`, never a hidden `sr-only <h1>` paired with a visible `<h2>` or a marketing slogan).
 
 ## Geometry, Layering & Motion
@@ -56,6 +56,8 @@ Pick one of four page types. `PageContainer` sets the width; do not invent anoth
 Every shared part is shown with its rule in the admin console under Docs → Application → Interface parts; add yours there when you add a part. Tools that cannot load the themes copy `@linearbits/design/components/tokens.css`.
 
 ## Chrome & Component Contracts
+
+Shared controls carry their own appearance, keyboard focus, validation, and touch sizing in `@linearbits/design`. Keep landing rules scoped to the landing page. Use `bg-field` for text entry, `raised-control-surface` for choosers, `bg-primary-solid` with `text-primary-solid-foreground` for primary actions, and `bg-overlay shadow-floating-panel` for floating menus. The host and standalone utility sheets must scan the sources they actually render, including sibling packages.
 
 - Use `WorkspacePageHeader` from `@linearbits/design` for routed workspace pages (visible subtitle across desktop and mobile, single tab row with roving arrow-key navigation).
 - `Tabs` from `@linearbits/sdk/ui` is the one tab bar: it takes icons, locks and groups, and `unstyled` keeps its behavior on a surface with its own theme, such as a memory room.

@@ -53,7 +53,7 @@ export const TableHeader = forwardRef<
     <thead
       ref={ref}
       data-slot="table-header"
-      className={cn('bg-surface-75 [&_tr]:border-b [&_tr]:border-border-default', className)}
+      className={cn('bg-surface-200 [&_tr]:border-b [&_tr]:border-border-default', className)}
       {...props}
     />
   );
@@ -70,7 +70,7 @@ export const TableBody = forwardRef<
       className={cn(
         '[&_tr:last-child]:border-0',
         // :where() keeps specificity below a row's own hover:* class so rows can opt out.
-        '[:where(&)>tr]:hover:bg-surface-200/60',
+        '[:where(&)>tr]:hover:bg-surface-200',
         className,
       )}
       {...props}
@@ -86,7 +86,7 @@ export const TableFooter = forwardRef<
     <tfoot
       ref={ref}
       data-slot="table-footer"
-      className={cn('border-t border-border-muted bg-surface-75 font-medium', className)}
+      className={cn('border-t border-border-muted bg-surface-200 font-medium', className)}
       {...props}
     />
   );
