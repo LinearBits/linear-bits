@@ -84,18 +84,23 @@ export function ConstraintCalculatorWidget() {
 
       {analysis ? (
         <>
-          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {analysis.rows.map((row) => {
               const badge = VERDICT_TONE[row.verdict];
               return (
                 <div
                   key={row.bigO}
-                  className="flex flex-col gap-1 rounded-md border border-border-muted bg-studio p-2 text-xs"
+                  className="flex flex-col gap-1 rounded-md border border-border-muted bg-studio px-2.5 py-2 text-xs"
                 >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-mono font-semibold text-ink">{row.bigO}</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="whitespace-nowrap font-mono font-semibold text-ink">
+                      {row.bigO}
+                    </span>
                     <span
-                      className={cn('rounded border px-1 py-0 text-xs font-semibold', badge.cls)}
+                      className={cn(
+                        'shrink-0 rounded border px-1.5 py-0 text-xs font-semibold',
+                        badge.cls,
+                      )}
                     >
                       {badge.label}
                     </span>

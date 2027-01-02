@@ -290,9 +290,9 @@ export function PatternFlowchartView({
         ) : (
           <section
             data-testid={`flowchart-result-${currentNode.id}`}
-            className="grid gap-4 rounded-lg border border-border-default bg-surface-100 p-5 lg:grid-cols-12"
+            className="flex flex-col gap-4 rounded-lg border border-border-default bg-surface-100 p-4"
           >
-            <div className="space-y-4 lg:col-span-7">
+            <div className="space-y-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-accentbg px-2 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-wider text-accent">
@@ -384,7 +384,7 @@ export function PatternFlowchartView({
                     </pre>
                     {resolved.fallbackToDefault ? (
                       <p className="m-0 text-xs text-ink3">
-                        Showing Python reference skeleton for this pattern.
+                        Showing reference skeleton for this pattern.
                       </p>
                     ) : null}
                   </div>
@@ -403,7 +403,7 @@ export function PatternFlowchartView({
               </div>
             </div>
 
-            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4 lg:col-span-5">
+            <div className="flex flex-col justify-between space-y-3 rounded-lg border border-border-muted bg-studio p-4">
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[12px] font-semibold uppercase tracking-wider text-ink3">

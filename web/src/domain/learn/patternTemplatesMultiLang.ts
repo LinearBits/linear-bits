@@ -7,14 +7,24 @@ export const TEMPLATE_LANGS: readonly { readonly id: TemplateLang; readonly labe
   { id: 'java', label: 'Java' },
 ];
 
-type LangTemplateMap = Readonly<Record<Exclude<TemplateLang, 'python'>, string>>;
+type LangTemplateMap = Readonly<Record<TemplateLang, string>>;
 
 /**
- * Idiomatic TypeScript, Go, and Java equivalents for the Pattern Flowchart's
- * core Python templates. Falls back cleanly to the default template if unmapped.
+ * Idiomatic Python, TypeScript, Go, and Java templates for the Pattern Flowchart's
+ * core algorithmic patterns. Falls back cleanly to the authored reference skeleton if unmapped.
  */
 const MULTI_LANG_TEMPLATES: Readonly<Record<string, LangTemplateMap>> = {
   'res-binary-search': {
+    python: `lo, hi = 0, len(nums) - 1
+while lo <= hi:
+    mid = lo + (hi - lo) // 2
+    if nums[mid] == target:
+        return mid
+    if nums[mid] < target:
+        lo = mid + 1
+    else:
+        hi = mid - 1
+return -1`,
     typescript: `let lo = 0, hi = nums.length - 1;
 while (lo <= hi) {
   const mid = lo + Math.floor((hi - lo) / 2);
@@ -40,6 +50,14 @@ while (lo <= hi) {
 return -1;`,
   },
   'res-sliding-window': {
+    python: `left = best = 0
+freq: dict[str, int] = {}
+for right, ch in enumerate(s):
+    freq[ch] = freq.get(ch, 0) + 1
+    while invalid(freq):
+        freq[s[left]] -= 1
+        left += 1
+    best = max(best, right - left + 1)`,
     typescript: `let left = 0, best = 0;
 const freq = new Map<string, number>();
 for (let right = 0; right < s.length; right++) {
@@ -72,6 +90,12 @@ for (int right = 0; right < s.length(); right++) {
 }`,
   },
   'res-prefix-sum': {
+    python: `seen = {0: 1}
+curr = ans = 0
+for x in nums:
+    curr += x
+    ans += seen.get(curr - k, 0)
+    seen[curr] = seen.get(curr, 0) + 1`,
     typescript: `const seen = new Map<number, number>([[0, 1]]);
 let curr = 0, ans = 0;
 for (const x of nums) {
@@ -96,6 +120,15 @@ for (int x : nums) {
 }`,
   },
   'res-two-pointers': {
+    python: `l, r = 0, len(nums) - 1
+while l < r:
+    total = nums[l] + nums[r]
+    if total == target:
+        return [l, r]
+    if total < target:
+        l += 1
+    else:
+        r -= 1`,
     typescript: `let l = 0, r = nums.length - 1;
 while (l < r) {
   const sum = nums[l]! + nums[r]!;
@@ -118,6 +151,13 @@ while (l < r) {
 }`,
   },
   'res-monotonic-stack': {
+    python: `ans = [0] * len(nums)
+st: list[int] = []
+for i, v in enumerate(nums):
+    while st and nums[st[-1]] < v:
+        idx = st.pop()
+        ans[idx] = i - idx
+    st.append(i)`,
     typescript: `const ans = new Array<number>(nums.length).fill(0);
 const st: number[] = [];
 for (let i = 0; i < nums.length; i++) {
@@ -148,6 +188,18 @@ for (int i = 0; i < nums.length; i++) {
 }`,
   },
   'res-graph-bfs': {
+    python: `from collections import deque
+
+q = deque([(start, 0)])
+seen = {start}
+while q:
+    node, dist = q.popleft()
+    if node == target:
+        return dist
+    for nxt in adj[node]:
+        if nxt not in seen:
+            seen.add(nxt)
+            q.append((nxt, dist + 1))`,
     typescript: `const q: [number, number][] = [[start, 0]];
 const seen = new Set<number>([start]);
 for (let head = 0; head < q.length; head++) {
@@ -178,6 +230,13 @@ while (!q.isEmpty()) {
 }`,
   },
   'res-intervals': {
+    python: `intervals.sort(key=lambda iv: iv[0])
+merged: list[list[int]] = []
+for s, e in intervals:
+    if not merged or merged[-1][1] < s:
+        merged.append([s, e])
+    else:
+        merged[-1][1] = max(merged[-1][1], e)`,
     typescript: `intervals.sort((a, b) => a[0] - b[0]);
 const merged: [number, number][] = [];
 for (const [s, e] of intervals) {
@@ -201,6 +260,17 @@ for (int[] iv : intervals) {
 }`,
   },
   'res-backtracking': {
+    python: `out: list[list[int]] = []
+path: list[int] = []
+
+def dfs(start: int) -> None:
+    out.append(path.copy())
+    for i in range(start, len(nums)):
+        path.append(nums[i])
+        dfs(i + 1)
+        path.pop()
+
+dfs(0)`,
     typescript: `const out: number[][] = [];
 const path: number[] = [];
 function dfs(start: number) {
@@ -241,7 +311,6 @@ export function templateForLanguage(
   defaultTemplate: string,
   lang: TemplateLang,
 ): { code: string; fallbackToDefault: boolean } {
-  if (lang === 'python') return { code: defaultTemplate, fallbackToDefault: false };
   const mapped = MULTI_LANG_TEMPLATES[resultId]?.[lang];
   if (mapped) return { code: mapped, fallbackToDefault: false };
   return { code: defaultTemplate, fallbackToDefault: true };
