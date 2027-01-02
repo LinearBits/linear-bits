@@ -414,11 +414,7 @@
 
   @variant dark {
     background-color: var(--surface-2);
-    background-image: linear-gradient(
-      to bottom,
-      hsl(0deg 0% 100% / 0.015),
-      hsl(0deg 0% 0% / 0.01)
-    );
+    background-image: linear-gradient(to bottom, hsl(0deg 0% 100% / 0.015), hsl(0deg 0% 0% / 0.01));
 
     &:hover {
       background-color: color-mix(in srgb, var(--text) 6%, var(--surface-2));
@@ -427,5 +423,86 @@
     &[data-state='open'] {
       background-color: color-mix(in srgb, var(--text) 6%, var(--surface-2));
     }
+  }
+}
+
+/* Standalone hosts import this sheet without the web shell's index.css.
+   Leave their own density, appearance and accessibility overrides in control. */
+@layer base {
+  :where(:root) {
+    color-scheme: light;
+    --panel: var(--surface);
+    --panel2: var(--surface-2);
+    --panel-2: var(--surface-2);
+    --surface2: var(--surface-2);
+    --surface-glass: var(--surface);
+    --ink: var(--text);
+    --ink2: var(--text-2);
+    --ink3: var(--text-3);
+    --ink-2: var(--text-2);
+    --ink-3: var(--text-3);
+    --line: var(--border);
+    --accent-text: color-mix(in oklab, var(--accent) 33%, var(--text));
+    --good-text: color-mix(in oklab, var(--good) 33%, var(--text));
+    --warn-text: color-mix(in oklab, var(--warn) 33%, var(--text));
+    --bad-text: color-mix(in oklab, var(--bad) 28%, var(--text));
+    --focus-ring: color-mix(in oklab, var(--focus, var(--ring)) 55%, var(--text));
+    --font-sans: var(--sans);
+    --font-mono: var(--mono);
+    --fs: 0.875rem;
+    --fs-sm: 0.8125rem;
+    --fs-xs: max(0.75rem, 12px);
+    --fs-tight: var(--fs-xs);
+    --fs-2xs: max(0.625rem, 10px);
+    --fs-title: 0.9375rem;
+    --lh: 1.4;
+    --lh-tight: 1.25;
+    --lh-snug: 1.35;
+    --node-fs: var(--fs);
+    --node-fs-sm: var(--fs-sm);
+    --node-fs-xs: var(--fs-xs);
+    --node-fs-tight: var(--fs-tight);
+    --node-fs-2xs: var(--fs-2xs);
+    --node-fs-title: var(--fs-title);
+    --studio-header-h: 2.75rem;
+    --studio-control-h: 2rem;
+    --studio-row-h: 1.875rem;
+    --studio-subrow-h: 1.75rem;
+    --studio-target-h: 2.75rem;
+    --studio-nav-font: var(--fs-sm);
+    --studio-nav-icon: 1rem;
+    --studio-toolbar-h: 2.375rem;
+    --studio-tabs-h: 2.125rem;
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 14px;
+    --radius-pill: 999px;
+  }
+
+  :where(:root.dark) {
+    color-scheme: dark;
+  }
+
+  @media (max-width: 767px), (pointer: coarse) {
+    :where(:root) {
+      --studio-header-h: 3rem;
+      --studio-control-h: var(--studio-target-h);
+      --studio-row-h: var(--studio-target-h);
+      --studio-subrow-h: var(--studio-target-h);
+      --studio-toolbar-h: 3rem;
+      --studio-tabs-h: 3rem;
+    }
+  }
+
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  :where(input, textarea)::placeholder {
+    color: var(--text-3);
+    opacity: 1;
   }
 }

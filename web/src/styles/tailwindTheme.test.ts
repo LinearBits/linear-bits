@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import tailwind from '@tailwindcss/postcss';
 import postcss from 'postcss';
@@ -40,6 +40,24 @@ function ruleFor(css: string, className: string): string {
 }
 
 describe('Tailwind theme', () => {
+  it('scans the shared UI sources used by this build', () => {
+    const sheet = new URL('./app-utilities.css', import.meta.url);
+    const sources = [...readFileSync(sheet, 'utf8').matchAll(/@source '([^']+)';/g)].map(
+      ([, source]) => new URL(source!, sheet),
+    );
+    for (const name of ['design', 'sdk', 'shared', 'shell-kit', 'realtime']) {
+      const declared = sources.filter(
+        ({ pathname }) =>
+          pathname.endsWith(`/packages/${name}/src`) ||
+          pathname.endsWith(`/@linearbits/${name}/dist`),
+      );
+      expect(
+        declared.some((path) => existsSync(path)),
+        name,
+      ).toBe(true);
+    }
+  });
+
   it('resolves floating panel colours before the studio theme is loaded', () => {
     const boot = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
     for (const token of ['panel', 'surface-glass']) {

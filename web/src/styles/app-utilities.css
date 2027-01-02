@@ -13,6 +13,9 @@
 @source '../../../packages/design/src';
 @source '../../node_modules/@linearbits/design/dist';
 @source '../../../node_modules/@linearbits/design/dist';
+@source '../../../packages/shell-kit/src';
+@source '../../node_modules/@linearbits/shell-kit/dist';
+@source '../../../node_modules/@linearbits/shell-kit/dist';
 @source '../../../packages/shared/src';
 @source '../../node_modules/@linearbits/shared/dist';
 @source '../../../node_modules/@linearbits/shared/dist';
