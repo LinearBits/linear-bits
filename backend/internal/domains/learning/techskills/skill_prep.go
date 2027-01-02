@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"regexp"
 	"sort"
 	"strings"
 
@@ -23,8 +22,6 @@ const (
 var (
 	ErrTooManyPrepSkills = errors.New("too many skills requested for interview prep")
 	ErrAnswerRequired    = errors.New("answer is required")
-
-	skillTokenRe = regexp.MustCompile(`(?i)[a-z0-9+#./-]+`)
 )
 
 // ResumeSkillEvidence records where on a candidate's resume a matched skill appears.

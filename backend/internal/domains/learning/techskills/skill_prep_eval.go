@@ -235,10 +235,9 @@ var rubricStopwords = map[string]bool{
 }
 
 func significantKeywords(s string) []string {
-	tokens := skillTokenRe.FindAllString(strings.ToLower(s), -1)
 	var out []string
 	seen := make(map[string]bool)
-	for _, tok := range tokens {
+	for tok := range strings.FieldsFuncSeq(strings.ToLower(s), skillTokenSeparator) {
 		tok = strings.Trim(tok, ".-/")
 		if len(tok) < 3 || rubricStopwords[tok] || seen[tok] {
 			continue
