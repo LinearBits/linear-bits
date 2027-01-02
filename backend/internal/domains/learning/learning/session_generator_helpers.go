@@ -111,62 +111,38 @@ type sessionPick struct {
 	minutes   int
 }
 
-func rankSessionCandidates(
-	items []SessionCandidate,
-	target string,
-	coldStart bool,
-	mlScores map[string]float64,
-	diffOf func(SessionCandidate) string,
-	scoreOf func(SessionCandidate, string) float64,
-) []SessionCandidate {
-	out := append([]SessionCandidate(nil), items...)
-	if coldStart {
-		sort.SliceStable(out, func(i, j int) bool {
-			a, b := out[i], out[j]
-			if ra, rb := sessionDiffRank[diffOf(a)], sessionDiffRank[diffOf(b)]; ra != rb {
-				return ra < rb
-			}
-			if a.SortOrder != b.SortOrder {
-				return a.SortOrder < b.SortOrder
-			}
-			return a.ItemID < b.ItemID
-		})
-		return out
+// Priority and sort order are ascending, scores descending. Equal ranks
+// keep the first occurrence of the lowest item ID, just like a stable sort.
+type sessionRank struct {
+	priority, sortOrder int
+	ml, score           float64
+}
+
+func (r sessionRank) before(other sessionRank, id, otherID string) bool {
+	switch {
+	case r.priority != other.priority:
+		return r.priority < other.priority
+	case r.sortOrder != other.sortOrder:
+		return r.sortOrder < other.sortOrder
+	case r.ml != other.ml:
+		return r.ml > other.ml
+	case r.score != other.score:
+		return r.score > other.score
+	default:
+		return id < otherID
 	}
-	type scoredCandidate struct {
-		candidate SessionCandidate
-		score     float64
-		ml        float64
-		mlOK      bool
-	}
-	scored := make([]scoredCandidate, 0, len(out))
-	for _, c := range out {
-		ml, mlOK := mlScores["coverage:"+c.ItemID]
-		scored = append(scored, scoredCandidate{c, scoreOf(c, target), ml, mlOK})
-	}
-	sort.SliceStable(scored, func(i, j int) bool {
-		a, b := scored[i], scored[j]
-		if a.mlOK || b.mlOK {
-			mlA, mlB := math.Inf(-1), math.Inf(-1)
-			if a.mlOK {
-				mlA = a.ml
-			}
-			if b.mlOK {
-				mlB = b.ml
-			}
-			if mlA != mlB {
-				return mlA > mlB
-			}
+}
+
+func bestSessionItem(items []SessionCandidate, rank func(SessionCandidate) (sessionRank, bool)) *SessionCandidate {
+	var best *SessionCandidate
+	var bestRank sessionRank
+	for i := range items {
+		r, ok := rank(items[i])
+		if ok && (best == nil || r.before(bestRank, items[i].ItemID, best.ItemID)) {
+			best, bestRank = &items[i], r
 		}
-		if a.score != b.score {
-			return a.score > b.score
-		}
-		return a.candidate.ItemID < b.candidate.ItemID
-	})
-	for i, entry := range scored {
-		out[i] = entry.candidate
 	}
-	return out
+	return best
 }
 
 func buildSessionDraft(
