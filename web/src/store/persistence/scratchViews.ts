@@ -9,12 +9,13 @@ import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTyp
  * multi-scratch store accepts in its active id and pane columns next to scratch
  * ids. The ids are an on-disk and URL (`?scratch=`) contract — never rename one.
  */
-export type ScratchViewKey = 'bookmarks' | 'tags' | 'notes' | 'rooms' | 'comments';
+export type ScratchViewKey = 'bookmarks' | 'tags' | 'notes' | 'stories' | 'rooms' | 'comments';
 
 export const SCRATCH_VIEW_KEYS: readonly ScratchViewKey[] = [
   'bookmarks',
   'tags',
   'notes',
+  'stories',
   'rooms',
   'comments',
 ];

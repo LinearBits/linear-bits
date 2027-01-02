@@ -47,6 +47,7 @@ import { useAccountStreak } from '../dashboard/useAccountStreak';
 import { refreshLearningStreak } from '@/platform/api/queries/learningStreakQueries';
 import { MlAndCoachIntelligenceSection } from './MlAndCoachIntelligenceSection';
 import { AnalyticsOverview } from './AnalyticsOverview';
+import { InterviewCheatSheetButton } from '@/hooks/InterviewCheatSheetButton';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import './analytics-page.css';
 
@@ -258,20 +259,45 @@ export function AnalyticsPage() {
         >
           {activeSection === 'suite' && (
             <div className="flex flex-col gap-6">
-              <DashboardAnalyticsSuite
-                catalog={catalog}
-                progress={progress}
-                assessments={assessments}
-                {...(reviewDeck ? { srs: reviewDeck } : {})}
-                {...(dueReviewsCount !== undefined ? { dueReviewsCount } : {})}
-                weekDone={weekDone}
-                weeklyGoal={weeklyGoal}
-                onOpenProblem={openProblem}
-                {...(reviewsVisible ? { onOpenReviews: openReviews } : {})}
-              />
+              <nav
+                aria-label="Analytics sections"
+                className="flex flex-wrap items-center gap-1.5 rounded-lg border border-edge bg-panel px-3 py-2 text-xs"
+              >
+                <span className="mr-1 font-medium text-ink3">Jump to:</span>
+                {[
+                  { id: 'analytics-suite-section', label: 'Mastery Suite' },
+                  { id: 'analytics-topics-section', label: 'Topic Cloud' },
+                  { id: 'analytics-ml-section', label: 'ML & Coach' },
+                  { id: 'analytics-readiness-section', label: 'Readiness & Cheat Sheet' },
+                  { id: 'analytics-exports-section', label: 'Exports & Plan' },
+                ].map((anchor) => (
+                  <a
+                    key={anchor.id}
+                    href={`#${anchor.id}`}
+                    className="rounded-full border border-edge bg-panel2 px-2.5 py-1 font-medium text-ink2 transition-colors hover:border-accent/50 hover:text-ink"
+                  >
+                    {anchor.label}
+                  </a>
+                ))}
+              </nav>
+
+              <div id="analytics-suite-section">
+                <DashboardAnalyticsSuite
+                  catalog={catalog}
+                  progress={progress}
+                  assessments={assessments}
+                  {...(reviewDeck ? { srs: reviewDeck } : {})}
+                  {...(dueReviewsCount !== undefined ? { dueReviewsCount } : {})}
+                  weekDone={weekDone}
+                  weeklyGoal={weeklyGoal}
+                  onOpenProblem={openProblem}
+                  {...(reviewsVisible ? { onOpenReviews: openReviews } : {})}
+                />
+              </div>
 
               {catalog && (
                 <div
+                  id="analytics-topics-section"
                   className="rounded-lg border border-edge bg-panel p-4 sm:p-5"
                   {...tourAnchor(TOUR_ANCHORS.analyticsTopics)}
                 >
@@ -283,14 +309,16 @@ export function AnalyticsPage() {
                 </div>
               )}
 
-              <MlAndCoachIntelligenceSection
-                ownerId={ownerId}
-                catalog={catalog}
-                onOpenProblem={openProblem}
-                canUsePersonalization={
-                  reviewsVisible && personalization.canMark && !personalization.planUnresolved
-                }
-              />
+              <div id="analytics-ml-section">
+                <MlAndCoachIntelligenceSection
+                  ownerId={ownerId}
+                  catalog={catalog}
+                  onOpenProblem={openProblem}
+                  canUsePersonalization={
+                    reviewsVisible && personalization.canMark && !personalization.planUnresolved
+                  }
+                />
+              </div>
 
               <QuotaWarningBanner />
               <StreakFreezeShieldCard
@@ -303,6 +331,7 @@ export function AnalyticsPage() {
               />
 
               <section
+                id="analytics-readiness-section"
                 data-testid="interview-readiness-radar-card"
                 aria-label="Interview Readiness and Weak-Pattern Radar"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
@@ -347,6 +376,7 @@ export function AnalyticsPage() {
                     <DownloadIcon className="h-3.5 w-3.5" aria-hidden />
                     Export Readiness Report (.md)
                   </button>
+                  <InterviewCheatSheetButton />
                   <button
                     tabIndex={0}
                     type="button"
@@ -361,6 +391,7 @@ export function AnalyticsPage() {
               </section>
 
               <section
+                id="analytics-exports-section"
                 data-testid="personal-telemetry-export"
                 className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-edge bg-panel px-4 py-3 text-xs"
               >

@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { ArrowUpRightIcon, CompassIcon } from 'lucide-react';
 import { Btn } from '@linearbits/sdk/ui';
+import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { PATTERN_VERSE_CHARACTERS } from './patternVerseCharacters';
 
 export default function PatternVerseGallery() {
@@ -40,7 +42,7 @@ export default function PatternVerseGallery() {
       </div>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {visible.map(({ id, name, title, portrait, description, room }) => (
-          <li key={id} className="rounded-xl border border-edge bg-panel p-4">
+          <li key={id} className="flex flex-col rounded-xl border border-edge bg-panel p-4">
             <div className="flex items-start gap-3">
               <img
                 className="size-20 rounded-lg object-cover"
@@ -66,6 +68,28 @@ export default function PatternVerseGallery() {
               />
               <p className="mt-2 text-ink2">{room.description}</p>
             </details>
+            <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-edge/60 pt-3">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() =>
+                  navigateToAppUrl(`/learn/studio?q=${encodeURIComponent(room.pattern)}`)
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-bg px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 active:scale-[0.98]"
+              >
+                Practice {room.pattern}
+                <ArrowUpRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => navigateToAppUrl('/learn/memory/rooms')}
+                className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel2 px-2.5 py-1 text-xs font-medium text-ink2 transition-colors hover:border-accent/50 hover:text-ink active:scale-[0.98]"
+              >
+                <CompassIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Walk room
+              </button>
+            </div>
           </li>
         ))}
       </ul>

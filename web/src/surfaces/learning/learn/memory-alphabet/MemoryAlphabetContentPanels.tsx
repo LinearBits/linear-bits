@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { LightbulbIcon, SparklesIcon, XIcon } from 'lucide-react';
 import type { MemoryAlphabetMode } from '@/lib/navigation/memoryAlphabetRoute';
 import type {
@@ -7,6 +7,7 @@ import type {
 } from '@/store/user-prefs/memoryAlphabetPrefs';
 import type { MemoryAlphabetStory } from '@/store/user-prefs/memoryAlphabetStories';
 import type { StudioText } from './memoryAlphabetContentModel';
+import { InterviewMnemonicPresets } from './InterviewMnemonicPresets';
 import { ALL_PEGS } from './pegs';
 import { drillPictureCount, drillPool, memoryAlphabetRulesDestination } from './drillQuestions';
 
@@ -80,6 +81,9 @@ export function MemoryAlphabetContentPanels({
 }: MemoryAlphabetContentPanelsProps) {
   const readyPictureCount = drillPictureCount(drillPool(ALL_PEGS, choices));
   const rulesOpen = mode === 'rules';
+  const [spellerPreset, setSpellerPreset] = useState<
+    { readonly value: string; readonly nonce: number } | undefined
+  >(undefined);
 
   useEffect(() => {
     if (!rulesOpen) return;
@@ -133,7 +137,17 @@ export function MemoryAlphabetContentPanels({
         </div>
         {shownModes.has('spell') ? (
           <Suspense fallback={null}>
-            <PegSpeller choices={choices} onSelect={onSelectSpelledPeg} active={mode === 'spell'} />
+            <InterviewMnemonicPresets
+              onSelectPreset={(value) =>
+                setSpellerPreset((prev) => ({ value, nonce: (prev?.nonce ?? 0) + 1 }))
+              }
+            />
+            <PegSpeller
+              choices={choices}
+              onSelect={onSelectSpelledPeg}
+              active={mode === 'spell'}
+              presetWord={spellerPreset}
+            />
           </Suspense>
         ) : null}
       </section>

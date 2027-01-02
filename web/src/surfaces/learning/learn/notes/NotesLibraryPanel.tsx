@@ -19,6 +19,7 @@ import {
   useProblemNotes,
 } from '@/store/persistence/notes';
 import { formatNoteDate } from './noteDate';
+import { InterviewCheatSheetButton } from '@/hooks/InterviewCheatSheetButton';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { SaveToAccountHint } from '@/shell/SaveToAccountHint';
 import { isEditableTarget } from '@/lib/utils/keyboard';
@@ -323,6 +324,7 @@ export function NotesLibraryPanel({
             <DownloadIcon aria-hidden />
             Export {visible.length}
           </button>
+          <InterviewCheatSheetButton className="learning-notes__filter" />
           {archivedCount > 0 || showArchived ? (
             <button
               tabIndex={0}
@@ -356,13 +358,18 @@ export function NotesLibraryPanel({
 
       {visible.length === 0 ? (
         rows.length === 0 ? (
-          <EmptyStatePresentational
-            compact
-            icon={NotebookPenIcon}
-            title="No problem notes yet"
-            description="Open any problem, write a note in the Notes panel, and it will wait for you here."
-            className="learning-saved-hint mt-2"
-          />
+          <div className="space-y-2">
+            <EmptyStatePresentational
+              compact
+              icon={NotebookPenIcon}
+              title="No problem notes yet"
+              description="Open any problem, write a note in the Notes panel, and it will wait for you here."
+              className="learning-saved-hint mt-2"
+            />
+            <div className="flex justify-center">
+              <InterviewCheatSheetButton />
+            </div>
+          </div>
         ) : (
           <p className="learning-saved-hint">
             {searching

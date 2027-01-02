@@ -25,6 +25,7 @@ import {
   type ScratchViewKey,
 } from '@/store/persistence/scratchViews';
 import { useWrittenNoteCount } from '@/store/persistence/notes';
+import { useStarStories } from '@/store/persistence/starStories';
 import { useScratchRoomRows } from '../ScratchRoomsPanel';
 import { SCRATCH_VIEW_META } from '../views/scratchViewMeta';
 import { ScratchNewMenu } from './ScratchNewMenu';
@@ -78,6 +79,7 @@ export function ScratchNavigator({
   const commentsEnabled = gate(['orbit']);
   const roomCount = useScratchRoomRows().length;
   const noteCount = useWrittenNoteCount();
+  const storyCount = useStarStories().length;
 
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
@@ -116,6 +118,7 @@ export function ScratchNavigator({
     bookmarks: marks.savedTotal,
     tags: marks.tagTotal,
     notes: noteCount,
+    stories: storyCount,
     rooms: roomCount,
     comments: null,
   };

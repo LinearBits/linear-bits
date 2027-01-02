@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  ArrowRightIcon,
   BadgeCheckIcon,
   CheckIcon,
   EyeIcon,
@@ -65,7 +66,8 @@ function ClaimFooter({
   attestationEnabled: boolean;
   onClaimed: (credential: Credential) => void;
 }) {
-  const { navigateToAppUrl } = useWorkspaceNavigation();
+  const nav = useWorkspaceNavigation();
+  const { navigateToAppUrl } = nav;
   const { canMark: hasClaimPlan, requireAccount } = usePersonalizationAccess({
     requiresPro: true,
     source: 'certifications-claim',
@@ -160,12 +162,26 @@ function ClaimFooter({
 
   if (!status.eligible) {
     const step = nextStep(status);
+    const onNextStep = step ? continueForRequirement(step.requirement.kind, nav) : undefined;
     return (
-      <div className="cert-card__standing">
-        <span className="cert-card__pct">
-          {certificationStandingPercent(status.completion, status.eligible)}%
-        </span>
-        {step ? <span className="cert-card__step">{step.label}</span> : null}
+      <div className="cert-card__standing flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="cert-card__pct">
+            {certificationStandingPercent(status.completion, status.eligible)}%
+          </span>
+          {step ? <span className="cert-card__step">{step.label}</span> : null}
+        </div>
+        {onNextStep ? (
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={onNextStep}
+            className="inline-flex items-center gap-1 rounded-md border border-accent/40 bg-accent-bg px-2.5 py-1 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 active:scale-[0.98]"
+          >
+            Continue track
+            <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        ) : null}
       </div>
     );
   }

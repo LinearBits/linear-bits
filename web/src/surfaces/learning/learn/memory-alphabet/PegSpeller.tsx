@@ -8,6 +8,8 @@ import { PegRehearsal } from './PegRehearsal';
 export interface PegSpellerProps {
   choices: Readonly<Record<string, string>>;
   active?: boolean;
+  /** Optional external preset injection (e.g., CS interview mnemonic packs). */
+  presetWord?: { readonly value: string; readonly nonce: number } | undefined;
   /**
    * Clicking a gap sends the inspector to the peg that is still missing, and
    * hands over the rest of the word's gaps so answering one walks to the next
@@ -28,11 +30,18 @@ export const PegSpeller = memo(function PegSpeller({
   choices,
   onSelect,
   active = true,
+  presetWord,
 }: PegSpellerProps) {
   const locale = useMemoryAlphabetLocale();
   const toolsText = ALPHABET_TOOLS_TEXT[locale.language];
-  const [text, setText] = useState('');
+  const [text, setText] = useState(presetWord?.value ?? '');
+  const [seenPresetNonce, setSeenPresetNonce] = useState(presetWord?.nonce ?? 0);
   const [rehearsalRecall, setRehearsalRecall] = useState(false);
+  if (presetWord && presetWord.nonce !== seenPresetNonce) {
+    setSeenPresetNonce(presetWord.nonce);
+    setText(presetWord.value);
+    if (rehearsalRecall) setRehearsalRecall(false);
+  }
   const inputId = useId();
   const spelled = useMemo(() => spellWithPegs(text, choices), [choices, text]);
   // De-duplicated: "BOOK" must not queue O twice, or answering it once would
