@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRightIcon, CheckIcon, LandmarkIcon, XIcon } from 'lucide-react';
-import { track, type BlindspotQuestionId } from '@/lib/analytics/track';
+import { BLINDSPOT_QUESTION_IDS, track, type BlindspotQuestionId } from '@/lib/analytics/track';
 import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import {
@@ -9,7 +9,14 @@ import {
   requireMemoryTopic,
   topicGuideLine,
 } from '@/lib/memory/memoryLanguage';
+import {
+  EXTENDED_BLINDSPOT_QUESTIONS,
+  type ExtendedBlindspotQuestion,
+} from './blindspotQuestionBank';
 import './blindspotQuiz.css';
+
+const CORE_ANALYTICS_IDS: ReadonlySet<string> = new Set(BLINDSPOT_QUESTION_IDS);
+type QuizDeckMode = 'core-5' | 'interview-15' | 'full-25';
 
 type QuizQuestionDef = {
   id: BlindspotQuestionId;
@@ -149,12 +156,26 @@ export const BLINDSPOT_QUESTIONS: readonly QuizQuestion[] = BLINDSPOT_QUESTION_D
 }));
 
 export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolean } = {}) {
-  const [questions, setQuestions] = useState(BLINDSPOT_QUESTIONS);
+  const [deckMode, setDeckMode] = useState<QuizDeckMode>('core-5');
+  const [questions, setQuestions] =
+    useState<readonly (QuizQuestion | ExtendedBlindspotQuestion)[]>(BLINDSPOT_QUESTIONS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
+
+  const deckForMode = (
+    mode: QuizDeckMode,
+  ): readonly (QuizQuestion | ExtendedBlindspotQuestion)[] => {
+    if (mode === 'interview-15') {
+      return [...BLINDSPOT_QUESTIONS, ...EXTENDED_BLINDSPOT_QUESTIONS.slice(0, 10)];
+    }
+    if (mode === 'full-25') {
+      return [...BLINDSPOT_QUESTIONS, ...EXTENDED_BLINDSPOT_QUESTIONS];
+    }
+    return BLINDSPOT_QUESTIONS;
+  };
 
   const question = questions[currentIndex] ?? BLINDSPOT_QUESTIONS[0]!;
 
@@ -182,10 +203,12 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
     const newAnswers = [...answers, isCorrect];
     setAnswers(newAnswers);
 
-    track('blindspot_quiz_answer', {
-      question: question.id,
-      outcome: isCorrect ? 'correct' : 'wrong',
-    });
+    if (CORE_ANALYTICS_IDS.has(question.id)) {
+      track('blindspot_quiz_answer', {
+        question: question.id as BlindspotQuestionId,
+        outcome: isCorrect ? 'correct' : 'wrong',
+      });
+    }
   };
 
   const handleNext = useCallback(() => {
@@ -200,7 +223,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
     }
   }, [currentIndex, answers, questions.length]);
 
-  const handleRestart = (nextQuestions: readonly QuizQuestion[]) => {
+  const handleRestart = (nextQuestions: readonly (QuizQuestion | ExtendedBlindspotQuestion)[]) => {
     setQuestions(nextQuestions);
     stepped.current = true;
     setCurrentIndex(0);
@@ -267,7 +290,26 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
               <span className="blindspot-card__step">
                 Question {currentIndex + 1} of {questions.length}
               </span>
-              <span className="blindspot-card__category">{question.category}</span>
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-ink3">
+                  <span className="sr-only">Quiz deck size</span>
+                  <select
+                    aria-label="Quiz deck size"
+                    value={deckMode}
+                    onChange={(event) => {
+                      const nextMode = event.target.value as QuizDeckMode;
+                      setDeckMode(nextMode);
+                      handleRestart(deckForMode(nextMode));
+                    }}
+                    className="rounded border border-edge bg-panel px-2 py-0.5 text-xs font-medium text-ink"
+                  >
+                    <option value="core-5">Core 5</option>
+                    <option value="interview-15">Interview 15</option>
+                    <option value="full-25">Full 25</option>
+                  </select>
+                </label>
+                <span className="blindspot-card__category">{question.category}</span>
+              </div>
             </div>
 
             <p className="text-xs text-ink2">Choose with A–D or 1–4. Press Enter to continue.</p>
@@ -410,9 +452,9 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                   tabIndex={0}
                   type="button"
                   className="blindspot-cta-restart"
-                  onClick={() => handleRestart(BLINDSPOT_QUESTIONS)}
+                  onClick={() => handleRestart(deckForMode(deckMode))}
                 >
-                  {questions.length === BLINDSPOT_QUESTIONS.length
+                  {questions.length === deckForMode(deckMode).length
                     ? 'Retake quiz'
                     : 'Retake full quiz'}
                 </button>

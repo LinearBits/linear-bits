@@ -1,86 +1,30 @@
 import { useState, useEffect, useRef } from 'react';
-import { SwordsIcon, TrophyIcon, RotateCcwIcon, FlameIcon } from 'lucide-react';
+import { SwordsIcon, TrophyIcon, RotateCcwIcon, FlameIcon, ZapIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import { FREE_ROOM_HREF, requestWelcomeDock } from '@/surfaces/account/onboarding/freeRoom';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace/useWorkspace';
-import { requireMemoryTopic } from '@/lib/memory/memoryLanguage';
 import { isEditableTarget } from '@/lib/utils/keyboard';
+import {
+  recordDojoDuelResult,
+  useDojoDuelStats,
+  type DuelDifficultyTier,
+} from '@/store/persistence/dojoDuelStats';
+import { DUEL_ROUNDS, type DuelRound } from './duelQuestionBank';
 import './dojoDuel.css';
 
-type DuelRoundDef = {
-  id: string;
-  pattern: string;
-  /** Registry topic: the hall and guide come from the memory language. */
-  topicId: string;
-  prompt: string;
-  codeSnippet: string;
-  correctChoice: 'A' | 'B';
-  choiceA: string;
-  choiceB: string;
+export { DUEL_ROUNDS, type DuelRound };
+
+const TIER_CONFIG: Readonly<
+  Record<
+    DuelDifficultyTier,
+    { readonly label: string; readonly hitThreshold: number; readonly botPoints: number }
+  >
+> = {
+  chill: { label: 'Chill Bot', hitThreshold: 0.62, botPoints: 60 },
+  interview: { label: 'Interview Bar', hitThreshold: 0.45, botPoints: 75 },
+  staff: { label: 'Staff Speedrun', hitThreshold: 0.25, botPoints: 95 },
 };
-
-export type DuelRound = DuelRoundDef & { roomName: string; guide: string };
-
-const DUEL_ROUND_DEFS: readonly DuelRoundDef[] = [
-  {
-    id: 'two-pointers-gt',
-    pattern: 'Two Pointers',
-    topicId: 'two-pointers',
-    prompt: 'Two Sum II uses a sorted array. The sum is too large. Which pointer moves?',
-    codeSnippet: 'if (nums[l] + nums[r] > target) { ??? }',
-    correctChoice: 'B',
-    choiceA: 'left++',
-    choiceB: 'right--',
-  },
-  {
-    id: 'sliding-window-valid',
-    pattern: 'Sliding Window',
-    topicId: 'sliding-window',
-    prompt:
-      'Minimum Window Substring already contains the required characters. How do you try a shorter window?',
-    codeSnippet: 'while (windowValid) { minLen = min(minLen, r - l + 1); ??? }',
-    correctChoice: 'A',
-    choiceA: 'left++',
-    choiceB: 'right++',
-  },
-  {
-    id: 'mono-stack-greater',
-    pattern: 'Monotonic Stack',
-    topicId: 'monotonic-stack',
-    prompt:
-      'Next Greater Element uses a stack of indices. What happens when val exceeds the value at the top?',
-    codeSnippet: 'while (!stack.empty() && nums[stack.peek()] < val) { ??? }',
-    correctChoice: 'B',
-    choiceA: 'stack.push(val)',
-    choiceB: 'stack.pop()',
-  },
-  {
-    id: 'binary-search-gt',
-    pattern: 'Binary Search',
-    topicId: 'binary-search',
-    prompt: 'Target is strictly greater than midpoint element. Advance search bound:',
-    codeSnippet: 'if (nums[mid] < target) { ??? }',
-    correctChoice: 'A',
-    choiceA: 'low = mid + 1',
-    choiceB: 'high = mid - 1',
-  },
-  {
-    id: 'prefix-diff',
-    pattern: 'Prefix Sum',
-    topicId: 'prefix-sum',
-    prompt: 'Subarray sum equals k: query frequency map for required prefix difference:',
-    codeSnippet: 'count += map.getOrDefault(???, 0)',
-    correctChoice: 'B',
-    choiceA: 'curr + k',
-    choiceB: 'curr - k',
-  },
-];
-
-export const DUEL_ROUNDS: readonly DuelRound[] = DUEL_ROUND_DEFS.map((def) => {
-  const topic = requireMemoryTopic(def.topicId);
-  return { ...def, roomName: topic.hall ?? topic.label, guide: topic.guide };
-});
 
 /**
  * The results card's offer: the free room (Two Sum with its welcome dock), the
@@ -100,19 +44,25 @@ function isPageHidden(): boolean {
 
 export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const runtime = useAppRuntime();
+  const duelStats = useDojoDuelStats();
+  const [tier, setTier] = useState<DuelDifficultyTier>('interview');
   const [roundIndex, setRoundIndex] = useState(0);
   const [playerScore, setPlayerScore] = useState(0);
   const [opponentScore, setOpponentScore] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [maxStreak, setMaxStreak] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(DUEL_SECONDS);
   const [duelEnded, setDuelEnded] = useState(false);
   const [paused, setPaused] = useState(false);
   const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
   const [missedCount, setMissedCount] = useState(0);
+  const [reactionSamples, setReactionSamples] = useState<number[]>([]);
+  const [newBestBadge, setNewBestBadge] = useState(false);
   const [lastAnswer, setLastAnswer] = useState<{
     pattern: string;
     answer: string;
     correct: boolean;
+    reactionMs: number;
   } | null>(null);
   const [pageHidden, setPageHidden] = useState(isPageHidden);
 
@@ -121,8 +71,11 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   const remainingMsRef = useRef(DUEL_MS);
   const deadlineRef = useRef(0);
   const botSecondsRef = useRef(0);
+  const questionStartRef = useRef(performance.now());
+  const recordedEndRef = useRef(false);
 
   const round = DUEL_ROUNDS[roundIndex % DUEL_ROUNDS.length]!;
+  const tierSpec = TIER_CONFIG[tier];
 
   useEffect(() => {
     const onVisibility = () => setPageHidden(isPageHidden());
@@ -143,7 +96,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       let botPoints = 0;
       while (botSecondsRef.current < played) {
         botSecondsRef.current += 1;
-        if (Math.random() > 0.45) botPoints += 75;
+        if (Math.random() > tierSpec.hitThreshold) botPoints += tierSpec.botPoints;
       }
       if (botPoints > 0) setOpponentScore((s) => s + botPoints);
       setSecondsLeft(Math.ceil(remaining / 1000));
@@ -157,17 +110,41 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       window.clearInterval(timer);
       remainingMsRef.current = Math.max(0, deadlineRef.current - performance.now());
     };
-  }, [duelEnded, pageHidden, paused]);
+  }, [duelEnded, pageHidden, paused, tierSpec.botPoints, tierSpec.hitThreshold]);
+
+  const avgReactionMs =
+    reactionSamples.length > 0
+      ? Math.round(reactionSamples.reduce((a, b) => a + b, 0) / reactionSamples.length)
+      : null;
+
+  useEffect(() => {
+    if (!duelEnded || recordedEndRef.current) return;
+    recordedEndRef.current = true;
+    const { isNewBestScore } = recordDojoDuelResult({
+      score: playerScore,
+      maxStreak,
+      won: playerScore > opponentScore,
+      avgReactionMs,
+    });
+    setNewBestBadge(isNewBestScore);
+  }, [avgReactionMs, duelEnded, maxStreak, opponentScore, playerScore]);
 
   const handleChoice = (choice: 'A' | 'B') => {
     if (duelEnded || pageHidden || paused || performance.now() >= deadlineRef.current) return;
+
+    const now = performance.now();
+    const reactionMs = Math.max(50, Math.round(now - questionStartRef.current));
+    questionStartRef.current = now;
+    setReactionSamples((prev) => [...prev, reactionMs]);
 
     const isCorrect = choice === round.correctChoice;
     if (isCorrect) {
       const multiplier = 1 + streak * 0.2;
       const points = Math.round(100 * multiplier);
       setPlayerScore((s) => s + points);
-      setStreak((st) => st + 1);
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
+      setMaxStreak((best) => Math.max(best, nextStreak));
     } else {
       setStreak(0);
       setMissed((prev) => new Set(prev).add(round.id));
@@ -178,6 +155,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       pattern: round.pattern,
       answer: choice === 'A' ? round.choiceA : round.choiceB,
       correct: isCorrect,
+      reactionMs,
     });
     setRoundIndex((i) => i + 1);
   };
@@ -203,15 +181,20 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   const handleRestart = () => {
     remainingMsRef.current = DUEL_MS;
     botSecondsRef.current = 0;
+    questionStartRef.current = performance.now();
+    recordedEndRef.current = false;
     setRoundIndex(0);
     setPlayerScore(0);
     setOpponentScore(0);
     setStreak(0);
+    setMaxStreak(0);
     setSecondsLeft(DUEL_SECONDS);
     setDuelEnded(false);
     setPaused(false);
     setMissed(new Set());
     setMissedCount(0);
+    setReactionSamples([]);
+    setNewBestBadge(false);
     setLastAnswer(null);
   };
 
@@ -258,6 +241,24 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
             <FlameIcon className="w-4 h-4 text-warn" />
             <span>{streak}x Combo</span>
           </div>
+
+          <label className="flex items-center gap-1.5 text-xs text-ink2">
+            <span className="sr-only">Bot difficulty tier</span>
+            <select
+              aria-label="Bot difficulty tier"
+              value={tier}
+              onChange={(event) => setTier(event.target.value as DuelDifficultyTier)}
+              className="h-9 rounded-lg border border-edge bg-panel px-2 text-xs font-medium text-ink"
+            >
+              {(Object.entries(TIER_CONFIG) as [DuelDifficultyTier, { label: string }][]).map(
+                ([id, cfg]) => (
+                  <option key={id} value={id}>
+                    {cfg.label}
+                  </option>
+                ),
+              )}
+            </select>
+          </label>
         </div>
 
         {/* Solo play: the other column is a bot, not another learner. */}
@@ -285,7 +286,8 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
         </div>
 
         <p className="duel-mode">
-          Solo practice against a bot that answers at random. Scores stay on this page.
+          Solo practice against a bot that answers at random. {DUEL_ROUNDS.length}-question bank
+          {duelStats.bestScore > 0 ? ` · Personal best: ${duelStats.bestScore}` : ''}.
         </p>
       </header>
 
@@ -299,10 +301,21 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
             {lastAnswer && (
               <div
                 role="status"
-                className={`duel-verdict-flash ${lastAnswer.correct ? 'is-hit' : 'is-miss'}`}
+                className={`duel-verdict-flash flex flex-wrap items-center justify-between gap-2 ${lastAnswer.correct ? 'is-hit' : 'is-miss'}`}
               >
-                Previous answer ({lastAnswer.pattern}, {lastAnswer.answer}){' '}
-                {lastAnswer.correct ? '✓ Correct!' : '✗ Incorrect!'}
+                <span>
+                  Previous answer ({lastAnswer.pattern}, {lastAnswer.answer}){' '}
+                  {lastAnswer.correct ? '✓ Correct!' : '✗ Incorrect!'}
+                </span>
+                <span className="inline-flex items-center gap-0.5 font-mono text-xs tabular-nums">
+                  <ZapIcon className="inline size-3" aria-hidden="true" />
+                  {(lastAnswer.reactionMs / 1000).toFixed(1)}s{' '}
+                  {lastAnswer.reactionMs < 2500
+                    ? '(Fast)'
+                    : lastAnswer.reactionMs <= 5000
+                      ? '(Steady)'
+                      : '(Hesitated)'}
+                </span>
               </div>
             )}
 
@@ -361,6 +374,16 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
                 <p className="mt-2 text-sm text-ink2">
                   {roundIndex} answered ·{' '}
                   {Math.round(((roundIndex - missedCount) / roundIndex) * 100)}% correct
+                </p>
+              ) : null}
+              {avgReactionMs !== null || newBestBadge || duelStats.bestScore > 0 ? (
+                <p className="mt-1 font-mono text-xs tabular-nums text-ink3">
+                  {newBestBadge ? 'New personal best! · ' : ''}
+                  Personal best: {duelStats.bestScore} · Max streak:{' '}
+                  {Math.max(maxStreak, duelStats.bestStreak)}x
+                  {avgReactionMs !== null
+                    ? ` · Avg speed: ${(avgReactionMs / 1000).toFixed(1)}s/q`
+                    : ''}
                 </p>
               ) : null}
             </div>
