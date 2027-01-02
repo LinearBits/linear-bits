@@ -76,6 +76,8 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 
 `MlBadge`, `ProLockBadge`, and `Tooltip` have their own stylesheets. Import them from
 `@linearbits/design/components/ml-badge.css`, `pro-lock-badge.css`, and `tooltip.css`.
+For public pages, import `@linearbits/design/components/landing-shell.css` once.
+It styles the shell-kit frame, navigation, breadcrumbs, actions and cards using the current theme.
 
 ## What is inside
 

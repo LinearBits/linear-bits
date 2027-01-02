@@ -13,7 +13,9 @@ export function normalizeLandingBasePath(rawBase?: string): string {
 }
 
 export function landingHref(path: string, baseOverride?: string): string {
-  const base = normalizeLandingBasePath(baseOverride);
+  const assetBase = normalizeLandingBasePath(baseOverride);
+  // The standalone routers already include the product segment in every route.
+  const base = assetBase === '/erp' || assetBase === '/jobs' ? '' : assetBase;
   if (!path) return base || '/';
   if (/^(?:https?:|mailto:|#)/.test(path)) return path;
   const normalized = path.startsWith('/') ? path : `/${path}`;
