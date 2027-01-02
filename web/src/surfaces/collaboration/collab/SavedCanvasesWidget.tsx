@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArchiveIcon, AlertTriangleIcon, Loader2Icon } from 'lucide-react';
+import { ArchiveIcon, Loader2Icon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { useWorkspaceCanvasProject } from '@/store/workspace';
@@ -29,14 +29,13 @@ import {
   type SavedCanvasSummary,
 } from './sync/canvasStore';
 
-const SIGN_IN_MESSAGE = 'Sign in to save canvases to your account.';
-const PRO_MESSAGE = 'Saved canvases are part of Pro.';
-
-function canvasErrorMessage(result: { status: number; error?: string }, fallback: string): string {
-  if (result.status === 401 || result.status === 403) return SIGN_IN_MESSAGE;
-  if (result.status === 402) return PRO_MESSAGE;
-  return result.error ?? fallback;
-}
+import {
+  PRO_MESSAGE,
+  SIGN_IN_MESSAGE,
+  SavedCanvasesConflictBanner,
+  SavedCanvasesStatusBanner,
+  canvasErrorMessage,
+} from './SavedCanvasesNotices';
 
 type OpenCanvas = SavedCanvasOpenTarget;
 
@@ -414,64 +413,25 @@ function SavedCanvasesBody() {
   return (
     <div className="saved-canvases flex flex-col gap-2 p-2.5">
       {error ? (
-        <div
-          role="alert"
-          className={cn(
-            'saved-canvases__error flex items-start gap-1.5 rounded-md border border-bad/30 bg-bad/10 px-2 py-1.5 text-bad',
-            chromeText.xs,
-          )}
-        >
-          <AlertTriangleIcon className="mt-0.5 h-3 w-3 shrink-0" />
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-            <span>{error}</span>
-            {error === SIGN_IN_MESSAGE || error === PRO_MESSAGE ? (
-              <button
-                tabIndex={0}
-                type="button"
-                className="rounded border border-edge bg-panel px-2 py-1 font-semibold text-ink hover:border-accent/50 hover:text-accent"
-                onClick={() =>
-                  access.needsSignIn
-                    ? openAuthDialog({ tab: 'signup', source: 'saved-canvases' })
-                    : requireAccount()
-                }
-              >
-                {access.needsSignIn ? 'Sign in' : 'Get Pro'}
-              </button>
-            ) : null}
-          </div>
-        </div>
+        <SavedCanvasesStatusBanner
+          error={error}
+          needsSignIn={access.needsSignIn}
+          onAction={() =>
+            access.needsSignIn
+              ? openAuthDialog({ tab: 'signup', source: 'saved-canvases' })
+              : requireAccount()
+          }
+        />
       ) : null}
 
       {conflict ? (
-        <div
-          role="alert"
-          className={cn(
-            'saved-canvases__conflict flex flex-col items-start gap-1.5 rounded-md border border-warn/30 bg-warn/10 px-2 py-1.5 text-ink',
-            chromeText.xs,
-          )}
-        >
-          <span>{`“${conflict.title}” was saved somewhere else after you opened it.`}</span>
-          <div className="flex items-center gap-1.5">
-            <button
-              tabIndex={0}
-              type="button"
-              disabled={busy || pendingId != null}
-              onClick={() => void open(conflict.id)}
-              className="rounded border border-edge bg-panel px-2 py-1 font-semibold text-ink hover:border-accent/50 hover:text-accent disabled:opacity-50"
-            >
-              Reload saved
-            </button>
-            <button
-              tabIndex={busy ? -1 : 0}
-              type="button"
-              disabled={busy}
-              onClick={() => void save({ overwrite: true })}
-              className="rounded border border-edge bg-panel px-2 py-1 text-ink2 hover:border-accent/50 hover:text-accent disabled:opacity-50"
-            >
-              Keep mine
-            </button>
-          </div>
-        </div>
+        <SavedCanvasesConflictBanner
+          conflict={conflict}
+          busy={busy}
+          pending={pendingId != null}
+          onReload={() => void open(conflict.id)}
+          onOverwrite={() => void save({ overwrite: true })}
+        />
       ) : null}
 
       <SavedCanvasSaveSection

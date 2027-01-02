@@ -100,38 +100,33 @@ function CollabToolkitHubPanelInner({ onCloseHub }: CollabToolkitPanelProps) {
               {items.map((tool) => {
                 const Icon = tool.icon;
                 return (
-                  <div
-                    key={tool.id}
-                    className="collab-hub__tool-card"
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setSelectedTool(tool.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedTool(tool.id);
-                      }
-                    }}
-                  >
-                    <div className="collab-hub__tool-card-top">
-                      <span
-                        className="collab-hub__tool-icon"
-                        style={{ color: tool.accent, background: `${tool.accent}18` }}
-                      >
-                        <Icon size={15} aria-hidden />
-                      </span>
-                      <div className="collab-hub__tool-meta">
+                  <article key={tool.id} className="collab-hub__tool-card">
+                    <button
+                      type="button"
+                      tabIndex={0}
+                      className="collab-hub__tool-card-trigger"
+                      onClick={() => setSelectedTool(tool.id)}
+                    >
+                      <div className="collab-hub__tool-card-top">
+                        <span
+                          className="collab-hub__tool-icon"
+                          style={{ color: tool.accent, background: `${tool.accent}18` }}
+                        >
+                          <Icon size={15} aria-hidden />
+                        </span>
                         <span className="collab-hub__tool-name">{tool.title}</span>
-                        <span className="collab-hub__tag">{TOOLKIT_SHARING_COPY[tool.shared]}</span>
                       </div>
-                    </div>
-                    <p className="collab-hub__tool-desc">{tool.description}</p>
+                      <span className="collab-hub__tag self-start">
+                        {TOOLKIT_SHARING_COPY[tool.shared]}
+                      </span>
+                      <p className="collab-hub__tool-desc">{tool.description}</p>
+                    </button>
                     {railAvailable ? (
                       <div className="collab-hub__tool-actions">
                         <PinToRailAction tool={tool.id} />
                       </div>
                     ) : null}
-                  </div>
+                  </article>
                 );
               })}
             </div>

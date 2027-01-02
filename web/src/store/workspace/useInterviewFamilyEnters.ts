@@ -25,7 +25,7 @@ export function useInterviewFamilyEnters({
   setRoute,
 }: InterviewFamilySetters) {
   const enterCanvas = useCallback(
-    (opts?: { view?: 'ideas' | 'tools'; canvas?: string }) => {
+    (opts?: { view?: 'ideas' | 'design' | 'tools'; canvas?: string }) => {
       setActiveTrackId(null);
       setActiveCategoryId(null);
       setActiveTopicId(null);

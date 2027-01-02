@@ -144,7 +144,7 @@ export function CommentsTab() {
             </button>
           ) : null}
           <select
-            className="collab-hub__input"
+            className="collab-hub__select"
             aria-label="Sort threads"
             value={recentFirst ? 'recent' : 'default'}
             onChange={(event) => setRecentFirst(event.target.value === 'recent')}
