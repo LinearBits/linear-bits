@@ -18,6 +18,7 @@ import {
   SystemPanel,
   SYSTEM_TEXT_NOTE_ID_PREFIX,
   MAX_LABEL_LENGTH,
+  decodeSystemElements,
   type SystemDesignElement,
 } from './ideaSystemPrimitives';
 import type { SystemDesignTemplateVersionId } from './ideaSystemTemplates';
@@ -532,9 +533,14 @@ export const SKETCH_NODE: IdeaNodeKindModule = {
   edit: 'inline',
   summary: (note) => {
     const count = note.strokes.length;
-    const base = count
-      ? `Sketch with ${count} ${count === 1 ? 'stroke' : 'strokes'}`
-      : 'Empty sketch';
+    const nodes =
+      typeof note.meta.sysElements === 'string' && note.meta.sysElements
+        ? decodeSystemElements(note.meta.sysElements).length
+        : 0;
+    const parts: string[] = [];
+    if (nodes) parts.push(`${nodes} ${nodes === 1 ? 'architecture node' : 'architecture nodes'}`);
+    if (count) parts.push(`${count} ${count === 1 ? 'stroke' : 'strokes'}`);
+    const base = parts.length ? `Sketch with ${parts.join(' and ')}` : 'Empty sketch';
     return typeof note.meta.under === 'string' ? `${base}, drawn over an image` : base;
   },
 };

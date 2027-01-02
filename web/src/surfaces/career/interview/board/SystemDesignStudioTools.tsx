@@ -128,6 +128,13 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
     () => (activeTemplateId ? getSystemDesignTemplate(activeTemplateId) : undefined),
     [activeTemplateId],
   );
+  // Hide the redundant auto-snapshot chip for the currently active template stage,
+  // since the template badge + V1/V2/V3 selector right beside it already represents it.
+  const visibleSavedVersions = useMemo(() => {
+    if (!activeTemplate || !onSelectTemplateVersion) return savedVersions;
+    const activeAutoId = `${activeTemplate.id}-${activeTemplateVersion}`;
+    return savedVersions.filter((snap) => snap.id !== activeAutoId);
+  }, [savedVersions, activeTemplate, activeTemplateVersion, onSelectTemplateVersion]);
   const telemetry = useMemo(() => analyzeSystemArchitecture(elements), [elements]);
   // The template's dossier is the answer key, as in the Deep Thoughts drawer:
   // a guest in a room exports their canvas, never the template behind it.
@@ -209,7 +216,7 @@ export const SystemStudioTopBar: React.FC<SystemStudioTopBarProps> = ({
             <HistoryIcon size={11} />
             <span>Snap v{savedVersions.length + 1}</span>
           </button>
-          {savedVersions.map((snap) => (
+          {visibleSavedVersions.map((snap) => (
             <button
               tabIndex={0}
               key={snap.id}

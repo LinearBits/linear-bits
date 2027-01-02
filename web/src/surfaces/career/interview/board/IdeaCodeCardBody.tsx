@@ -6,10 +6,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Code2Icon,
   EyeOffIcon,
+  Loader2Icon,
   LogInIcon,
   PencilIcon,
   PencilOffIcon,
+  PlayIcon,
   SparklesIcon,
+  SquareIcon,
 } from 'lucide-react';
 import type { RunDenial } from '@/lib/run/runnerTypes';
 import {
@@ -105,7 +108,17 @@ function CodeView({
   onStage = true,
   setEditing,
   referenceControls,
-}: IdeaNodeBodyProps & { referenceControls?: ReactNode }) {
+  canRun = false,
+  running = false,
+  onRun,
+  onCancel,
+}: IdeaNodeBodyProps & {
+  referenceControls?: ReactNode;
+  canRun?: boolean;
+  running?: boolean;
+  onRun?: () => void;
+  onCancel?: () => void;
+}) {
   const code = note.body;
   const language = codeLanguageOf(note);
   const [lineNumbersOverride, setLineNumbersOverride] = useState<boolean | null>(null);
@@ -162,9 +175,11 @@ function CodeView({
         {...(stdin || expectedOutput ? { run: { stdin, expectedStdout: expectedOutput } } : {})}
         dock={
           <div className="idea-code__node-dock">
-            <span>{reference ? 'Reference solution' : 'Code'}</span>
             {reference ? (
-              referenceControls
+              <>
+                <span>Reference solution</span>
+                {referenceControls}
+              </>
             ) : canEdit ? (
               <select
                 className="idea-code__dock-language nodrag nopan"
@@ -185,6 +200,30 @@ function CodeView({
             ) : null}
             {time ? <span title={`Time complexity: ${bigO(time)}`}>T {bigO(time)}</span> : null}
             {space ? <span title={`Space complexity: ${bigO(space)}`}>S {bigO(space)}</span> : null}
+            {canRun && !reference && onRun ? (
+              running ? (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="idea-code__dock-run"
+                  aria-label="Cancel execution"
+                  onClick={onCancel}
+                >
+                  <Loader2Icon size={11} className="idea-code__spin" aria-hidden />
+                  <SquareIcon size={9} aria-hidden /> Stop
+                </button>
+              ) : (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="idea-code__dock-run"
+                  aria-label="Run code"
+                  onClick={onRun}
+                >
+                  <PlayIcon size={11} aria-hidden /> Run
+                </button>
+              )
+            ) : null}
             {canEdit ? (
               <button tabIndex={0} type="button" onClick={() => setEditing(true)}>
                 <PencilIcon size={12} aria-hidden /> Edit source
@@ -444,7 +483,15 @@ function CodeCardBody(props: IdeaNodeBodyProps & { referenceControls?: ReactNode
           onCancel={handleCancelRun}
         />
       ) : (
-        <CodeView {...props} />
+        <CodeView
+          {...props}
+          canRun={canRun && !locked}
+          running={running}
+          onRun={() => {
+            void handleRun();
+          }}
+          onCancel={handleCancelRun}
+        />
       )}
       {!active && props.far && (time || space) ? (
         <span className="idea-code__chips">

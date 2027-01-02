@@ -480,12 +480,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  width: 100%;
+  min-width: 0;
 }
 
 .idea-sketch__template-cat-badge {
+  flex: none;
   font-size: 7.5px;
   font-weight: 700;
-  padding: 1px 4px;
+  padding: 1px 4.5px;
   border-radius: 999px;
   color: var(--text-3);
   background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -577,37 +580,38 @@
   background-size: 24px 14px;
 }
 
-/* ---- System Architecture Studio Top Bar ---- */
+/* ---- System Architecture Studio Top Bar (docked above canvas; never covers nodes) ---- */
 .idea-sketch__studio-bar {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  left: 42px;
+  position: relative;
+  flex: none;
   z-index: 18;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  pointer-events: none;
+  justify-content: flex-start;
+  gap: 4px 5px;
+  padding: 4px 7px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 72%, transparent);
+  background: var(--panel);
 }
 
 .native-whiteboard-surface .idea-sketch__studio-bar {
-  left: 10px;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  gap: 6px;
 }
 
 .idea-sketch__studio-group,
 .idea-sketch__studio-telemetry {
   pointer-events: auto;
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 2.5px;
-  padding: 2.5px 4px;
-  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  padding: 2px 4px;
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
   border-radius: 7px;
-  background: var(--panel, #0f172a);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.25);
+  background: color-mix(in srgb, var(--panel2, var(--panel)) 75%, transparent);
 }
 
 .idea-sketch__studio-tpl-badge {
@@ -699,10 +703,10 @@
 .idea-sketch__deep-drawer,
 .idea-sketch__linter-popover {
   position: absolute;
-  top: 40px;
+  top: 8px;
   right: 8px;
-  bottom: 40px;
-  width: min(350px, calc(100% - 20px));
+  bottom: 44px;
+  width: min(350px, calc(100% - 16px));
   z-index: 34;
   display: flex;
   flex-direction: column;

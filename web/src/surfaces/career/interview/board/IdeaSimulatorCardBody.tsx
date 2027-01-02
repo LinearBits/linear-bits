@@ -46,23 +46,27 @@ function readMetaValues(note: Pick<IdeaNote, 'meta'>, simulatorId: string): Reco
 
 function SimulatorBadge({ note }: IdeaNodeBodyProps) {
   const spec = getSimulatorSpec(resolveSimulatorId(note));
-  return <span className="ib-card__lang">{spec.shortTitle}</span>;
+  return <span className="idea-node__chip">{spec.shortTitle}</span>;
 }
 
 function SimulatorSettings({ note, board }: IdeaNodeBodyProps) {
   const activeId = resolveSimulatorId(note);
   const activeSpec = getSimulatorSpec(activeId);
+  const disabled = !board.canEdit;
   return (
     <SettingsRow label={`Topic Simulator (${SIMULATOR_STACK.length})`} hint={activeSpec.formula}>
       <SettingsSelect
         label="Simulator from stack"
         value={activeSpec.id}
+        disabled={disabled}
         options={SIMULATOR_STACK.map((item) => ({
           value: item.id,
           label: `[${item.category}] ${item.title}`,
         }))}
         onChange={(nextId) => {
+          if (disabled) return;
           const nextSpec = getSimulatorSpec(nextId);
+          board.checkpoint();
           board.updateNote(note.id, { referenceId: nextId, title: nextSpec.title });
           board.setNoteMeta(note.id, { simulatorId: nextId });
         }}
@@ -198,10 +202,14 @@ function IdeaSimulatorCardBody({ note, board, far }: IdeaNodeBodyProps) {
         surface="canvas"
         compact={far}
         onChangeValue={(key, val) => {
+          if (!board.canEdit) return;
+          board.checkpoint();
           board.setNoteMeta(note.id, { [`sim_${key}`]: val });
         }}
         onSelectSimulator={(nextId) => {
+          if (!board.canEdit) return;
           const nextSpec = getSimulatorSpec(nextId);
+          board.checkpoint();
           board.setNoteMeta(note.id, { simulatorId: nextId });
           board.updateNote(note.id, { referenceId: nextId, title: nextSpec.title });
         }}

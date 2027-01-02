@@ -25,6 +25,7 @@ import {
 import type { SystemNodeComment, SystemNodeNoteTag } from '@/lib/session/systemDesignElement';
 
 interface NativeWhiteboardStudioChromeProps {
+  hideTopBar?: boolean;
   readOnly: boolean;
   drawing: boolean;
   analysedElements: SystemDesignElement[];
@@ -105,6 +106,7 @@ interface NativeWhiteboardStudioChromeProps {
 
 export function NativeWhiteboardStudioChrome(props: NativeWhiteboardStudioChromeProps) {
   const {
+    hideTopBar = false,
     readOnly,
     drawing,
     analysedElements,
@@ -143,38 +145,40 @@ export function NativeWhiteboardStudioChrome(props: NativeWhiteboardStudioChrome
 
   return (
     <>
-      <SystemStudioTopBar
-        elements={analysedElements}
-        strokes={rawStrokes}
-        activeTemplateId={activeTemplateId}
-        activeTemplateVersion={activeTemplateVersion}
-        savedVersions={savedVersions}
-        activeSavedVersionId={activeSavedVersionId}
-        deepThoughtsOpen={deepThoughtsOpen}
-        linterOpen={linterOpen}
-        trafficSimActive={trafficSimActive}
-        chaosModeActive={chaosModeActive}
-        gridMode={gridMode}
-        readOnly={readOnly}
-        onSelectTemplateVersion={
-          activeTemplateId ? (verId) => props.onApplyTemplate(activeTemplateId, verId) : undefined
-        }
-        onSaveVersionSnapshot={props.onSaveVersionSnapshot}
-        onRestoreVersionSnapshot={props.onRestoreVersionSnapshot}
-        onToggleDeepThoughts={() => {
-          props.setDeepThoughtsOpen((prev) => !prev);
-          props.setLinterOpen(false);
-        }}
-        onToggleLinter={() => {
-          props.setLinterOpen((prev) => !prev);
-          props.setDeepThoughtsOpen(false);
-        }}
-        onToggleTrafficSim={() => props.setTrafficSimActive((prev) => !prev)}
-        onToggleChaosMode={props.onToggleChaosMode}
-        onAutoLayout={props.onAutoLayout}
-        onOpenQuickInsert={() => props.setQuickInsertOpen((prev) => !prev)}
-        onCycleGridMode={props.onCycleGridMode}
-      />
+      {!hideTopBar ? (
+        <SystemStudioTopBar
+          elements={analysedElements}
+          strokes={rawStrokes}
+          activeTemplateId={activeTemplateId}
+          activeTemplateVersion={activeTemplateVersion}
+          savedVersions={savedVersions}
+          activeSavedVersionId={activeSavedVersionId}
+          deepThoughtsOpen={deepThoughtsOpen}
+          linterOpen={linterOpen}
+          trafficSimActive={trafficSimActive}
+          chaosModeActive={chaosModeActive}
+          gridMode={gridMode}
+          readOnly={readOnly}
+          onSelectTemplateVersion={
+            activeTemplateId ? (verId) => props.onApplyTemplate(activeTemplateId, verId) : undefined
+          }
+          onSaveVersionSnapshot={props.onSaveVersionSnapshot}
+          onRestoreVersionSnapshot={props.onRestoreVersionSnapshot}
+          onToggleDeepThoughts={() => {
+            props.setDeepThoughtsOpen((prev) => !prev);
+            props.setLinterOpen(false);
+          }}
+          onToggleLinter={() => {
+            props.setLinterOpen((prev) => !prev);
+            props.setDeepThoughtsOpen(false);
+          }}
+          onToggleTrafficSim={() => props.setTrafficSimActive((prev) => !prev)}
+          onToggleChaosMode={props.onToggleChaosMode}
+          onAutoLayout={props.onAutoLayout}
+          onOpenQuickInsert={() => props.setQuickInsertOpen((prev) => !prev)}
+          onCycleGridMode={props.onCycleGridMode}
+        />
+      ) : null}
 
       {!readOnly && !drawing && (selectedElementId !== null || selectedStrokeIdx !== null) && (
         <NativeSelectionHud

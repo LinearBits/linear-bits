@@ -218,108 +218,7 @@ export function IdeaWhiteboardCardViewport(props: IdeaWhiteboardCardViewportProp
   } = props;
 
   return (
-    <div
-      ref={canvasWrapRef}
-      className="idea-sketch__canvas-wrap"
-      onDragOver={props.onDragOver}
-      onDrop={props.onDrop}
-      onPointerMove={props.onCanvasWrapPointerMove}
-      onPointerUp={props.onCanvasWrapPointerUp}
-      onPointerCancel={props.onCanvasWrapPointerUp}
-    >
-      <svg
-        className={drawing ? 'idea-sketch__svg nodrag' : 'idea-sketch__svg'}
-        viewBox={`0 0 ${SKETCH_WIDTH} ${viewHeight}`}
-        preserveAspectRatio="xMinYMin meet"
-        role="img"
-        aria-label={
-          drawing
-            ? 'Drawing canvas'
-            : `Sketch with ${strokeCount} ${strokeCount === 1 ? 'stroke' : 'strokes'}`
-        }
-        data-testid="idea-sketch-canvas"
-        onPointerDown={drawing ? props.onSvgPointerDown : undefined}
-        onPointerMove={drawing ? props.onSvgPointerMove : undefined}
-        onPointerUp={drawing ? props.onSvgPointerUp : undefined}
-        onPointerCancel={drawing ? props.onSvgPointerCancel : undefined}
-        onClick={(event) => {
-          if (drawing) {
-            event.stopPropagation();
-          } else if (event.target === event.currentTarget) {
-            props.setSelectedElementId(null);
-            props.setSelectedElementIds(new Set());
-          }
-        }}
-      >
-        {under ? (
-          <image
-            className="idea-sketch__underlay"
-            href={under.href}
-            x={0}
-            y={0}
-            width={SKETCH_WIDTH}
-            height={under.height ?? viewHeight}
-            preserveAspectRatio="xMidYMid meet"
-          />
-        ) : null}
-        <SystemElementsLayer
-          elements={displayElements}
-          selectedId={elementsInteractive ? selectedElementId : null}
-          selectedIds={elementsInteractive ? selectedElementIds : undefined}
-          activeNoteElementId={activeNoteElementId}
-          linterHighlightIds={linterOpen ? architectureTelemetry.flaggedElementIds : undefined}
-          chaosFaultIds={chaosFaultIds}
-          trafficSimActive={trafficSimActive}
-          onSelect={(id) => {
-            props.setSelectedElementId(id);
-            if (!id) props.setSelectedElementIds(new Set());
-            if (id) props.setSelectedStrokeIndices(EMPTY_SET);
-          }}
-          onOpenNote={(id) => {
-            props.setSelectedElementId(id);
-            props.setSelectedElementIds(new Set([id]));
-            props.setSelectedStrokeIndices(EMPTY_SET);
-            props.setActiveNoteElementId((prev) => (prev === id ? null : id));
-          }}
-          onHoverElement={props.setHoveredElementId}
-          onPointerDown={props.onElementPointerDown}
-          onDoubleClick={props.onElementDoubleClick}
-          onResizePointerDown={props.onResizePointerDown}
-          onConnectPointerDown={props.onConnectPointerDown}
-          readOnly={!canEdit}
-          drawing={drawing && prefs.tool !== 'select'}
-        />
-        <StrokeLayer
-          strokes={displayedStrokes}
-          erasing={erasing}
-          selectedIndices={selectedStrokeIndices}
-          selectable={drawing && prefs.tool === 'select'}
-          roughShapes={roughShapes}
-        />
-        {live ? <StrokeShape stroke={live} erasing={false} roughShapes={roughShapes} /> : null}
-        {snapGuides ? <IdeaSnapGuides snapGuides={snapGuides} viewHeight={viewHeight} /> : null}
-        {drawing && strokeSelectionBounds ? (
-          <IdeaStrokeSelectionBox
-            bounds={strokeSelectionBounds}
-            onHandlePointerDown={props.onStrokeResizePointerDown}
-          />
-        ) : null}
-        {marqueeBox ? (
-          <rect
-            className="idea-sketch__marquee"
-            x={marqueeBox.x}
-            y={marqueeBox.y}
-            width={marqueeBox.width}
-            height={marqueeBox.height}
-            fill="var(--idea-accent)"
-            fillOpacity={0.1}
-            stroke="var(--idea-accent)"
-            strokeWidth={1.5}
-            strokeDasharray="4 3"
-            pointerEvents="none"
-          />
-        ) : null}
-      </svg>
+    <div className="idea-sketch__main">
       <SystemStudioTopBar
         elements={displayElements}
         strokes={activeStrokeStrings}
@@ -353,106 +252,209 @@ export function IdeaWhiteboardCardViewport(props: IdeaWhiteboardCardViewportProp
         onCycleGridMode={props.onCycleGridMode}
         onCopySpec={props.onCopySpec}
       />
-      {!strokeCount && !live && !under && !displayElements.length ? (
-        <p className="idea-sketch__empty">{hint}</p>
-      ) : null}
-      {drawing ? (
-        <PenBar
-          prefs={prefs}
-          setPrefs={setPrefs}
-          onColorPick={props.onColorPick}
-          onSizePick={props.onSizePick}
-          canUndo={canUndo}
-          onUndo={props.onUndo}
-          confirmingClear={confirmingClear}
-          strokeCount={strokeCount}
-          onClear={props.onClear}
-          onDone={props.onDone}
-          annotatedNodeCount={displayElements.filter(hasSystemNodeAnnotations).length}
-          notesOverviewOpen={notesOverviewOpen}
-          onToggleNotesOverview={() => props.setNotesOverviewOpen((prev) => !prev)}
-          compactBar={compactBar}
-          onToggleCompactBar={() => props.setCompactBar((prev) => !prev)}
-        />
-      ) : null}
-      {(drawing || selectedElementId !== null || selectedElementIds.size > 0) && hasSelection ? (
-        <IdeaCardSelectionHud
-          selectedElement={
-            selectedElementId !== null
-              ? displayElements.find((e) => e.id === selectedElementId)
-              : undefined
+      <div
+        ref={canvasWrapRef}
+        className="idea-sketch__canvas-wrap"
+        onDragOver={props.onDragOver}
+        onDrop={props.onDrop}
+        onPointerMove={props.onCanvasWrapPointerMove}
+        onPointerUp={props.onCanvasWrapPointerUp}
+        onPointerCancel={props.onCanvasWrapPointerUp}
+      >
+        <svg
+          className={drawing ? 'idea-sketch__svg nodrag' : 'idea-sketch__svg'}
+          viewBox={`0 0 ${SKETCH_WIDTH} ${viewHeight}`}
+          preserveAspectRatio="xMinYMin meet"
+          role="img"
+          aria-label={
+            drawing
+              ? 'Drawing canvas'
+              : `Sketch with ${strokeCount} ${strokeCount === 1 ? 'stroke' : 'strokes'}`
           }
-          selectedCount={selectedElementIds.size}
+          data-testid="idea-sketch-canvas"
+          onPointerDown={drawing ? props.onSvgPointerDown : undefined}
+          onPointerMove={drawing ? props.onSvgPointerMove : undefined}
+          onPointerUp={drawing ? props.onSvgPointerUp : undefined}
+          onPointerCancel={drawing ? props.onSvgPointerCancel : undefined}
+          onClick={(event) => {
+            if (drawing) {
+              event.stopPropagation();
+            } else if (event.target === event.currentTarget) {
+              props.setSelectedElementId(null);
+              props.setSelectedElementIds(new Set());
+            }
+          }}
+        >
+          {under ? (
+            <image
+              className="idea-sketch__underlay"
+              href={under.href}
+              x={0}
+              y={0}
+              width={SKETCH_WIDTH}
+              height={under.height ?? viewHeight}
+              preserveAspectRatio="xMidYMid meet"
+            />
+          ) : null}
+          <SystemElementsLayer
+            elements={displayElements}
+            selectedId={elementsInteractive ? selectedElementId : null}
+            selectedIds={elementsInteractive ? selectedElementIds : undefined}
+            activeNoteElementId={activeNoteElementId}
+            linterHighlightIds={linterOpen ? architectureTelemetry.flaggedElementIds : undefined}
+            chaosFaultIds={chaosFaultIds}
+            trafficSimActive={trafficSimActive}
+            onSelect={(id) => {
+              props.setSelectedElementId(id);
+              if (!id) props.setSelectedElementIds(new Set());
+              if (id) props.setSelectedStrokeIndices(EMPTY_SET);
+            }}
+            onOpenNote={(id) => {
+              props.setSelectedElementId(id);
+              props.setSelectedElementIds(new Set([id]));
+              props.setSelectedStrokeIndices(EMPTY_SET);
+              props.setActiveNoteElementId((prev) => (prev === id ? null : id));
+            }}
+            onHoverElement={props.setHoveredElementId}
+            onPointerDown={props.onElementPointerDown}
+            onDoubleClick={props.onElementDoubleClick}
+            onResizePointerDown={props.onResizePointerDown}
+            onConnectPointerDown={props.onConnectPointerDown}
+            readOnly={!canEdit}
+            drawing={drawing && prefs.tool !== 'select'}
+          />
+          <StrokeLayer
+            strokes={displayedStrokes}
+            erasing={erasing}
+            selectedIndices={selectedStrokeIndices}
+            selectable={drawing && prefs.tool === 'select'}
+            roughShapes={roughShapes}
+          />
+          {live ? <StrokeShape stroke={live} erasing={false} roughShapes={roughShapes} /> : null}
+          {snapGuides ? <IdeaSnapGuides snapGuides={snapGuides} viewHeight={viewHeight} /> : null}
+          {drawing && strokeSelectionBounds ? (
+            <IdeaStrokeSelectionBox
+              bounds={strokeSelectionBounds}
+              onHandlePointerDown={props.onStrokeResizePointerDown}
+            />
+          ) : null}
+          {marqueeBox ? (
+            <rect
+              className="idea-sketch__marquee"
+              x={marqueeBox.x}
+              y={marqueeBox.y}
+              width={marqueeBox.width}
+              height={marqueeBox.height}
+              fill="var(--idea-accent)"
+              fillOpacity={0.1}
+              stroke="var(--idea-accent)"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+              pointerEvents="none"
+            />
+          ) : null}
+        </svg>
+        {!strokeCount && !live && !under && !displayElements.length ? (
+          <p className="idea-sketch__empty">{hint}</p>
+        ) : null}
+        {drawing ? (
+          <PenBar
+            prefs={prefs}
+            setPrefs={setPrefs}
+            onColorPick={props.onColorPick}
+            onSizePick={props.onSizePick}
+            canUndo={canUndo}
+            onUndo={props.onUndo}
+            confirmingClear={confirmingClear}
+            strokeCount={strokeCount}
+            onClear={props.onClear}
+            onDone={props.onDone}
+            annotatedNodeCount={displayElements.filter(hasSystemNodeAnnotations).length}
+            notesOverviewOpen={notesOverviewOpen}
+            onToggleNotesOverview={() => props.setNotesOverviewOpen((prev) => !prev)}
+            compactBar={compactBar}
+            onToggleCompactBar={() => props.setCompactBar((prev) => !prev)}
+          />
+        ) : null}
+        {(drawing || selectedElementId !== null || selectedElementIds.size > 0) && hasSelection ? (
+          <IdeaCardSelectionHud
+            selectedElement={
+              selectedElementId !== null
+                ? displayElements.find((e) => e.id === selectedElementId)
+                : undefined
+            }
+            selectedCount={selectedElementIds.size}
+            activeNoteElementId={activeNoteElementId}
+            onToggleNote={() =>
+              selectedElementId !== null &&
+              props.setActiveNoteElementId((prev) =>
+                prev === selectedElementId ? null : selectedElementId,
+              )
+            }
+            onStepReplicas={props.onStepSelectedReplicas}
+            onToggleLock={props.onToggleSelectedLock}
+            onAlign={props.onAlignSelected}
+            onDuplicate={props.onDuplicateSelection}
+            onDelete={props.onDeleteSelection}
+          />
+        ) : null}
+        <IdeaCardStudioPopovers
+          displayElements={displayElements}
+          activeStrokeStrings={activeStrokeStrings}
+          activeTemplateId={activeTemplateId}
+          activeTemplateVersion={activeTemplateVersion}
+          savedVersions={savedVersions}
+          deepThoughtsOpen={deepThoughtsOpen}
+          linterOpen={linterOpen}
+          quickInsertOpen={quickInsertOpen}
           activeNoteElementId={activeNoteElementId}
-          onToggleNote={() =>
-            selectedElementId !== null &&
-            props.setActiveNoteElementId((prev) =>
-              prev === selectedElementId ? null : selectedElementId,
-            )
-          }
-          onStepReplicas={props.onStepSelectedReplicas}
-          onToggleLock={props.onToggleSelectedLock}
-          onAlign={props.onAlignSelected}
-          onDuplicate={props.onDuplicateSelection}
-          onDelete={props.onDeleteSelection}
+          hoveredElementId={hoveredElementId}
+          notesOverviewOpen={notesOverviewOpen}
+          size={size}
+          viewHeight={viewHeight}
+          canEdit={canEdit}
+          onApplyTemplate={props.onApplyTemplate}
+          onInjectFault={props.onInjectFault}
+          onPinCapacityCard={props.onPinCapacityCard}
+          onCloseDeepThoughts={() => props.setDeepThoughtsOpen(false)}
+          onApplyLintFix={props.onApplyLintFix}
+          onApplyAllLintFixes={props.onApplyAllLintFixes}
+          onSelectElement={(id) => {
+            props.setSelectedElementId(id);
+            props.setSelectedElementIds(new Set([id]));
+            props.setSelectedStrokeIndices(EMPTY_SET);
+          }}
+          onCloseLinter={() => props.setLinterOpen(false)}
+          onAddPrimitive={props.onAddPrimitive}
+          onCloseQuickInsert={() => props.setQuickInsertOpen(false)}
+          onUpdateElementNote={props.onUpdateElementNote}
+          onCloseNote={() => props.setActiveNoteElementId(null)}
+          onOpenElementNote={(id) => {
+            props.setSelectedElementId(id);
+            props.setSelectedElementIds(new Set([id]));
+            props.setSelectedStrokeIndices(EMPTY_SET);
+            props.setActiveNoteElementId(id);
+          }}
+          onCloseNotesOverview={() => props.setNotesOverviewOpen(false)}
         />
-      ) : null}
-      <IdeaCardStudioPopovers
-        displayElements={displayElements}
-        activeStrokeStrings={activeStrokeStrings}
-        activeTemplateId={activeTemplateId}
-        activeTemplateVersion={activeTemplateVersion}
-        savedVersions={savedVersions}
-        deepThoughtsOpen={deepThoughtsOpen}
-        linterOpen={linterOpen}
-        quickInsertOpen={quickInsertOpen}
-        activeNoteElementId={activeNoteElementId}
-        hoveredElementId={hoveredElementId}
-        notesOverviewOpen={notesOverviewOpen}
-        size={size}
-        viewHeight={viewHeight}
-        canEdit={canEdit}
-        onApplyTemplate={props.onApplyTemplate}
-        onInjectFault={props.onInjectFault}
-        onPinCapacityCard={props.onPinCapacityCard}
-        onCloseDeepThoughts={() => props.setDeepThoughtsOpen(false)}
-        onApplyLintFix={props.onApplyLintFix}
-        onApplyAllLintFixes={props.onApplyAllLintFixes}
-        onSelectElement={(id) => {
-          props.setSelectedElementId(id);
-          props.setSelectedElementIds(new Set([id]));
-          props.setSelectedStrokeIndices(EMPTY_SET);
-        }}
-        onCloseLinter={() => props.setLinterOpen(false)}
-        onAddPrimitive={props.onAddPrimitive}
-        onCloseQuickInsert={() => props.setQuickInsertOpen(false)}
-        onUpdateElementNote={props.onUpdateElementNote}
-        onCloseNote={() => props.setActiveNoteElementId(null)}
-        onOpenElementNote={(id) => {
-          props.setSelectedElementId(id);
-          props.setSelectedElementIds(new Set([id]));
-          props.setSelectedStrokeIndices(EMPTY_SET);
-          props.setActiveNoteElementId(id);
-        }}
-        onCloseNotesOverview={() => props.setNotesOverviewOpen(false)}
-      />
-      <IdeaCardInlineInputs
-        pendingTextTool={pendingTextTool}
-        editingElement={editingElement}
-        displayElements={displayElements}
-        canvasWidth={size?.width ?? SKETCH_SIZE.width}
-        viewHeight={viewHeight}
-        onChangePendingText={(value) =>
-          props.setPendingTextTool((prev) => (prev ? { ...prev, value } : null))
-        }
-        onCommitPendingText={props.onCommitPendingText}
-        onCancelPendingText={() => props.setPendingTextTool(null)}
-        onChangeEditingLabel={(label) =>
-          props.setEditingElement((prev) => (prev ? { ...prev, label } : null))
-        }
-        onCommitRename={props.onCommitRename}
-        onCancelRename={() => props.setEditingElement(null)}
-      />
+        <IdeaCardInlineInputs
+          pendingTextTool={pendingTextTool}
+          editingElement={editingElement}
+          displayElements={displayElements}
+          canvasWidth={size?.width ?? SKETCH_SIZE.width}
+          viewHeight={viewHeight}
+          onChangePendingText={(value) =>
+            props.setPendingTextTool((prev) => (prev ? { ...prev, value } : null))
+          }
+          onCommitPendingText={props.onCommitPendingText}
+          onCancelPendingText={() => props.setPendingTextTool(null)}
+          onChangeEditingLabel={(label) =>
+            props.setEditingElement((prev) => (prev ? { ...prev, label } : null))
+          }
+          onCommitRename={props.onCommitRename}
+          onCancelRename={() => props.setEditingElement(null)}
+        />
+      </div>
     </div>
   );
 }

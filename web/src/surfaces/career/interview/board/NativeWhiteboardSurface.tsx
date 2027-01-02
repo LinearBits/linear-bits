@@ -16,7 +16,11 @@ import {
   type SystemDesignElement,
 } from './ideaSystemPrimitives';
 import type { SystemDesignTemplateVersionId } from './ideaSystemTemplates';
-import { analyzeSystemArchitecture, type SketchGridMode } from './SystemDesignStudioTools';
+import {
+  SystemStudioTopBar,
+  analyzeSystemArchitecture,
+  type SketchGridMode,
+} from './SystemDesignStudioTools';
 import { EMPTY_SET } from './whiteboard/WhiteboardChrome';
 import {
   DEFAULT_PREFS,
@@ -371,6 +375,8 @@ export function NativeWhiteboardSurface({
         'native-whiteboard-surface idea-sketch relative flex h-full w-full select-none overflow-hidden bg-[var(--canvas)] outline-none',
         className,
       )}
+      data-grid={gridMode !== 'plain' || undefined}
+      data-grid-mode={gridMode}
     >
       {!readOnly && (
         <div className="idea-sketch__system-panel-container h-full flex-none">
@@ -383,62 +389,10 @@ export function NativeWhiteboardSurface({
         </div>
       )}
 
-      <div
-        ref={canvasWrapRef}
-        className="relative flex min-h-0 flex-1 flex-col overflow-hidden"
-        onDragOver={handleDragOver}
-        onDrop={handleDrop}
-        onPointerMove={handleCanvasWrapPointerMove}
-        onPointerUp={handleCanvasWrapPointerUp}
-        onPointerCancel={handleCanvasWrapPointerCancel}
-      >
-        <NativeWhiteboardCanvas
-          viewHeight={viewHeight}
-          displayStrokes={displayStrokes}
-          erasing={erasing}
-          selectedStrokeIndices={selectedStrokeIndices}
-          selectedStrokeBounds={selectedStrokeBounds}
-          live={live}
-          drawing={drawing}
-          readOnly={readOnly}
-          displayElements={displayElements}
-          sysElements={sysElements}
-          selectedElementId={selectedElementId}
-          activeNoteElementId={activeNoteElementId}
-          linterOpen={linterOpen}
-          flaggedElementIds={architectureTelemetry.flaggedElementIds}
-          chaosModeActive={chaosModeActive}
-          chaosFaultIds={chaosFaultIds}
-          trafficSimActive={trafficSimActive}
-          liveConnecting={liveConnecting}
-          snapGuides={snapGuides}
-          selectBox={selectBox}
-          collaborators={collaborators}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-          onStrokeResizePointerDown={handleStrokeResizePointerDown}
-          onElementPointerDown={handleElementPointerDown}
-          onResizePointerDown={handleResizePointerDown}
-          onConnectPointerDown={handleConnectPointerDown}
-          setChaosFaultIds={setChaosFaultIds}
-          setSelectedElementId={setSelectedElementId}
-          setSelectedStrokeIdx={setSelectedStrokeIdx}
-          setActiveNoteElementId={setActiveNoteElementId}
-          setHoveredElementId={setHoveredElementId}
-          setEditingId={setEditingId}
-          setEditingLabel={setEditingLabel}
-        />
-
-        <NativeWhiteboardStudioChrome
-          readOnly={readOnly}
-          drawing={drawing}
-          analysedElements={analysedElements}
-          displayElements={displayElements}
-          sysElements={sysElements}
-          rawStrokes={rawStrokes}
-          strokes={strokes}
+      <div className="idea-sketch__main">
+        <SystemStudioTopBar
+          elements={analysedElements}
+          strokes={rawStrokes}
           activeTemplateId={activeTemplateId}
           activeTemplateVersion={activeTemplateVersion}
           savedVersions={savedVersions}
@@ -447,63 +401,154 @@ export function NativeWhiteboardSurface({
           linterOpen={linterOpen}
           trafficSimActive={trafficSimActive}
           chaosModeActive={chaosModeActive}
-          quickInsertOpen={quickInsertOpen}
           gridMode={gridMode}
-          selectedElementId={selectedElementId}
-          selectedStrokeIdx={selectedStrokeIdx}
-          activeNoteElementId={activeNoteElementId}
-          hoveredElementId={hoveredElementId}
-          notesOverviewOpen={notesOverviewOpen}
-          compactBar={compactBar}
-          canvasDimensions={canvasDimensions}
-          viewHeight={viewHeight}
-          currentUserName={currentUserName}
-          editingId={editingId}
-          editingLabel={editingLabel}
-          prefs={prefs}
-          inkMode={inkMode}
-          palette={palette}
-          activeColor={activeColor}
-          canUndo={undoStack.length > 0}
-          confirmingClear={confirmingClear}
-          onApplyTemplate={handleApplyTemplate}
+          readOnly={readOnly}
+          onSelectTemplateVersion={
+            activeTemplateId ? (verId) => handleApplyTemplate(activeTemplateId, verId) : undefined
+          }
           onSaveVersionSnapshot={handleSaveVersionSnapshot}
           onRestoreVersionSnapshot={handleRestoreVersionSnapshot}
-          setDeepThoughtsOpen={setDeepThoughtsOpen}
-          setLinterOpen={setLinterOpen}
-          setTrafficSimActive={setTrafficSimActive}
+          onToggleDeepThoughts={() => {
+            setDeepThoughtsOpen((prev) => !prev);
+            setLinterOpen(false);
+          }}
+          onToggleLinter={() => {
+            setLinterOpen((prev) => !prev);
+            setDeepThoughtsOpen(false);
+          }}
+          onToggleTrafficSim={() => setTrafficSimActive((prev) => !prev)}
           onToggleChaosMode={() => {
-            // Leaving chaos mode brings every simulated outage back up.
             if (chaosModeActive) setChaosFaultIds(new Set());
             setChaosModeActive(!chaosModeActive);
           }}
           onAutoLayout={handleAutoLayout}
-          setQuickInsertOpen={setQuickInsertOpen}
+          onOpenQuickInsert={() => setQuickInsertOpen((prev) => !prev)}
           onCycleGridMode={handleCycleGridMode}
-          setActiveNoteElementId={setActiveNoteElementId}
-          setSelectedElementId={setSelectedElementId}
-          setSelectedStrokeIdx={setSelectedStrokeIdx}
-          setNotesOverviewOpen={setNotesOverviewOpen}
-          setCompactBar={setCompactBar}
-          setPrefsState={setPrefsState}
-          setRawStrokes={setRawStrokes}
-          emitChange={emitChange}
-          onStepSelectedReplicas={handleStepSelectedReplicas}
-          onToggleSelectedLock={handleToggleSelectedLock}
-          onDuplicateSelection={handleDuplicateSelection}
-          onDeleteSelection={handleDeleteSelection}
-          onInjectFault={handleInjectFault}
-          onPinCapacityCard={handlePinCapacityCard}
-          onApplyLintFix={handleApplyLintFix}
-          onApplyAllLintFixes={handleApplyAllLintFixes}
-          onAddPrimitive={handleAddPrimitive}
-          onUpdateElementNote={handleUpdateElementNote}
-          setEditingLabel={setEditingLabel}
-          onLabelCommit={handleLabelCommit}
-          onLabelCancel={handleLabelCancel}
-          onUndo={handleUndo}
-          onClear={handleClear}
         />
+
+        <div
+          ref={canvasWrapRef}
+          className="idea-sketch__canvas-wrap relative flex min-h-0 flex-1 flex-col overflow-hidden"
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          onPointerMove={handleCanvasWrapPointerMove}
+          onPointerUp={handleCanvasWrapPointerUp}
+          onPointerCancel={handleCanvasWrapPointerCancel}
+        >
+          <NativeWhiteboardCanvas
+            viewHeight={viewHeight}
+            displayStrokes={displayStrokes}
+            erasing={erasing}
+            selectedStrokeIndices={selectedStrokeIndices}
+            selectedStrokeBounds={selectedStrokeBounds}
+            live={live}
+            drawing={drawing}
+            readOnly={readOnly}
+            displayElements={displayElements}
+            sysElements={sysElements}
+            selectedElementId={selectedElementId}
+            activeNoteElementId={activeNoteElementId}
+            linterOpen={linterOpen}
+            flaggedElementIds={architectureTelemetry.flaggedElementIds}
+            chaosModeActive={chaosModeActive}
+            chaosFaultIds={chaosFaultIds}
+            trafficSimActive={trafficSimActive}
+            liveConnecting={liveConnecting}
+            snapGuides={snapGuides}
+            selectBox={selectBox}
+            collaborators={collaborators}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onStrokeResizePointerDown={handleStrokeResizePointerDown}
+            onElementPointerDown={handleElementPointerDown}
+            onResizePointerDown={handleResizePointerDown}
+            onConnectPointerDown={handleConnectPointerDown}
+            setChaosFaultIds={setChaosFaultIds}
+            setSelectedElementId={setSelectedElementId}
+            setSelectedStrokeIdx={setSelectedStrokeIdx}
+            setActiveNoteElementId={setActiveNoteElementId}
+            setHoveredElementId={setHoveredElementId}
+            setEditingId={setEditingId}
+            setEditingLabel={setEditingLabel}
+          />
+
+          <NativeWhiteboardStudioChrome
+            hideTopBar
+            readOnly={readOnly}
+            drawing={drawing}
+            analysedElements={analysedElements}
+            displayElements={displayElements}
+            sysElements={sysElements}
+            rawStrokes={rawStrokes}
+            strokes={strokes}
+            activeTemplateId={activeTemplateId}
+            activeTemplateVersion={activeTemplateVersion}
+            savedVersions={savedVersions}
+            activeSavedVersionId={activeSavedVersionId}
+            deepThoughtsOpen={deepThoughtsOpen}
+            linterOpen={linterOpen}
+            trafficSimActive={trafficSimActive}
+            chaosModeActive={chaosModeActive}
+            quickInsertOpen={quickInsertOpen}
+            gridMode={gridMode}
+            selectedElementId={selectedElementId}
+            selectedStrokeIdx={selectedStrokeIdx}
+            activeNoteElementId={activeNoteElementId}
+            hoveredElementId={hoveredElementId}
+            notesOverviewOpen={notesOverviewOpen}
+            compactBar={compactBar}
+            canvasDimensions={canvasDimensions}
+            viewHeight={viewHeight}
+            currentUserName={currentUserName}
+            editingId={editingId}
+            editingLabel={editingLabel}
+            prefs={prefs}
+            inkMode={inkMode}
+            palette={palette}
+            activeColor={activeColor}
+            canUndo={undoStack.length > 0}
+            confirmingClear={confirmingClear}
+            onApplyTemplate={handleApplyTemplate}
+            onSaveVersionSnapshot={handleSaveVersionSnapshot}
+            onRestoreVersionSnapshot={handleRestoreVersionSnapshot}
+            setDeepThoughtsOpen={setDeepThoughtsOpen}
+            setLinterOpen={setLinterOpen}
+            setTrafficSimActive={setTrafficSimActive}
+            onToggleChaosMode={() => {
+              // Leaving chaos mode brings every simulated outage back up.
+              if (chaosModeActive) setChaosFaultIds(new Set());
+              setChaosModeActive(!chaosModeActive);
+            }}
+            onAutoLayout={handleAutoLayout}
+            setQuickInsertOpen={setQuickInsertOpen}
+            onCycleGridMode={handleCycleGridMode}
+            setActiveNoteElementId={setActiveNoteElementId}
+            setSelectedElementId={setSelectedElementId}
+            setSelectedStrokeIdx={setSelectedStrokeIdx}
+            setNotesOverviewOpen={setNotesOverviewOpen}
+            setCompactBar={setCompactBar}
+            setPrefsState={setPrefsState}
+            setRawStrokes={setRawStrokes}
+            emitChange={emitChange}
+            onStepSelectedReplicas={handleStepSelectedReplicas}
+            onToggleSelectedLock={handleToggleSelectedLock}
+            onDuplicateSelection={handleDuplicateSelection}
+            onDeleteSelection={handleDeleteSelection}
+            onInjectFault={handleInjectFault}
+            onPinCapacityCard={handlePinCapacityCard}
+            onApplyLintFix={handleApplyLintFix}
+            onApplyAllLintFixes={handleApplyAllLintFixes}
+            onAddPrimitive={handleAddPrimitive}
+            onUpdateElementNote={handleUpdateElementNote}
+            setEditingLabel={setEditingLabel}
+            onLabelCommit={handleLabelCommit}
+            onLabelCancel={handleLabelCancel}
+            onUndo={handleUndo}
+            onClear={handleClear}
+          />
+        </div>
       </div>
     </div>
   );

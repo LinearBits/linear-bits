@@ -459,8 +459,11 @@
 .idea-cx__grid {
   display: grid;
   flex: none;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+}
+.idea-cx__sol {
+  gap: 5px;
 }
 .idea-cx__sol[data-fit='good'] {
   border-color: color-mix(in srgb, var(--good) 45%, var(--border));
@@ -477,7 +480,7 @@
 }
 .idea-cx__classes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
 }
 .idea-cx__facts {

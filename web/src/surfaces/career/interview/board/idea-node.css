@@ -156,7 +156,7 @@
 /* No room above (the item sits at the stage's top edge): the bar drops below it. */
 .idea-board__node-top-panel[data-place='below'],
 .idea-board__section-top-panel[data-place='below'] {
-  top: calc(100% + 9px);
+  top: calc(100% + 14px);
   bottom: auto;
   transform-origin: 0 0;
 }
