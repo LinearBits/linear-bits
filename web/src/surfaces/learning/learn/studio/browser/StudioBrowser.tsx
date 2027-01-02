@@ -490,10 +490,13 @@ export function StudioGallery({ query: queryProp, onQueryChange }: StudioGallery
             studyLists={studyLists}
             isPracticeBlocked={isPracticeBlocked}
             onOpenProblem={openRow}
-            onSelectSheet={(sheetId) =>
-              setFacets((cur) => ({ ...cur, sheet: sheetId, listId: null }))
-            }
-            onSelectList={(listId) => setFacets((cur) => ({ ...cur, listId, sheet: null }))}
+            onFacetsChange={setFacets}
+            blindMode={blindMode}
+            onToggleBlindMode={() => changeBlindMode(!blindMode)}
+            onStartBlindMock={() => {
+              if (!blindMode) changeBlindMode(true);
+              pickRandom();
+            }}
           />
 
           <StudioGalleryChrome

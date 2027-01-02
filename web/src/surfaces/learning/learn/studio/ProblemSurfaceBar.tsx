@@ -26,6 +26,9 @@ import { useAnimationVariant } from '@/shell/animationVariantContext';
 import { problemContentIdForItem } from '@/lib/content/itemAliases';
 import { ExtensionStudioActions } from '@/shell/extensions';
 import { CollabSurfaceCapsule } from '@/hooks/useCollabSurface';
+import { ProblemConfidenceButton } from '@/surfaces/learning/learn/marks/ProblemConfidenceButton';
+import { InterviewModeTrigger } from './interview-mode/InterviewModeDrawer';
+import { StudioShortcutHud } from './StudioShortcutHud';
 
 const VariantSwitcher = lazy(() =>
   import('@/shell/VariantSwitcher').then((m) => ({ default: m.VariantSwitcher })),
@@ -331,6 +334,17 @@ export function ProblemSurfaceBar({
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-edge/60">
+                <ProblemConfidenceButton itemId={item.id} />
+                <InterviewModeTrigger
+                  problemId={item.id}
+                  problemTitle={item.title}
+                  patternHints={[
+                    item.title,
+                    item.id,
+                    browseCrumb.category?.title,
+                    browseCrumb.track?.title,
+                  ]}
+                />
                 <MemorySceneRecallButton
                   problemId={item.id}
                   problemTitle={item.title}
@@ -372,6 +386,19 @@ export function ProblemSurfaceBar({
         </div>
       ) : (
         <div className="flex items-center gap-2" role="group" aria-label="Problem actions">
+          <InterviewModeTrigger
+            problemId={item.id}
+            problemTitle={item.title}
+            patternHints={[
+              item.title,
+              item.id,
+              browseCrumb.category?.title,
+              browseCrumb.track?.title,
+            ]}
+          />
+
+          <ProblemConfidenceButton itemId={item.id} />
+
           <MemorySceneRecallButton problemId={item.id} problemTitle={item.title} variant="chip" />
 
           <ExtensionStudioActions surface="problem" />
@@ -399,6 +426,8 @@ export function ProblemSurfaceBar({
           ) : null}
 
           <GlobalCodeLanguageSelect className="shrink-0" />
+
+          <StudioShortcutHud />
 
           {actions}
         </div>
