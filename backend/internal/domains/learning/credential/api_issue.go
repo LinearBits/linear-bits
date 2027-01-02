@@ -260,7 +260,7 @@ func (h *Handler) handleRevoke(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	reason := strings.TrimSpace(body.Reason)
+	reason := strings.TrimSpace(strings.ReplaceAll(body.Reason, "\x00", ""))
 	if len(reason) > maxRevokeReasonLen {
 		// Back off to a rune boundary: half a character is invalid UTF-8 and
 		// Postgres would reject the revoke outright.
@@ -317,6 +317,10 @@ func (h *Handler) handleRotateSlug(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) handlePublic(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
+	if slug == "" || len(slug) > 128 || !utf8.ValidString(slug) || strings.ContainsRune(slug, 0) {
+		httputil.WriteErr(w, http.StatusNotFound, "not found")
+		return
+	}
 	pc, found, err := h.repo.GetPublic(r.Context(), slug)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
@@ -353,6 +357,10 @@ func (h *Handler) handlePublic(w http.ResponseWriter, r *http.Request) {
 // soulbound contract's tokenURI can point at /api/credentials/public/{slug}/metadata.
 func (h *Handler) handleTokenMetadata(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
+	if slug == "" || len(slug) > 128 || !utf8.ValidString(slug) || strings.ContainsRune(slug, 0) {
+		httputil.WriteErr(w, http.StatusNotFound, "not found")
+		return
+	}
 	pc, found, err := h.repo.GetPublic(r.Context(), slug)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")

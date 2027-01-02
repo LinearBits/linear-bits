@@ -62,7 +62,7 @@ func (h *Handler) handleLearningAIHistory(w http.ResponseWriter, r *http.Request
 		return
 	}
 	itemID := canonicalItemID(r.URL.Query().Get("itemId"))
-	if itemID == "" || len(itemID) > 200 || strings.ContainsRune(itemID, 0) {
+	if itemID == "" || len(itemID) > 200 || !pgTextParam(itemID) {
 		httputil.WriteErr(w, http.StatusBadRequest, "itemId is required")
 		return
 	}

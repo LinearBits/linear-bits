@@ -191,12 +191,12 @@ func (h *Handler) handleIssue(w http.ResponseWriter, r *http.Request) {
 		kind = SubjectProblem
 	}
 	subjectID := strings.TrimSpace(body.SubjectID)
-	if subjectID == "" || len(subjectID) > maxSubjectIDLen {
+	if subjectID == "" || len(subjectID) > maxSubjectIDLen || strings.ContainsRune(subjectID, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid subjectId")
 		return
 	}
 	requestedVersion := strings.TrimSpace(body.ContentVersion)
-	if len(requestedVersion) > maxContentVersionLen {
+	if len(requestedVersion) > maxContentVersionLen || strings.ContainsRune(requestedVersion, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid contentVersion")
 		return
 	}

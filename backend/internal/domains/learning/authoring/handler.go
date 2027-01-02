@@ -92,12 +92,13 @@ func Enabled() bool {
 func Register(mux httproute.Router, auth ProfileLookup) {
 	h := &Handler{Auth: auth, Repo: defaultRepo()}
 	h.recoverJournal()
-	mux.HandleFunc("GET /api/authoring/health", h.Health)
-	mux.HandleFunc("GET /api/authoring/animations", h.List)
-	mux.HandleFunc("GET /api/authoring/animations/{id}", h.Get)
-	mux.HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
-	mux.HandleFunc("POST /api/authoring/problems/{id}/animations", h.AddVariant)
-	mux.HandleFunc("POST /api/authoring/build", h.Build)
+	base := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
+	base.HandleFunc("GET /api/authoring/health", h.Health)
+	base.HandleFunc("GET /api/authoring/animations", h.List)
+	base.HandleFunc("GET /api/authoring/animations/{id}", h.Get)
+	base.HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
+	base.HandleFunc("POST /api/authoring/problems/{id}/animations", h.AddVariant)
+	httproute.With(base, httproute.Timeout(httproute.UploadTimeout)).HandleFunc("POST /api/authoring/build", h.Build)
 }
 
 func defaultRepo() string {

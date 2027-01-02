@@ -113,7 +113,7 @@ func (h *Handler) handleGetMisconceptions(w http.ResponseWriter, r *http.Request
 		return
 	}
 	itemID := canonicalItemID(r.URL.Query().Get("itemId"))
-	if itemID == "" || len(itemID) > 200 {
+	if itemID == "" || len(itemID) > 200 || !pgTextParam(itemID) {
 		httputil.WriteErr(w, http.StatusBadRequest, "itemId is required")
 		return
 	}

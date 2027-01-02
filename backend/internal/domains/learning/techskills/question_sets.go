@@ -69,7 +69,7 @@ type questionSetHandler struct {
 func (h *Handler) registerQuestionSets(mux httproute.Router) {
 	sets := &questionSetHandler{Handler: h}
 	if h != nil {
-		if repo, ok := h.repo.(*Repository); ok {
+		if repo, ok := h.repo.(*Repository); ok && repo != nil && repo.db.Pool() != nil {
 			sets.repo = repo
 			sets.queries = sqlcgen.New(repo.db.Pool())
 		}

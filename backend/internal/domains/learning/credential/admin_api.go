@@ -86,8 +86,8 @@ func (h *Handler) handleAdminListCredentials(w http.ResponseWriter, r *http.Requ
 		}
 	}
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(query) > 200 {
-		httputil.WriteErr(w, http.StatusBadRequest, "search is too long")
+	if len(query) > 200 || !utf8.ValidString(query) || strings.ContainsRune(query, 0) {
+		httputil.WriteErr(w, http.StatusBadRequest, "invalid search query")
 		return
 	}
 	rows, total, err := store.AdminListCredentials(r.Context(), AdminCredentialFilter{
@@ -130,7 +130,7 @@ func (h *Handler) handleAdminRevokeCredential(w http.ResponseWriter, r *http.Req
 		return
 	}
 	reason := strings.TrimSpace(body.Reason)
-	if reason == "" || utf8.RuneCountInString(reason) > maxRevokeReasonLen {
+	if reason == "" || utf8.RuneCountInString(reason) > maxRevokeReasonLen || !utf8.ValidString(reason) || strings.ContainsRune(reason, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "reason is required and must be 500 characters or fewer")
 		return
 	}

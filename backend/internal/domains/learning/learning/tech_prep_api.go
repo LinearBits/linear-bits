@@ -147,7 +147,7 @@ func (h *Handler) techPrepStore(w http.ResponseWriter) (TechPrepStore, bool) {
 
 func validTechPrepID(raw string, maxLen int) (string, bool) {
 	id := strings.TrimSpace(raw)
-	if id == "" || id != raw || len(id) > maxLen || strings.ContainsRune(id, 0) {
+	if id == "" || id != raw || len(id) > maxLen || !utf8.ValidString(id) || strings.ContainsRune(id, 0) {
 		return "", false
 	}
 	return id, true
